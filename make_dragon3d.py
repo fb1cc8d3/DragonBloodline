@@ -1,0 +1,1588 @@
+"""Construit le dragon 3D du jeu à partir du modèle « Low Poly Dragon Model 3D » de bocdagla (CC BY).
+
+Usage (Python standard, sans dépendance) :
+    python3 -I make_dragon3d.py <dossier .../Contents/mods/DragonBloodline/42> [dossier d'aperçu] [--palette NOM]
+
+NOM : rouge (par défaut), origine, alt1, alt2, alt3 (les palettes d'origine du modèle).
+
+Le jeu sait dessiner un objet en 3D n'importe où dans le monde (Render3DItem), mais seulement un objet
+SANS squelette. Ce script prend donc le dragon animé (squelette de 76 os, 6 animations), joue ses
+animations, et « fige » chaque image en un modèle 3D immobile (.glb) ; le jeu les enchaîne comme un
+dessin animé (flipbook). En chemin :
+  - la queue fouette en vol et balance au repos, le cou bouge un peu (ajouté aux os avant le calcul) ;
+  - une selle est ajoutée sur le dos (couverture, siège, sangles, étriers), collée à la peau du dragon
+    (elle suit chaque image) ;
+  - le dragon est repeint (rouge sombre, ventre doré, ailes rouge foncé, cornes et griffes ivoire) ;
+  - la taille est fixée : envergure 8 cases, pieds au sol (hauteur 0) au repos.
+
+Sorties (dans le dossier 42/) :
+  media/models_X/DragonBloodline/DBLF_<anim>_<NN>.glb    une image = un modèle 3D immobile
+  media/textures/DragonBloodline/DBL_Dragon.png          la texture unique (bandes de couleur)
+  media/textures/Item_DBL_Dragon.png                     icône des objets cachés (diagnostic)
+  media/scripts/DragonBloodline/DBL_Models3D.txt         un « model » par image
+  media/scripts/DragonBloodline/DBL_Frames.txt           un objet caché par image (WorldStaticModel)
+  media/lua/shared/DragonBloodline/DBL_ModelData.lua     animations, selle et gueule de chaque image
+  media/textures/DragonBloodline/DBL_<anim>_<i>_<dir>.png  images 2D de secours (option « objets 3D au sol » coupée)
+  media/lua/shared/DragonBloodline/DBL_SpriteData.lua    taille et ancrage de ces images
+  <dossier d'aperçu>/apercu_dragon3d.png                 planche d'aperçu
+
+Repères (voir docs/modele3d.md, établis dans le code du jeu) :
+  - fichier .glb : +X = avant (la tête), +Y = haut, -Z = gauche du dragon ; 1 unité = 1 case
+    (le script de modèle met undoCoreScale = true : le jeu multiplie par 1,5 puis par 2/3) ;
+  - origine du modèle : au sol, à la verticale de la selle au repos ;
+  - Render3DItem(objet, case, x, y, z, rot) : rot en degrés, 0 = tête vers l'est, sens horaire vu du ciel
+    (vers le sud) ; donc rot = cap du dragon en degrés (atan2(dy, dx)), ramené entre 0 et 360.
+
+Le fichier source est une donnée : il est lu (JSON + tableaux de nombres), jamais exécuté."""
+import json, math, os, re, struct, sys, zlib
+from multiprocessing import Pool
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SRC_DIR = os.path.join(HERE, "sources", "bocdagla_low_poly_dragon")
+SRC_GLB = os.path.join(SRC_DIR, "Dragon2.glb")
+
+MODULE = "DragonBloodline"
+LEVEL = 2.44949          # une hauteur d'étage, en cases (Core.DoPushIsoStuff : z * 2.4494900703430176)
+WINGSPAN = 8.0           # envergure voulue, en cases (ailes ouvertes, pose de vol plané)
+PZ_HUMAN = 1.47          # taille d'un personnage du jeu, en cases (corps 0,98 unité x 1,5) : sert à la selle
+SMOOTH_DEG = 40.0        # angle en dessous duquel deux faces voisines partagent leurs normales (lissage)
+
+# Animations produites : nom, animation source, nombre d'images, en boucle ?
+#   fly     vol battu (boucle)            glide   vol plané (ailes ouvertes)
+#   takeoff décollage (le Lua le joue à l'envers pour se poser)
+#   idle    posé, au repos (boucle)       walk    marche (boucle)       attack  coup de griffes et morsure
+ANIMS = [
+    ("fly", "Flying_loop", 20, True),
+    ("glide", "Flying_loop", 2, True),
+    ("takeoff", "GroundToFly", 10, False),
+    ("idle", "Idle_loop", 16, True),
+    ("walk", "Walk_menacing_loop", 16, True),
+    ("attack", "Attack", 11, False),
+]
+
+# ---------------------------------------------------------------- couleurs (une bande verticale par couleur)
+SLOTS = ["body", "dorsal", "belly", "membrane", "wingbone", "horn", "claw", "eye", "mouth",
+         "leather", "strap", "steel", "blanket", "trim", "seat", "dark"]
+SLOT = {n: i for i, n in enumerate(SLOTS)}
+STRIPE = 8                       # largeur d'une bande, en pixels
+TEX_W, TEX_H = STRIPE * len(SLOTS), 16
+
+SADDLE_COLORS = {
+    "leather": (118, 70, 36),    # cuir du siège (côtés, quartiers)
+    "seat": (146, 92, 50),       # dessus du siège, plus clair
+    "strap": (58, 36, 22),       # sangles, étrivières
+    "steel": (178, 182, 190),    # boucles, étriers
+    "blanket": (34, 46, 84),     # tapis de selle bleu nuit
+    "trim": (214, 168, 64),      # galon doré du tapis
+    "dark": (24, 18, 16),
+}
+PALETTES = {
+    # couleurs du dragon par défaut : rouge sombre, ventre doré, ailes rouge foncé, cornes et griffes ivoire
+    "rouge": {"body": (178, 28, 34), "dorsal": (126, 16, 24), "belly": (234, 172, 68), "membrane": (138, 22, 30),
+              "wingbone": (104, 14, 22), "horn": (240, 230, 206), "claw": (228, 216, 190), "eye": (255, 206, 48),
+              "mouth": (110, 22, 30)},
+}
+# les palettes d'origine du modèle (4x4 pixels) : cellule (colonne, ligne) -> rôle
+ORIG_PALETTES = {"origine": "palette.png", "alt1": "palette_alt_1.png", "alt2": "palette_alt_2.png",
+                 "alt3": "palette_alt_3.png"}
+
+
+# ---------------------------------------------------------------- petits calculs
+def vadd(a, b): return (a[0] + b[0], a[1] + b[1], a[2] + b[2])
+def vsub(a, b): return (a[0] - b[0], a[1] - b[1], a[2] - b[2])
+def vmul(a, k): return (a[0] * k, a[1] * k, a[2] * k)
+def dot(a, b): return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+def cross(a, b): return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
+def length(a): return math.sqrt(dot(a, a))
+def lerp(a, b, t): return tuple(a[i] + (b[i] - a[i]) * t for i in range(len(a)))
+
+
+def norm(a):
+    l = length(a)
+    return (a[0] / l, a[1] / l, a[2] / l) if l > 1e-12 else (0.0, 1.0, 0.0)
+
+
+def smoothstep(e0, e1, x):
+    t = max(0.0, min(1.0, (x - e0) / (e1 - e0)))
+    return t * t * (3 - 2 * t)
+
+
+# matrices 4x4 rangées par colonnes (comme glTF)
+def mat_mul(a, b):
+    r = [0.0] * 16
+    for c in range(4):
+        b0, b1, b2, b3 = b[c * 4], b[c * 4 + 1], b[c * 4 + 2], b[c * 4 + 3]
+        for rr in range(4):
+            r[c * 4 + rr] = a[rr] * b0 + a[4 + rr] * b1 + a[8 + rr] * b2 + a[12 + rr] * b3
+    return r
+
+
+def trs(t, q, s):
+    x, y, z, w = q
+    m = [1 - 2 * (y * y + z * z), 2 * (x * y + z * w), 2 * (x * z - y * w), 0,
+         2 * (x * y - z * w), 1 - 2 * (x * x + z * z), 2 * (y * z + x * w), 0,
+         2 * (x * z + y * w), 2 * (y * z - x * w), 1 - 2 * (x * x + y * y), 0, 0, 0, 0, 1]
+    for c in range(3):
+        for rr in range(3):
+            m[c * 4 + rr] *= s[c]
+    m[12], m[13], m[14] = t
+    return m
+
+
+def xf(m, v):
+    return (m[0] * v[0] + m[4] * v[1] + m[8] * v[2] + m[12], m[1] * v[0] + m[5] * v[1] + m[9] * v[2] + m[13],
+            m[2] * v[0] + m[6] * v[1] + m[10] * v[2] + m[14])
+
+
+def xd(m, v):
+    return (m[0] * v[0] + m[4] * v[1] + m[8] * v[2], m[1] * v[0] + m[5] * v[1] + m[9] * v[2],
+            m[2] * v[0] + m[6] * v[1] + m[10] * v[2])
+
+
+def inv_affine(m):
+    a, b, c = m[0], m[4], m[8]
+    d, e, f = m[1], m[5], m[9]
+    g, h, i = m[2], m[6], m[10]
+    det = a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g)
+    k = 1.0 / det
+    r = [(e * i - f * h) * k, (f * g - d * i) * k, (d * h - e * g) * k, 0,
+         (c * h - b * i) * k, (a * i - c * g) * k, (b * g - a * h) * k, 0,
+         (b * f - c * e) * k, (c * d - a * f) * k, (a * e - b * d) * k, 0, 0, 0, 0, 1]
+    t = xd(r, (m[12], m[13], m[14]))
+    r[12], r[13], r[14] = -t[0], -t[1], -t[2]
+    return r
+
+
+def quat_mul(a, b):
+    ax, ay, az, aw = a
+    bx, by, bz, bw = b
+    return (aw * bx + ax * bw + ay * bz - az * by, aw * by - ax * bz + ay * bw + az * bx,
+            aw * bz + ax * by - ay * bx + az * bw, aw * bw - ax * bx - ay * by - az * bz)
+
+
+def quat_axis(axis, ang):
+    s = math.sin(ang / 2)
+    return (axis[0] * s, axis[1] * s, axis[2] * s, math.cos(ang / 2))
+
+
+def nlerp(a, b, t):
+    if sum(x * y for x, y in zip(a, b)) < 0:
+        b = [-x for x in b]
+    v = [x + (y - x) * t for x, y in zip(a, b)]
+    l = math.sqrt(sum(x * x for x in v)) or 1.0
+    return [x / l for x in v]
+
+
+# ---------------------------------------------------------------- lecture d'un .glb (données non fiables)
+COMP_SIZE = {5120: 1, 5121: 1, 5122: 2, 5123: 2, 5125: 4, 5126: 4}
+COMP_FMT = {5120: "b", 5121: "B", 5122: "h", 5123: "H", 5125: "I", 5126: "f"}
+TYPE_N = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
+
+
+def read_glb(path):
+    """Renvoie (json, bloc binaire). Vérifie l'en-tête et les morceaux ; ne suit aucun lien externe."""
+    data = open(path, "rb").read()
+    if len(data) < 20 or data[:4] != b"glTF":
+        raise ValueError(f"{path} : pas un fichier .glb")
+    version, total = struct.unpack_from("<II", data, 4)
+    if version != 2 or total != len(data):
+        raise ValueError(f"{path} : version {version} ou longueur {total} != {len(data)}")
+    off, js, binc = 12, None, b""
+    while off < len(data):
+        clen, ctype = struct.unpack_from("<II", data, off)
+        if off + 8 + clen > len(data):
+            raise ValueError(f"{path} : morceau tronqué")
+        chunk = data[off + 8: off + 8 + clen]
+        if ctype == 0x4E4F534A and js is None:
+            js = json.loads(chunk.decode("utf-8"))
+        elif ctype == 0x004E4942 and not binc:
+            binc = chunk
+        off += 8 + clen
+    if js is None:
+        raise ValueError(f"{path} : pas de JSON")
+    for b in js.get("buffers", []):
+        if "uri" in b:
+            raise ValueError(f"{path} : tampon externe refusé")
+    return js, binc
+
+
+def read_accessor(js, binc, i):
+    a = js["accessors"][i]
+    bv = js["bufferViews"][a["bufferView"]]
+    n, cs = TYPE_N[a["type"]], COMP_SIZE[a["componentType"]]
+    stride = bv.get("byteStride", n * cs)
+    base = bv.get("byteOffset", 0) + a.get("byteOffset", 0)
+    if a["count"] and base + stride * (a["count"] - 1) + n * cs > bv.get("byteOffset", 0) + bv["byteLength"]:
+        raise ValueError(f"accesseur {i} hors de sa vue")
+    if bv.get("byteOffset", 0) + bv["byteLength"] > len(binc):
+        raise ValueError(f"vue {a['bufferView']} hors du tampon")
+    fmt = "<" + COMP_FMT[a["componentType"]] * n
+    out = [struct.unpack_from(fmt, binc, base + k * stride) for k in range(a["count"])]
+    if a.get("normalized"):
+        m = {5121: 255.0, 5123: 65535.0, 5120: 127.0, 5122: 32767.0}[a["componentType"]]
+        out = [tuple(x / m for x in r) for r in out]
+    return out
+
+
+# ---------------------------------------------------------------- PNG
+def write_png(path, w, h, rgba):
+    raw = bytearray()
+    for y in range(h):
+        raw.append(0)
+        raw += rgba[y * w * 4:(y + 1) * w * 4]
+
+    def chunk(t, c):
+        return struct.pack(">I", len(c)) + t + c + struct.pack(">I", zlib.crc32(t + c) & 0xFFFFFFFF)
+    with open(path, "wb") as f:
+        f.write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 6, 0, 0, 0))
+                + chunk(b"IDAT", zlib.compress(bytes(raw), 9)) + chunk(b"IEND", b""))
+
+
+def read_png(path):
+    """PNG 8 bits sans entrelacement (gris, RVB, RVBA, palette) -> (w, h, RVBA)."""
+    d = open(path, "rb").read()
+    if d[:8] != b"\x89PNG\r\n\x1a\n":
+        raise ValueError(f"{path} : pas un PNG")
+    p, idat, plte, trns = 8, b"", None, None
+    while p < len(d):
+        ln, = struct.unpack(">I", d[p:p + 4])
+        t, c = d[p + 4:p + 8], d[p + 8:p + 8 + ln]
+        p += 12 + ln
+        if t == b"IHDR":
+            w, h, bd, ct, _, _, il = struct.unpack(">IIBBBBB", c)
+        elif t == b"PLTE":
+            plte = c
+        elif t == b"tRNS":
+            trns = c
+        elif t == b"IDAT":
+            idat += c
+        elif t == b"IEND":
+            break
+    if bd != 8 or il != 0:
+        raise ValueError(f"{path} : format non lu ({bd} bits, entrelacé {il})")
+    ch = {0: 1, 2: 3, 3: 1, 4: 2, 6: 4}[ct]
+    raw = zlib.decompress(idat)
+    stride = w * ch
+    out = bytearray(w * h * 4)
+    prev = bytearray(stride)
+    q = 0
+    for y in range(h):
+        f = raw[q]
+        line = bytearray(raw[q + 1:q + 1 + stride])
+        q += 1 + stride
+        for i in range(stride):
+            a = line[i - ch] if i >= ch else 0
+            b = prev[i]
+            c = prev[i - ch] if i >= ch else 0
+            if f == 1: line[i] = (line[i] + a) & 255
+            elif f == 2: line[i] = (line[i] + b) & 255
+            elif f == 3: line[i] = (line[i] + ((a + b) >> 1)) & 255
+            elif f == 4:
+                pa, pb, pc = abs(b - c), abs(a - c), abs(a + b - 2 * c)
+                line[i] = (line[i] + (a if pa <= pb and pa <= pc else (b if pb <= pc else c))) & 255
+        prev = line
+        for x in range(w):
+            o = (y * w + x) * 4
+            if ct == 6: out[o:o + 4] = line[x * 4:x * 4 + 4]
+            elif ct == 2: out[o:o + 3] = line[x * 3:x * 3 + 3]; out[o + 3] = 255
+            elif ct == 0: out[o:o + 4] = bytes((line[x],) * 3 + (255,))
+            elif ct == 4: out[o:o + 4] = bytes((line[x * 2],) * 3 + (line[x * 2 + 1],))
+            else:
+                k = line[x]
+                out[o:o + 3] = plte[k * 3:k * 3 + 3]
+                out[o + 3] = trns[k] if trns and k < len(trns) else 255
+    return w, h, out
+
+
+# ---------------------------------------------------------------- le dragon source
+class Dragon:
+    """Le modèle de bocdagla : maillage, squelette, animations. Repère du fichier : +Y haut, +Z avant
+    (la tête), +X gauche du dragon."""
+
+    def __init__(self, path):
+        js, binc = read_glb(path)
+        self.nodes = js["nodes"]
+        self.names = [n.get("name", "") for n in self.nodes]
+        self.parent = {}
+        for i, n in enumerate(self.nodes):
+            for c in n.get("children", []):
+                self.parent[c] = i
+        self.rest = [(list(n.get("translation", [0, 0, 0])), list(n.get("rotation", [0, 0, 0, 1])),
+                      list(n.get("scale", [1, 1, 1]))) for n in self.nodes]
+        mesh_nodes = [i for i, n in enumerate(self.nodes) if "mesh" in n]
+        if len(mesh_nodes) != 1 or len(js["meshes"][self.nodes[mesh_nodes[0]]["mesh"]]["primitives"]) != 1:
+            raise ValueError("le dragon devait avoir un seul maillage d'une seule primitive")
+        node = self.nodes[mesh_nodes[0]]
+        prim = js["meshes"][node["mesh"]]["primitives"][0]
+        at = prim["attributes"]
+        self.pos = read_accessor(js, binc, at["POSITION"])
+        self.nrm = read_accessor(js, binc, at["NORMAL"])
+        self.uv = read_accessor(js, binc, at["TEXCOORD_0"])
+        self.joints = read_accessor(js, binc, at["JOINTS_0"])
+        self.weights = read_accessor(js, binc, at["WEIGHTS_0"])
+        idx = [i[0] for i in read_accessor(js, binc, prim["indices"])]
+        nv = len(self.pos)
+        if len(idx) % 3 or any(i >= nv for i in idx):
+            raise ValueError("indices invalides")
+        self.faces = [tuple(idx[k:k + 3]) for k in range(0, len(idx), 3)]
+        skin = js["skins"][node["skin"]]
+        self.skin_joints = skin["joints"]
+        self.ibm = [list(m) for m in read_accessor(js, binc, skin["inverseBindMatrices"])]
+        self.jname = [self.names[j] for j in self.skin_joints]
+        self.wing_nodes = [i for i, n in enumerate(self.names) if n.startswith("Body.002_L") or n.startswith("Body.002_R")]
+        self.anims = {}
+        for an in js.get("animations", []):
+            chans = []
+            for ch in an["channels"]:
+                smp = an["samplers"][ch["sampler"]]
+                times = [x[0] for x in read_accessor(js, binc, smp["input"])]
+                vals = read_accessor(js, binc, smp["output"])
+                interp = smp.get("interpolation", "LINEAR")
+                if interp == "CUBICSPLINE":
+                    vals = vals[1::3]
+                path_ = ch["target"].get("path")
+                if path_ in ("translation", "rotation", "scale") and "node" in ch["target"]:
+                    chans.append((ch["target"]["node"], ("translation", "rotation", "scale").index(path_),
+                                  times, vals, interp))
+            self.anims[an["name"]] = (chans, max(c[2][-1] for c in chans))
+
+    def node(self, name):
+        return self.names.index(name)
+
+    def pose(self, anim, t):
+        """Positions locales (T, R, E) de chaque nœud à l'instant t de l'animation (None = pose de repos)."""
+        local = [[list(a), list(b), list(c)] for a, b, c in self.rest]
+        if anim is None:
+            return local
+        for node, k, times, vals, interp in self.anims[anim][0]:
+            tt = min(max(t, times[0]), times[-1])
+            i = 0
+            while i + 1 < len(times) and times[i + 1] <= tt:
+                i += 1
+            j = min(i + 1, len(times) - 1)
+            u = 0.0 if j == i or interp == "STEP" else (tt - times[i]) / (times[j] - times[i])
+            if k == 1:
+                local[node][1] = nlerp(vals[i], vals[j], u)
+            else:
+                local[node][k] = [x + (y - x) * u for x, y in zip(vals[i], vals[j])]
+        return local
+
+    def world(self, local):
+        W = [None] * len(self.nodes)
+
+        def wm(i):
+            if W[i] is None:
+                m = trs(*local[i])
+                W[i] = mat_mul(wm(self.parent[i]), m) if i in self.parent else m
+            return W[i]
+        for i in range(len(self.nodes)):
+            wm(i)
+        return W
+
+    def joint_mats(self, W):
+        return [mat_mul(W[j], self.ibm[k]) for k, j in enumerate(self.skin_joints)]
+
+
+def blend(jm, joints, weights):
+    """Matrice de peau d'un sommet : somme pondérée des matrices des os."""
+    m = [0.0] * 16
+    tw = sum(weights) or 1.0
+    for j, w in zip(joints, weights):
+        if w > 0:
+            a = jm[j]
+            k = w / tw
+            for i in range(16):
+                m[i] += a[i] * k
+    return m
+
+
+def bend_chain(d, local, W, names, up, amps, angle_fn):
+    """Ajoute une rotation à une chaîne d'os (queue, cou) : chaque os tourne autour de l'axe « up » du
+    monde (projeté perpendiculairement à l'os) d'un angle angle_fn(rang) * amplitude ; la rotation est
+    exprimée dans le repère propre de l'os, après sa rotation animée."""
+    for rank, (name, amp) in enumerate(zip(names, amps)):
+        i = d.node(name)
+        m = W[i]
+        kids = d.nodes[i].get("children", [])
+        if kids:
+            c = W[kids[0]]
+            bone = norm((c[12] - m[12], c[13] - m[13], c[14] - m[14]))
+        else:
+            bone = norm((m[4], m[5], m[6]))
+        ax = vsub(up, vmul(bone, dot(up, bone)))
+        if length(ax) < 1e-3:
+            continue
+        ax = norm(ax)
+        cols = [norm((m[0], m[1], m[2])), norm((m[4], m[5], m[6])), norm((m[8], m[9], m[10]))]
+        ax_local = (dot(cols[0], ax), dot(cols[1], ax), dot(cols[2], ax))
+        ang = math.radians(amp) * angle_fn(rank)
+        local[i][1] = list(quat_mul(local[i][1], quat_axis(norm(ax_local), ang)))
+
+
+TAIL = ["Tail", "Tail.001", "Tail.002", "Tail.003", "Tail.004"]
+NECK = ["Body.003", "Head"]
+
+
+WING_REST = ("Walk_menacing_loop", 0.83)   # ailes basses, rabattues vers l'arrière (pose prise dans la marche)
+
+
+def animated_pose(d, anim, clip, t, frac, extra_phase=0.0):
+    """Pose d'une image : l'animation du modèle + les mouvements ajoutés.
+    - posé (idle) : ailes basses (celles de la marche) au lieu des ailes dressées, pour laisser voir le
+      cavalier ; au décollage, les ailes passent de cette pose à celle de l'animation ;
+    - queue : une onde latérale qui court vers le bout (fouet en vol, balancement au repos) ;
+    - cou : un léger mouvement de tête au repos et en vol plané."""
+    local = d.pose(clip, t)
+    if anim in ("idle", "takeoff"):
+        rest = d.pose(*WING_REST)
+        w = 1.0 if anim == "idle" else 1.0 - smoothstep(0.0, 0.45, frac)
+        if w > 0:
+            for i in d.wing_nodes:
+                local[i][1] = nlerp(local[i][1], rest[i][1], w)
+    if anim in ("fly", "glide", "idle", "takeoff"):
+        W = d.world(local)
+        up = (0.0, 1.0, 0.0)
+        two_pi = 2 * math.pi
+        if anim == "fly":      # coup de fouet latéral à chaque battement
+            amps, lag, ph = [5, 8, 11, 14, 16], 0.75, two_pi * frac
+        elif anim == "glide":  # queue qui ondule doucement d'un côté puis de l'autre
+            amps, lag, ph = [2, 3, 4, 5, 6], 0.6, two_pi * frac + extra_phase
+        elif anim == "idle":   # la queue balaie lentement
+            amps, lag, ph = [6, 9, 11, 13, 14], 0.55, two_pi * frac
+        else:                  # décollage : la queue suit avec un peu de retard
+            amps, lag, ph = [2, 3, 4, 5, 6], 0.7, math.pi * frac
+        bend_chain(d, local, W, TAIL, up, amps, lambda r: math.sin(ph - lag * r))
+        if anim in ("idle", "glide"):
+            W = d.world(local)
+            yaw = [7, 5] if anim == "idle" else [2, 2]
+            ph2 = two_pi * frac + 1.3 + extra_phase
+            bend_chain(d, local, W, NECK, up, yaw, lambda r: math.sin(ph2))
+    return local
+
+
+# ---------------------------------------------------------------- couleurs des faces
+def part_of(name):
+    if name.startswith("Body.002_L") or name.startswith("Body.002_R"):
+        return "wingroot" if name in ("Body.002_L", "Body.002_R") else "wing"
+    if name.startswith("Head"): return "head"
+    if name.startswith("Tail"): return "tail"
+    if name.startswith("Leg"): return "leg"
+    if name == "Body.003": return "neck"
+    return "torso"
+
+
+def classify_faces(d, rest_pos):
+    """Rôle (couleur) de chaque face : d'après la case de la palette d'origine, l'os principal et
+    l'orientation de la face dans la pose de repos (ventre doré dessous, dos plus sombre)."""
+    dom = []
+    for jj, ww in zip(d.joints, d.weights):
+        k = max(range(4), key=lambda i: ww[i])
+        dom.append(d.jname[jj[k]])
+    slots, parts = [], []
+    for f in d.faces:
+        names = [dom[i] for i in f]
+        part = max(sorted(set(names)), key=names.count)   # ordre fixe : même résultat à chaque fois
+        p = part_of(part)
+        u = sum(d.uv[i][0] for i in f) / 3
+        v = sum(d.uv[i][1] for i in f) / 3
+        cell = (min(3, int(u * 4)), min(3, int(v * 4)))
+        a, b, c = (rest_pos[i] for i in f)
+        n = norm(cross(vsub(b, a), vsub(c, a)))
+        if cell == (0, 0):
+            s = "horn" if p == "head" else "claw"
+        elif cell == (1, 0):
+            s = "claw"
+        elif cell == (0, 1):
+            s = "membrane" if p in ("wing", "wingroot") else "mouth"
+        elif cell == (0, 3):
+            s = "eye"
+        elif p == "wing":
+            s = "wingbone"
+        elif p in ("torso", "neck", "tail", "head", "wingroot") and n[1] < -0.45:
+            s = "belly"
+        elif p in ("torso", "neck", "tail") and n[1] > 0.7:
+            s = "dorsal"
+        else:
+            s = "body"
+        slots.append(SLOT[s])
+        parts.append(p)
+    return slots, parts, dom
+
+
+# ---------------------------------------------------------------- la selle
+class Surface:
+    """Lancer de rayons sur le dos du dragon (pose de repos) pour coller la selle à la peau."""
+
+    def __init__(self, pos, faces, keep):
+        self.pos = pos
+        self.tris = [f for f, k in zip(faces, keep) if k]
+
+    def ray(self, o, dvec):
+        best = None
+        P = self.pos
+        for f in self.tris:
+            A, B, C = P[f[0]], P[f[1]], P[f[2]]
+            e1 = vsub(B, A); e2 = vsub(C, A)
+            h = cross(dvec, e2)
+            det = dot(e1, h)
+            if abs(det) < 1e-12:
+                continue
+            inv = 1.0 / det
+            s = vsub(o, A)
+            u = inv * dot(s, h)
+            if u < -1e-6 or u > 1 + 1e-6:
+                continue
+            q = cross(s, e1)
+            v = inv * dot(dvec, q)
+            if v < -1e-6 or u + v > 1 + 1e-6:
+                continue
+            t = inv * dot(e2, q)
+            if t > 1e-5 and (best is None or t < best[0]):
+                best = (t, f, (1 - u - v, u, v))
+        return best
+
+
+class Saddle:
+    """Construit la selle (pose de repos, unités du fichier source) et la rattache à la peau : chaque
+    sommet prend les poids d'os du point de peau le plus proche (il suit le dos comme la peau)."""
+
+    def __init__(self, d, rest_pos, faces_keep, jm_rest, S):
+        self.d = d
+        self.surf = Surface(rest_pos, d.faces, faces_keep)
+        self.jm_rest = jm_rest
+        self.k = 1.0 / S                     # cases -> unités du fichier source
+        self.verts = []                       # (position repos, poids (os, poids)), normale calculée après
+        self.faces = []                       # (a, b, c, couleur)
+        self.cache = {}
+
+    # -- peau
+    def axis_center(self, z):
+        top = self.surf.ray((0.0, 6.0, z), (0.0, -1.0, 0.0))
+        bot = self.surf.ray((0.0, -2.0, z), (0.0, 1.0, 0.0))
+        return (6.0 - top[0] + (-2.0 + bot[0])) / 2
+
+    def skin_at(self, z, ang):
+        """Point de peau à la position z (le long du corps) et à l'angle ang autour de l'axe
+        (0 = dessus, +90° = côté gauche du dragon), avec la normale et les poids d'os."""
+        key = (round(z, 4), round(ang, 4))
+        if key in self.cache:
+            return self.cache[key]
+        yc = self.axis_center(z)
+        a = math.radians(ang)
+        dirv = (math.sin(a), math.cos(a), 0.0)
+        hit = self.surf.ray((0.0, yc, z), dirv)
+        if hit is None:
+            raise RuntimeError(f"selle : pas de peau à z={z:.3f}, angle {ang}")
+        t, f, bc = hit
+        P = self.surf.pos
+        p = (0.0 + dirv[0] * t, yc + dirv[1] * t, z)
+        n = norm(cross(vsub(P[f[1]], P[f[0]]), vsub(P[f[2]], P[f[0]])))
+        if dot(n, dirv) < 0:
+            n = vmul(n, -1)
+        w = {}
+        for i, b in zip(f, bc):
+            for j, ww in zip(self.d.joints[i], self.d.weights[i]):
+                if ww > 0:
+                    w[j] = w.get(j, 0.0) + ww * b
+        best = sorted(w.items(), key=lambda kv: -kv[1])[:4]
+        tot = sum(x[1] for x in best)
+        weights = tuple((j, ww / tot) for j, ww in best)
+        res = (p, n, dirv, weights)
+        self.cache[key] = res
+        return res
+
+    def out(self, z, ang, off):
+        """Point à « off » cases au-dessus de la peau (le long du rayon), et ses poids."""
+        p, n, dirv, w = self.skin_at(z, ang)
+        return vadd(p, vmul(dirv, off * self.k)), w
+
+    # -- géométrie
+    def vert(self, p, w):
+        self.verts.append((p, w))
+        return len(self.verts) - 1
+
+    def quad(self, a, b, c, e, col):
+        s = SLOT[col]
+        self.faces.append((a, b, c, s))
+        self.faces.append((a, c, e, s))
+
+    def grid(self, rows, col_fn, closed_u=False):
+        """rows[i][j] = index de sommet ; col_fn(i, j) = couleur du quadrilatère."""
+        for i in range(len(rows) - 1):
+            n = len(rows[i])
+            for j in range(n if closed_u else n - 1):
+                j2 = (j + 1) % n
+                self.quad(rows[i][j], rows[i][j2], rows[i + 1][j2], rows[i + 1][j], col_fn(i, j))
+
+    def slab(self, top, bot, col_top, col_side, col_bot=None, closed_u=False):
+        """Plaque épaisse : grilles du dessus et du dessous, plus le pourtour."""
+        nr, nc = len(top), len(top[0])
+        self.grid(top, col_top, closed_u)
+        bot_rev = [list(reversed(r)) for r in bot]
+        self.grid(bot_rev, col_bot or col_side, closed_u)
+        if not closed_u:
+            for i in range(nr - 1):     # bords gauche et droit
+                self.quad(top[i][0], top[i + 1][0], bot[i + 1][0], bot[i][0], col_side(i, 0))
+                self.quad(top[i + 1][nc - 1], top[i][nc - 1], bot[i][nc - 1], bot[i + 1][nc - 1], col_side(i, nc - 1))
+        for j in range(nc if closed_u else nc - 1):   # bords avant et arrière
+            j2 = (j + 1) % nc
+            self.quad(top[0][j2], top[0][j], bot[0][j], bot[0][j2], col_side(0, j))
+            self.quad(top[nr - 1][j], top[nr - 1][j2], bot[nr - 1][j2], bot[nr - 1][j], col_side(nr - 1, j))
+
+    def box(self, center, ax, ay, az, w, col):
+        """Petit pavé rigide (boucle, étrier) : demi-côtés le long de ax, ay, az."""
+        idx = []
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                for sz in (-1, 1):
+                    p = vadd(center, vadd(vadd(vmul(ax, sx), vmul(ay, sy)), vmul(az, sz)))
+                    idx.append(self.vert(p, w))
+        f = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
+        for a, b, c, e in f:
+            self.quad(idx[a], idx[b], idx[c], idx[e], col)
+
+    def bar(self, p0, p1, side, r, w, col):
+        """Barre de section carrée de p0 à p1 (side = une direction perpendiculaire)."""
+        c = lerp(p0, p1, 0.5)
+        ax = vmul(vsub(p1, p0), 0.5)
+        s1 = vmul(norm(vsub(side, vmul(norm(ax), dot(side, norm(ax))))), r)
+        s2 = vmul(norm(cross(ax, s1)), r)
+        self.box(c, ax, s1, s2, w, col)
+
+    def build(self, z_c):
+        """z_c : position du centre du siège le long du corps (unités source)."""
+        k = self.k
+        H = PZ_HUMAN
+        # dimensions en cases, à l'échelle d'un personnage du jeu
+        seat_len, blanket_len = 0.40 * H, 0.66 * H
+        z0, z1 = z_c - seat_len / 2 * k, z_c + seat_len / 2 * k          # arrière, avant du siège
+        b0, b1 = z_c - blanket_len * 0.56 * k, z_c + blanket_len * 0.44 * k
+        # 1. tapis de selle : descend sur les flancs, galon doré au bord
+        NR, NA = 7, 13
+        A = 108.0
+        top, bot = [], []
+        for i in range(NR):
+            z = b0 + (b1 - b0) * i / (NR - 1)
+            rt, rb = [], []
+            for j in range(NA):
+                ang = -A + 2 * A * j / (NA - 1)
+                pt, w = self.out(z, ang, 0.03)
+                pb, _ = self.out(z, ang, 0.004)
+                rt.append(self.vert(pt, w)); rb.append(self.vert(pb, w))
+            top.append(rt); bot.append(rb)
+        edge = lambda i, j: "trim" if i in (0, NR - 2) or j in (0, NA - 2) else "blanket"
+        self.slab(top, bot, edge, lambda i, j: "trim")
+        # 2. siège : coque de cuir, pommeau devant, troussequin derrière, creux au milieu
+        NR, NA = 9, 7
+        top, bot = [], []
+        self.seat_rows = []
+        for i in range(NR):
+            u = i / (NR - 1)                       # 0 = arrière, 1 = avant
+            z = z0 + (z1 - z0) * u
+            half = 38.0 - 17.0 * smoothstep(0.55, 1.0, u) - 6.0 * smoothstep(0.25, 0.0, u)
+            rise = 0.045 + 0.12 * smoothstep(0.30, 0.0, u) ** 1.3 + 0.10 * smoothstep(0.72, 1.0, u) ** 1.5
+            rt, rb = [], []
+            for j in range(NA):
+                s = -1 + 2 * j / (NA - 1)
+                ang = half * s
+                lift = rise * (1 - 0.35 * s * s) if 0.2 < u < 0.8 else rise
+                pt, w = self.out(z, ang, 0.03 + lift)
+                pb, _ = self.out(z, ang, 0.026)
+                rt.append(self.vert(pt, w)); rb.append(self.vert(pb, w))
+            top.append(rt); bot.append(rb)
+            self.seat_rows.append((z, rt))
+        self.slab(top, bot, lambda i, j: "seat", lambda i, j: "leather")
+        # point de selle : le creux du siège (hanches du cavalier), sur l'axe
+        best = None
+        for z, row in self.seat_rows[2:-2]:
+            p = self.verts[row[NA // 2]][0]
+            if best is None or p[1] < best[0][1]:
+                best = (p, self.verts[row[NA // 2]][1])
+        self.point = best
+        # 3. quartiers : pans de cuir qui tombent sur les flancs sous le siège
+        for side in (1, -1):
+            top, bot = [], []
+            for i in range(4):
+                z = z_c + (-0.09 + 0.18 * i / 3) * H * k
+                rt, rb = [], []
+                for j in range(4):
+                    ang = side * (34.0 + 50.0 * j / 3)
+                    pt, w = self.out(z, ang, 0.046)
+                    pb, _ = self.out(z, ang, 0.032)
+                    rt.append(self.vert(pt, w)); rb.append(self.vert(pb, w))
+                if side < 0:
+                    rt.reverse(); rb.reverse()
+                top.append(rt); bot.append(rb)
+            self.slab(top, bot, lambda i, j: "leather", lambda i, j: "strap")
+        # 4. sangles autour du ventre, avec une boucle d'acier de chaque côté
+        for zg, wid in ((z_c + 0.12 * H * k, 0.05 * H), (z_c - 0.16 * H * k, 0.035 * H)):
+            top, bot = [], []
+            NA2 = 20
+            for i in range(2):
+                z = zg + (i - 0.5) * wid * k
+                rt, rb = [], []
+                for j in range(NA2):
+                    ang = -180.0 + 360.0 * j / NA2
+                    over = 0.055 if abs(ang) < 112 else 0.022
+                    pt, w = self.out(z, ang, over + 0.016)
+                    pb, _ = self.out(z, ang, over - 0.004)
+                    rt.append(self.vert(pt, w)); rb.append(self.vert(pb, w))
+                top.append(rt); bot.append(rb)
+            self.slab(top, bot, lambda i, j: "strap", lambda i, j: "strap", closed_u=True)
+            for side in (1, -1):
+                p, n, dirv, w = self.skin_at(zg, side * 112.0)
+                c = vadd(p, vmul(dirv, 0.09 * k))
+                fwd = (0.0, 0.0, 1.0)
+                up = norm(cross(fwd, dirv)) if side > 0 else norm(cross(dirv, fwd))
+                self.box(c, vmul(fwd, wid * 0.75 * k), vmul(up, 0.045 * k), vmul(dirv, 0.012 * k), w, "steel")
+        # 5. étrivières et étriers (pendent sous le siège, de chaque côté)
+        seat_top_y = self.point[0][1]
+        for side in (1, -1):
+            za = z_c - 0.02 * H * k
+            pa, wa = self.out(za, side * 40.0, 0.05)             # attache sous le bord du siège
+            pc, _ = self.out(za, side * 92.0, 0.07)              # sur le flanc, au plus large
+            drop = 0.56 * H * k
+            pb = (pc[0] + side * 0.03 * k, seat_top_y - drop, pc[2])
+            fwd = (0.0, 0.0, 1.0)
+            self.bar(pa, pc, fwd, 0.012 * H * k, wa, "strap")
+            self.bar(pc, pb, fwd, 0.012 * H * k, wa, "strap")
+            # l'étrier : un arceau d'acier (deux montants, le haut, la semelle)
+            hw, hh, r = 0.075 * H * k, 0.11 * H * k, 0.008 * H * k
+            lat = (side * 1.0, 0.0, 0.0)
+            top_c = pb
+            bl = vadd(vadd(top_c, vmul(lat, -hw)), (0.0, -hh, 0.0))
+            br = vadd(vadd(top_c, vmul(lat, hw)), (0.0, -hh, 0.0))
+            tl = vadd(top_c, vmul(lat, -hw * 0.45))
+            tr = vadd(top_c, vmul(lat, hw * 0.45))
+            self.bar(tl, tr, fwd, r, wa, "steel")
+            self.bar(tl, bl, fwd, r, wa, "steel")
+            self.bar(tr, br, fwd, r, wa, "steel")
+            tread = lerp(bl, br, 0.5)
+            self.box(tread, vmul(lat, hw * 1.05), (0.0, r * 1.2, 0.0), (0.0, 0.0, 0.035 * H * k), wa, "steel")
+        # 6. sacoches derrière le troussequin
+        for side in (1, -1):
+            zb = z0 - 0.03 * H * k
+            p, n, dirv, w = self.skin_at(zb, side * 66.0)
+            c = vadd(p, vmul(dirv, 0.085 * k))
+            fwd = (0.0, 0.0, 1.0)
+            up = norm(cross(fwd, dirv)) if side > 0 else norm(cross(dirv, fwd))
+            self.box(c, vmul(fwd, 0.07 * H * k), vmul(up, 0.055 * H * k), vmul(dirv, 0.035 * H * k), w, "leather")
+            self.box(vadd(c, vmul(up, 0.04 * H * k)), vmul(fwd, 0.072 * H * k), vmul(up, 0.02 * H * k),
+                     vmul(dirv, 0.04 * H * k), w, "strap")
+
+    def to_bind(self):
+        """Ramène chaque sommet dans le repère de liaison du maillage (comme les sommets du dragon)."""
+        out = []
+        for p, w in self.verts:
+            joints = tuple(j for j, _ in w) + (0,) * (4 - len(w))
+            weights = tuple(x for _, x in w) + (0.0,) * (4 - len(w))
+            m = blend(self.jm_rest, joints, weights)
+            out.append((xf(inv_affine(m), p), joints, weights))
+        return out
+
+
+# ---------------------------------------------------------------- assemblage du maillage final
+class Rig:
+    """Le maillage final (dragon + selle) prêt à être figé image par image : un sommet par
+    (sommet source, couleur) ; normales et positions calculées par la peau du squelette."""
+
+    def __init__(self, d):
+        self.d = d
+        rest_local = d.pose(None, 0)
+        W = d.world(rest_local)
+        self.jm_rest = d.joint_mats(W)
+        rest_pos = [xf(blend(self.jm_rest, j, w), p) for p, j, w in zip(d.pos, d.joints, d.weights)]
+        self.rest_pos = rest_pos
+        self.face_slot, self.face_part, self.dom = classify_faces(d, rest_pos)
+        xs = [p[0] for p in rest_pos]
+        self.rest_span = max(xs) - min(xs)
+        self.S = WINGSPAN / self.rest_span          # cases par unité source
+        # selle : rayons sur le corps (pas sur les ailes ni les pattes)
+        keep = [p in ("torso", "neck", "wingroot", "leg") and SLOTS[s] not in ("claw",)
+                for p, s in zip(self.face_part, self.face_slot)]
+        self.saddle = Saddle(d, rest_pos, keep, self.jm_rest, self.S)
+        self.saddle.build(self.saddle_center_z())
+        sb = self.saddle.to_bind()
+        # sommets : (position liaison, normale liaison, os, poids, couleur). Les sommets d'une même position
+        # et d'une même couleur sont fusionnés quand leurs faces font un angle de moins de SMOOTH_DEG
+        # (normales lissées) : les arêtes vives (ailes, cornes, crête) restent nettes, le fichier est 2 fois
+        # plus petit qu'en facettes plates.
+        self.vsrc = []
+        self.faces = []
+        cos_t = math.cos(math.radians(SMOOTH_DEG))
+        groups = {}
+        corners = []
+        key = {}
+        for f, s in zip(d.faces, self.face_slot):
+            a, b, c = (d.pos[i] for i in f)
+            g = cross(vsub(b, a), vsub(c, a))
+            fn = norm(g)
+            tri = []
+            for i in f:
+                pk = (tuple(round(x, 5) for x in d.pos[i]), s)
+                cl = groups.setdefault(pk, [])
+                for c_ in cl:
+                    if dot(c_[0], fn) > cos_t:
+                        c_[1][0] += g[0]; c_[1][1] += g[1]; c_[1][2] += g[2]
+                        tri.append(c_[2])
+                        break
+                else:
+                    idx = len(self.vsrc)
+                    cl.append((fn, [g[0], g[1], g[2]], idx))
+                    self.vsrc.append([d.pos[i], None, d.joints[i], d.weights[i], s])
+                    tri.append(idx)
+                key[(i, s)] = tri[-1]
+            self.faces.append(tuple(tri))
+        for cl in groups.values():
+            for fn, acc, idx in cl:
+                self.vsrc[idx][1] = norm(tuple(acc))
+        self.vsrc = [tuple(v) for v in self.vsrc]
+        self.n_dragon_faces = len(self.faces)
+        base = len(self.vsrc)
+        # selle : normales calculées dans la pose de repos (lisses par pièce), ramenées au repère de liaison
+        sv = self.saddle.verts
+        acc = [[0.0, 0.0, 0.0] for _ in sv]
+        for a, b, c, s in self.saddle.faces:
+            n = cross(vsub(sv[b][0], sv[a][0]), vsub(sv[c][0], sv[a][0]))
+            for i in (a, b, c):
+                acc[i][0] += n[0]; acc[i][1] += n[1]; acc[i][2] += n[2]
+        skey = {}
+        for a, b, c, s in self.saddle.faces:
+            tri = []
+            for i in (a, b, c):
+                k = (i, s)
+                if k not in skey:
+                    skey[k] = len(self.vsrc)
+                    pb, joints, weights = sb[i]
+                    m = blend(self.jm_rest, joints, weights)
+                    nb = norm(xd(inv_affine(m), norm(tuple(acc[i]))))
+                    self.vsrc.append((pb, nb, joints, weights, s))
+                tri.append(skey[k])
+            self.faces.append(tuple(tri))
+        self.n_saddle_verts = len(self.vsrc) - base
+        # repères : selle (point) et gueule
+        sp, sw = self.saddle.point
+        joints = tuple(j for j, _ in sw) + (0,) * (4 - len(sw))
+        weights = tuple(x for _, x in sw) + (0.0,) * (4 - len(sw))
+        self.saddle_bind = (xf(inv_affine(blend(self.jm_rest, joints, weights)), sp), joints, weights)
+        # pieds : sommets des doigts (os .004 et .Tip des pattes)
+        feet = set(i for i, n in enumerate(self.dom) if n.startswith("Leg") and (n.endswith(".004") or n.endswith(".Tip")))
+        self.foot_verts = sorted(set(k for (i, s), k in key.items() if i in feet))
+        jaws = set(i for i, n in enumerate(self.dom) if n in ("Head.002", "Head.003", "Head.Tip", "Head.downTip"))
+        self.jaw_verts = sorted(set(k for (i, s), k in key.items() if i in jaws))
+
+    def saddle_center_z(self):
+        """Centre du siège : juste derrière la racine des ailes."""
+        d = self.d
+        W = d.world(d.pose(None, 0))
+        root = W[d.node("Body.002_L")]
+        return root[14] - 0.36 * PZ_HUMAN / self.S
+
+    def frame(self, local):
+        """Positions et normales (repère source) de tous les sommets pour une pose ; + selle et gueule."""
+        d = self.d
+        W = d.world(local)
+        jm = d.joint_mats(W)
+        P, N = [], []
+        cache = {}
+        for pb, nb, joints, weights, s in self.vsrc:
+            k = (joints, weights)
+            m = cache.get(k)
+            if m is None:
+                m = cache[k] = blend(jm, joints, weights)
+            P.append(xf(m, pb))
+            N.append(norm(xd(m, nb)))
+        sp, sj, sw = self.saddle_bind
+        saddle = xf(blend(jm, sj, sw), sp)
+        up_jaw, low_jaw, snout = W[d.node("Head.Tip")], W[d.node("Head.downTip")], W[d.node("Head.002")]
+        a = (up_jaw[12], up_jaw[13], up_jaw[14])
+        b = (low_jaw[12], low_jaw[13], low_jaw[14])
+        h = (snout[12], snout[13], snout[14])
+        fwd = norm(vsub(a, h))
+        mid = lerp(a, b, 0.5)
+        tip = max(dot(vsub(P[i], mid), fwd) for i in self.jaw_verts)    # bout du museau
+        mouth = vadd(mid, vmul(fwd, tip + 0.05))                          # juste devant la gueule
+        return P, N, saddle, mouth, W
+
+    def feet_min(self, P):
+        """Hauteur du plus bas des pieds."""
+        return min(P[i][1] for i in self.foot_verts)
+
+
+# ---------------------------------------------------------------- les images de chaque animation
+class Frame:
+    """Une image figée, dans le repère du .glb (cases) : +X avant, +Y haut, -Z gauche ; origine au sol."""
+
+    def __init__(self, anim, index, name, pos, nrm, saddle, mouth):
+        self.anim, self.index, self.name = anim, index, name
+        self.pos, self.nrm = pos, nrm
+        self.saddle, self.mouth = saddle, mouth
+
+
+def sample_times(d, clip, n, loop):
+    dur = d.anims[clip][1]
+    if loop:
+        return [(dur * k / n, k / n) for k in range(n)], n / dur
+    return [(dur * k / (n - 1), k / (n - 1)) for k in range(n)], (n - 1) / dur
+
+
+def build_frames(d, rig, only=None):
+    """Toutes les images (ou seulement celles de « only » : {anim: [indices]}). Renvoie (images, infos)."""
+    raw = {}
+    info = {}
+    for anim, clip, n, loop in ANIMS:
+        if only is not None and anim not in only:
+            continue
+        times, fps = sample_times(d, clip, n, loop)
+        if anim == "glide":                      # ailes ouvertes à plat (début du vol battu)
+            times, fps = [(0.0, k / n) for k in range(n)], 1.0
+        info[anim] = (fps, loop)
+        lst = []
+        for k, (t, frac) in enumerate(times):
+            if only is not None and only[anim] is not None and k not in only[anim]:
+                continue
+            local = animated_pose(d, anim, clip, t, frac)
+            P, N, saddle, mouth, W = rig.frame(local)
+            lst.append((k, frac, P, N, saddle, mouth, rig.feet_min(P)))
+        raw[anim] = lst
+    return raw, info
+
+
+def normalise(rig, raw, ref=None):
+    """Passe au repère du jeu : échelle (envergure 8 cases), origine au sol sous la selle au repos.
+    ref = (Z0, décalages) déjà calculés (pour ne refaire qu'une image)."""
+    S = rig.S
+    if ref is None:
+        idle0 = raw["idle"][0]
+        Z0 = idle0[4][2]
+        lift = {}
+        ground = {a: -min(f[6] for f in raw[a]) for a in raw if a in ("idle", "walk", "attack")}
+        for a in raw:
+            if a in ground:
+                lift[a] = ground[a]
+            elif a == "takeoff":
+                lift[a] = -raw[a][0][6]
+            else:
+                lift[a] = ground["idle"]
+        ref = (Z0, lift)
+    Z0, lift = ref
+    frames = {}
+    for a, lst in raw.items():
+        out = []
+        for k, frac, P, N, saddle, mouth, feet in lst:
+            bob = 0.06 * math.sin(2 * math.pi * (frac - 0.65)) if a == "fly" else 0.0
+            off = lift[a]
+
+            def tr(p):
+                return ((p[2] - Z0) * S, (p[1] + off) * S + bob, -p[0] * S)
+            pos = [tr(p) for p in P]
+            nrm = [(n[2], n[1], -n[0]) for n in N]
+            out.append(Frame(a, k, f"DBLF_{a}_{k:02d}", pos, nrm, tr(saddle), tr(mouth)))
+        frames[a] = out
+    return frames, ref
+
+
+def contract_point(p):
+    """Repère du .glb -> repère du contrat Lua : x avant (cases), y gauche (cases), z haut (étages)."""
+    return (p[0], -p[2], p[1] / LEVEL)
+
+
+# ---------------------------------------------------------------- écriture et vérification des .glb
+def f32(x):
+    return struct.unpack("<f", struct.pack("<f", x))[0]
+
+
+def glb_bytes(name, pos, nrm, uv, faces):
+    nv = len(pos)
+    itype, ifmt, isize = (5123, "H", 2) if nv < 65536 else (5125, "I", 4)
+    pb = b"".join(struct.pack("<3f", *p) for p in pos)
+    nb = b"".join(struct.pack("<3f", *n) for n in nrm)
+    ub = b"".join(struct.pack("<2f", *t) for t in uv)
+    ib = b"".join(struct.pack("<3" + ifmt, *f) for f in faces)
+    views, blob = [], b""
+    for data, target in ((pb, 34962), (nb, 34962), (ub, 34962), (ib, 34963)):
+        while len(blob) % 4:
+            blob += b"\x00"
+        views.append({"buffer": 0, "byteOffset": len(blob), "byteLength": len(data), "target": target})
+        blob += data
+    while len(blob) % 4:
+        blob += b"\x00"
+    p32 = [tuple(f32(c) for c in p) for p in pos]
+    mn = [min(p[k] for p in p32) for k in range(3)]
+    mx = [max(p[k] for p in p32) for k in range(3)]
+    js = {
+        "asset": {"version": "2.0", "generator": "make_dragon3d.py (Dragon Bloodline)",
+                  "copyright": "Dragon : bocdagla (CC BY), modifié ; selle : Dragon Bloodline"},
+        "scene": 0,
+        "scenes": [{"name": "Scene", "nodes": [0]}],
+        "nodes": [{"name": name, "mesh": 0}],
+        "meshes": [{"name": name, "primitives": [{"attributes": {"POSITION": 0, "NORMAL": 1, "TEXCOORD_0": 2},
+                                                   "indices": 3, "material": 0, "mode": 4}]}],
+        "materials": [{"name": "DBL_Dragon", "doubleSided": True,
+                       "pbrMetallicRoughness": {"baseColorFactor": [1, 1, 1, 1], "metallicFactor": 0.0,
+                                                "roughnessFactor": 1.0}}],
+        "accessors": [
+            {"bufferView": 0, "componentType": 5126, "count": nv, "type": "VEC3", "min": mn, "max": mx},
+            {"bufferView": 1, "componentType": 5126, "count": nv, "type": "VEC3"},
+            {"bufferView": 2, "componentType": 5126, "count": nv, "type": "VEC2"},
+            {"bufferView": 3, "componentType": itype, "count": len(faces) * 3, "type": "SCALAR"},
+        ],
+        "bufferViews": views,
+        "buffers": [{"byteLength": len(blob)}],
+    }
+    jb = json.dumps(js, separators=(",", ":")).encode("utf-8")
+    while len(jb) % 4:
+        jb += b" "
+    total = 12 + 8 + len(jb) + 8 + len(blob)
+    return (b"glTF" + struct.pack("<II", 2, total) + struct.pack("<II", len(jb), 0x4E4F534A) + jb
+            + struct.pack("<II", len(blob), 0x004E4942) + blob)
+
+
+def check_glb(path, pos, faces):
+    """Relit le fichier avec notre lecteur et le confronte à la spécification glTF 2.0 (format binaire)."""
+    data = open(path, "rb").read()
+    err = []
+    if data[:4] != b"glTF" or struct.unpack_from("<I", data, 4)[0] != 2:
+        err.append("en-tête")
+    if struct.unpack_from("<I", data, 8)[0] != len(data):
+        err.append("longueur totale")
+    jl, jt = struct.unpack_from("<II", data, 12)
+    if jt != 0x4E4F534A or jl % 4:
+        err.append("morceau JSON (type ou alignement sur 4 octets)")
+    bl, bt = struct.unpack_from("<II", data, 20 + jl)
+    if bt != 0x004E4942 or bl % 4 or 28 + jl + bl != len(data):
+        err.append("morceau BIN (type, alignement ou longueur)")
+    js, binc = read_glb(path)
+    if js.get("asset", {}).get("version") != "2.0":
+        err.append("asset.version")
+    buf = js["buffers"][0]["byteLength"]
+    if not (buf <= len(binc) < buf + 4):
+        err.append("buffers[0].byteLength")
+    for i, v in enumerate(js["bufferViews"]):
+        if v["byteOffset"] % 4 or v["byteOffset"] + v["byteLength"] > buf:
+            err.append(f"bufferView {i}")
+    prim = js["meshes"][0]["primitives"][0]
+    if len(js["meshes"]) != 1 or len(js["meshes"][0]["primitives"]) != 1 or len(js["materials"]) != 1:
+        err.append("un seul maillage, une seule primitive, une seule matière")
+    acc = js["accessors"]
+    for i, a in enumerate(acc):
+        need = COMP_SIZE[a["componentType"]] * TYPE_N[a["type"]] * a["count"]
+        if a.get("byteOffset", 0) + need > js["bufferViews"][a["bufferView"]]["byteLength"]:
+            err.append(f"accessor {i} dépasse sa vue")
+    P = read_accessor(js, binc, prim["attributes"]["POSITION"])
+    N = read_accessor(js, binc, prim["attributes"]["NORMAL"])
+    T = read_accessor(js, binc, prim["attributes"]["TEXCOORD_0"])
+    I = [i[0] for i in read_accessor(js, binc, prim["indices"])]
+    pa = acc[prim["attributes"]["POSITION"]]
+    if pa.get("min") != [min(p[k] for p in P) for k in range(3)] or pa.get("max") != [max(p[k] for p in P) for k in range(3)]:
+        err.append("POSITION min/max")
+    if not (len(P) == len(N) == len(T)):
+        err.append("nombre de sommets des attributs")
+    if len(I) % 3 or max(I) >= len(P):
+        err.append("indices")
+    if any(abs(math.sqrt(n[0] ** 2 + n[1] ** 2 + n[2] ** 2) - 1) > 2e-3 for n in N):
+        err.append("normales non unitaires")
+    if any(not (0 <= t[0] <= 1 and 0 <= t[1] <= 1) for t in T):
+        err.append("UV hors de [0, 1]")
+    if any(x != x for p in P for x in p):
+        err.append("NaN")
+    if any(abs(a - f32(b)) > 1e-6 for p, q in zip(P, pos) for a, b in zip(p, q)):
+        err.append("positions relues différentes")
+    if [tuple(I[k:k + 3]) for k in range(0, len(I), 3)] != [tuple(f) for f in faces]:
+        err.append("faces relues différentes")
+    if err:
+        raise RuntimeError(f"{path} : " + ", ".join(err))
+    return len(data)
+
+
+def slot_uv(s):
+    return ((s + 0.5) / len(SLOTS), 0.5)
+
+
+# ---------------------------------------------------------------- texture, icône
+def palette_colors(name):
+    cols = dict(SADDLE_COLORS)
+    if name == "rouge":
+        cols.update(PALETTES["rouge"])
+        return cols
+    w, h, px = read_png(os.path.join(SRC_DIR, ORIG_PALETTES[name]))
+
+    def cell(x, y):
+        o = ((y * h // 4) * w + x * w // 4) * 4
+        return tuple(px[o:o + 3])
+    body = cell(2, 2)
+    cols.update({"body": body, "dorsal": tuple(int(c * 0.75) for c in body),
+                 "belly": tuple(min(255, int(c * 1.35 + 10)) for c in body), "membrane": cell(0, 1),
+                 "wingbone": body, "horn": cell(0, 0), "claw": cell(0, 0), "eye": cell(0, 3), "mouth": cell(0, 1)})
+    return cols
+
+
+def texture_rgba(cols):
+    px = bytearray()
+    for y in range(TEX_H):
+        for s in SLOTS:
+            px += bytes(tuple(cols[s]) + (255,)) * STRIPE
+    return px
+
+
+# ---------------------------------------------------------------- dessin (images 2D, aperçus, affiche)
+SQ2 = math.sqrt(0.5)
+SIN30, COS30 = 0.5, math.sqrt(3) / 2
+CAM = (SQ2 * COS30, SQ2 * COS30, SIN30)               # vers la caméra (monde du jeu : x est, y sud, z haut)
+LEFT_SCREEN = (-SQ2, SQ2, 0.0)
+LIGHT = norm(vadd(vadd(vmul(CAM, 0.25), (0, 0, 1.0)), vmul(LEFT_SCREEN, 0.45)))
+HALF = norm(vadd(LIGHT, CAM))
+OUTLINE = (26, 8, 10)
+
+
+def to_world(p, heading_deg):
+    """Repère du dragon (avant, gauche, haut ; cases) -> monde du jeu pour un cap donné (0 = est, 90 = sud)."""
+    a = math.radians(heading_deg)
+    hx, hy = math.cos(a), math.sin(a)
+    lx, ly = hy, -hx
+    return (p[0] * hx + p[1] * lx, p[0] * hy + p[1] * ly, p[2])
+
+
+def project(w):
+    s = (w[0] + w[1]) * SQ2
+    return ((w[0] - w[1]) * SQ2, s * SIN30 - w[2] * COS30, s * COS30 + w[2] * SIN30)
+
+
+def shade(c, n):
+    dif = max(0.0, dot(n, LIGHT))
+    amb = 0.42 + 0.10 * n[2]
+    rim = 0.18 * (1 - max(0.0, dot(n, CAM))) ** 3
+    spec = 0.16 * max(0.0, dot(n, HALF)) ** 20
+    k = amb + 0.70 * dif
+    return tuple(min(255.0, c[i] * k + rim * (255, 190, 140)[i] + spec * 255) for i in range(3))
+
+
+def scene_tris(frame, faces, slots, cols, heading, origin=None, extra=None):
+    """Triangles (monde du jeu, relatifs à origin) avec couleurs ombrées par sommet."""
+    o = origin if origin is not None else frame.saddle
+    tris = []
+    P = [to_world((p[0] - o[0], -(p[2] - o[2]), p[1] - o[1]), heading) for p in frame.pos]
+    N = [to_world((n[0], -n[2], n[1]), heading) for n in frame.nrm]
+    allf = [(f, cols[SLOTS[s]]) for f, s in zip(faces, slots)]
+    for (a, b, c), col in allf:
+        A, B, C = P[a], P[b], P[c]
+        g = cross(vsub(B, A), vsub(C, A))
+        flip = -1.0 if dot(g, CAM) < 0 else 1.0
+        ks = [shade(col, vmul(N[i], flip)) for i in (a, b, c)]
+        tris.append((A, B, C, ks))
+    for A, B, C, col in (extra or []):
+        g = norm(cross(vsub(B, A), vsub(C, A)))
+        if dot(g, CAM) < 0:
+            g = vmul(g, -1)
+        k = shade(col, g)
+        tris.append((A, B, C, [k, k, k]))
+    return tris
+
+
+def rasterize(tris, W, H, ox, oy, sc):
+    INF = -1e9
+    zbuf = [INF] * (W * H)
+    cbuf = [None] * (W * H)
+    for A, B, C, ks in tris:
+        pts = []
+        for p in (A, B, C):
+            u, v, dep = project(p)
+            pts.append((ox + u * sc, oy + v * sc, dep))
+        (x0, y0, d0), (x1, y1, d1), (x2, y2, d2) = pts
+        k0, k1, k2 = ks
+        area = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0)
+        if abs(area) < 1e-9:
+            continue
+        inv = 1.0 / area
+        xmin = max(0, int(math.floor(min(x0, x1, x2))))
+        xmax = min(W - 1, int(math.ceil(max(x0, x1, x2))))
+        ymin = max(0, int(math.floor(min(y0, y1, y2))))
+        ymax = min(H - 1, int(math.ceil(max(y0, y1, y2))))
+        for y in range(ymin, ymax + 1):
+            py = y + 0.5
+            row = y * W
+            for x in range(xmin, xmax + 1):
+                px = x + 0.5
+                w0 = ((x1 - px) * (y2 - py) - (x2 - px) * (y1 - py)) * inv
+                if w0 < 0: continue
+                w1 = ((x2 - px) * (y0 - py) - (x0 - px) * (y2 - py)) * inv
+                if w1 < 0: continue
+                w2 = 1.0 - w0 - w1
+                if w2 < 0: continue
+                dep = w0 * d0 + w1 * d1 + w2 * d2
+                i = row + x
+                if dep > zbuf[i]:
+                    zbuf[i] = dep
+                    cbuf[i] = (w0 * k0[0] + w1 * k1[0] + w2 * k2[0], w0 * k0[1] + w1 * k1[1] + w2 * k2[1],
+                               w0 * k0[2] + w1 * k1[2] + w2 * k2[2])
+    return cbuf
+
+
+def bounds(tris):
+    us, vs = [], []
+    for t in tris:
+        for p in t[:3]:
+            u, v, _ = project(p)
+            us.append(u); vs.append(v)
+    return min(us), max(us), min(vs), max(vs)
+
+
+def render(tris, K, ss=2, margin=3, outline=True, box=None):
+    """Image RVBA (lignes de tuples) ; l'origine des triangles (0, 0, 0) tombe en (ax, ay) pixels."""
+    umin, umax, vmin, vmax = box or bounds(tris)
+    w = int(math.ceil((umax - umin) * K)) + 2 * margin
+    h = int(math.ceil((vmax - vmin) * K)) + 2 * margin
+    ax, ay = margin - umin * K, margin - vmin * K
+    W, H = w * ss, h * ss
+    cbuf = rasterize(tris, W, H, ax * ss, ay * ss, K * ss)
+    img = []
+    for y in range(h):
+        row = []
+        for x in range(w):
+            r = g = b = 0.0
+            n = 0
+            for j in range(ss):
+                base = (y * ss + j) * W + x * ss
+                for i in range(ss):
+                    c = cbuf[base + i]
+                    if c is not None:
+                        r += c[0]; g += c[1]; b += c[2]; n += 1
+            row.append((r / n, g / n, b / n, n / (ss * ss)) if n else (0.0, 0.0, 0.0, 0.0))
+        img.append(row)
+    if outline:
+        img = add_outline(img)
+    out = [[(int(r + 0.5), int(g + 0.5), int(b + 0.5), int(a * 255 + 0.5)) for r, g, b, a in row] for row in img]
+    return out, ax, ay
+
+
+def add_outline(img):
+    """Contour sombre d'un pixel (lisible sur l'herbe comme sur la route)."""
+    h, w = len(img), len(img[0])
+    out = [row[:] for row in img]
+    for y in range(h):
+        for x in range(w):
+            a = img[y][x][3]
+            if a >= 0.999:
+                continue
+            m = 0.0
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, -1), (1, -1), (-1, 1)):
+                xx, yy = x + dx, y + dy
+                if 0 <= xx < w and 0 <= yy < h:
+                    m = max(m, img[yy][xx][3] * (1.0 if dx == 0 or dy == 0 else 0.6))
+            oa = m * 0.85
+            if oa > a:
+                r, g, b, _ = img[y][x]
+                k = a / oa if oa > 0 else 0
+                out[y][x] = (r * k + OUTLINE[0] * (1 - k), g * k + OUTLINE[1] * (1 - k), b * k + OUTLINE[2] * (1 - k), oa)
+    return out
+
+
+def img_bytes(img):
+    return bytearray(c for row in img for p in row for c in p)
+
+
+def save_img(path, img):
+    write_png(path, len(img[0]), len(img), img_bytes(img))
+
+
+# ---------------------------------------------------------------- fichiers du jeu
+def write_text(path, text):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", newline="\n", encoding="utf-8") as f:
+        f.write(text)
+
+
+def model_scripts(frames):
+    L = ["/*",
+         "    Dragon Bloodline : le dragon en 3D, une image = un modèle immobile (fichier généré par",
+         "    make_dragon3d.py, ne pas modifier à la main).",
+         "    1 unité du .glb = 1 case : le jeu agrandit les modèles d'objets de 1,5 et undoCoreScale",
+         "    (ModelScript.Load) multiplie scale par 2/3. Texture : bandes de couleur, une seule pour tout.",
+         "*/",
+         f"module {MODULE}", "{"]
+    for f in frames:
+        L += [f"    model {f.name}", "    {",
+              f"        mesh = {MODULE}/{f.name},",
+              f"        texture = {MODULE}/DBL_Dragon,",
+              "        static = true,",
+              "        scale = 1.0,",
+              "        undoCoreScale = true,",
+              "    }", ""]
+    L += ["}", ""]
+    return "\n".join(L)
+
+
+def item_scripts(frames):
+    L = ["/*",
+         "    Dragon Bloodline : objets cachés, un par image du dragon 3D (fichier généré par make_dragon3d.py).",
+         "    Ils ne servent qu'à dessiner le dragon avec Render3DItem (WorldStaticModel = le modèle de l'image).",
+         "    Aucune table de butin ne les cite : ils n'apparaissent jamais dans le monde.",
+         "*/",
+         f"module {MODULE}", "{"]
+    for f in frames:
+        L += [f"    item {f.name}", "    {",
+              "        ItemType = base:normal,",
+              "        Weight = 0,",
+              "        Icon = DBL_Dragon,",
+              f"        WorldStaticModel = {MODULE}.{f.name},",
+              "    }", ""]
+    L += ["}", ""]
+    return "\n".join(L)
+
+
+def lua_num(x):
+    s = f"{x:.3f}"
+    return "0.000" if s == "-0.000" else s
+
+
+def model_data(frames_by_anim, info, idle_saddle):
+    L = ["-- Fichier généré par make_dragon3d.py : ne pas modifier à la main.",
+         "-- Le dragon 3D : animations (une image = un objet caché dessiné par Render3DItem), et pour chaque",
+         "-- image la selle (hanches du cavalier = position du joueur) et la gueule (sortie du feu).",
+         "-- Points relatifs à l'ORIGINE du modèle telle que le jeu la dessine (Render3DItem x, y, z) :",
+         "--   x = cases vers l'avant (la tête), y = cases vers la GAUCHE du dragon, z = étages vers le haut",
+         "--   (1 étage = 2,449 cases). Origine : au sol, à la verticale de la selle au repos.",
+         "-- Rotation : rot = (yawOffsetDeg + yawSign * cap) ramené entre 0 et 360 (rot >= 0 obligatoire :",
+         "-- avec rot < 0 le jeu prend les rotations de l'objet), cap = math.deg(math.atan2(dy, dx)), monde du jeu",
+         "-- (x vers l'est, y vers le sud). Voir docs/modele3d.md.",
+         "DragonBloodline = DragonBloodline or {}",
+         "DragonBloodline.MODEL = {",
+         "    anims = {  -- each: fps, loop, frames = list of item full types in play order"]
+    for anim, clip, n, loop in ANIMS:
+        if anim not in frames_by_anim:
+            continue
+        fps, lp = info[anim]
+        names = ", ".join(f'"{MODULE}.{f.name}"' for f in frames_by_anim[anim])
+        L.append(f"        {anim} = {{ fps = {fps:.2f}, loop = {'true' if lp else 'false'}, frames = {{ {names} }} }},")
+    L += ["    },",
+          "    points = {"]
+    for anim, clip, n, loop in ANIMS:
+        for f in frames_by_anim.get(anim, []):
+            s = contract_point(f.saddle)
+            m = contract_point(f.mouth)
+            L.append(f'        ["{MODULE}.{f.name}"] = {{ saddle = {{ x = {lua_num(s[0])}, y = {lua_num(s[1])}, z = {lua_num(s[2])} }}, '
+                     f'mouth = {{ x = {lua_num(m[0])}, y = {lua_num(m[1])}, z = {lua_num(m[2])} }} }},')
+    L += ["    },",
+          "    yawOffsetDeg = 0, yawSign = 1,   -- Render3DItem rotation = yawOffsetDeg + yawSign * headingDeg",
+          f"    wingspan = {WINGSPAN:.1f},        -- tiles, for the 2D ground shadow",
+          f"    saddleHeightIdle = {lua_num(contract_point(idle_saddle)[2])},  -- levels above the ground, idle pose",
+          "}", ""]
+    return "\n".join(L)
+
+
+# images 2D de secours : quelles images, dans quel ordre
+SPRITE_SET = {"fly": 6, "glide": 1, "idle": 1, "takeoff": 1}
+SPRITE_K = 48          # pixels par case
+
+
+def sprite_pick(frames_by_anim):
+    pick = {}
+    fly = frames_by_anim["fly"]
+    pick["fly"] = [fly[round(i * len(fly) / SPRITE_SET["fly"]) % len(fly)] for i in range(SPRITE_SET["fly"])]
+    pick["glide"] = [frames_by_anim["glide"][0]]
+    pick["idle"] = [frames_by_anim["idle"][0]]
+    tk = frames_by_anim["takeoff"]   # ailes levées : l'image où le bout des ailes monte le plus haut
+    pick["takeoff"] = [max(tk, key=lambda f: max(p[1] for p in f.pos))]
+    return pick
+
+
+def sprite_job(args):
+    path, frame, faces, slots, cols, d = args
+    tris = scene_tris(frame, faces, slots, cols, 45.0 * d)
+    img, ax, ay = render(tris, SPRITE_K)
+    save_img(path, img)
+    return len(img[0]), len(img), ax, ay
+
+
+def sprite_data(table):
+    L = ["-- Fichier généré par make_dragon3d.py : ne pas modifier à la main.",
+         "-- Images 2D de secours du dragon (si l'option « objets 3D au sol » est coupée) : taille de chaque",
+         "-- image et ancrage (ax, ay) = la SELLE, en pixels. Fichiers media/textures/DragonBloodline/",
+         "-- DBL_<anim>_<i>_<dir>.png ; dir 0 = est, puis sens horaire (1 = sud-est, 2 = sud...).",
+         "DragonBloodline = DragonBloodline or {}",
+         "DragonBloodline.SPRITES = {",
+         f"    pxPerMeter = {SPRITE_K},     -- pixels par case dans les images",
+         f"    wingspan = {WINGSPAN:.1f},",
+         "    anims = {"]
+    for anim in ("fly", "glide", "idle", "takeoff"):
+        L.append(f"        {anim} = {{")
+        for i, dirs in enumerate(table[anim], 1):
+            L.append(f"            [{i}] = {{")
+            for d in range(8):
+                w, h, ax, ay = dirs[d]
+                L.append(f"                [{d}] = {{ w = {w}, h = {h}, ax = {ax:.1f}, ay = {ay:.1f} }},")
+            L.append("            },")
+        L.append("        },")
+    L += ["    },", "}", ""]
+    return "\n".join(L)
+
+
+# ---------------------------------------------------------------- planche d'aperçu
+def paste(bg, W, img, ox, oy):
+    for y, row in enumerate(img):
+        yy = oy + y
+        if yy < 0 or yy * W >= len(bg) // 3:
+            continue
+        for x, p in enumerate(row):
+            xx = ox + x
+            if p[3] and 0 <= xx < W:
+                a = p[3] / 255
+                o = (yy * W + xx) * 3
+                bg[o:o + 3] = bytes(int(bg[o + i] * (1 - a) + p[i] * a) for i in range(3))
+
+
+def preview_job(args):
+    """Rend une image ; avec crop = (demi-largeur, demi-hauteur), ne garde qu'une fenêtre autour de la selle."""
+    frame, faces, slots, cols, heading, K, origin = args[:7]
+    tris = scene_tris(frame, faces, slots, cols, heading, origin=origin)
+    img, ax, ay = render(tris, K, outline=True)
+    if len(args) > 7:
+        hw, hh = args[7]
+        x0, y0 = int(ax) - hw, int(ay) - int(hh * 0.75)
+        img = [[img[y][x] if 0 <= y < len(img) and 0 <= x < len(img[0]) else (0, 0, 0, 0)
+                for x in range(x0, x0 + 2 * hw)] for y in range(y0, y0 + 2 * hh)]
+    return img
+
+
+def preview_sheet(path, frames_by_anim, faces, slots, cols, pool):
+    rows = [("fly", frames_by_anim["fly"][::2]), ("takeoff", frames_by_anim["takeoff"]),
+            ("idle", frames_by_anim["idle"][::2] + frames_by_anim["glide"]), ("walk", frames_by_anim["walk"][::2]),
+            ("attack", frames_by_anim["attack"])]
+    K = 20
+    jobs = []
+    for _, lst in rows:
+        for f in lst:
+            jobs.append((f, faces, slots, cols, 20.0, K, (0.0, 0.0, 0.0)))
+    # gros plan sur la selle : dragon posé sans ses ailes, trois angles
+    idle = frames_by_anim["idle"][0]
+    close = []
+    sel = [(fc, s) for fc, s in zip(faces, slots) if SLOTS[s] not in ("membrane", "wingbone")]
+    for heading in (20.0, 160.0, 250.0):
+        close.append((idle, [a for a, _ in sel], [b for _, b in sel], cols, heading, 64, idle.saddle))
+    close.append((idle, [a for a, _ in sel], [b for _, b in sel], cols, 165.0, 150, idle.saddle, (210, 140)))
+    imgs = pool.map(preview_job, jobs + close)
+    cells, closeups = imgs[:len(jobs)], imgs[len(jobs):]
+    cw = max(len(i[0]) for i in cells) + 6
+    ch = max(len(i) for i in cells) + 6
+    ncol = max(len(lst) for _, lst in rows)
+    W = max(cw * ncol, sum(len(c[0]) + 10 for c in closeups))
+    H = ch * len(rows) + max(len(c) for c in closeups) + 10
+    bg = bytearray()
+    for y in range(H):
+        for x in range(W):
+            bg += bytes((92, 112, 72) if ((x // 16 + y // 16) % 2) else (100, 120, 78))
+    k = 0
+    for r, (_, lst) in enumerate(rows):
+        for c in range(len(lst)):
+            img = cells[k]; k += 1
+            paste(bg, W, img, c * cw + (cw - len(img[0])) // 2, r * ch + (ch - len(img)) // 2)
+    x = 0
+    for img in closeups:
+        paste(bg, W, img, x + 5, ch * len(rows) + 5)
+        x += len(img[0]) + 10
+    rgba = bytearray()
+    for i in range(0, len(bg), 3):
+        rgba += bg[i:i + 3] + b"\xff"
+    write_png(path, W, H, rgba)
+
+
+# ---------------------------------------------------------------- tout générer
+def build_all():
+    d = Dragon(SRC_GLB)
+    rig = Rig(d)
+    raw, info = build_frames(d, rig)
+    frames, ref = normalise(rig, raw)
+    return d, rig, frames, info
+
+
+def main():
+    args = [a for a in sys.argv[1:]]
+    palette = "rouge"
+    if "--palette" in args:
+        i = args.index("--palette")
+        palette = args[i + 1]
+        del args[i:i + 2]
+        if palette != "rouge" and palette not in ORIG_PALETTES:
+            sys.exit(f"palette inconnue : {palette} (rouge, {', '.join(ORIG_PALETTES)})")
+    v42 = args[0]
+    preview_dir = args[1] if len(args) > 1 else None
+    media = os.path.join(v42, "media")
+    mdir = os.path.join(media, "models_X", MODULE)
+    tdir = os.path.join(media, "textures", MODULE)
+    sdir = os.path.join(media, "scripts", MODULE)
+    ldir = os.path.join(media, "lua", "shared", MODULE)
+    for p in (mdir, tdir, sdir, ldir):
+        os.makedirs(p, exist_ok=True)
+
+    d, rig, frames_by_anim, info = build_all()
+    faces = rig.faces
+    slots = [rig.vsrc[f[0]][4] for f in faces]
+    uv = [slot_uv(v[4]) for v in rig.vsrc]
+    order = [f for anim, _, _, _ in ANIMS for f in frames_by_anim[anim]]
+
+    # 1. modèles .glb (et ménage des anciennes images)
+    keep = set()
+    total = 0
+    for f in order:
+        path = os.path.join(mdir, f.name + ".glb")
+        with open(path, "wb") as fh:
+            fh.write(glb_bytes(f.name, f.pos, f.nrm, uv, faces))
+        total += check_glb(path, f.pos, faces)
+        keep.add(f.name + ".glb")
+    for fn in os.listdir(mdir):
+        if re.match(r"^DBLF_.*\.glb$", fn) and fn not in keep:
+            os.remove(os.path.join(mdir, fn))
+
+    # 2. texture et icône
+    cols = palette_colors(palette)
+    write_png(os.path.join(tdir, "DBL_Dragon.png"), TEX_W, TEX_H, texture_rgba(cols))
+
+    # 3. scripts et données Lua
+    write_text(os.path.join(sdir, "DBL_Models3D.txt"), model_scripts(order))
+    write_text(os.path.join(sdir, "DBL_Frames.txt"), item_scripts(order))
+    idle0 = frames_by_anim["idle"][0]
+    write_text(os.path.join(ldir, "DBL_ModelData.lua"), model_data(frames_by_anim, info, idle0.saddle))
+
+    with Pool() as pool:
+        # 4. icône des objets cachés (n'apparaît que si le modèle ne se charge pas)
+        head = pool.map(preview_job, [(frames_by_anim["glide"][0], faces, slots, cols, 20.0, 4.6, (0.0, 0.0, 0.0))])[0]
+        icon = [[(0, 0, 0, 0)] * 32 for _ in range(32)]
+        oy, ox = (32 - len(head)) // 2, (32 - len(head[0])) // 2
+        for y, row in enumerate(head):
+            for x, p in enumerate(row):
+                if 0 <= oy + y < 32 and 0 <= ox + x < 32:
+                    icon[oy + y][ox + x] = p
+        save_img(os.path.join(media, "textures", "Item_DBL_Dragon.png"), icon)
+
+        # 5. images 2D de secours, 8 directions
+        pick = sprite_pick(frames_by_anim)
+        jobs, keys = [], []
+        for anim in ("fly", "glide", "idle", "takeoff"):
+            for i, f in enumerate(pick[anim], 1):
+                for dd in range(8):
+                    fn = f"DBL_{anim}_{i}_{dd}.png"
+                    jobs.append((os.path.join(tdir, fn), f, faces, slots, cols, dd))
+                    keys.append((anim, i, dd, fn))
+        res = pool.map(sprite_job, jobs)
+        table = {a: [[None] * 8 for _ in pick[a]] for a in pick}
+        made = set()
+        for (anim, i, dd, fn), r in zip(keys, res):
+            table[anim][i - 1][dd] = r
+            made.add(fn)
+        for fn in os.listdir(tdir):
+            if re.match(r"^DBL_(fly|glide|idle|takeoff)_\d+_[0-7]\.png$", fn) and fn not in made:
+                os.remove(os.path.join(tdir, fn))
+        write_text(os.path.join(ldir, "DBL_SpriteData.lua"), sprite_data(table))
+
+        # 6. aperçu
+        if preview_dir:
+            preview_sheet(os.path.join(preview_dir, "apercu_dragon3d.png"), frames_by_anim, faces, slots, cols, pool)
+
+    sizes = [len(rig.vsrc), len(faces)]
+    print(f"{len(order)} images 3D ({sizes[0]} sommets, {sizes[1]} triangles chacune, dont selle "
+          f"{rig.n_saddle_verts} sommets), {total / 1e6:.2f} Mo de .glb ; {len(jobs)} images 2D ; "
+          f"selle au repos {contract_point(idle0.saddle)[2]:.3f} étage ; échelle {rig.S:.4f} case/unité")
+
+
+if __name__ == "__main__":
+    main()

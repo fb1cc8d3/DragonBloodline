@@ -1,0 +1,27 @@
+Dragon Bloodline - crédits / credits
+====================================
+
+FRANÇAIS
+
+Modèle 3D du dragon : « Low Poly Dragon Model 3D » par bocdagla
+  https://bocdagla.itch.io/low-poly-dragon
+  Licence : Creative Commons Attribution (CC BY).
+  Modifié pour ce mod : repeint (rouge, ventre doré, ailes rouge foncé, cornes et griffes ivoire),
+  re-posé (ailes basses au repos, mouvements de queue et de cou ajoutés), selle ajoutée (tapis, siège,
+  sangles, étriers, sacoches), puis chaque image des animations figée en un modèle 3D immobile (.glb)
+  et en images 2D de secours.
+
+Tout le reste (selle, textures, sons, code) est fait par les scripts du projet Dragon Bloodline.
+
+
+ENGLISH
+
+Dragon 3D model: "Low Poly Dragon Model 3D" by bocdagla
+  https://bocdagla.itch.io/low-poly-dragon
+  License: Creative Commons Attribution (CC BY).
+  Modified for this mod: recoloured (red, golden belly, dark red wings, ivory horns and claws),
+  re-posed (lowered wings when resting, added tail and neck motion), saddle added (blanket, seat,
+  girths, stirrups, saddlebags), then every animation frame baked into a static 3D model (.glb)
+  and into fallback 2D images.
+
+Everything else (saddle, textures, sounds, code) is made by the Dragon Bloodline project scripts.

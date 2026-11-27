@@ -1,0 +1,608 @@
+/*
+    Dragon Bloodline : objets cachés, un par image du dragon 3D (fichier généré par make_dragon3d.py).
+    Ils ne servent qu'à dessiner le dragon avec Render3DItem (WorldStaticModel = le modèle de l'image).
+    Aucune table de butin ne les cite : ils n'apparaissent jamais dans le monde.
+*/
+module DragonBloodline
+{
+    item DBLF_fly_00
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_fly_00,
+    }
+
+    item DBLF_fly_01
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_fly_01,
+    }
+
+    item DBLF_fly_02
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_fly_02,
+    }
+
+    item DBLF_fly_03
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_fly_03,
+    }
+
+    item DBLF_fly_04
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_fly_04,
+    }
+
+    item DBLF_fly_05
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_fly_05,
+    }
+
+    item DBLF_fly_06
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_fly_06,
+    }
+
+    item DBLF_fly_07
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_fly_07,
+    }
+
+    item DBLF_fly_08
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_fly_08,
+    }
+
+    item DBLF_fly_09
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_fly_09,
+    }
+
+    item DBLF_fly_10
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_fly_10,
+    }
+
+    item DBLF_fly_11
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_fly_11,
+    }
+
+    item DBLF_fly_12
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_fly_12,
+    }
+
+    item DBLF_fly_13
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_fly_13,
+    }
+
+    item DBLF_fly_14
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_fly_14,
+    }
+
+    item DBLF_fly_15
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_fly_15,
+    }
+
+    item DBLF_fly_16
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_fly_16,
+    }
+
+    item DBLF_fly_17
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_fly_17,
+    }
+
+    item DBLF_fly_18
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_fly_18,
+    }
+
+    item DBLF_fly_19
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_fly_19,
+    }
+
+    item DBLF_glide_00
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_glide_00,
+    }
+
+    item DBLF_glide_01
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_glide_01,
+    }
+
+    item DBLF_takeoff_00
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_takeoff_00,
+    }
+
+    item DBLF_takeoff_01
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_takeoff_01,
+    }
+
+    item DBLF_takeoff_02
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_takeoff_02,
+    }
+
+    item DBLF_takeoff_03
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_takeoff_03,
+    }
+
+    item DBLF_takeoff_04
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_takeoff_04,
+    }
+
+    item DBLF_takeoff_05
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_takeoff_05,
+    }
+
+    item DBLF_takeoff_06
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_takeoff_06,
+    }
+
+    item DBLF_takeoff_07
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_takeoff_07,
+    }
+
+    item DBLF_takeoff_08
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_takeoff_08,
+    }
+
+    item DBLF_takeoff_09
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_takeoff_09,
+    }
+
+    item DBLF_idle_00
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_idle_00,
+    }
+
+    item DBLF_idle_01
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_idle_01,
+    }
+
+    item DBLF_idle_02
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_idle_02,
+    }
+
+    item DBLF_idle_03
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_idle_03,
+    }
+
+    item DBLF_idle_04
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_idle_04,
+    }
+
+    item DBLF_idle_05
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_idle_05,
+    }
+
+    item DBLF_idle_06
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_idle_06,
+    }
+
+    item DBLF_idle_07
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_idle_07,
+    }
+
+    item DBLF_idle_08
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_idle_08,
+    }
+
+    item DBLF_idle_09
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_idle_09,
+    }
+
+    item DBLF_idle_10
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_idle_10,
+    }
+
+    item DBLF_idle_11
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_idle_11,
+    }
+
+    item DBLF_idle_12
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_idle_12,
+    }
+
+    item DBLF_idle_13
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_idle_13,
+    }
+
+    item DBLF_idle_14
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_idle_14,
+    }
+
+    item DBLF_idle_15
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_idle_15,
+    }
+
+    item DBLF_walk_00
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_walk_00,
+    }
+
+    item DBLF_walk_01
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_walk_01,
+    }
+
+    item DBLF_walk_02
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_walk_02,
+    }
+
+    item DBLF_walk_03
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_walk_03,
+    }
+
+    item DBLF_walk_04
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_walk_04,
+    }
+
+    item DBLF_walk_05
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_walk_05,
+    }
+
+    item DBLF_walk_06
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_walk_06,
+    }
+
+    item DBLF_walk_07
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_walk_07,
+    }
+
+    item DBLF_walk_08
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_walk_08,
+    }
+
+    item DBLF_walk_09
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_walk_09,
+    }
+
+    item DBLF_walk_10
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_walk_10,
+    }
+
+    item DBLF_walk_11
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_walk_11,
+    }
+
+    item DBLF_walk_12
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_walk_12,
+    }
+
+    item DBLF_walk_13
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_walk_13,
+    }
+
+    item DBLF_walk_14
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_walk_14,
+    }
+
+    item DBLF_walk_15
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_walk_15,
+    }
+
+    item DBLF_attack_00
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_attack_00,
+    }
+
+    item DBLF_attack_01
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_attack_01,
+    }
+
+    item DBLF_attack_02
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_attack_02,
+    }
+
+    item DBLF_attack_03
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_attack_03,
+    }
+
+    item DBLF_attack_04
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_attack_04,
+    }
+
+    item DBLF_attack_05
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_attack_05,
+    }
+
+    item DBLF_attack_06
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_attack_06,
+    }
+
+    item DBLF_attack_07
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_attack_07,
+    }
+
+    item DBLF_attack_08
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_attack_08,
+    }
+
+    item DBLF_attack_09
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_attack_09,
+    }
+
+    item DBLF_attack_10
+    {
+        ItemType = base:normal,
+        Weight = 0,
+        Icon = DBL_Dragon,
+        WorldStaticModel = DragonBloodline.DBLF_attack_10,
+    }
+
+}

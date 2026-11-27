@@ -1,0 +1,684 @@
+/*
+    Dragon Bloodline : le dragon en 3D, une image = un modèle immobile (fichier généré par
+    make_dragon3d.py, ne pas modifier à la main).
+    1 unité du .glb = 1 case : le jeu agrandit les modèles d'objets de 1,5 et undoCoreScale
+    (ModelScript.Load) multiplie scale par 2/3. Texture : bandes de couleur, une seule pour tout.
+*/
+module DragonBloodline
+{
+    model DBLF_fly_00
+    {
+        mesh = DragonBloodline/DBLF_fly_00,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_fly_01
+    {
+        mesh = DragonBloodline/DBLF_fly_01,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_fly_02
+    {
+        mesh = DragonBloodline/DBLF_fly_02,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_fly_03
+    {
+        mesh = DragonBloodline/DBLF_fly_03,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_fly_04
+    {
+        mesh = DragonBloodline/DBLF_fly_04,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_fly_05
+    {
+        mesh = DragonBloodline/DBLF_fly_05,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_fly_06
+    {
+        mesh = DragonBloodline/DBLF_fly_06,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_fly_07
+    {
+        mesh = DragonBloodline/DBLF_fly_07,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_fly_08
+    {
+        mesh = DragonBloodline/DBLF_fly_08,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_fly_09
+    {
+        mesh = DragonBloodline/DBLF_fly_09,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_fly_10
+    {
+        mesh = DragonBloodline/DBLF_fly_10,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_fly_11
+    {
+        mesh = DragonBloodline/DBLF_fly_11,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_fly_12
+    {
+        mesh = DragonBloodline/DBLF_fly_12,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_fly_13
+    {
+        mesh = DragonBloodline/DBLF_fly_13,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_fly_14
+    {
+        mesh = DragonBloodline/DBLF_fly_14,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_fly_15
+    {
+        mesh = DragonBloodline/DBLF_fly_15,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_fly_16
+    {
+        mesh = DragonBloodline/DBLF_fly_16,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_fly_17
+    {
+        mesh = DragonBloodline/DBLF_fly_17,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_fly_18
+    {
+        mesh = DragonBloodline/DBLF_fly_18,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_fly_19
+    {
+        mesh = DragonBloodline/DBLF_fly_19,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_glide_00
+    {
+        mesh = DragonBloodline/DBLF_glide_00,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_glide_01
+    {
+        mesh = DragonBloodline/DBLF_glide_01,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_takeoff_00
+    {
+        mesh = DragonBloodline/DBLF_takeoff_00,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_takeoff_01
+    {
+        mesh = DragonBloodline/DBLF_takeoff_01,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_takeoff_02
+    {
+        mesh = DragonBloodline/DBLF_takeoff_02,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_takeoff_03
+    {
+        mesh = DragonBloodline/DBLF_takeoff_03,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_takeoff_04
+    {
+        mesh = DragonBloodline/DBLF_takeoff_04,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_takeoff_05
+    {
+        mesh = DragonBloodline/DBLF_takeoff_05,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_takeoff_06
+    {
+        mesh = DragonBloodline/DBLF_takeoff_06,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_takeoff_07
+    {
+        mesh = DragonBloodline/DBLF_takeoff_07,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_takeoff_08
+    {
+        mesh = DragonBloodline/DBLF_takeoff_08,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_takeoff_09
+    {
+        mesh = DragonBloodline/DBLF_takeoff_09,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_idle_00
+    {
+        mesh = DragonBloodline/DBLF_idle_00,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_idle_01
+    {
+        mesh = DragonBloodline/DBLF_idle_01,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_idle_02
+    {
+        mesh = DragonBloodline/DBLF_idle_02,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_idle_03
+    {
+        mesh = DragonBloodline/DBLF_idle_03,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_idle_04
+    {
+        mesh = DragonBloodline/DBLF_idle_04,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_idle_05
+    {
+        mesh = DragonBloodline/DBLF_idle_05,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_idle_06
+    {
+        mesh = DragonBloodline/DBLF_idle_06,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_idle_07
+    {
+        mesh = DragonBloodline/DBLF_idle_07,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_idle_08
+    {
+        mesh = DragonBloodline/DBLF_idle_08,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_idle_09
+    {
+        mesh = DragonBloodline/DBLF_idle_09,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_idle_10
+    {
+        mesh = DragonBloodline/DBLF_idle_10,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_idle_11
+    {
+        mesh = DragonBloodline/DBLF_idle_11,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_idle_12
+    {
+        mesh = DragonBloodline/DBLF_idle_12,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_idle_13
+    {
+        mesh = DragonBloodline/DBLF_idle_13,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_idle_14
+    {
+        mesh = DragonBloodline/DBLF_idle_14,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_idle_15
+    {
+        mesh = DragonBloodline/DBLF_idle_15,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_walk_00
+    {
+        mesh = DragonBloodline/DBLF_walk_00,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_walk_01
+    {
+        mesh = DragonBloodline/DBLF_walk_01,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_walk_02
+    {
+        mesh = DragonBloodline/DBLF_walk_02,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_walk_03
+    {
+        mesh = DragonBloodline/DBLF_walk_03,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_walk_04
+    {
+        mesh = DragonBloodline/DBLF_walk_04,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_walk_05
+    {
+        mesh = DragonBloodline/DBLF_walk_05,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_walk_06
+    {
+        mesh = DragonBloodline/DBLF_walk_06,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_walk_07
+    {
+        mesh = DragonBloodline/DBLF_walk_07,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_walk_08
+    {
+        mesh = DragonBloodline/DBLF_walk_08,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_walk_09
+    {
+        mesh = DragonBloodline/DBLF_walk_09,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_walk_10
+    {
+        mesh = DragonBloodline/DBLF_walk_10,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_walk_11
+    {
+        mesh = DragonBloodline/DBLF_walk_11,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_walk_12
+    {
+        mesh = DragonBloodline/DBLF_walk_12,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_walk_13
+    {
+        mesh = DragonBloodline/DBLF_walk_13,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_walk_14
+    {
+        mesh = DragonBloodline/DBLF_walk_14,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_walk_15
+    {
+        mesh = DragonBloodline/DBLF_walk_15,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_attack_00
+    {
+        mesh = DragonBloodline/DBLF_attack_00,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_attack_01
+    {
+        mesh = DragonBloodline/DBLF_attack_01,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_attack_02
+    {
+        mesh = DragonBloodline/DBLF_attack_02,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_attack_03
+    {
+        mesh = DragonBloodline/DBLF_attack_03,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_attack_04
+    {
+        mesh = DragonBloodline/DBLF_attack_04,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_attack_05
+    {
+        mesh = DragonBloodline/DBLF_attack_05,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_attack_06
+    {
+        mesh = DragonBloodline/DBLF_attack_06,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_attack_07
+    {
+        mesh = DragonBloodline/DBLF_attack_07,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_attack_08
+    {
+        mesh = DragonBloodline/DBLF_attack_08,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_attack_09
+    {
+        mesh = DragonBloodline/DBLF_attack_09,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model DBLF_attack_10
+    {
+        mesh = DragonBloodline/DBLF_attack_10,
+        texture = DragonBloodline/DBL_Dragon,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+}
