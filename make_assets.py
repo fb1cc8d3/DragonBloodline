@@ -1,19 +1,21 @@
 """Génère les sons et les images (hors dragon en jeu) du mod Dragon Bloodline (Python standard).
 
-Usage (après make_dragon.py) :
+Usage (après make_dragon3d.py) :
     python3 -I make_assets.py <dossier Contents/mods/DragonBloodline> <dossier racine du mod (mod/)>
 
 Produit :
 - l'icône du trait (media/ui/Traits/trait_dbl_dragonrider.png, 18x18, style des icônes du jeu) :
-  la tête du dragon, rendue depuis le modèle 3D de make_dragon.py ;
-- icon.png (64x64), poster.png (512x512), preview.png (256x256) ;
+  la tête du dragon, dessinée pixel par pixel ;
+- icon.png (64x64), poster.png (512x512), preview.png (256x256) : le dragon de make_dragon3d.py
+  (sellé ; sur l'affiche, avec un cavalier et un souffle de feu) ;
+- l'ombre au sol (media/textures/DragonBloodline/DBL_Shadow.png) ; les textures du feu sont faites par make_fire.py ;
 - les sons .wav (media/sound/DBL_*.wav), tous synthétisés ici (aucun son de film) :
   rugissement, grondement, 3 battements d'ailes, souffle de feu, griffes, sifflet d'appel."""
 import math, os, random, struct, sys, wave
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)  # python3 -I n'ajoute pas le dossier du script
-import make_dragon as MD  # noqa: E402
+import make_dragon3d as M3  # noqa: E402
 
 MOD, ROOT = sys.argv[1], sys.argv[2]
 V42 = os.path.join(MOD, "42")
@@ -21,22 +23,44 @@ MEDIA = os.path.join(V42, "media")
 SND = os.path.join(MEDIA, "sound")
 
 
-# ---------------------------------------------------------------- rendu à une échelle choisie
-def render_fit(mesh, d, size, fill, k_ss=3, cut=None):
-    """Rend le maillage dans un carré de size pixels (le dragon occupe la part fill)."""
-    umin, umax, vmin, vmax = MD.bounds(mesh, d)
-    span = max(umax - umin, vmax - vmin)
-    old_k, old_ss, old_m = MD.K, MD.SS, MD.MARGIN
-    MD.K, MD.SS, MD.MARGIN = size * fill / span, k_ss, 0
-    img, ax, ay = MD.render(mesh, d, cut=cut)
-    MD.K, MD.SS, MD.MARGIN = old_k, old_ss, old_m
+# ---------------------------------------------------------------- le dragon 3D
+_DRAGON = {}
+
+
+def dragon():
+    """Le dragon de make_dragon3d.py (toutes les images, calculées une seule fois)."""
+    if not _DRAGON:
+        d, rig, frames, info = M3.build_all()
+        _DRAGON.update(rig=rig, frames=frames, faces=rig.faces, slots=[rig.vsrc[f[0]][4] for f in rig.faces],
+                       cols=M3.palette_colors("rouge"))
+    return _DRAGON
+
+
+def render_fit(tris, size, fill, ss=3, outline=True):
+    """Rend les triangles dans un carré de size pixels (le dessin occupe la part fill).
+    Renvoie l'image et une fonction : point du monde (relatif à l'origine des triangles) -> pixel."""
+    umin, umax, vmin, vmax = M3.bounds(tris)
+    k = size * fill / max(umax - umin, vmax - vmin)
+    img, ax, ay = M3.render(tris, k, ss=ss, margin=0, outline=outline)
     out = [[(0, 0, 0, 0)] * size for _ in range(size)]
     oy, ox = (size - len(img)) // 2, (size - len(img[0])) // 2
     for y, row in enumerate(img):
         for x, p in enumerate(row):
             if 0 <= oy + y < size and 0 <= ox + x < size:
                 out[oy + y][ox + x] = p
-    return out
+
+    def to_px(p):
+        u, v, _ = M3.project(p)
+        return ox + ax + u * k, oy + ay + v * k
+    return out, to_px
+
+
+def write_png(path, img):
+    M3.save_img(path, img)
+
+
+def lerp(a, b, t):
+    return M3.lerp(a, b, t)
 
 
 def over(bg, img, ox=0, oy=0):
@@ -93,7 +117,9 @@ TRAIT_COLORS = {
 
 
 def trait_icon():
-    """L'icône du trait, 18x18, au style des icônes du jeu (couleurs franches, contour sombre)."""
+    """L'icône du trait, 18x18, au style des icônes du jeu (couleurs franches, contour sombre) : dessinée
+    à la main aux couleurs du dragon (rouge, mâchoire dorée, corne ivoire). Un rendu du modèle 3D réduit à
+    18 pixels donne une tache illisible : c'est la seule image qui ne vient pas du modèle."""
     return [[(TRAIT_COLORS[c] + (255,)) if c != "." else (0, 0, 0, 0) for c in row] for row in TRAIT_PIXELS]
 
 
@@ -104,7 +130,7 @@ def poster(N=512):
     for y in range(N):   # ciel de crépuscule : violet en haut, orange à l'horizon
         t = y / (N - 1)
         top, mid, low = (34, 22, 58), (150, 60, 70), (250, 150, 70)
-        c = MD.lerp(top, mid, t / 0.6) if t < 0.6 else MD.lerp(mid, low, (t - 0.6) / 0.4)
+        c = lerp(top, mid, t / 0.6) if t < 0.6 else lerp(mid, low, (t - 0.6) / 0.4)
         img.append([tuple(int(v) for v in c) + (255,)] * N)
     for _ in range(140):   # étoiles en haut
         x, y = rnd.randrange(N), rnd.randrange(int(N * 0.35))
@@ -148,26 +174,59 @@ def poster(N=512):
                 img[yy][xx] = dark
         for xx in range(zx + 7, zx + 16):
             img[ground - 22][xx] = dark; img[ground - 21][xx] = dark
-    # le dragon et son cavalier, ailes levées, de trois quarts (direction est = vers le bas à droite)
-    D, FILL, SHIFT = 0, 0.80, (-int(N * 0.07), -int(N * 0.13))
-    mesh, mouth = MD.build_dragon("fly", 40.0, rider_visible=True)
-    dragon = render_fit(mesh, D, N, FILL, k_ss=2)
-    over(img, dragon, SHIFT[0], SHIFT[1])
-    # souffle de feu depuis la gueule, vers le bas à droite
-    flame = MD.flame(64)
-    umin, umax, vmin, vmax = MD.bounds(mesh, D)
-    k = N * FILL / max(umax - umin, vmax - vmin)
-    mu, mv, _ = MD.project(MD.to_world(MD.sub(mouth, MD.SADDLE), D))
-    fx = (N - (umax - umin) * k) / 2 + (mu - umin) * k + SHIFT[0]
-    fy = (N - (vmax - vmin) * k) / 2 + (mv - vmin) * k + SHIFT[1]
+    # le dragon sellé et son cavalier, ailes levées, de trois quarts ; le feu sort de la gueule
+    D = dragon()
+    fly = D["frames"]["fly"]
+    f = max(fly, key=lambda fr: max(p[1] for p in fr.pos))         # ailes au plus haut
+    heading = 20.0
+    tris = M3.scene_tris(f, D["faces"], D["slots"], D["cols"], heading, extra=rider_tris(heading))
+    FILL, SHIFT = 0.84, (-int(N * 0.06), -int(N * 0.12))
+    dragon_img, to_px = render_fit(tris, N, FILL, ss=2)
+    over(img, dragon_img, SHIFT[0], SHIFT[1])
+    flame = flame_img(64)
+    o = f.saddle
+    m = (f.mouth[0] - o[0], -(f.mouth[2] - o[2]), f.mouth[1] - o[1])
+    far = (m[0] + 3.0, m[1], m[2] - 1.8)                                # vers l'avant et vers le sol
+    fx, fy = to_px(M3.to_world(m, heading))
+    gx, gy = to_px(M3.to_world(far, heading))
     for i in range(26):
         t = i / 25
-        s = int(14 + 60 * t)
-        px, py = fx + t * N * 0.10 + rnd.uniform(-6, 6) * t, fy + t * N * 0.20 + rnd.uniform(-6, 6) * t
+        s = int(12 + 64 * t)
+        px = fx + (gx - fx) * t + rnd.uniform(-6, 6) * t + SHIFT[0]
+        py = fy + (gy - fy) * t + rnd.uniform(-6, 6) * t + SHIFT[1]
         sc = [[flame[int(y * 64 / s)][int(x * 64 / s)] for x in range(s)] for y in range(s)]
         sc = [[p[:3] + (int(p[3] * (1 - 0.6 * t)),) for p in row] for row in sc]
         over(img, sc, int(px - s / 2), int(py - s / 2))
     return img
+
+
+def rider_tris(heading):
+    """Silhouette du cavalier assis sur la selle (repère du dragon, relatif à la selle) : bassin, buste,
+    tête, bras tendus vers les rênes, jambes qui descendent vers les étriers."""
+    H = M3.PZ_HUMAN
+    cloth, skin, legs = (52, 62, 70), (214, 170, 136), (60, 78, 112)
+    out = []
+
+    def box(c, hx, hy, hz, col, tilt=0.0):
+        ct, st = math.cos(tilt), math.sin(tilt)
+        pts = []
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                for sz in (-1, 1):
+                    x, y, z = sx * hx, sy * hy, sz * hz
+                    x, z = x * ct - z * st, x * st + z * ct          # penché vers l'avant (autour de l'axe y)
+                    pts.append((c[0] + x, c[1] + y, c[2] + z))
+        for a, b, cc, e in [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]:
+            for tri in ((a, b, cc), (a, cc, e)):
+                out.append(tuple(M3.to_world(pts[i], heading) for i in tri) + (col,))
+    box((0.0, 0.0, 0.07 * H), 0.09 * H, 0.11 * H, 0.07 * H, legs)                 # bassin
+    box((0.03 * H, 0.0, 0.30 * H), 0.075 * H, 0.12 * H, 0.17 * H, cloth, 0.25)     # buste, penché
+    box((0.10 * H, 0.0, 0.53 * H), 0.06 * H, 0.055 * H, 0.07 * H, skin)            # tête
+    for s in (1, -1):
+        box((0.15 * H, s * 0.10 * H, 0.33 * H), 0.12 * H, 0.03 * H, 0.03 * H, cloth, -0.4)   # bras
+        box((0.04 * H, s * 0.15 * H, 0.02 * H), 0.10 * H, 0.04 * H, 0.05 * H, legs)         # cuisse
+        box((0.10 * H, s * 0.22 * H, -0.18 * H), 0.04 * H, 0.04 * H, 0.17 * H, legs, 0.15)  # jambe
+    return out
 
 
 def downscale2(img):
@@ -177,10 +236,43 @@ def downscale2(img):
 
 
 def mod_icon():
-    mesh, _ = MD.build_dragon("fly", 40.0)
+    D = dragon()
+    f = D["frames"]["glide"][0]
+    tris = M3.scene_tris(f, D["faces"], D["slots"], D["cols"], 20.0)
     img = [[(0, 0, 0, 0)] * 64 for _ in range(64)]
-    over(img, render_fit(mesh, 0, 64, 1.0, k_ss=3))
+    over(img, render_fit(tris, 64, 1.0, ss=3)[0])
     return img
+
+
+# ---------------------------------------------------------------- ombre, flamme, fumée
+def soft_disc(w, h, color, alpha, power=1.6):
+    out = []
+    for y in range(h):
+        row = []
+        for x in range(w):
+            dx = (x + 0.5 - w / 2) / (w / 2)
+            dy = (y + 0.5 - h / 2) / (h / 2)
+            r = math.sqrt(dx * dx + dy * dy)
+            a = max(0.0, 1 - r) ** power * alpha
+            row.append(color + (int(a * 255),))
+        out.append(row)
+    return out
+
+
+def flame_img(size=64):
+    out = []
+    for y in range(size):
+        row = []
+        for x in range(size):
+            dx = (x + 0.5 - size / 2) / (size / 2)
+            dy = (y + 0.5 - size / 2) / (size / 2)
+            r = min(1.0, math.sqrt(dx * dx + dy * dy))
+            c = lerp(lerp((255, 250, 210), (255, 170, 40), M3.smoothstep(0.0, 0.45, r)), (200, 40, 10),
+                     M3.smoothstep(0.45, 0.95, r))
+            a = (1 - M3.smoothstep(0.35, 1.0, r)) * 0.95
+            row.append(tuple(int(v) for v in c) + (int(a * 255),))
+        out.append(row)
+    return out
 
 
 # ---------------------------------------------------------------- sons
@@ -356,11 +448,14 @@ def sounds():
 # ---------------------------------------------------------------- tout générer
 def main():
     os.makedirs(os.path.join(MEDIA, "ui", "Traits"), exist_ok=True)
-    MD.write_png(os.path.join(MEDIA, "ui", "Traits", "trait_dbl_dragonrider.png"), trait_icon())
-    MD.write_png(os.path.join(V42, "icon.png"), mod_icon())
+    write_png(os.path.join(MEDIA, "ui", "Traits", "trait_dbl_dragonrider.png"), trait_icon())
+    write_png(os.path.join(V42, "icon.png"), mod_icon())
     big = poster()
-    MD.write_png(os.path.join(V42, "poster.png"), big)
-    MD.write_png(os.path.join(ROOT, "preview.png"), downscale2(big))
+    write_png(os.path.join(V42, "poster.png"), big)
+    write_png(os.path.join(ROOT, "preview.png"), downscale2(big))
+    tdir = os.path.join(MEDIA, "textures", "DragonBloodline")
+    os.makedirs(tdir, exist_ok=True)
+    write_png(os.path.join(tdir, "DBL_Shadow.png"), soft_disc(256, 128, (10, 8, 12), 0.55))
     sounds()
     print("ok")
 
