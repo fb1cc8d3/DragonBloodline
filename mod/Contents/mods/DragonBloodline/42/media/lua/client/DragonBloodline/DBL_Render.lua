@@ -35,8 +35,28 @@ local function tex(name)
     return t or nil
 end
 
-local function drawTex(t, x, y, w, h, a)
-    getRenderer():render(t, x, y, w, h, 1, 1, 1, a, nil)
+local function drawTex(t, x, y, w, h, a, k)
+    k = k or 1
+    getRenderer():render(t, x, y, w, h, k, k, k, a, nil)
+end
+
+-- Le dragon est dessiné après le monde, donc sans la nuit ni le brouillard du jeu : on l'assombrit
+-- la nuit et on le rend un peu transparent dans le brouillard (v0.1.1).
+local lastWeatherLog = -1
+local function weather()
+    local cm = getClimateManager and getClimateManager()
+    if not cm then return 1, 1 end
+    local day = cm:getDayLightStrength() or 1
+    local fog = cm:getFogIntensity() or 0
+    local light = math.max(0.3, math.min(1, 0.3 + 0.7 * day))
+    local alpha = math.max(0.45, 1 - 0.55 * math.max(0, math.min(1, fog)))
+    local h = math.floor(DBL.hours())
+    if h ~= lastWeatherLog then
+        lastWeatherLog = h
+        DBL.log(string.format("weather: daylight %.2f fog %.2f ambient %.2f -> dragon light %.2f alpha %.2f",
+            day, fog, cm:getAmbient() or -1, light, alpha))
+    end
+    return light, alpha
 end
 
 local function poseOf(d)
@@ -126,6 +146,7 @@ function Render.draw()
     end
     local scale = ppm / SPR.pxPerMeter
     local sw, sh = getCore():getScreenWidth(), getCore():getScreenHeight()
+    local light, fogAlpha = weather()
 
     -- ombres au sol
     local shadow = tex("DBL_Shadow")
@@ -133,7 +154,7 @@ function Render.draw()
         for _, d in ipairs(list) do
             local g = d.ground or 0
             local h = math.max(0, d.z - g)
-            local a = 0.45 * math.max(0.2, 1 - h / 9)
+            local a = 0.45 * math.max(0.2, 1 - h / 9) * fogAlpha * light
             local w = SPR.wingspan * 0.7 * ppm
             local sx, sy = isoToScreenX(0, d.x, d.y, g), isoToScreenY(0, d.x, d.y, g)
             if sx + w > 0 and sx - w < sw and sy + w > 0 and sy - w < sh then
@@ -158,7 +179,7 @@ function Render.draw()
             local w, h = info.w * scale, info.h * scale
             local left, top = sx - info.ax * scale, sy - info.ay * scale
             if left < sw and top < sh and left + w > 0 and top + h > 0 then
-                drawTex(t, left, top, w, h, 1)
+                drawTex(t, left, top, w, h, fogAlpha, light)
             end
         end
     end

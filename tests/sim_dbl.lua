@@ -62,6 +62,8 @@ getCore = function() return {
     getKey = function(self, n) return KEYMAP[n] or 0 end,
     getScreenWidth = function() return 1920 end, getScreenHeight = function() return 1080 end,
 } end
+getClimateManager = function() return { getDayLightStrength = function() return 0.8 end,
+    getFogIntensity = function() return 0.5 end, getAmbient = function() return 0.7 end } end
 HaloTextHelper = {
     addGoodText = function(p, t) say("HALO+ " .. t) end,
     addBadText = function(p, t) say("HALO- " .. t) end,
@@ -125,6 +127,7 @@ local function newPlayer(rider)
     function p:setLastY() end
     function p:setLastZ() end
     function p:setFallTime(v) self.fallTime = v end
+    function p:setLastFallSpeed(v) self.fallSpeed = v end
     function p:isbFalling() return false end
     function p:setbFalling() end
     function p:isDead() return self.dead end
@@ -163,9 +166,12 @@ local function run(seconds, step)
     for _ = 1, math.floor(seconds / step) do
         clockMs = clockMs + step * 1000
         worldHours = worldHours + step / 150      -- 1 h de jeu = 150 s réelles (journée d'1 h)
-        fire("OnTick", 0)
         fire("OnPlayerUpdate", player)
+        if player.z > 0 then player.z = math.max(0, player.z - 0.3) end   -- chute appliquée par le jeu
+        fire("OnTick", 0)
         fire("OnPreUIDraw")
+        assert(not DBL or not DBL.Ride or not DBL.Ride.isMounted() or math.abs(player.z - DBL.Ride.getDragon().z) < 1e-9,
+            "cavalier pas sur la selle au moment du dessin")
     end
 end
 local function press(k) fire("OnKeyPressed", k) end
@@ -182,7 +188,7 @@ local realPrint = print
 print = function(s) realPrint("   " .. tostring(s)) end
 require "DragonBloodline/DBL_Client"
 print = realPrint
-local DBL = DragonBloodline
+DBL = DragonBloodline
 assert(DBL.SPRITES and DBL.SPRITES.frames.fly0_M, "sprite data")
 
 -- ------------------------------------------------------------------ scénario 1 : dragonnier

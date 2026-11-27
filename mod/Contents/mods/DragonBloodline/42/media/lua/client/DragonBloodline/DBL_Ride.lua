@@ -2,8 +2,11 @@
 --
 -- Monté, le personnage est assis (animation « s'asseoir par terre » du jeu) et maintenu en l'air à
 -- la hauteur de la selle, comme le fait l'outil de déplacement du mode debug du jeu
--- (ISFastTeleportMove : setZ + setLastZ à chaque image). Le jeu croit qu'il tombe : on remet à zéro
--- son temps de chute à chaque image, sinon il se blesserait en touchant le sol.
+-- (ISFastTeleportMove : setZ + setLastZ dans Events.OnTick). OnTick passe APRÈS la mise à jour des
+-- personnages (IngameState : IsoWorld.update, puis onTick, puis le dessin) : la chute que le jeu applique
+-- pendant sa mise à jour est donc annulée avant l'affichage (v0.1.0 le faisait dans OnPlayerUpdate,
+-- AVANT la chute : posé, le cavalier était dessiné environ 1 m trop bas). On remet aussi à zéro le temps
+-- et la vitesse de chute à chaque image, sinon il se blesserait en touchant le sol.
 -- Il traverse murs et arbres (no-clip forcé) et ses touches de déplacement dirigent le dragon :
 --   déplacement = touches habituelles (avant / arrière / gauche / droite), course = plus vite ;
 --   monter / descendre = touches du mod (flèches haut / bas par défaut) ;
@@ -44,6 +47,7 @@ local function hold(player, x, y, z)
     player:setX(x); player:setY(y); player:setZ(z)
     player:setLastX(x); player:setLastY(y); player:setLastZ(z)
     player:setFallTime(0)
+    player:setLastFallSpeed(0)
     if player:isbFalling() then player:setbFalling(false) end
 end
 
@@ -198,10 +202,20 @@ local function keyDown(option)
 end
 
 function Ride.update(player)
-    if not Ride.dragonId or player:getPlayerNum() ~= 0 then return end
+    if not player or not Ride.dragonId then return end
     local d = Ride.getDragon()
     if not d then Ride.abort(player, "dragon missing"); return end
     if player:isDead() then Ride.abort(nil, "rider dead"); return end
+
+    -- test en jeu : de combien le jeu a fait descendre le cavalier pendant sa mise à jour (journal toutes les 5 s)
+    local drop = d.z - player:getZ()
+    Ride.maxDrop = math.max(Ride.maxDrop or 0, drop)
+    Ride.dropLog = (Ride.dropLog or 0) + 1
+    if Ride.dropLog >= 300 then
+        DBL.log(string.format("rider pinned: game fall drop max %.3f levels over the last %d frames (z=%.2f)",
+            Ride.maxDrop, Ride.dropLog, d.z))
+        Ride.dropLog, Ride.maxDrop = 0, 0
+    end
 
     local ms = getTimestampMs()
     local dt = Ride.lastMs and (ms - Ride.lastMs) / 1000 or 0
@@ -299,7 +313,20 @@ function Ride.resume(player)
     DBL.log(string.format("ride resumed on dragon #%d at z=%.2f", d.id, d.z))
 end
 
-Events.OnPlayerUpdate.Add(Ride.update)
+-- Avant la mise à jour du personnage : on le remet sur la selle (la chute calculée par le jeu part de là).
+local function pin(player)
+    if not Ride.dragonId or player:getPlayerNum() ~= 0 then return end
+    local d = Ride.getDragon()
+    if d then hold(player, d.x, d.y, d.z) end
+end
+
+-- Après la mise à jour de tous les personnages, juste avant l'affichage : vol, puis position finale.
+local function onTick()
+    if Ride.dragonId then Ride.update(getSpecificPlayer(0)) end
+end
+
+Events.OnPlayerUpdate.Add(pin)
+Events.OnTick.Add(onTick)
 Events.OnPlayerDeath.Add(function(player)
     if Ride.dragonId and player:getPlayerNum() == 0 then Ride.abort(nil, "rider died") end
 end)
