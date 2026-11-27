@@ -175,11 +175,10 @@ function World.strike(d, player)
                 table.insert(hits, name)
             end
         end
-        local m = DBL.Render and DBL.Render.mouthWorld(d)
-        if m and DBL.Render then
-            DBL.Render.breath(m.x, m.y, m.z, px, py, pz + 0.3, 1.0)
+        -- jet de flammes de la gueule sur le personnage (suivi), sons compris : DBL_Fire.lua
+        if DBL.Fire then
+            DBL.Fire.breath(d, px, py, math.floor(pz), 1.0, { attack = true, target = player })
         end
-        DBL.playAt("DBL_Fire", px, py, pz)
         HaloTextHelper.addBadText(player, getText("IGUI_DBL_Burned"))
         DBL.log("dragon #" .. d.id .. " FIRE on player: " .. table.concat(hits, ", "))
     end

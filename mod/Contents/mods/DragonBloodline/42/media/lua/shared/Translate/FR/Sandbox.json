@@ -13,5 +13,7 @@
     "Sandbox_DragonBloodline_FlightSpeed": "Vitesse de vol",
     "Sandbox_DragonBloodline_FlightSpeed_tooltip": "Multiplie la vitesse d'un dragon monté. 1 = environ 7 cases par seconde (12 avec la touche de course).",
     "Sandbox_DragonBloodline_BreathSetsFires": "Le souffle met le feu au sol",
-    "Sandbox_DragonBloodline_BreathSetsFires_tooltip": "Le souffle de feu d'un dragon monté met aussi le feu à l'endroit visé (attention, le feu peut s'étendre). Sinon, seuls les zombies prennent feu."
+    "Sandbox_DragonBloodline_BreathSetsFires_tooltip": "Le souffle de feu d'un dragon monté met aussi le feu à l'endroit visé (attention, le feu peut s'étendre). Sinon, seuls les zombies prennent feu.",
+    "Sandbox_DragonBloodline_GroundFires": "Petites flammes au sol",
+    "Sandbox_DragonBloodline_GroundFires_tooltip": "Le souffle de feu d'un dragon monté laisse quelques petites flammes brûler quelques secondes à l'impact. Elles ne se propagent jamais et ne brûlent pas le sol (ce qui marche dedans prend feu). Contrairement à l'option précédente, sans danger pour la carte."
 }
