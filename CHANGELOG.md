@@ -2,6 +2,53 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.2.0 — 2026-11-27
+
+À la demande du joueur : un rendu « au top » avec un vrai modèle 3D de dragon si possible, un feu bien
+plus beau, une selle et une queue qui bouge. Travail fait par plusieurs agents : quatre recherches
+(dans [docs/recherche/](docs/recherche/README.md)), puis trois réalisations en parallèle (modèle 3D,
+affichage et cavalier, feu), regroupées ici.
+
+- **Dragon en vrai 3D**, dessiné par le jeu (`Render3DItem` dans `RenderOpaqueObjectsInWorld`, comme le
+  bouchon de pêche) : lumière du jeu, nuit, brouillard, caché par les bâtiments. Modèle « Low Poly Dragon
+  Model 3D » de bocdagla (CC BY, crédité dans CREDITS.txt, le README et la page Workshop), repeint en rouge
+  (ventre doré, ailes rouge foncé, cornes ivoire).
+- **Animations** : vol (20 images), plané (2), décollage (10, joué à l'envers pour se poser), repos (16),
+  marche (16), attaque (11) ; chaque image est un modèle immobile `.glb` (75 au total) porté par un objet
+  caché. La queue ondule en vol et balaie au repos, le cou bouge, le corps suit les battements d'ailes.
+  Rotation continue (plus de 8 directions). Les modèles sont préchargés hors de l'écran au début.
+- **Selle** : tapis à bordure dorée, siège en cuir, sangles à boucles, étriers, sacoches ; elle suit le dos
+  à chaque image.
+- **Cavalier** : posé sur la selle de l'image affichée (il suit le mouvement du dos), tourné comme le
+  dragon, dans la pose du conducteur de voiture (`Bob_IdleDriving`, mains en avant comme sur des rênes)
+  grâce à des nœuds d'animation du mod (variable `DBL_Riding`). Plus d'images trouées : la profondeur du
+  jeu gère qui cache qui.
+- **Souffle de feu** refait : jet de flammes animées en mélange additif qui suit la gueule, traits de
+  feu, braises qui retombent, fumée, lueur et anneau à l'impact, flammes du jeu au sol ; vraies lumières
+  orange du jeu le long du jet (au plus 6) ; 1 à 3 petits feux au sol de 4 à 8 s qui ne se propagent pas
+  (nouvelle option « petites flammes au sol », oui par défaut), éteints avant chaque sauvegarde ; les
+  zombies enflammés ne propagent plus le feu ; sons du jeu ajoutés (allumage, impact).
+- **Secours 2D** quand l'option du jeu « Objets au sol en 3D » est décochée : images du même dragon
+  (8 directions ; vol, plané, repos, décollage).
+- Ombre au sol seulement quand le dragon est à plus d'un étage du sol.
+- Nouveaux scripts : `make_dragon3d.py` (remplace `make_dragon.py`), `make_fire.py` ; `make_assets.py`
+  utilise le nouveau modèle pour l'icône et l'affiche.
+
+Tests :
+- ✅ chaque `.glb` relu et vérifié par le script ; données Lua chargées par Lua 5.5
+- ✅ banc d'essai hors jeu avec les vrais fichiers (`lua tests/sim_dbl.lua … real`), plusieurs passages :
+  cavalier sur la selle de l'image 3D dessinée (961 images sur 961), mouvement de la selle suivi
+  (± 0,025 étage), cap continu ; option 3D décochée : images 2D, cavalier sur leur selle ; animations
+  dessinées : vol, plané, décollage, repos, attaque ; souffle : au plus 202 images de feu par image
+  (budget 320), au plus 6 lumières, feux au sol éteints (après 10 s, à la sauvegarde, au rechargement),
+  mode additif toujours rendu ; 5 zombies enflammés sans propagation
+- ⏳ test en jeu, à vérifier d'abord : le dragon regarde dans le sens du vol (sinon `yawSign` ou
+  `yawOffsetDeg` dans DBL_ModelData.lua), ses pieds touchent le sol au repos, sa taille (~8 cases
+  d'envergure), ses couleurs ; préchargement (lignes « 3D: preloading » / « preloaded », pas d'icône de
+  sac dans le ciel) ; brouillard, nuit, caché par les bâtiments ; pose et position du cavalier, montée et
+  descente ; souffle (lueur, lumière au sol, flammes du jeu, petits feux qui s'éteignent, sauvegarde
+  pendant un feu) ; attaque d'un dragon sauvage ; sons ; performances
+
 ## 0.1.1 — 2026-11-27
 
 Suite au test de la 0.1.0 : dragon posé, le cavalier était dessiné environ 1 m trop bas (le trou en forme
