@@ -10,8 +10,9 @@ un brouillard épais.
 
 Cause trouvée dans le code du jeu : le jeu met à jour les personnages (dont la chute) APRÈS l'événement
 OnPlayerUpdate, puis déclenche OnTick, puis dessine (IngameState : IsoWorld.update → onTick → dessin).
-La 0.1.0 remettait le cavalier sur la selle dans OnPlayerUpdate : la chute du jeu passait ensuite. En vol,
-le jeu ne le faisait pas tomber (pas de sol juste dessous), d'où un cavalier bien placé en l'air seulement.
+La 0.1.0 remettait le cavalier sur la selle dans OnPlayerUpdate : la chute du jeu passait ensuite. En vol, le
+cavalier paraissait bien placé : sans doute parce que le jeu ne le fait pas tomber sans sol juste dessous
+(à confirmer par la ligne de test « rider pinned »).
 L'outil de vol du mode debug du jeu remet la hauteur dans OnTick, comme le fait maintenant le mod.
 
 - Le cavalier est remis sur la selle dans OnTick (après la chute calculée par le jeu, juste avant
