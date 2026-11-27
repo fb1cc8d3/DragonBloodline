@@ -103,8 +103,8 @@ de `docs/recherche/outils/`) :
   `math.random`, `table.sort`.
 
 **Documentation de la communauté** :
-- Umbrella (définitions EmmyLua de l'API Lua, version 42.22) : https://github.com/asledgehammer/Umbrella ;
-- pz-scripts-data (clés des scripts) dans PZ-API-Docs : https://github.com/demiurgeQuantified/PZ-API-Docs ;
+- Umbrella (définitions EmmyLua de l'API Lua, version 42.22) : https://github.com/PZ-Umbrella/Umbrella ;
+- pz-scripts-data (clés des scripts) : https://github.com/PZ-Wiki-Modding/pz-scripts-data, dans PZ-API-Docs : https://github.com/PZ-Wiki-Modding/PZ-API-Docs ;
 - PZwiki : https://pzwiki.net (extraits de recherche seulement, le site bloque la lecture automatique).
 
 **Mods étudiés** : « Horse Mod [B42.20+/MP] » (Workshop 3661336777), preuve qu'un animal monté est possible en B42.
