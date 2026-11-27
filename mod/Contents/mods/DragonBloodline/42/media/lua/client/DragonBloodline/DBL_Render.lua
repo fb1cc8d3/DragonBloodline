@@ -1,29 +1,301 @@
--- Dragon Bloodline : dessin des dragons, de leur ombre et des flammes, par-dessus la carte.
+-- Dragon Bloodline : dessin des dragons (modèle 3D ou images 2D) et de leur ombre.
 --
--- Les images (media/textures/DragonBloodline/) sont rendues par make_dragon.py depuis un modèle 3D,
--- avec la caméra du jeu. Chaque image est placée pour que la selle du dragon tombe sur sa position
--- (DBL_SpriteData.lua donne la taille et le point d'ancrage de chaque image).
--- L'échelle suit le zoom : on mesure à chaque image combien de pixels d'écran fait un mètre.
+-- 1. En 3D (option du jeu « objets au sol en 3D » cochée, getCore():isOption3DGroundItem()) :
+--    le dragon est un vrai modèle 3D, dessiné par Render3DItem dans Events.RenderOpaqueObjectsInWorld,
+--    pendant le dessin du monde (avant les personnages, le brouillard et les objets translucides). Il a
+--    donc la profondeur (le cavalier et le dragon se cachent l'un l'autre comme il faut), la lumière de
+--    sa case (nuit) et le brouillard. Chaque image de l'animation est un objet 3D à part
+--    (DBL_ModelData.lua : MODEL.anims, une liste de noms d'objets par animation) ; on dessine celle
+--    que DBL_World.lua a choisie (World.pose). Render3DItem(objet, case, x, y, z, angle) : x, y, z
+--    absolus (z en étages), la case donne la lumière (elle ne doit pas être nil), angle >= 0 = dessin
+--    en 3D direct, autour de la verticale seulement.
+-- 2. Sinon (option décochée) : images 2D pré-rendues (DBL_SpriteData.lua : SPRITES.anims, 8 directions)
+--    dessinées par-dessus la carte dans Events.OnPreUIDraw, assombries la nuit et pâlies dans le
+--    brouillard. Elles servent aussi de secours tant que les modèles 3D se chargent.
+-- 3. L'ombre au sol (OnPreUIDraw) : seulement quand le dragon vole à plus d'un étage du sol.
+-- Les flammes sont dessinées par DBL_Fire.lua (DBL.Fire.draw), juste après le dragon.
 --
--- Dessin dans Events.OnPreUIDraw : après le monde, avant les fenêtres (inventaire, carte…).
--- Le dragon passe donc toujours devant le décor ; quand il est monté, l'image « _M » est trouée là
--- où se trouve le cavalier, pour que le personnage dessiné par le jeu reste visible.
+-- Position : (d.x, d.y, d.z) est la selle moyenne de l'animation en cours. L'origine du modèle s'en
+-- déduit : origine = selle - R(cap) · selle de référence de l'animation (points en cases : x vers
+-- l'avant, y vers la gauche du dragon ; z en étages). La selle de l'image affichée bouge donc un peu
+-- autour de (d.x, d.y, d.z) (Render.saddleWorld) et le cavalier y est posé (DBL_Ride.lua).
 
 require "DragonBloodline/DBL_Core"
+require "DragonBloodline/DBL_World"
 
 local DBL = DragonBloodline
 DBL.Render = DBL.Render or {}
 local Render = DBL.Render
-local SPR = DragonBloodline.SPRITES
 
 local SQ2 = math.sqrt(0.5)
 local COS30 = math.sqrt(3) / 2
 local TEXDIR = "media/textures/DragonBloodline/"
+local RECENT_MS = 250       -- un dragon dessiné en 3D il y a moins de 250 ms n'est pas redessiné en 2D
+local WARM_MS = 4000        -- préchargement des modèles 3D : au moins 4 s...
+local WARM_PER_FRAME = 8    -- ... à raison de 8 objets par image du jeu
+local WARM_OFFSET = 500     -- dessinés à 500 cases du joueur (hors de l'écran à tous les zooms)
 
-Render.emitters = {}   -- souffles en cours
-Render.parts = {}      -- particules de feu et de fumée
+-- Animations dont les pieds restent au sol : l'origine du modèle est au niveau du sol, la selle respire.
+local ANCHORED = { idle = true, walk = true }
+-- Animation dont la selle suit exactement la position du dragon (sa montée vient de d.z, pas des images).
+local TRACKED = { takeoff = true }
+-- Images 2D à utiliser pour chaque animation 3D.
+local SPRITE_ANIM = { fly = "fly", glide = "glide", idle = "idle", takeoff = "takeoff", walk = "idle", attack = "fly" }
+
 Render.calibrated = false
+Render.drawn3D = {}          -- [id du dragon] = heure (ms) du dernier dessin en 3D
 
+local function model() return DragonBloodline.MODEL end
+local function sprites() return DragonBloodline.SPRITES end
+
+local logged = {}
+local function logOnce(key, msg)
+    if not logged[key] then
+        logged[key] = true
+        DBL.log(msg)
+    end
+end
+
+-- ---------------------------------------------------------------- géométrie
+-- Cap du dragon (vecteur unité ; est = (1, 0), sud = (0, 1)).
+local function heading(d)
+    local hx, hy = d.hx or 1, d.hy or 0
+    local l = math.sqrt(hx * hx + hy * hy)
+    if l < 1e-6 then return 1, 0 end
+    return hx / l, hy / l
+end
+
+-- Selle de référence d'une animation : la moyenne des selles de ses images (calculée une fois).
+local refCache = { model = nil, list = {} }
+local function refOf(anim)
+    local M = model()
+    if refCache.model ~= M then refCache.model, refCache.list = M, {} end
+    local r = refCache.list[anim]
+    if r then return r end
+    r = { x = 0, y = 0, z = 0 }
+    local a = M and M.anims and M.anims[anim]
+    local n = 0
+    for _, key in ipairs((a and a.frames) or {}) do
+        local p = M.points and M.points[key]
+        if p and p.saddle then
+            r.x, r.y, r.z = r.x + p.saddle.x, r.y + p.saddle.y, r.z + p.saddle.z
+            n = n + 1
+        end
+    end
+    if n > 0 then r.x, r.y, r.z = r.x / n, r.y / n, r.z / n
+    else r.z = DBL.saddleLevels() end
+    refCache.list[anim] = r
+    return r
+end
+
+-- Tout ce qu'il faut pour dessiner le dragon à cette image :
+--   anim, frame, n, key (objet 3D), progress, hx, hy (cap),
+--   ox, oy, oz (origine du modèle), sx, sy, sz (selle de l'image affichée), pts (points de l'image).
+local geo = {}
+function Render.geometry(d)
+    local g = geo[d.id]
+    if not g then g = {}; geo[d.id] = g end
+    local pose = DBL.World.pose(d)
+    local hx, hy = heading(d)
+    g.anim, g.frame, g.n, g.key, g.progress = pose.anim, pose.frame, pose.n or 1, pose.key, pose.progress
+    g.hx, g.hy = hx, hy
+    local M = model()
+    local pts = M and M.points and pose.key and M.points[pose.key]
+    local sd = pts and pts.saddle
+    g.pts = pts
+    if not sd then
+        g.ox, g.oy, g.oz = d.x, d.y, d.z
+        g.sx, g.sy, g.sz = d.x, d.y, d.z
+        return g
+    end
+    local rx, ry, rz
+    if TRACKED[pose.anim] then
+        rx, ry, rz = sd.x, sd.y, sd.z
+    else
+        local ref = refOf(pose.anim)
+        rx, ry, rz = ref.x, ref.y, ref.z
+        if ANCHORED[pose.anim] then rz = DBL.saddleLevels() end
+    end
+    -- avant = (hx, hy), gauche = (hy, -hx)
+    g.ox = d.x - (hx * rx + hy * ry)
+    g.oy = d.y - (hy * rx - hx * ry)
+    g.oz = d.z - rz
+    g.sx = g.ox + hx * sd.x + hy * sd.y
+    g.sy = g.oy + hy * sd.x - hx * sd.y
+    g.sz = g.oz + sd.z
+    return g
+end
+
+-- Selle de l'image affichée, dans le monde (x, y en cases, z en étages) : là où s'assoit le cavalier.
+function Render.saddleWorld(d)
+    local g = Render.geometry(d)
+    return { x = g.sx, y = g.sy, z = g.sz }
+end
+
+-- Gueule de l'image affichée, dans le monde (x, y en cases, z en étages) : d'où part le feu.
+function Render.mouthWorld(d)
+    local g = Render.geometry(d)
+    local m = g.pts and g.pts.mouth
+    if not m then
+        return { x = d.x + g.hx * 3.0, y = d.y + g.hy * 3.0, z = d.z }
+    end
+    return { x = g.ox + g.hx * m.x + g.hy * m.y, y = g.oy + g.hy * m.x - g.hx * m.y, z = g.oz + m.z }
+end
+
+-- Angle donné à Render3DItem : MODEL.yawOffsetDeg + MODEL.yawSign * cap (en degrés), ramené dans [0, 360)
+-- (un angle négatif ferait passer le jeu par une image en cache au lieu du dessin 3D direct).
+function Render.rotation(d)
+    local M = model() or {}
+    local hx, hy = heading(d)
+    local r = (M.yawOffsetDeg or 0) + (M.yawSign or 1) * math.deg(math.atan2(hy, hx))
+    r = r % 360
+    if r < 0 then r = r + 360 end
+    return r
+end
+
+-- Souffle de feu : dessiné par DBL_Fire.lua (compatibilité avec les appels de la v0.1).
+function Render.breath(...)
+    if DBL.Fire and DBL.Fire.breath then
+        return DBL.Fire.breath(...)
+    end
+end
+
+-- ---------------------------------------------------------------- écran
+-- Pixels d'écran par mètre au zoom actuel, mesurés autour du joueur.
+local function screenScale(player)
+    local px, py = player:getX(), player:getY()
+    local ppm = (isoToScreenX(0, px + 1, py, 0) - isoToScreenX(0, px, py, 0)) / SQ2
+    if not ppm or ppm <= 0 then return nil end
+    if not Render.calibrated then
+        Render.calibrated = true
+        local mpl = (isoToScreenY(0, px, py, 0) - isoToScreenY(0, px, py, 1)) / (COS30 * ppm)
+        if mpl > 1.0 and mpl < 5.0 then DBL.metersPerLevel = mpl end
+        DBL.log(string.format("screen: %.1f px per meter at this zoom, one level = %.2f m (measured %.2f)",
+            ppm, DBL.metersPerLevel, mpl))
+    end
+    return ppm
+end
+
+local function onScreen(x, y, z, r, sw, sh)
+    local sx, sy = isoToScreenX(0, x, y, z), isoToScreenY(0, x, y, z)
+    return sx + r > 0 and sx - r < sw and sy + r > 0 and sy - r < sh
+end
+
+local function wingspan()
+    local M, S = model(), sprites()
+    return (M and M.wingspan) or (S and S.wingspan) or 8.0
+end
+
+-- ---------------------------------------------------------------- 3D
+local items = {}
+local function itemFor(key)
+    local it = items[key]
+    if it == nil then
+        local ok, res = pcall(function() return instanceItem(key) end)
+        it = (ok and res) or false
+        items[key] = it
+        if not it then DBL.log("3D model item missing: " .. tostring(key)) end
+    end
+    return it or nil
+end
+
+-- Le jeu charge le modèle 3D d'un objet la première fois qu'on le dessine, en arrière-plan
+-- (ModelManager.loadAdditionalModel -> FileSystem.runAsync) ; tant qu'il n'est pas prêt, Render3DItem
+-- ne dessine rien. Sans préchargement, chaque image de l'animation clignoterait à sa première
+-- apparition. On dessine donc toutes les images une à une, loin hors de l'écran, pendant les premières
+-- secondes ; d'ici là, le dragon est dessiné en 2D.
+local warm = { model = nil, done = false, list = nil, i = 0, calls = 0, untilMs = nil }
+local function warmup(player, square)
+    local M = model()
+    if warm.model ~= M then
+        warm = { model = M, done = false, list = nil, i = 0, calls = 0, untilMs = nil }
+    end
+    if warm.done then return true end
+    if not warm.list then
+        warm.list = {}
+        local seen = {}
+        for _, a in pairs((M and M.anims) or {}) do
+            for _, key in ipairs(a.frames or {}) do
+                if not seen[key] then
+                    seen[key] = true
+                    local it = itemFor(key)
+                    if it then table.insert(warm.list, it) end
+                end
+            end
+        end
+        warm.startMs = getTimestampMs()
+        DBL.log("3D: preloading " .. #warm.list .. " dragon model frames")
+    end
+    local list = warm.list
+    if #list == 0 then
+        warm.done = true
+        return true
+    end
+    local now = getTimestampMs()
+    warm.untilMs = warm.untilMs or (now + WARM_MS)
+    local sq = player:getCurrentSquare() or square
+    if sq then
+        local x, y, z = player:getX() + WARM_OFFSET, player:getY() + WARM_OFFSET, player:getZ()
+        for _ = 1, math.min(WARM_PER_FRAME, #list) do
+            warm.i = warm.i % #list + 1
+            Render3DItem(list[warm.i], sq, x, y, z, 0)
+            warm.calls = warm.calls + 1
+        end
+    end
+    if now >= warm.untilMs and warm.calls >= #list * 3 then
+        warm.done = true
+        DBL.log(string.format("3D: model frames preloaded (%d draws in %.1f s)", warm.calls, (now - warm.startMs) / 1000))
+    end
+    return warm.done
+end
+
+-- Case qui éclaire le dragon : le sol (ou le toit) juste sous lui.
+local function lightSquare(d)
+    local cell = getCell()
+    if not cell then return nil end
+    local fx, fy = math.floor(d.x), math.floor(d.y)
+    local z = DBL.floorZ(d.x, d.y, d.z)
+    return cell:getGridSquare(fx, fy, z) or (z ~= 0 and cell:getGridSquare(fx, fy, 0)) or nil
+end
+
+-- Events.RenderOpaqueObjectsInWorld (playerIndex, x, y, z, case) : une fois par image et par joueur,
+-- pendant le dessin du monde.
+function Render.drawWorld(playerIndex, x, y, z, square)
+    if playerIndex ~= 0 then return end
+    local core = getCore()
+    if not (core and core:isOption3DGroundItem()) then return end
+    local M = model()
+    if not (M and M.anims and M.points) then
+        logOnce("nomodel", "3D: no model data (DBL_ModelData.lua), drawing 2D images")
+        return
+    end
+    local player = getSpecificPlayer(0)
+    if not player then return end
+    if not warmup(player, square) then return end
+    local ppm = screenScale(player)
+    if not ppm then return end
+    local sw, sh = core:getScreenWidth(), core:getScreenHeight()
+    local margin = wingspan() * ppm * 1.5
+    local now = getTimestampMs()
+    for _, d in ipairs(DBL.dragons()) do
+        local drawn = false
+        if d.state ~= "away" then
+            local g = Render.geometry(d)
+            local item = g.key and itemFor(g.key)
+            if item and onScreen(g.ox, g.oy, g.oz, margin, sw, sh) then
+                local sq = lightSquare(d)
+                if sq then
+                    Render3DItem(item, sq, g.ox, g.oy, g.oz, Render.rotation(d))
+                    drawn = true
+                end
+            end
+        end
+        -- pas dessiné en 3D à cette image : OnPreUIDraw le dessinera en 2D
+        Render.drawn3D[d.id] = drawn and now or nil
+    end
+end
+
+-- ---------------------------------------------------------------- 2D
 local textures = {}
 local function tex(name)
     local t = textures[name]
@@ -40,7 +312,7 @@ local function drawTex(t, x, y, w, h, a, k)
     getRenderer():render(t, x, y, w, h, k, k, k, a, nil)
 end
 
--- Le dragon est dessiné après le monde, donc sans la nuit ni le brouillard du jeu : on l'assombrit
+-- Le 2D est dessiné après le monde, donc sans la nuit ni le brouillard du jeu : on l'assombrit
 -- la nuit et on le rend un peu transparent dans le brouillard (v0.1.1).
 local lastWeatherLog = -1
 local function weather()
@@ -58,47 +330,42 @@ local function weather()
     end
     return light, alpha
 end
+Render.weather = weather
 
-local function poseOf(d)
-    if d.state == "landed" then return "land" end
-    if d.state == "mounted" and DBL.Ride and DBL.Ride.isGrounded(d) then return "land" end
-    return "fly"
+-- Images 2D de l'animation 3D choisie : nom, liste des images (ou nil).
+local function spriteFrames(anim)
+    local S = sprites()
+    if not (S and S.anims) then return nil end
+    local name = SPRITE_ANIM[anim] or "fly"
+    if S.anims[name] and #S.anims[name] > 0 then return name, S.anims[name] end
+    if S.anims.fly and #S.anims.fly > 0 then return "fly", S.anims.fly end
+    return nil
 end
 
--- Position de la gueule dans le monde (x, y en cases, z en étages), d'après l'image affichée.
-function Render.mouthWorld(d)
-    local m = SPR.mouth[poseOf(d)]
-    local a = math.rad(DBL.dirIndex(d.hx, d.hy) * 45)
-    return { x = d.x + math.cos(a) * m.x, y = d.y + math.sin(a) * m.x, z = d.z + m.z / DBL.metersPerLevel }
-end
-
--- Un jet de flammes de (x0, y0, z0) vers (x1, y1, z1) pendant dur secondes.
-function Render.breath(x0, y0, z0, x1, y1, z1, dur)
-    table.insert(Render.emitters, { x0 = x0, y0 = y0, z0 = z0, x1 = x1, y1 = y1, z1 = z1, dur = dur, t = 0, acc = 0 })
-end
-
-local function spawn(e)
-    local life = ZombRandFloat(0.35, 0.55)
-    local j = 0.6
-    table.insert(Render.parts, {
-        x0 = e.x0, y0 = e.y0, z0 = e.z0,
-        x1 = e.x1 + ZombRandFloat(-j, j), y1 = e.y1 + ZombRandFloat(-j, j), z1 = e.z1,
-        age = 0, life = life, size = ZombRandFloat(0.5, 0.8), smoke = ZombRand(100) < 25,
-    })
-end
-
-local function updateParticles(dt)
-    for i = #Render.emitters, 1, -1 do
-        local e = Render.emitters[i]
-        e.t = e.t + dt
-        e.acc = e.acc + dt * 70          -- 70 particules par seconde
-        while e.acc >= 1 do e.acc = e.acc - 1; spawn(e) end
-        if e.t >= e.dur then table.remove(Render.emitters, i) end
+local function draw2D(d, g, scale, light, alpha, sw, sh)
+    local name, frames = spriteFrames(g.anim)
+    if not frames then
+        logOnce("nosprites", "2D: no sprite data (DBL_SpriteData.lua)")
+        return
     end
-    for i = #Render.parts, 1, -1 do
-        local p = Render.parts[i]
-        p.age = p.age + dt
-        if p.age >= p.life + (p.smoke and 0.6 or 0.15) then table.remove(Render.parts, i) end
+    local n2 = #frames
+    local i
+    if g.progress then
+        i = math.floor(g.progress * (n2 - 1) + 0.5) + 1
+    else
+        i = math.floor(((g.frame or 1) - 0.5) / math.max(1, g.n or 1) * n2) + 1   -- image la plus proche
+    end
+    i = math.max(1, math.min(n2, i))
+    local dir = DBL.dirIndex(g.hx, g.hy)
+    local info = frames[i] and frames[i][dir]
+    local t = info and tex("DBL_" .. name .. "_" .. i .. "_" .. dir)
+    if not t then return end
+    -- le point d'ancrage de l'image est la selle : on le pose sur la selle de l'image 3D (là où est le cavalier)
+    local sx, sy = isoToScreenX(0, g.sx, g.sy, g.sz), isoToScreenY(0, g.sx, g.sy, g.sz)
+    local w, h = info.w * scale, info.h * scale
+    local left, top = sx - info.ax * scale, sy - info.ay * scale
+    if left < sw and top < sh and left + w > 0 and top + h > 0 then
+        drawTex(t, left, top, w, h, alpha, light)
     end
 end
 
@@ -116,91 +383,61 @@ local function depthSort(list)
     end
 end
 
-local lastMs = nil
-
+-- Events.OnPreUIDraw : ombres, puis dragons en 2D (ceux qui n'ont pas été dessinés en 3D).
 function Render.draw()
     local player = getSpecificPlayer(0)
     if not player then return end
-    local ms = getTimestampMs()
-    local dt = lastMs and math.min(0.1, math.max(0, (ms - lastMs) / 1000)) or 0
-    lastMs = ms
-    if isGamePaused() then dt = 0 end
-    updateParticles(dt)
-
     local list = {}
     for _, d in ipairs(DBL.dragons()) do
         if d.state ~= "away" then table.insert(list, d) end
     end
-    if #list == 0 and #Render.parts == 0 then return end
-
-    -- échelle : pixels d'écran par mètre (le zoom change tout le temps)
-    local px, py = player:getX(), player:getY()
-    local ppm = (isoToScreenX(0, px + 1, py, 0) - isoToScreenX(0, px, py, 0)) / SQ2
-    if not ppm or ppm <= 0 then return end
-    if not Render.calibrated then
-        Render.calibrated = true
-        local mpl = (isoToScreenY(0, px, py, 0) - isoToScreenY(0, px, py, 1)) / (COS30 * ppm)
-        if mpl > 1.0 and mpl < 5.0 then DBL.metersPerLevel = mpl end
-        DBL.log(string.format("screen: %.1f px per meter at this zoom, one level = %.2f m (measured %.2f)",
-            ppm, DBL.metersPerLevel, mpl))
-    end
-    local scale = ppm / SPR.pxPerMeter
-    local sw, sh = getCore():getScreenWidth(), getCore():getScreenHeight()
+    if #list == 0 then return end
+    local ppm = screenScale(player)
+    if not ppm then return end
+    local core = getCore()
+    local sw, sh = core:getScreenWidth(), core:getScreenHeight()
     local light, fogAlpha = weather()
+    local span = wingspan()
+    local saddle = DBL.saddleLevels()
 
-    -- ombres au sol
+    -- ombres au sol : seulement en vol à plus d'un étage du sol (dessinées par-dessus tout, donc jamais
+    -- sous un dragon posé), de plus en plus visibles en montant, puis de plus en plus pâles très haut
     local shadow = tex("DBL_Shadow")
     if shadow then
         for _, d in ipairs(list) do
-            local g = d.ground or 0
-            local h = math.max(0, d.z - g)
-            local a = 0.45 * math.max(0.2, 1 - h / 9) * fogAlpha * light
-            local w = SPR.wingspan * 0.7 * ppm
-            local sx, sy = isoToScreenX(0, d.x, d.y, g), isoToScreenY(0, d.x, d.y, g)
-            if sx + w > 0 and sx - w < sw and sy + w > 0 and sy - w < sh then
-                drawTex(shadow, sx - w / 2, sy - w / 4, w, w / 2, a)
+            local g = DBL.floorZ(d.x, d.y, d.z)
+            local h = d.z - saddle - g
+            local fade = math.max(0, math.min(1, h - 1.0))
+            if fade > 0 then
+                local a = 0.45 * fade * math.max(0.2, 1 - h / 9) * fogAlpha * light
+                local w = span * 0.7 * ppm
+                local sx, sy = isoToScreenX(0, d.x, d.y, g), isoToScreenY(0, d.x, d.y, g)
+                if sx + w > 0 and sx - w < sw and sy + w > 0 and sy - w < sh then
+                    drawTex(shadow, sx - w / 2, sy - w / 4, w, w / 2, a)
+                end
             end
         end
     end
 
-    -- dragons
+    -- dragons en 2D : option 3D décochée, modèle absent ou pas encore chargé, dragon pas dessiné en 3D
+    local S = sprites()
+    local scale = ppm / ((S and S.pxPerMeter) or 48)
+    local now = getTimestampMs()
+    local use3D = core:isOption3DGroundItem()
     depthSort(list)
     for _, d in ipairs(list) do
-        local pose = poseOf(d)
-        local frame = pose == "land" and "land" or DBL.World.frameOf(d)
-        if frame == "land" and pose == "fly" then frame = "fly1" end
-        local mounted = d.state == "mounted"
-        local key = frame .. (mounted and "_M" or "")
-        local dir = DBL.dirIndex(d.hx, d.hy)
-        local info = SPR.frames[key] and SPR.frames[key][dir]
-        local t = info and tex("DBL_" .. frame .. "_" .. dir .. (mounted and "_M" or ""))
-        if t then
-            local sx, sy = isoToScreenX(0, d.x, d.y, d.z), isoToScreenY(0, d.x, d.y, d.z)
-            local w, h = info.w * scale, info.h * scale
-            local left, top = sx - info.ax * scale, sy - info.ay * scale
-            if left < sw and top < sh and left + w > 0 and top + h > 0 then
-                drawTex(t, left, top, w, h, fogAlpha, light)
-            end
-        end
-    end
-
-    -- flammes et fumée
-    local flame, smoke = tex("DBL_Flame"), tex("DBL_Smoke")
-    for _, p in ipairs(Render.parts) do
-        local k = math.min(1, p.age / p.life)
-        local x = p.x0 + (p.x1 - p.x0) * k
-        local y = p.y0 + (p.y1 - p.y0) * k
-        local z = p.z0 + (p.z1 - p.z0) * k
-        local sx, sy = isoToScreenX(0, x, y, z), isoToScreenY(0, x, y, z)
-        if p.age < p.life then
-            local s = p.size * (0.4 + 1.4 * k) * ppm
-            if flame then drawTex(flame, sx - s / 2, sy - s / 2, s, s, 0.9 * (1 - 0.5 * k)) end
-        elseif p.smoke and smoke then
-            local f = (p.age - p.life) / 0.6
-            local s = p.size * (1.8 + f) * ppm
-            drawTex(smoke, sx - s / 2, sy - s / 2 - f * ppm, s, s, 0.5 * (1 - f))
+        local t3 = use3D and Render.drawn3D[d.id]
+        if not (t3 and now - t3 < RECENT_MS) then
+            draw2D(d, Render.geometry(d), scale, light, fogAlpha, sw, sh)
         end
     end
 end
 
-Events.OnPreUIDraw.Add(Render.draw)
+local function onPreUIDraw()
+    Render.draw()
+    -- le feu se dessine après le dragon
+    if DBL.Fire and DBL.Fire.draw then DBL.Fire.draw() end
+end
+
+Events.RenderOpaqueObjectsInWorld.Add(Render.drawWorld)
+Events.OnPreUIDraw.Add(onPreUIDraw)

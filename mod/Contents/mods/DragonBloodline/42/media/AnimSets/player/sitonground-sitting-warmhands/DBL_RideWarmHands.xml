@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dragon Bloodline : même pose de cavalier dans l'état « sitonground-sitting-warmhands », où le jeu
+     fait passer un personnage assis près d'un feu (PlayerSitOnGroundState.checkFire : un feu à moins de
+     4 cases, par exemple allumé par le souffle du dragon). Sans ce nœud, le cavalier se chaufferait les
+     mains en tailleur sur le dragon. -->
+<animNode>
+	<m_Name>DBL_RideWarmHands</m_Name>
+	<m_ConditionPriority>10</m_ConditionPriority>
+	<m_AnimName>Bob_IdleDriving</m_AnimName>
+	<m_DeferredBoneName></m_DeferredBoneName>
+	<m_BlendTime>0.20</m_BlendTime>
+	<m_BlendOutTime>0.10</m_BlendOutTime>
+	<m_SpeedScale>0.80</m_SpeedScale>
+	<m_SyncTrackingEnabled>false</m_SyncTrackingEnabled>
+	<m_Conditions x_name="c2e84b17-3d9a-4e6f-a1b5-8f0d2c7e9a01">
+		<m_Name>DBL_Riding</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>true</m_Value>
+	</m_Conditions>
+	<m_Events x_name="c2e84b17-3d9a-4e6f-a1b5-8f0d2c7e9a02">
+		<m_EventName>FlagWhileAlive</m_EventName>
+		<m_Time>Start</m_Time>
+		<m_ParameterValue>hideEquippedHandL</m_ParameterValue>
+	</m_Events>
+	<m_Events x_name="c2e84b17-3d9a-4e6f-a1b5-8f0d2c7e9a03">
+		<m_EventName>FlagWhileAlive</m_EventName>
+		<m_Time>Start</m_Time>
+		<m_ParameterValue>hideEquippedHandR</m_ParameterValue>
+	</m_Events>
+</animNode>

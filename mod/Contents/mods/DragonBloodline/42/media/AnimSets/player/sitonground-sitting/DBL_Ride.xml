@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dragon Bloodline : le cavalier assis sur le dragon (état « sitonground-sitting »).
+     Remplace Bob_SitGround_Idle (assis en tailleur) quand la variable DBL_Riding est vraie (DBL_Ride.lua) :
+     priorité 10, au-dessus des nœuds du jeu (AnimNode.compareSelectionConditions). Bouclée. -->
+<animNode>
+	<m_Name>DBL_Ride</m_Name>
+	<m_ConditionPriority>10</m_ConditionPriority>
+	<m_AnimName>Bob_IdleDriving</m_AnimName>
+	<m_DeferredBoneName></m_DeferredBoneName>
+	<m_BlendTime>0.20</m_BlendTime>
+	<m_BlendOutTime>0.10</m_BlendOutTime>
+	<m_SpeedScale>0.80</m_SpeedScale>
+	<m_SyncTrackingEnabled>false</m_SyncTrackingEnabled>
+	<m_Conditions x_name="7a3c9e21-6b5d-4f08-8e2a-9c4d1b7f3e01">
+		<m_Name>DBL_Riding</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>true</m_Value>
+	</m_Conditions>
+	<m_Events x_name="7a3c9e21-6b5d-4f08-8e2a-9c4d1b7f3e02">
+		<m_EventName>FlagWhileAlive</m_EventName>
+		<m_Time>Start</m_Time>
+		<m_ParameterValue>hideEquippedHandL</m_ParameterValue>
+	</m_Events>
+	<m_Events x_name="7a3c9e21-6b5d-4f08-8e2a-9c4d1b7f3e03">
+		<m_EventName>FlagWhileAlive</m_EventName>
+		<m_Time>Start</m_Time>
+		<m_ParameterValue>hideEquippedHandR</m_ParameterValue>
+	</m_Events>
+</animNode>

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dragon Bloodline : le cavalier s'assoit sur le dragon (état « sitonground », après EventSitOnGround).
+     Remplace Bob_SitGround_In (s'asseoir en tailleur) quand la variable DBL_Riding est vraie (DBL_Ride.lua).
+     Bob_IdleDriving (pose du conducteur, media/AnimSets/player-vehicle/idle/default.xml) : bassin au point
+     de position du personnage, donc sur la selle. Non bouclée : à la fin, le jeu passe à l'état
+     « sitonground-sitting » (actiongroups/player/sitonground/to_sitonground-sitting.xml : ActiveAnimFinishing). -->
+<animNode>
+	<m_Name>DBL_RideIn</m_Name>
+	<m_ConditionPriority>10</m_ConditionPriority>
+	<m_AnimName>Bob_IdleDriving</m_AnimName>
+	<m_DeferredBoneName></m_DeferredBoneName>
+	<m_Looped>false</m_Looped>
+	<m_BlendTime>0.20</m_BlendTime>
+	<m_EarlyTransitionOut>true</m_EarlyTransitionOut>
+	<m_SyncTrackingEnabled>false</m_SyncTrackingEnabled>
+	<m_Conditions x_name="5d0b6f3e-2a41-4c1e-9b7d-3f1a8e6c2d01">
+		<m_Name>DBL_Riding</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>true</m_Value>
+	</m_Conditions>
+	<m_Events x_name="5d0b6f3e-2a41-4c1e-9b7d-3f1a8e6c2d02">
+		<m_EventName>SitGroundStarted</m_EventName>
+		<m_Time>End</m_Time>
+		<m_ParameterValue></m_ParameterValue>
+	</m_Events>
+	<m_Events x_name="5d0b6f3e-2a41-4c1e-9b7d-3f1a8e6c2d03">
+		<m_EventName>FlagWhileAlive</m_EventName>
+		<m_Time>Start</m_Time>
+		<m_ParameterValue>hideEquippedHandL</m_ParameterValue>
+	</m_Events>
+	<m_Events x_name="5d0b6f3e-2a41-4c1e-9b7d-3f1a8e6c2d04">
+		<m_EventName>FlagWhileAlive</m_EventName>
+		<m_Time>Start</m_Time>
+		<m_ParameterValue>hideEquippedHandR</m_ParameterValue>
+	</m_Events>
+</animNode>

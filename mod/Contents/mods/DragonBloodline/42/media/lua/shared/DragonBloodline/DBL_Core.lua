@@ -5,8 +5,15 @@
 -- DBL_Ride.lua gère le dragon monté, DBL_Render.lua les dessine par-dessus la carte.
 --
 -- Positions : x, y en cases (1 case = 1 m environ), z en étages du jeu (nombre à virgule).
--- Pour un dragon, (x, y, z) est la position de la SELLE (le creux du dos où s'assoit le cavalier).
+-- Pour un dragon, (x, y, z) est la position de la SELLE (le creux du dos où s'assoit le cavalier),
+-- en moyenne sur l'animation en cours : la selle de chaque image de l'animation bouge un peu autour
+-- (DBL_Render.lua, Render.saddleWorld), et le cavalier suit ce mouvement.
+--
+-- Données générées (make_dragon.py) : DBL_ModelData.lua (DragonBloodline.MODEL : images 3D, points
+-- selle / gueule de chaque image) et DBL_SpriteData.lua (DragonBloodline.SPRITES : images 2D de secours).
+-- Si un fichier manque, le require du jeu écrit un avertissement et continue ; le mod s'en passe.
 
+require "DragonBloodline/DBL_ModelData"
 require "DragonBloodline/DBL_SpriteData"
 
 DragonBloodline = DragonBloodline or {}
@@ -94,9 +101,13 @@ function DBL.hours()
     return getGameTime():getWorldAgeHours()
 end
 
--- Hauteur de la selle, en étages, quand le dragon est posé.
+-- Hauteur de la selle, en étages, quand le dragon est posé (pieds au sol, animation « idle »).
 function DBL.saddleLevels()
-    return DragonBloodline.SPRITES.saddleHeight / DBL.metersPerLevel
+    local M = DragonBloodline.MODEL
+    if M and M.saddleHeightIdle then return M.saddleHeightIdle end
+    local S = DragonBloodline.SPRITES
+    if S and S.saddleHeight then return S.saddleHeight / DBL.metersPerLevel end   -- anciennes données (v0.1)
+    return 0.75
 end
 
 function DBL.dist2(ax, ay, bx, by)

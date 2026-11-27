@@ -1,7 +1,8 @@
 -- Dragon Bloodline : monter un dragon et voler.
 --
--- Monté, le personnage est assis (animation « s'asseoir par terre » du jeu) et maintenu en l'air à
--- la hauteur de la selle, comme le fait l'outil de déplacement du mode debug du jeu
+-- Monté, le personnage est assis et maintenu en l'air sur la selle de l'image du dragon affichée (il suit
+-- donc le léger mouvement de la selle pendant l'animation, Render.saddleWorld), comme le fait l'outil de
+-- déplacement du mode debug du jeu
 -- (ISFastTeleportMove : setZ + setLastZ dans Events.OnTick). OnTick passe APRÈS la mise à jour des
 -- personnages (IngameState : IsoWorld.update, puis onTick, puis le dessin) : la chute que le jeu applique
 -- pendant sa mise à jour est donc annulée avant l'affichage (v0.1.0 le faisait dans OnPlayerUpdate,
@@ -12,8 +13,16 @@
 --   monter / descendre = touches du mod (flèches haut / bas par défaut) ;
 --   souffle de feu = touche du mod (flèche droite par défaut) ;
 --   se poser : descendre jusqu'au sol ; descendre du dragon : touche « action » (flèche gauche) ou menu.
+--
+-- Pose du cavalier : le jeu le fait asseoir (reportEvent("EventSitOnGround"), l'action « s'asseoir par
+-- terre »), mais le mod remplace l'animation assise en tailleur par la pose du conducteur de voiture
+-- (Bob_IdleDriving : assis bien droit, bassin au point de position, mains en avant comme sur des rênes).
+-- Fichiers media/AnimSets/player/sitonground*/DBL_Ride*.xml : ces nœuds ne jouent que si la variable
+-- d'animation DBL_Riding est vraie (priorité 10, au-dessus des nœuds du jeu). Le personnage regarde
+-- dans la direction exacte du dragon (setTargetAndCurrentDirection : tourne tout de suite, sans pivoter).
 
 require "DragonBloodline/DBL_Core"
+require "DragonBloodline/DBL_Render"
 
 local DBL = DragonBloodline
 DBL.Ride = DBL.Ride or {}
@@ -26,6 +35,7 @@ local TAKEOFF_ALT = 0.9     -- au décollage, le dragon monte au moins de 0,9 é
 local BREATH_COOLDOWN = 3.0 -- secondes entre deux souffles
 local BREATH_REACH = 8.0    -- portée du souffle (cases)
 local BREATH_ANGLE = math.cos(math.rad(32))
+local POSE_CLEAR_DELAY = 1.0 -- après la descente, la pose de cavalier reste 1 s (le temps de se relever)
 
 Ride.dragonId = nil
 Ride.vx, Ride.vy = 0.0, 0.0
@@ -33,6 +43,9 @@ Ride.flapRate = 1.0
 Ride.lastMs = nil
 Ride.breathReady = 0
 Ride.wasNoClip = false
+Ride.motion = "ground"      -- pour l'animation du dragon : ground, takeoff, land, glide, fly
+Ride.seat = nil             -- { x, y, z } : selle de l'image affichée, où le cavalier est posé
+Ride.poseClearAt = nil      -- heure (ms) où retirer la pose de cavalier
 
 function Ride.getDragon()
     return DBL.getDragon(Ride.dragonId)
@@ -51,10 +64,38 @@ local function hold(player, x, y, z)
     if player:isbFalling() then player:setbFalling(false) end
 end
 
+-- Pose de cavalier (nœuds d'animation du mod, voir l'en-tête) : à mettre AVANT de faire asseoir.
+local function setRidingPose(player, on)
+    if on then
+        Ride.poseClearAt = nil
+        player:setVariable("DBL_Riding", true)
+    else
+        player:clearVariable("DBL_Riding")
+    end
+end
+
 local function sit(player)
     if not player:isSitOnGround() then
+        setRidingPose(player, true)
         player:reportEvent("EventSitOnGround")
     end
+end
+
+-- Le cavalier regarde dans la direction du dragon (cap continu, pas seulement 8 directions).
+local function face(player, d)
+    local hx, hy = d.hx or 0, d.hy or 0
+    if hx * hx + hy * hy > 1e-6 then          -- le jeu refuse une direction nulle
+        player:setTargetAndCurrentDirection(hx, hy)
+    end
+end
+
+-- Choisit l'image du dragon (DBL_World.lua) puis pose le cavalier sur sa selle.
+local function seat(player, d, dt)
+    DBL.World.animate(d, dt or 0, player)
+    local s = DBL.Render.saddleWorld(d)
+    Ride.seat = s
+    hold(player, s.x, s.y, s.z)
+    face(player, d)
 end
 
 -- Peut-on monter ce dragon ? Renvoie ok, clé du message d'erreur.
@@ -93,10 +134,11 @@ function Ride.mount(player, d)
     Ride.wasNoClip = player:isNoClip()
     d.state = "mounted"
     d.called = true
+    Ride.motion = "ground"
     player:setNoClip(true, true)
     player:setIgnoreMovement(true)
-    hold(player, d.x, d.y, d.z)
-    player:setDirectionAngle(math.deg(math.atan2(d.hy, d.hx)))
+    seat(player, d, 0)
+    setRidingPose(player, true)
     sit(player)
     player:getModData().DBL_mounted = d.id
     DBL.playAt("DBL_Growl", d.x, d.y, d.ground or 0)
@@ -113,11 +155,14 @@ end
 -- Rend au personnage ses commandes normales (sans le déplacer).
 local function release(player)
     Ride.dragonId = nil
+    Ride.seat = nil
     player:getModData().DBL_mounted = nil
     player:setIgnoreMovement(false)
     player:setNoClip(Ride.wasNoClip, true)
     player:setVariable("forceGetUp", true)
     player:setFallTime(0)
+    -- la pose de cavalier est retirée un peu plus tard, une fois le personnage en train de se relever
+    Ride.poseClearAt = getTimestampMs() + POSE_CLEAR_DELAY * 1000
 end
 
 function Ride.dismount(player)
@@ -208,7 +253,7 @@ function Ride.update(player)
     if player:isDead() then Ride.abort(nil, "rider dead"); return end
 
     -- test en jeu : de combien le jeu a fait descendre le cavalier pendant sa mise à jour (journal toutes les 5 s)
-    local drop = d.z - player:getZ()
+    local drop = (Ride.seat and Ride.seat.z or d.z) - player:getZ()
     Ride.maxDrop = math.max(Ride.maxDrop or 0, drop)
     Ride.dropLog = (Ride.dropLog or 0) + 1
     if Ride.dropLog >= 300 then
@@ -242,7 +287,8 @@ function Ride.update(player)
 
     -- décollage automatique quand on avance au sol
     local alt = d.z
-    if (moving or up) and alt < minAlt + TAKEOFF_ALT then
+    local liftingOff = (moving or up) and alt < minAlt + TAKEOFF_ALT
+    if liftingOff then
         alt = math.min(minAlt + TAKEOFF_ALT, alt + CLIMB_RATE * 1.2 * dt)
     elseif up then
         alt = alt + CLIMB_RATE * dt
@@ -276,9 +322,15 @@ function Ride.update(player)
     elseif v > speed * 0.9 then Ride.flapRate = 1.4
     else Ride.flapRate = 1.0 end
 
-    hold(player, d.x, d.y, d.z)
-    -- le personnage regarde dans la même direction que l'image du dragon (8 directions)
-    player:setDirectionAngle(DBL.dirIndex(d.hx, d.hy) * 45)
+    -- animation du dragon : au sol, décollage, atterrissage (près du sol en descendant), plané, vol
+    if grounded then Ride.motion = "ground"
+    elseif liftingOff then Ride.motion = "takeoff"
+    elseif down and alt < minAlt + DBL.World.LIFT then Ride.motion = "land"
+    elseif down then Ride.motion = "glide"
+    else Ride.motion = "fly" end
+
+    -- image du dragon choisie, cavalier posé sur sa selle et tourné comme lui
+    seat(player, d, dt)
     if player:isSneaking() then player:setSneaking(false) end
     Ride.sitCheck = (Ride.sitCheck or 0) + dt
     if Ride.sitCheck > 0.5 then
@@ -306,9 +358,11 @@ function Ride.resume(player)
     Ride.dragonId = d.id
     Ride.wasNoClip = false
     d.state = "mounted"
+    Ride.motion = Ride.isGrounded(d) and "ground" or "fly"
     player:setNoClip(true, true)
     player:setIgnoreMovement(true)
-    hold(player, d.x, d.y, d.z)
+    seat(player, d, 0)
+    setRidingPose(player, true)
     sit(player)
     DBL.log(string.format("ride resumed on dragon #%d at z=%.2f", d.id, d.z))
 end
@@ -317,16 +371,28 @@ end
 local function pin(player)
     if not Ride.dragonId or player:getPlayerNum() ~= 0 then return end
     local d = Ride.getDragon()
-    if d then hold(player, d.x, d.y, d.z) end
+    if d then
+        local s = Ride.seat or d
+        hold(player, s.x, s.y, s.z)
+    end
 end
 
 -- Après la mise à jour de tous les personnages, juste avant l'affichage : vol, puis position finale.
 local function onTick()
-    if Ride.dragonId then Ride.update(getSpecificPlayer(0)) end
+    if Ride.dragonId then
+        Ride.update(getSpecificPlayer(0))
+    elseif Ride.poseClearAt and getTimestampMs() >= Ride.poseClearAt then
+        Ride.poseClearAt = nil
+        local player = getSpecificPlayer(0)
+        if player then setRidingPose(player, false) end
+    end
 end
 
 Events.OnPlayerUpdate.Add(pin)
 Events.OnTick.Add(onTick)
 Events.OnPlayerDeath.Add(function(player)
-    if Ride.dragonId and player:getPlayerNum() == 0 then Ride.abort(nil, "rider died") end
+    if Ride.dragonId and player:getPlayerNum() == 0 then
+        Ride.abort(nil, "rider died")
+        player:clearVariable("DBL_Riding")
+    end
 end)
