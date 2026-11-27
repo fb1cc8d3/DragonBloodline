@@ -1,0 +1,13 @@
+{
+    "UI_trait_DBL_DragonRider": "Lignée de dragonniers",
+    "UI_trait_DBL_DragonRiderDesc": "Ta famille monte les dragons depuis des générations.<br>Tu peux appeler un dragon et voler sur son dos.<br>Les dragons ne t'attaquent pas.",
+    "UI_DBL_ModOptions": "Lignée du dragon",
+    "UI_DBL_KeyUp": "Dragon : monter",
+    "UI_DBL_KeyUp_tooltip": "Monté sur un dragon : prendre de l'altitude (au sol : décoller).",
+    "UI_DBL_KeyDown": "Dragon : descendre",
+    "UI_DBL_KeyDown_tooltip": "Monté sur un dragon : perdre de l'altitude, jusqu'à se poser.",
+    "UI_DBL_KeyFire": "Dragon : souffle de feu",
+    "UI_DBL_KeyFire_tooltip": "Monté sur un dragon : il crache du feu devant lui et enflamme les zombies.",
+    "UI_DBL_KeyAction": "Dragon : appeler / monter / descendre",
+    "UI_DBL_KeyAction_tooltip": "Lignée de dragonniers : appelle un dragon, monte sur le dragon posé à côté de toi, ou en descends une fois posé."
+}

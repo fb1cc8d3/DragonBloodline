@@ -1,0 +1,40 @@
+VERSION = 1,
+/* Dragon Bloodline : options de partie (page « Lignée du dragon » dans les réglages de la sauvegarde).
+   Lues en Lua par DragonBloodline.sandbox("Nom", défaut) (lua/shared/DragonBloodline/DBL_Core.lua). */
+
+/* Nombre de dragons sauvages qui viennent survoler la région où tu te trouves (0 = aucun). */
+option DragonBloodline.WildDragons {
+    page = DragonBloodline, translation = DragonBloodline_WildDragons,
+    type = integer, min = 0, max = 5, default = 1,
+}
+/* Temps moyen (heures de jeu) entre deux passages d'un même dragon. 4 = environ 10 minutes réelles
+   avec la durée de journée par défaut. */
+option DragonBloodline.PassHours {
+    page = DragonBloodline, translation = DragonBloodline_PassHours,
+    type = double, min = 0.25, max = 72.0, default = 4.0,
+}
+/* Chance (%) qu'un dragon qui te croise, toi à découvert, pique sur toi pour t'attaquer. */
+option DragonBloodline.AttackChance {
+    page = DragonBloodline, translation = DragonBloodline_AttackChance,
+    type = integer, min = 0, max = 100, default = 35,
+}
+/* Multiplie les blessures infligées par les dragons (0 = aucune blessure). */
+option DragonBloodline.AttackDamage {
+    page = DragonBloodline, translation = DragonBloodline_AttackDamage,
+    type = double, min = 0.0, max = 5.0, default = 1.0,
+}
+/* Les dragons n'attaquent jamais les personnages de la lignée des dragonniers. */
+option DragonBloodline.RidersAreSafe {
+    page = DragonBloodline, translation = DragonBloodline_RidersAreSafe,
+    type = boolean, default = true,
+}
+/* Multiplie la vitesse de vol d'un dragon monté. */
+option DragonBloodline.FlightSpeed {
+    page = DragonBloodline, translation = DragonBloodline_FlightSpeed,
+    type = double, min = 0.5, max = 3.0, default = 1.0,
+}
+/* Le souffle de feu du dragon monté met aussi le feu au sol (sinon, seuls les zombies brûlent). */
+option DragonBloodline.BreathSetsFires {
+    page = DragonBloodline, translation = DragonBloodline_BreathSetsFires,
+    type = boolean, default = false,
+}

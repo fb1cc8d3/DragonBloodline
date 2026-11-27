@@ -1,0 +1,17 @@
+{
+    "Sandbox_DragonBloodline": "Dragon Bloodline",
+    "Sandbox_DragonBloodline_WildDragons": "Wild dragons",
+    "Sandbox_DragonBloodline_WildDragons_tooltip": "How many wild dragons come and fly over the area you are in. 0 = none (a dragon rider can still call their family dragon).",
+    "Sandbox_DragonBloodline_PassHours": "Hours between flyovers",
+    "Sandbox_DragonBloodline_PassHours_tooltip": "Average time, in game hours, between two flyovers of the same dragon over your area. 4 = about 10 real minutes with the default day length.",
+    "Sandbox_DragonBloodline_AttackChance": "Attack chance (%%)",
+    "Sandbox_DragonBloodline_AttackChance_tooltip": "When a dragon crosses your path while you are in the open, chance that it dives at you. Taking shelter in a building or a vehicle makes it give up.",
+    "Sandbox_DragonBloodline_AttackDamage": "Dragon damage",
+    "Sandbox_DragonBloodline_AttackDamage_tooltip": "Multiplies the wounds from dragon claws and fire. 0 = no wounds, 1 = normal.",
+    "Sandbox_DragonBloodline_RidersAreSafe": "Dragon riders are spared",
+    "Sandbox_DragonBloodline_RidersAreSafe_tooltip": "Dragons never attack characters with the Dragon Rider Bloodline trait.",
+    "Sandbox_DragonBloodline_FlightSpeed": "Flight speed",
+    "Sandbox_DragonBloodline_FlightSpeed_tooltip": "Multiplies the speed of a ridden dragon. 1 = about 7 tiles per second (12 with the run key).",
+    "Sandbox_DragonBloodline_BreathSetsFires": "Fire breath ignites the ground",
+    "Sandbox_DragonBloodline_BreathSetsFires_tooltip": "The fire breath of a ridden dragon also sets the target spot on fire (careful, fire can spread). Otherwise only zombies catch fire."
+}

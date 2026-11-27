@@ -1,0 +1,17 @@
+{
+    "Sandbox_DragonBloodline": "Lignée du dragon",
+    "Sandbox_DragonBloodline_WildDragons": "Nombre de dragons sauvages",
+    "Sandbox_DragonBloodline_WildDragons_tooltip": "Combien de dragons sauvages viennent survoler la région où tu te trouves. 0 = aucun (un dragonnier peut toujours appeler le dragon de sa famille).",
+    "Sandbox_DragonBloodline_PassHours": "Heures entre deux passages",
+    "Sandbox_DragonBloodline_PassHours_tooltip": "Temps moyen, en heures de jeu, entre deux passages d'un même dragon au-dessus de ta région. 4 = environ 10 minutes réelles avec la durée de journée par défaut.",
+    "Sandbox_DragonBloodline_AttackChance": "Chance d'attaque (%%)",
+    "Sandbox_DragonBloodline_AttackChance_tooltip": "Quand un dragon te croise et que tu es à découvert, chance qu'il pique sur toi pour t'attaquer. Se mettre à l'abri dans un bâtiment ou un véhicule le fait renoncer.",
+    "Sandbox_DragonBloodline_AttackDamage": "Blessures des dragons",
+    "Sandbox_DragonBloodline_AttackDamage_tooltip": "Multiplie les blessures des griffes et du feu des dragons. 0 = aucune blessure, 1 = normal.",
+    "Sandbox_DragonBloodline_RidersAreSafe": "Les dragonniers sont épargnés",
+    "Sandbox_DragonBloodline_RidersAreSafe_tooltip": "Les dragons n'attaquent jamais les personnages de la lignée des dragonniers.",
+    "Sandbox_DragonBloodline_FlightSpeed": "Vitesse de vol",
+    "Sandbox_DragonBloodline_FlightSpeed_tooltip": "Multiplie la vitesse d'un dragon monté. 1 = environ 7 cases par seconde (12 avec la touche de course).",
+    "Sandbox_DragonBloodline_BreathSetsFires": "Le souffle met le feu au sol",
+    "Sandbox_DragonBloodline_BreathSetsFires_tooltip": "Le souffle de feu d'un dragon monté met aussi le feu à l'endroit visé (attention, le feu peut s'étendre). Sinon, seuls les zombies prennent feu."
+}

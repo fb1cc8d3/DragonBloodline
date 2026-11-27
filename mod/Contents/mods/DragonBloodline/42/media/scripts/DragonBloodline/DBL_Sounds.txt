@@ -1,0 +1,97 @@
+/*
+    Dragon Bloodline : les sons (fichiers .wav synthétisés par make_assets.py, dossier du projet).
+    distanceMax = distance (en cases) jusqu'où le son s'entend. Plusieurs clips = le jeu en tire un au hasard.
+*/
+module Base
+{
+    /* Rugissement du dragon (il pique sur quelqu'un, ou renonce). */
+    sound DBL_Roar
+    {
+        category = Animals,
+        is3D = true,
+        clip
+        {
+            file = media/sound/DBL_Roar.wav,
+            distanceMax = 120,
+            volume = 1.0,
+        }
+    }
+
+    /* Grondement plus doux (se pose, salue un dragonnier). */
+    sound DBL_Growl
+    {
+        category = Animals,
+        is3D = true,
+        clip
+        {
+            file = media/sound/DBL_Growl.wav,
+            distanceMax = 45,
+            volume = 0.9,
+        }
+    }
+
+    /* Un coup d'aile (joué par le Lua à chaque battement, si le dragon est proche). */
+    sound DBL_Wing
+    {
+        category = Animals,
+        is3D = true,
+        clip
+        {
+            file = media/sound/DBL_Wing1.wav,
+            distanceMax = 45,
+            volume = 0.75,
+        }
+        clip
+        {
+            file = media/sound/DBL_Wing2.wav,
+            distanceMax = 45,
+            volume = 0.75,
+        }
+        clip
+        {
+            file = media/sound/DBL_Wing3.wav,
+            distanceMax = 45,
+            volume = 0.75,
+        }
+    }
+
+    /* Souffle de feu. */
+    sound DBL_Fire
+    {
+        category = Animals,
+        is3D = true,
+        clip
+        {
+            file = media/sound/DBL_Fire.wav,
+            distanceMax = 50,
+            volume = 1.0,
+        }
+    }
+
+    /* Coup de griffes. */
+    sound DBL_Claw
+    {
+        category = Animals,
+        is3D = true,
+        clip
+        {
+            file = media/sound/DBL_Claw.wav,
+            distanceMax = 25,
+            volume = 1.0,
+        }
+    }
+
+    /* Le dragonnier siffle son dragon. */
+    sound DBL_Call
+    {
+        category = Animals,
+        is3D = true,
+        clip
+        {
+            file = media/sound/DBL_Call.wav,
+            distanceMax = 60,
+            volume = 0.9,
+        }
+    }
+
+}

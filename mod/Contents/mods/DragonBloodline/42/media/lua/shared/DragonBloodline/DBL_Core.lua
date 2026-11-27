@@ -1,0 +1,148 @@
+-- Dragon Bloodline : le cœur du mod (fichier partagé, chargé avant les fichiers client).
+--
+-- Les dragons ne sont pas des objets du jeu : ce sont des tables Lua gardées dans les données de la
+-- partie (ModData « DragonBloodline », sauvegardées avec le monde). DBL_World.lua les fait voler,
+-- DBL_Ride.lua gère le dragon monté, DBL_Render.lua les dessine par-dessus la carte.
+--
+-- Positions : x, y en cases (1 case = 1 m environ), z en étages du jeu (nombre à virgule).
+-- Pour un dragon, (x, y, z) est la position de la SELLE (le creux du dos où s'assoit le cavalier).
+
+require "DragonBloodline/DBL_SpriteData"
+
+DragonBloodline = DragonBloodline or {}
+local DBL = DragonBloodline
+
+DBL.TRAIT_ID = "dragonbloodline:dragonrider"
+DBL.MODDATA = "DragonBloodline"
+DBL.MAX_ALT = 7                 -- altitude maximale, en étages au-dessus du sol
+DBL.metersPerLevel = 2.46       -- hauteur d'un étage du jeu en mètres (mesurée à l'écran par DBL_Render)
+
+-- Lignes de test dans ~/Zomboid/console.txt, seulement quand le jeu est lancé avec -debug.
+function DBL.log(msg)
+    if getDebug() then
+        print("[DragonBloodline] " .. msg)
+    end
+end
+
+-- Lit une option de partie (page « Lignée du dragon »), avec une valeur par défaut.
+function DBL.sandbox(name, default)
+    local vars = SandboxVars and SandboxVars.DragonBloodline
+    if vars and vars[name] ~= nil then return vars[name] end
+    return default
+end
+
+-- ---------------------------------------------------------------- le trait « Lignée de dragonniers »
+local traitCache = nil
+
+function DBL.getTrait()
+    if traitCache == nil then
+        local ok, t = pcall(function() return CharacterTrait.get(ResourceLocation.of(DBL.TRAIT_ID)) end)
+        traitCache = (ok and t) or false
+        DBL.log("trait " .. DBL.TRAIT_ID .. " found: " .. tostring(traitCache ~= false))
+    end
+    return traitCache or nil
+end
+
+-- Le personnage est-il de la lignée des dragonniers ?
+function DBL.isRider(player)
+    local t = DBL.getTrait()
+    return t ~= nil and player ~= nil and player:hasTrait(t)
+end
+
+-- ---------------------------------------------------------------- les dragons (données de la partie)
+function DBL.store()
+    local md = ModData.getOrCreate(DBL.MODDATA)
+    if not md.dragons then md.dragons = {} end
+    if not md.nextId then md.nextId = 1 end
+    return md
+end
+
+function DBL.getDragon(id)
+    if id == nil then return nil end
+    return DBL.store().dragons["d" .. tostring(id)]
+end
+
+-- wild = true : dragon sauvage (compté dans l'option « nombre de dragons »).
+-- wild = false : dragon de la famille, venu à l'appel d'un dragonnier.
+function DBL.newDragon(wild)
+    local md = DBL.store()
+    local id = md.nextId
+    md.nextId = id + 1
+    local d = { id = id, wild = wild and true or false, state = "away", x = 0, y = 0, z = 0, ground = 0,
+                hx = 1, hy = 0, t = 0, returnAt = 0 }
+    md.dragons["d" .. tostring(id)] = d
+    DBL.log("new dragon #" .. id .. " wild=" .. tostring(d.wild))
+    return d
+end
+
+function DBL.removeDragon(d)
+    DBL.store().dragons["d" .. tostring(d.id)] = nil
+    DBL.log("dragon #" .. d.id .. " removed")
+end
+
+-- Liste (copie) des dragons, pour pouvoir en retirer pendant le parcours.
+function DBL.dragons()
+    local out = {}
+    for _, d in pairs(DBL.store().dragons) do
+        table.insert(out, d)
+    end
+    return out
+end
+
+-- ---------------------------------------------------------------- outils
+function DBL.hours()
+    return getGameTime():getWorldAgeHours()
+end
+
+-- Hauteur de la selle, en étages, quand le dragon est posé.
+function DBL.saddleLevels()
+    return DragonBloodline.SPRITES.saddleHeight / DBL.metersPerLevel
+end
+
+function DBL.dist2(ax, ay, bx, by)
+    local dx, dy = bx - ax, by - ay
+    return math.sqrt(dx * dx + dy * dy)
+end
+
+function DBL.approach(v, target, step)
+    if v < target then return math.min(target, v + step) end
+    return math.max(target, v - step)
+end
+
+-- Le plus haut étage, au plus maxZ, qui a un sol (ou un toit) sous (x, y). 0 par défaut.
+function DBL.floorZ(x, y, maxZ)
+    local cell = getCell()
+    if not cell then return 0 end
+    local fx, fy = math.floor(x), math.floor(y)
+    for z = math.min(DBL.MAX_ALT, math.floor(maxZ)), 1, -1 do
+        local sq = cell:getGridSquare(fx, fy, z)
+        if sq and (sq:TreatAsSolidFloor() or sq:getFloor() ~= nil) then
+            return z
+        end
+    end
+    return 0
+end
+
+-- Le personnage est-il à découvert (dehors, à pied) ? Un dragon ne peut pas l'atteindre sinon.
+function DBL.isExposed(player)
+    if player == nil or player:isDead() or player:getVehicle() then return false end
+    local sq = player:getCurrentSquare()
+    return sq ~= nil and sq:isOutside() and sq:getBuilding() == nil
+end
+
+-- Joue un son du mod à une position (sons définis dans scripts/DragonBloodline/DBL_Sounds.txt).
+function DBL.playAt(name, x, y, z)
+    local world = getWorld()
+    local emitter = world and world:getFreeEmitter(x, y, z)
+    if emitter then
+        return emitter:playSound(name)
+    end
+    return 0
+end
+
+-- Direction (0 = est, 1 = sud-est, 2 = sud, ... 7 = nord-est) la plus proche d'un cap (hx, hy).
+function DBL.dirIndex(hx, hy)
+    local a = math.atan2(hy, hx)
+    local i = math.floor(a / (math.pi / 4) + 0.5)
+    return i % 8
+end

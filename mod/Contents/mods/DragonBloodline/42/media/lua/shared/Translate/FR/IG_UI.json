@@ -1,0 +1,16 @@
+{
+    "IGUI_DBL_NotLanded": "Le dragon doit être posé",
+    "IGUI_DBL_NotBloodline": "Seule une famille de dragonniers peut monter un dragon",
+    "IGUI_DBL_InVehicle": "Sors du véhicule",
+    "IGUI_DBL_TooFar": "Approche-toi du dragon",
+    "IGUI_DBL_LandFirst": "Pose-toi d'abord (descends jusqu'au sol)",
+    "IGUI_DBL_Mounted": "En selle !",
+    "IGUI_DBL_Dismounted": "Tu descends du dragon",
+    "IGUI_DBL_GoOutside": "Sors dehors pour appeler un dragon",
+    "IGUI_DBL_Calling": "Tu siffles : un dragon arrive",
+    "IGUI_DBL_AlreadyHere": "Un dragon est déjà là",
+    "IGUI_DBL_Clawed": "Griffé par un dragon !",
+    "IGUI_DBL_Burned": "Brûlé par un dragon !",
+    "IGUI_DBL_DragonDives": "Un dragon fond sur toi !",
+    "IGUI_DBL_Hint": "Lignée de dragonniers : flèche gauche ou clic droit pour appeler un dragon"
+}

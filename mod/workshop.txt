@@ -1,0 +1,24 @@
+version=1
+title=Dragon Bloodline
+description=[h1]Dragon Bloodline[/h1]
+description=Dragons now fly over Knox County. If one crosses your path while you are out in the open, it may dive at you: claws or fire. Run for a building or a car!
+description=Characters born into a family of dragon riders are spared, and they can call a dragon, climb on its back and fly.
+description=
+description=[h2]Features[/h2]
+description=[list]
+description=[*]New trait: [b]Dragon Rider Bloodline[/b] (4 points). Only these characters can ride a dragon. Dragons never attack them (sandbox option).
+description=[*]Wild dragons fly over the area you are in from time to time. When one spots someone in the open, it may dive: clawing wounds (no zombie infection) or burns. Taking shelter in a building or a vehicle makes it give up.
+description=[*]Some dragons land for a while to rest. Do not get too close if you are not of the bloodline.
+description=[*]Dragon riders can whistle for a dragon (left arrow or right-click outside). It lands next to you: climb on.
+description=[*]Flying: your usual movement keys steer, run key = faster, up / down arrows = altitude, right arrow = fire breath (sets zombies ablaze). Fly down to the ground to land, then left arrow or right-click to get off.
+description=[*]A dragon rendered from an original 3D model in 8 directions, with wing beats, shadow and flames. Original synthesized sounds: roar, growl, wing beats, fire, claws, whistle.
+description=[*]Keys can be changed in Options > Mods > Dragon Bloodline.
+description=[*]Sandbox options: number of wild dragons, hours between flyovers, attack chance, damage, riders spared, flight speed, fire breath sets the ground on fire.
+description=[*]English and French.
+description=[/list]
+description=
+description=[h2]Compatibility[/h2]
+description=Build 42.22 and later. Single player. Multiplayer is not supported yet.
+description=Mod ID: DragonBloodline
+tags=Build 42;Animals;Traits;Audio;Misc
+visibility=private

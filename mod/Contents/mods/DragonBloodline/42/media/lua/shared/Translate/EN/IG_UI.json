@@ -1,0 +1,16 @@
+{
+    "IGUI_DBL_NotLanded": "The dragon must be on the ground",
+    "IGUI_DBL_NotBloodline": "Only a dragon rider family can ride a dragon",
+    "IGUI_DBL_InVehicle": "Get out of the vehicle",
+    "IGUI_DBL_TooFar": "Get closer to the dragon",
+    "IGUI_DBL_LandFirst": "Land first (fly down to the ground)",
+    "IGUI_DBL_Mounted": "Mounted!",
+    "IGUI_DBL_Dismounted": "You get off the dragon",
+    "IGUI_DBL_GoOutside": "Go outside to call a dragon",
+    "IGUI_DBL_Calling": "You whistle: a dragon is coming",
+    "IGUI_DBL_AlreadyHere": "A dragon is already here",
+    "IGUI_DBL_Clawed": "Clawed by a dragon!",
+    "IGUI_DBL_Burned": "Burned by a dragon!",
+    "IGUI_DBL_DragonDives": "A dragon is diving at you!",
+    "IGUI_DBL_Hint": "Dragon Rider Bloodline: left arrow or right-click to call a dragon"
+}
