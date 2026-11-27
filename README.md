@@ -82,3 +82,36 @@ python3 -I make_assets.py mod/Contents/mods/DragonBloodline mod
 - Solo seulement : en multijoueur, chaque joueur verrait ses propres dragons (pas synchronisés).
 - Le dragon est dessiné devant les bâtiments et les arbres, même quand il est derrière.
 - On ne peut pas blesser ni tuer un dragon.
+
+## Sources
+
+Tout ce sur quoi le mod s'appuie. À tenir à jour à chaque changement.
+
+**Fichiers et code du jeu** (Project Zomboid 42.22.2 : `media/` et `projectzomboid.jar`, lus avec les outils
+de `docs/recherche/outils/`) :
+- trait : `CharacterTraitDefinitionScript.loadCharacterTraitDefinition` (clé `Texture`), `CharacterTrait.register`
+  dans `media/registries.lua` ;
+- vol : `media/lua/client/DebugUIs/ISFastTeleportMove.lua` (setZ / setLastZ dans OnTick),
+  `IsoGameCharacter.updateFalling` et `shouldBeFalling`, ordre `IngameState.updateInternal`
+  (IsoWorld.update → OnTick → dessin), `IsoPlayer.setNoClip(boolean, boolean)` ;
+- cavalier assis : `media/lua/shared/TimedActions/ISSitOnGround.lua` (`EventSitOnGround`, `forceGetUp`) ;
+- dessin : `SpriteRenderer.render` (surcharges), `isoToScreenX/Y`, `Events.OnPreUIDraw` ; ordre de dessin du monde
+  `FBORenderCell.performRenderTiles` (le brouillard passe après les objets du monde) ; `Render3DItem` dans
+  `Events.RenderOpaqueObjectsInWorld` (`media/lua/shared/Fishing/Bobber.lua`) ;
+- chute du personnage frappé : `media/lua/client/DebugUIs/DebugContextMenu.lua` (`setBumpType("stagger")`, `BumpFall`) ;
+- Lua du jeu (Kahlua) : `se/krka/kahlua/j2se/MathLib` (atan2), `stdlib.lua` (math.min / max), pas de `next`,
+  `math.random`, `table.sort`.
+
+**Documentation de la communauté** :
+- Umbrella (définitions EmmyLua de l'API Lua, version 42.22) : https://github.com/asledgehammer/Umbrella ;
+- pz-scripts-data (clés des scripts) dans PZ-API-Docs : https://github.com/demiurgeQuantified/PZ-API-Docs ;
+- PZwiki : https://pzwiki.net (extraits de recherche seulement, le site bloque la lecture automatique).
+
+**Mods étudiés** : « Horse Mod [B42.20+/MP] » (Workshop 3661336777), preuve qu'un animal monté est possible en B42.
+
+**Recherches** : [docs/recherche/](docs/recherche/README.md) (rendu 3D, formats, modèles de dragons sous licence
+libre, feu).
+
+**Ressources de tiers incluses dans le mod** : aucune pour l'instant (dragon, sons et textures faits par les scripts
+du projet). Toute ressource importée sera listée ici avec son auteur, son lien et sa licence.
+

@@ -1,0 +1,19 @@
+# Recherches (2026-11-27, Project Zomboid 42.22.2)
+
+Rapports des quatre agents de recherche lancés pour la version 0.2 (rendu 3D, feu), tels qu'ils ont été
+rendus. « V » = vérifié dans les fichiers ou le code du jeu, « I » = déduit, à vérifier en jeu.
+Les chemins `/private/tmp/...` cités dans les rapports étaient des dossiers de travail temporaires ; les
+outils utiles ont été copiés dans `outils/`, les images dans `images/`.
+
+| Rapport | Sujet |
+|---|---|
+| [01_dragon_3D_animal.md](01_dragon_3D_animal.md) | un dragon 3D animé construit comme un animal du jeu (squelette, animations, vol, cavalier) |
+| [02_formats_et_supports_3D.md](02_formats_et_supports_3D.md) | formats 3D lus par le jeu (.fbx, .glb, .x) et façons d'afficher un modèle 3D qui bouge (`Render3DItem`, véhicule…) |
+| [03_modeles_de_dragons_et_textures.md](03_modeles_de_dragons_et_textures.md) | modèles de dragons et textures de feu sous licence libre (liens, licences, mesures) |
+| [04_feu.md](04_feu.md) | feu : lumières dynamiques, flammes du jeu, mélange additif, feux au sol, sons, effet proposé |
+
+Outils (`outils/`, Python standard, lancés avec `python3 -I`) :
+- `disasm.py`, `jd.py`, `xref.py`, `find_ref.py`, `lvt.py` : lire le code compilé du jeu (`projectzomboid.jar`) ;
+- `api.py` : signatures des fonctions Lua du jeu d'après Umbrella ;
+- `inspect_gltf.py`, `render_glb.py` : examiner et dessiner un modèle .glb (avec squelette et animations) ;
+- `gen_fire.py`, `sim_preview.py`, `pngio.py` : textures de feu et maquette de l'effet (`images/fire_preview.png`).
