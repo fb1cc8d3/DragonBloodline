@@ -38,3 +38,10 @@ option DragonBloodline.BreathSetsFires {
     page = DragonBloodline, translation = DragonBloodline_BreathSetsFires,
     type = boolean, default = false,
 }
+/* Le souffle de feu du dragon monté laisse quelques petits feux au sol, quelques secondes, à l'impact.
+   Ce sont des feux « permanents » comme ceux des feux de camp : ils ne se propagent pas et ne brûlent
+   pas le sol (ce qui marche dedans prend feu). Ils durent 4 à 8 s et sont retirés à la sauvegarde. */
+option DragonBloodline.GroundFires {
+    page = DragonBloodline, translation = DragonBloodline_GroundFires,
+    type = boolean, default = true,
+}

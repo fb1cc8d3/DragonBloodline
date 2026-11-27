@@ -15,7 +15,7 @@ dragon en 3D (corps, cou, tête, cornes, queue, pattes, ailes) et le dessine ave
 
 Sorties :
   media/textures/DragonBloodline/DBL_<pose>_<direction>[_M].png   (pose : fly0, fly1, fly2, land)
-  media/textures/DragonBloodline/DBL_Shadow.png, DBL_Flame.png, DBL_Smoke.png
+  media/textures/DragonBloodline/DBL_Shadow.png   (les textures du feu sont faites par make_fire.py)
   media/lua/shared/DragonBloodline/DBL_SpriteData.lua             (taille et point d'ancrage de chaque image)
   <dossier d'aperçu>/apercu_sprites.png                            (planche de toutes les images)
 
@@ -685,8 +685,6 @@ def main():
     mouths = {p: sub(build_dragon(p, 0.0)[1], SADDLE) for p in ("fly", "land")}
     lua_data(results, mouths, os.path.join(media, "lua", "shared", "DragonBloodline", "DBL_SpriteData.lua"))
     write_png(os.path.join(tdir, "DBL_Shadow.png"), soft_disc(256, 128, (10, 8, 12), 0.55))
-    write_png(os.path.join(tdir, "DBL_Flame.png"), flame())
-    write_png(os.path.join(tdir, "DBL_Smoke.png"), soft_disc(64, 64, (70, 66, 64), 0.6, power=1.2))
     if preview_dir:
         sheet(results, os.path.join(preview_dir, "apercu_sprites.png"))
     sizes = sorted((r[3], r[4]) for r in results)

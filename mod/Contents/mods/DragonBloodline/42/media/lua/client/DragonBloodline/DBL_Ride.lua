@@ -213,9 +213,8 @@ function Ride.breathe(player)
     local reach = BREATH_REACH + math.max(0, alt - (d.ground or 0)) * 0.8
     local gx, gy = d.x + d.hx * reach * 0.75, d.y + d.hy * reach * 0.75
     local gz = DBL.floorZ(gx, gy, alt)
-    local m = DBL.Render.mouthWorld(d)
-    DBL.Render.breath(m.x, m.y, m.z, gx, gy, gz + 0.1, 1.2)
-    DBL.playAt("DBL_Fire", d.x, d.y, math.floor(alt))
+    -- flammes, lumières, sons, feux au sol (option) : DBL_Fire.lua ; le jet suit la gueule et le dragon
+    if DBL.Fire then DBL.Fire.breath(d, gx, gy, gz, 1.2, {}) end
     -- les zombies dans le cône devant le dragon prennent feu
     local burned = 0
     local zombies = getCell():getZombieList()
@@ -226,6 +225,7 @@ function Ride.breathe(player)
             local dist = math.sqrt(dx * dx + dy * dy)
             if dist > 0.3 and dist <= reach and (dx * d.hx + dy * d.hy) / dist >= BREATH_ANGLE then
                 z:SetOnFire()
+                z:setFireSpreadProbability(0)   -- un zombie en feu n'allume pas de feu de broussailles
                 burned = burned + 1
             end
         end
