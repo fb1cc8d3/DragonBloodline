@@ -47,6 +47,7 @@ le souffle met le feu au sol (non).
 | `.../media/lua/client/DragonBloodline/DBL_Client.lua` | touches, menu clic droit, messages |
 | `make_dragon.py` | construit le dragon en 3D et le rend en images (8 directions, ailes, monté ou non) |
 | `make_assets.py` | sons, icône du trait, icône et affiche du mod |
+| `tests/sim_dbl.lua` | banc d'essai hors jeu : simule le jeu et déroule les scénarios (`lua tests/sim_dbl.lua mod/Contents/mods/DragonBloodline/42/media/lua`) |
 
 Régénérer les fichiers après une modification (make_dragon.py prend environ 3 minutes) :
 
