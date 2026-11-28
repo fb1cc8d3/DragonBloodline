@@ -486,8 +486,8 @@ function Sim.focus(d, players)
     local want = nil
     if d.state == "dive" or d.state == "climb" then
         want = d.tgt
-    elseif d.called and (d.state == "called" or d.state == "landing") then
-        want = d.caller
+    elseif d.state == "called" or (d.state == "landing" and d.called) then
+        want = d.caller             -- (d.called ne devient vrai qu'à l'approche, en passant à landing)
     end
     if want ~= nil then
         for _, p in ipairs(list) do

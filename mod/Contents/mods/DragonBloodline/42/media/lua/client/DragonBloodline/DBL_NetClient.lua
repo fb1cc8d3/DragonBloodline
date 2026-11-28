@@ -158,6 +158,7 @@ local function interpolate(rp, now)
         rp.z = a.z + (b.z - a.z) * k
         rp.hx = a.hx + (b.hx - a.hx) * k
         rp.hy = a.hy + (b.hy - a.hy) * k
+        rp.vx, rp.vy = b.vx, b.vy
     else
         local last = list[#list]
         if t < list[1].t then last = list[1] end
@@ -166,17 +167,20 @@ local function interpolate(rp, now)
         rp.y = last.y + last.vy * ahead
         rp.z = last.z
         rp.hx, rp.hy = last.hx, last.hy
+        rp.vx, rp.vy = last.vx, last.vy
     end
     normalize(rp)
 end
 
 -- Dragon du serveur : on prolonge son mouvement et on rattrape sa position en CATCH_UP secondes.
 local function predict(rp, dt)
+    rp.vx, rp.vy = 0, 0
     if rp.predict > 0 then
         local step = math.min(dt, rp.predict)
         rp.predict = rp.predict - step
         rp.sx = rp.sx + rp.svx * step
         rp.sy = rp.sy + rp.svy * step
+        rp.vx, rp.vy = rp.svx, rp.svy
     end
     if DBL.dist2(rp.x, rp.y, rp.sx, rp.sy) > SNAP_DIST or math.abs(rp.z - rp.sz) > SNAP_DIST then
         rp.x, rp.y, rp.z = rp.sx, rp.sy, rp.sz
@@ -252,7 +256,8 @@ function H.res(args)
             HaloTextHelper.addBadText(player, text)
         end
     end
-    if args.k ~= true then DBL.log("server answer: " .. tostring(args.c) .. " refused (" .. tostring(args.w) .. ")") end
+    DBL.log(string.format("server answer to %s: %s (%s)", tostring(args.c),
+        (args.k == true and "ok") or (args.n == true and "info") or "refused", tostring(args.w)))
     if ride() and ride().onAnswer then ride().onAnswer(args.c, args.k == true) end
 end
 

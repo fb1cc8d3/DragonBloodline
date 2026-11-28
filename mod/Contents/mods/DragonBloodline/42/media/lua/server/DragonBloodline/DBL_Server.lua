@@ -11,7 +11,7 @@ if isClient() then return end
 --   - reçoit les demandes des joueurs (OnClientCommand) et vérifie tout : appel, monter, descendre, monter
 --     derrière (passager), état du dragon monté (« ride », relayé aux autres en « rs »), souffle ;
 --   - tient les deux sièges de chaque dragon (d.r : cavalier, d.p : passager ; numéros en ligne) ;
---   - pose le blessures des attaques et allume les vrais feux du souffle (un joueur ne peut faire ni l'un
+--   - pose les blessures des attaques et allume les vrais feux du souffle (un joueur ne peut faire ni l'un
 --     ni l'autre en multijoueur, recherche 07 § 1 et § 3) ;
 --   - surveille les joueurs montés : chute remise à zéro, cavalier parti ou mort → le dragon se pose.
 -- En solo, le même code tourne sur la machine du joueur : les « envois » sont des appels directs
@@ -28,7 +28,8 @@ local Sim = DBL.Sim
 local Net = DBL.Net
 
 local ST_PERIOD = 0.25          -- état des dragons envoyé 4 fois par seconde
-local RIDE_MIN_MS = 80          -- au plus un message « ride » toutes les 80 ms par joueur
+local RIDE_MIN_MS = 80          -- en moyenne, au plus un message « ride » toutes les 80 ms par joueur...
+local RIDE_BURST = 2            -- ... avec 2 d'avance permis (le réseau en rapproche parfois deux)
 local RIDE_JUMP = 8             -- saut maximal (cases) d'un état « ride » au suivant...
 local RIDE_SPEED_MAX = 15       -- ... ou ce qu'on parcourt à 15 cases/s depuis le dernier état accepté
 local BREATH_MIN_MS = 2500      -- 3 s entre deux souffles chez le cavalier ; 0,5 s de marge pour le réseau
@@ -57,7 +58,7 @@ local function pl(player)
     local id = DBL.netId(player) or -1
     local p = PL[id]
     if not p then
-        p = { rideMs = 0, callMs = -1e12 }
+        p = { rideMs = 0, rideBudget = RIDE_BURST, callMs = -1e12 }
         PL[id] = p
     end
     return p
@@ -298,7 +299,7 @@ function Server.logRides()
         local s = r and r.stat
         if s and (s.ok + s.stale + s.jump + s.rate + s.bad) > 0 then
             DBL.log(string.format("ride relay #%d (%s): %d accepted (%.1f/s), ignored %d stale / %d jump / %d rate / %d bad, %d rs sent",
-                d.id, tostring(d.rn or d.r), s.ok, s.ok * 1000 / LOG_RIDE_MS, s.stale, s.jump, s.rate, s.bad, s.sent))
+                d.id, tostring(s.who or d.rn or d.r), s.ok, s.ok * 1000 / LOG_RIDE_MS, s.stale, s.jump, s.rate, s.bad, s.sent))
             r.stat = { ok = 0, stale = 0, jump = 0, rate = 0, bad = 0, sent = 0 }
         end
     end
@@ -407,7 +408,7 @@ function H.mount(player, args)
     local d = dragonOf(args)
     local ok, why = Sim.canMount(player, d, slack())
     if ok and d.r ~= nil then ok, why = false, "IGUI_DBL_SeatTaken" end
-    if ok and Sim.seatedOn(player) then ok, why = false, "IGUI_DBL_NotLanded" end
+    if ok and Sim.seatedOn(player) then ok, why = false, "IGUI_DBL_SeatTaken" end
     if not ok then
         reply(player, "mount", false, why)
         DBL.log(string.format("mount by %s on dragon #%s refused (%s)", who(player), tostring(args.i), tostring(why)))
@@ -483,7 +484,10 @@ function H.ride(player, args)
     if q <= r.rideQ then st.stale = st.stale + 1; return end         -- arrivé après un plus récent
     local now = getTimestampMs()
     local P = pl(player)
-    if now - P.rideMs < RIDE_MIN_MS then st.rate = st.rate + 1; return end
+    -- seau de jetons : un jeton toutes les 80 ms, 2 au plus ; un message en coûte un
+    P.rideBudget = math.min(RIDE_BURST, P.rideBudget + (now - P.rideMs) / RIDE_MIN_MS)
+    P.rideMs = now
+    if P.rideBudget < 1 then st.rate = st.rate + 1; return end
     local jump = DBL.dist2(d.x, d.y, x, y)
     local allowed = math.max(RIDE_JUMP, RIDE_SPEED_MAX * (now - r.rideMs) / 1000 + 2)
     if jump > allowed then
@@ -492,7 +496,9 @@ function H.ride(player, args)
         return
     end
     if z < -0.5 or z > DBL.SCAN_TOP + 3 then st.bad = st.bad + 1; return end
-    r.rideQ, r.rideMs, P.rideMs = q, now, now
+    P.rideBudget = P.rideBudget - 1
+    r.rideQ, r.rideMs = q, now
+    st.who = d.rn or d.r
     d.x, d.y, d.z = x, y, z
     local a, b = Net.num(args.a), Net.num(args.b)
     if a and b and a * a + b * b > 0.01 then

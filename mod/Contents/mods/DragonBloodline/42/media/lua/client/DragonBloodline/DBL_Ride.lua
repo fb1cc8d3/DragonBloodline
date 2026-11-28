@@ -56,7 +56,8 @@ local RIDE_FLY_MS = 100     -- état du dragon monté envoyé au serveur toutes 
 local RIDE_GROUND_MS = 500  -- ... et toutes les 500 ms posé
 local PENDING_MS = 3000     -- une demande sans réponse du serveur est oubliée après 3 s
 local PASSENGER_BACK = 0.6  -- le passager est assis 0,6 case derrière la selle (MODEL.passengerBack sinon)
-local PIN_RADIUS = 2        -- cases créées autour d'un joueur monté distant : 5 × 5 (voir ensureSquares)
+local PIN_RADIUS = 1        -- cases créées autour d'un joueur monté distant : 3 × 3 (voir ensureSquares)
+local PIN_AHEAD = 0.2       -- ... et 3 × 3 autour du point où il sera dans 0,2 s
 local SEAT_MAX_DIST = 8     -- le serveur nous donne un siège sur un dragon à plus de 8 cases : on refuse
 local REJOIN_MS = 10000     -- après la connexion, 10 s pour reposer au sol un personnage resté en l'air
 
@@ -616,7 +617,11 @@ function Ride.sendRide(d, grounded)
     local changed = Ride.sentGrounded ~= grounded
     if not changed and now < Ride.sendAt then return end
     Ride.sentGrounded = grounded
-    Ride.sendAt = now + (grounded and RIDE_GROUND_MS or RIDE_FLY_MS)
+    -- prochain envoi : 100 ms après le précédent PRÉVU (pas après cette image), pour tenir 10 par seconde
+    -- quelle que soit la cadence des images ; recalé si on a pris du retard (pause, image très lente)
+    local period = grounded and RIDE_GROUND_MS or RIDE_FLY_MS
+    if changed or now - Ride.sendAt > period then Ride.sendAt = now end
+    Ride.sendAt = Ride.sendAt + period
     Ride.q = Ride.q + 1
     DBL.toServer("ride", { i = d.id, q = Ride.q, x = d.x, y = d.y, z = d.z, a = d.hx, b = d.hy,
                            u = Ride.vx, w = Ride.vy, m = Ride.motion, f = Ride.flapRate, g = d.ground or 0 })
@@ -798,15 +803,12 @@ function Ride.updatePassenger(player)
 end
 
 -- ---------------------------------------------------------------- les autres joueurs montés (multijoueur)
--- Cases manquantes au niveau floor(z) autour de (x, y). Le jeu retire du monde un joueur distant dont la
--- case (x, y, étage) n'existe pas (PlayerPacket.processClient) : au-dessus d'un champ, un cavalier serait
+-- Cases manquantes à l'étage zi autour de (x, y). Le jeu retire du monde un joueur distant dont la case
+-- (x, y, étage) n'existe pas (PlayerPacket.processClient) : au-dessus d'un champ, un cavalier serait
 -- invisible. createNewGridSquare crée la case si son morceau de carte est chargé (sinon nil), comme le jeu
--- quand on construit à l'étage (ISBuildingObject.lua). 5 × 5 cases et non 3 × 3 : la position du joueur
--- reçue par le jeu a jusqu'à 200 ms de retard sur le dragon affiché (2,5 cases à 12,6 cases/s).
-local function ensureSquares(x, y, z)
-    local cell = getCell()
-    local zi = math.floor(z)
-    if not cell or zi < 1 then return 0 end
+-- quand on construit à l'étage (ISBuildingObject.lua).
+local function squaresAround(cell, x, y, zi)
+    if zi < 1 then return 0 end
     local fx, fy = math.floor(x), math.floor(y)
     local made = 0
     for dx = -PIN_RADIUS, PIN_RADIUS do
@@ -819,6 +821,32 @@ local function ensureSquares(x, y, z)
     return made
 end
 
+-- Où le jeu peut recevoir la position d'un joueur monté : autour du siège affiché (les cases créées restent :
+-- tout le chemin déjà parcouru est couvert, ce qui suffit pour un joueur dont la position arrive en retard),
+-- et un peu devant (la position d'un cavalier arrive jusqu'à 150 ms EN AVANCE sur notre dragon, montré avec
+-- 150 ms de retard), à l'étage du siège ou à l'étage voisin s'il monte ou descend. Environ 3 cases créées par
+-- case parcourue.
+local function ensureSquares(s, vx, vy)
+    local cell = getCell()
+    if not cell then return 0 end
+    local zi = math.floor(s.z)
+    local made = squaresAround(cell, s.x, s.y, zi)
+    if vx * vx + vy * vy > 0.25 then
+        local ax, ay = s.x + vx * PIN_AHEAD, s.y + vy * PIN_AHEAD
+        made = made + squaresAround(cell, ax, ay, zi)
+        local lo, hi = math.floor(s.z - 0.4), math.floor(s.z + 0.4)
+        if lo ~= zi then made = made + squaresAround(cell, ax, ay, lo) end
+        if hi ~= zi then made = made + squaresAround(cell, ax, ay, hi) end
+    end
+    return made
+end
+
+-- Vitesse affichée du dragon (cases par seconde) : la nôtre si nous le pilotons, sinon celle de la copie.
+local function velocityOf(d)
+    if Ride.dragonId == d.id then return Ride.vx or 0, Ride.vy or 0 end
+    return d.vx or 0, d.vy or 0
+end
+
 -- La copie d'un autre joueur monté est posée sur le siège du dragon que NOUS voyons, à la bonne hauteur
 -- (le jeu ne reçoit que l'étage entier, et avec retard), tournée comme lui, avec la pose de cavalier (la
 -- variable DBL_Riding n'est pas transmise par le jeu : chacun la pose lui-même, recherche 06 § 6).
@@ -828,7 +856,8 @@ local function pinRemote(id, d, role, seen)
     seen[id] = true
     local s
     if role == "rider" then s = DBL.Render.saddleWorld(d) else s = Ride.passengerSeat(d) end
-    local made = ensureSquares(s.x, s.y, s.z)
+    local vx, vy = velocityOf(d)
+    local made = ensureSquares(s, vx, vy)
     Ride.squaresMade = Ride.squaresMade + made
     hold(p, s.x, s.y, s.z)
     face(p, d)
