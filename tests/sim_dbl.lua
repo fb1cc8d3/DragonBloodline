@@ -334,6 +334,8 @@ local function newPlayer(rider)
     function p:isNoClip() return self.noclip end
     function p:setNoClip(v, forced) assert(forced == true, "setNoClip sans isForced"); self.noclip = v end
     function p:setIgnoreMovement(v) self.ign = v end
+    function p:setBlockMovement(v) self.block = v end
+    function p:isBlockMovement() return self.block == true end
     function p:getModData() return self.md end
     function p:getPlayerNum() return 0 end
     function p:isSneaking() return false end
@@ -400,6 +402,12 @@ local function step(dt)
     clockMs = clockMs + dt * 1000
     worldHours = worldHours + dt / 150      -- 1 h de jeu = 150 s réelles (journée d'1 h)
     fire("OnPlayerUpdate", player)
+    -- règle du jeu (PlayerSitOnGroundState.execute) : assis + touche de déplacement → il se relève,
+    -- sauf si les déplacements sont bloqués (IsoPlayer.pressedMovement renvoie false)
+    if player.sit and not player.block and (keys[17] or keys[31] or keys[30] or keys[32]) then
+        player.sit = false
+        player.stoodUp = (player.stoodUp or 0) + 1
+    end
     if player.z > 0 then player.z = math.max(0, player.z - 0.3) end   -- chute appliquée par le jeu
     fire("OnTick", 0)
     -- dessin du monde, puis de l'interface
@@ -505,7 +513,7 @@ fire("OnFillWorldObjectContextMenu", 0, menu, {}, false)
 for _, o in ipairs(menu.opts) do print("menu : " .. o.text .. (o.notAvailable and " (grisé)" or "")) end
 press(Keyboard.KEY_LEFT)          -- monter
 assert(DBL.Ride.isMounted(), "pas monté")
-assert(player.sit and player.noclip and player.ign, "état monté incomplet")
+assert(player.sit and player.noclip and player.ign and player.block, "état monté incomplet")
 assert(player.vars.DBL_Riding == true, "pose de cavalier absente")
 run(0.5)
 keys[17] = true; keys[200] = true  -- avant + monter
@@ -513,6 +521,7 @@ run(3)
 keys[200] = nil
 print(string.format("en vol : joueur %.1f,%.1f z=%.2f cap %.2f,%.2f ; %s", player.x, player.y, player.z,
     player.tdir[1], player.tdir[2], dragonsState()))
+assert(player.sit and (player.stoodUp or 0) == 0, "le cavalier s'est relevé en dirigeant le dragon")
 assert(player.z > 3, "le dragon n'a pas pris d'altitude")
 keys[42] = true; run(2); keys[42] = nil
 keys[30] = true; run(1.5); keys[30] = nil   -- virage : cap continu, pas seulement 8 directions
@@ -525,7 +534,7 @@ keys[208] = true; run(6); keys[208] = nil
 print(string.format("posé : joueur z=%.2f ; %s", player.z, dragonsState()))
 press(Keyboard.KEY_LEFT)          -- descendre
 assert(not DBL.Ride.isMounted(), "toujours monté")
-assert(player.z == 0 and not player.noclip and not player.ign and not player.sit, "état après descente")
+assert(player.z == 0 and not player.noclip and not player.ign and not player.block and not player.sit, "état après descente")
 print(string.format("descendu : joueur %.1f,%.1f z=%.2f fallTime=%s", player.x, player.y, player.z, tostring(player.fallTime)))
 assert(player.vars.DBL_Riding == true, "pose retirée trop tôt (avant que le personnage se relève)")
 run(2)

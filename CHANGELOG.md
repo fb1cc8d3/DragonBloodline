@@ -2,6 +2,48 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.2.2 — 2026-11-28
+
+Correction après le premier test en jeu de la 0.2 (0.2.1, voir ses tests ci-dessous).
+
+- **Le cavalier ne se lève plus en plein vol.** En 0.2.1, il se mettait par moments debout sur le dragon.
+  Cause, vérifiée dans le jeu : un personnage assis se relève dès qu'une touche de déplacement est enfoncée
+  (`PlayerSitOnGroundState.execute` : `IsoPlayer.pressedMovement` → variable `forceGetUp` →
+  `sitonground-sitting/to_getup.xml`), et ces touches dirigent le dragon. `setIgnoreMovement` ne suffit pas
+  (`pressedMovement` ne le regarde pas, et le jeu le remet à false quand le personnage se relève). Le mod
+  appelle maintenant aussi `setBlockMovement(true)` en selle (retiré en descendant, à la mort, ou si le
+  dragon disparaît), le remet toutes les demi-secondes avec `setIgnoreMovement(true)`, et refait asseoir le
+  cavalier s'il s'est quand même relevé. Le mod lit les touches lui-même (`isKeyDown`) : le pilotage ne
+  change pas.
+- Nouvelle ligne de journal pour le prochain test : `rider was standing: sat down again (xN)` (première fois,
+  puis toutes les 20 fois).
+- Banc d'essai : il applique maintenant la règle du jeu (assis + touche de déplacement → debout, sauf
+  déplacements bloqués) et vérifie que le cavalier reste assis en dirigeant le dragon. Sans la correction,
+  il échoue sur ce point.
+
+Tests :
+- ✅ banc d'essai hors jeu avec les vrais fichiers : OK (et échoue sans la correction)
+- ⏳ en jeu : le cavalier reste assis en tournant, en accélérant, en montant et en descendant ; aucune ligne
+  `rider was standing` dans `console.txt`
+
+Tests de la 0.2.1 (2026-11-28, jeu 42.22.2, solo, `-debug`, de jour : lumière 0,82, pas de brouillard ;
+Retro Ray Gun et Plasma Saber aussi chargés ; `console.txt` et deux vidéos de l'utilisateur) :
+- ✅ aucune erreur du mod dans `console.txt`
+- ✅ préchargement des 75 modèles : `model frames preloaded (2296 draws in 4.0 s)` ; aucune icône d'objet dans
+  le ciel sur les vidéos
+- ✅ dragon appelé (venu de 70 cases), posé (selle à 0,8 étage), monté ; vol jusqu'à 7,8 étages, posé puis
+  reparti ; le cavalier est tenu sur la selle (chute du jeu au plus 0,017 étage par image, rattrapée)
+- ✅ dragon en vrai 3D dessiné par le jeu, bien orienté (la tête devant, le souffle sort de la gueule), ailes
+  qui battent, selle visible, taille correcte par rapport aux maisons
+- ✅ cavalier assis dans la selle avec la pose de conducteur… la plupart du temps
+- ❌ … mais il se met par moments debout sur le dragon en vol (corrigé en 0.2.2)
+- ✅ souffle de feu : jet de flammes depuis la gueule, fumée, 1 à 4 petits feux au sol par souffle (puis
+  éteints), jusqu'à 3 zombies enflammés par souffle ; au plus 182 quads par image et 6 lumières à la fois
+- ✅ les bâtiments passent devant le dragon : derrière un toit proche (rendu transparent par le jeu près du
+  joueur), la partie cachée du dragon est pâlie
+- ⏳ nuit et brouillard, attaque d'un dragon sauvage, descente du dragon (pas faite pendant ce test), pattes
+  au sol quand il est posé (pas filmé), sons, reprise d'une partie sauvegardée en vol, partie sans `-debug`
+
 ## 0.2.1 — 2026-11-28
 
 Corrections de textes trouvées par la passe de documentation (skill `pz-mod-docs`, quatre agents et un

@@ -6,8 +6,8 @@ Des dragons survolent le Kentucky. S'ils te croisent quand tu es dehors, ils peu
 griffes ou feu. Les personnages nés dans une **famille de dragonniers** sont épargnés, et eux seuls
 peuvent appeler un dragon, s'asseoir dans sa selle, voler et cracher du feu sur les zombies.
 
-Version **0.2.1** · jeu 42.22 et plus (version 0.1.0 testée sur 42.22.2 ; les 0.2 ne sont **pas encore
-testées en jeu**) · solo (multijoueur : non pris en charge).
+Version **0.2.2** · jeu 42.22 et plus (0.2.1 testée sur 42.22.2 en mode debug, de jour : dragon 3D, vol et
+feu fonctionnent ; la 0.2.2 corrige le cavalier qui se levait en vol) · solo (multijoueur : non pris en charge).
 Identifiants : Mod ID `DragonBloodline` · trait `dragonbloodline:dragonrider` · Workshop ID : pas encore publié.
 L'état des tests en jeu de chaque version est dans [CHANGELOG.md](CHANGELOG.md).
 
@@ -190,8 +190,9 @@ Vérifications faites dans le code du jeu 42.22.2 (classes et fichiers dans [Sou
   donc accélérer le temps les raccourcit.
 - **Le dragon en 3D** : `Render3DItem` dans l'événement `RenderOpaqueObjectsInWorld`, comme le bouchon de
   pêche du jeu (`Fishing/Bobber.lua`). Ce dessin a lieu pendant celui du monde, avant les personnages et le
-  brouillard : le dragon reçoit la lumière du sol sous lui (il s'assombrit la nuit), le brouillard, et les
-  bâtiments peuvent le cacher ⏳ (non vu en jeu). Il est animé comme un dessin animé : chaque image des
+  brouillard : le dragon reçoit la lumière du sol sous lui (il s'assombrit la nuit ⏳), le brouillard ⏳, et les
+  bâtiments passent devant lui (vu en jeu en 0.2.1 : la partie du dragon derrière un toit proche est
+  pâlie par ce toit, que le jeu rend transparent près du joueur). Il est animé comme un dessin animé : chaque image des
   animations est un modèle immobile `.glb` (format lu par le jeu), porté par un objet technique ; le mod
   change d'objet 12 fois par seconde en vol de croisière (jusqu'à environ 22 en montée ou au décollage, où
   les ailes battent plus vite). Rotation continue, pas 8 directions.
@@ -211,7 +212,7 @@ Vérifications faites dans le code du jeu 42.22.2 (classes et fichiers dans [Sou
   (où le jeu calcule la chute) et avant le dessin : le mod y replace le cavalier sur la selle de l'image
   affichée, et remet à zéro le temps et la vitesse de chute (sinon il se blesserait à l'atterrissage). Il
   le fait aussi juste avant la mise à jour (`OnPlayerUpdate`). Les déplacements du joueur sont ignorés
-  (`setIgnoreMovement`) : ce sont ses touches que lit le mod.
+  et bloqués (`setIgnoreMovement`, `setBlockMovement`) : ce sont ses touches que lit le mod (`isKeyDown`).
 - **No-clip** : le mod active le passage à travers les murs (`setNoClip(true, true)`), mais le jeu n'en tient
   compte qu'en mode debug ou en multijoueur (`PlayerCheats.isCheatAllowed`). En solo normal, le cavalier
   garde donc les collisions entre deux remises en selle : ⏳ effet sur le vol à travers arbres et bâtiments
@@ -219,7 +220,12 @@ Vérifications faites dans le code du jeu 42.22.2 (classes et fichiers dans [Sou
 - **Le cavalier** : il est assis (`reportEvent("EventSitOnGround")`) ; trois nœuds d'animation du mod
   (`media/AnimSets/player/sitonground*/DBL_Ride*.xml`), activés par la variable `DBL_Riding` et plus
   prioritaires que ceux du jeu, jouent la pose du conducteur de voiture `Bob_IdleDriving` : aucune animation
-  du jeu n'est à califourchon. Il est tourné comme le dragon (`setTargetAndCurrentDirection`).
+  du jeu n'est à califourchon. Il est tourné comme le dragon (`setTargetAndCurrentDirection`). Le jeu fait
+  relever un personnage assis dès qu'il appuie sur une touche de déplacement (`PlayerSitOnGroundState` :
+  `IsoPlayer.pressedMovement` → `forceGetUp`) ; or ces touches dirigent le dragon. Le mod bloque donc les
+  déplacements du personnage (`setBlockMovement(true)` : `pressedMovement` répond alors « non ») et le
+  refait asseoir toutes les demi-secondes s'il s'est quand même relevé (en 0.2.1, sans ce blocage, il se
+  mettait debout sur le dragon par moments).
 - **Attaques** : blessures avec `setCut(true, true)` / `setScratched(true, true)`, dont le second argument
   empêche l'infection zombie ; chute comme dans le menu debug du jeu (`setBumpType("stagger")`).
 - **Le feu** : les flammes sont dessinées par-dessus la carte en mélange additif
@@ -425,7 +431,7 @@ les sons `CampfireLight`, `FlameTrapExplode`, `MolotovCocktailExplode`, l'animat
 | Ordre mise à jour → OnTick → dessin | `IngameState.updateInternal` / `onTick` ; `IsoPlayer.updateInternal2` (OnPlayerUpdate avant la chute) |
 | Chute et blessure à l'atterrissage | `IsoGameCharacter.updateFalling`, `shouldBeFalling`, `DoLand` |
 | No-clip forcé, et seulement en debug ou multijoueur | `IsoPlayer.setNoClip(noClip, isForced)` ; `PlayerCheats.isSet` / `isCheatAllowed` |
-| Cavalier assis, pose de conducteur | `media/lua/shared/TimedActions/ISSitOnGround.lua` (`EventSitOnGround`, `forceGetUp`) ; `media/AnimSets/player/sitonground*` ; `media/AnimSets/player-vehicle/idle/default.xml` ; `media/anims_X/Bob/Bob_IdleDriving.x` ; `AnimNode` (`m_ConditionPriority`) ; `PlayerSitOnGroundState` ; `IsoGameCharacter.setTargetAndCurrentDirection` |
+| Cavalier assis, pose de conducteur | `media/lua/shared/TimedActions/ISSitOnGround.lua` (`EventSitOnGround`, `forceGetUp`) ; `media/AnimSets/player/sitonground*` ; `media/AnimSets/player-vehicle/idle/default.xml` ; `media/anims_X/Bob/Bob_IdleDriving.x` ; `AnimNode` (`m_ConditionPriority`) ; `PlayerSitOnGroundState` (`execute` : `pressedMovement` → `forceGetUp` ; `exit` remet `setIgnoreMovement(false)`) ; `media/actiongroups/player/sitonground-sitting/to_getup.xml` ; `IsoPlayer.pressedMovement` / `setBlockMovement` ; `IsoGameCharacter.setTargetAndCurrentDirection` |
 | Blessures sans infection | `BodyPart.setCut(boolean, boolean)`, `setScratched(boolean, boolean)` |
 | Chute du personnage frappé | `media/lua/client/DebugUIs/DebugContextMenu.lua` (`setBumpType("stagger")`, `BumpFall`) |
 | Feu en mélange additif | `SpriteRenderer.setDoAdditive` (`AdditiveStyle`), `Core.EndFrameUI`, `TextureDraw.Create`, `media/shaders/default.frag` |
@@ -476,7 +482,9 @@ conventions du modèle 3D (axes, échelle, rotation).
 
 Version 0.1.0 testée le 2026-11-27 (jeu 42.22.2, solo, `-debug`, triches Invisible et God Mode cochées,
 Retro Ray Gun et Plasma Saber aussi chargés) : `~/Zomboid/console.txt` et deux vidéos de l'utilisateur.
-La 0.2.0 n'est pas encore testée en jeu. Détail dans [CHANGELOG.md](CHANGELOG.md).
+Version 0.2.1 testée le 2026-11-28 (jeu 42.22.2, solo, `-debug`, de jour, sans brouillard, les mêmes mods
+chargés) : `~/Zomboid/console.txt` et deux vidéos de l'utilisateur. La 0.2.2 n'est pas encore testée en jeu.
+Détail dans [CHANGELOG.md](CHANGELOG.md).
 
 ### Droits
 

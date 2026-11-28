@@ -81,6 +81,17 @@ local function sit(player)
     end
 end
 
+-- Commandes du personnage coupées pendant le vol. Les touches de déplacement dirigent le dragon (lues par
+-- isKeyDown), mais le jeu les voit aussi : un personnage assis qui appuie sur une touche de déplacement se
+-- relève (PlayerSitOnGroundState.execute : pressedMovement → forceGetUp). setBlockMovement(true) fait
+-- répondre « non » à IsoPlayer.pressedMovement, donc le cavalier reste assis (test 0.2.1 : il se levait
+-- par moments en plein vol). Le jeu remet aussi setIgnoreMovement à false quand le personnage se relève
+-- (PlayerSitOnGroundState.exit) : les deux sont remis régulièrement pendant le vol.
+local function lockControls(player, on)
+    player:setIgnoreMovement(on)
+    player:setBlockMovement(on)
+end
+
 -- Le cavalier regarde dans la direction du dragon (cap continu, pas seulement 8 directions).
 local function face(player, d)
     local hx, hy = d.hx or 0, d.hy or 0
@@ -136,7 +147,7 @@ function Ride.mount(player, d)
     d.called = true
     Ride.motion = "ground"
     player:setNoClip(true, true)
-    player:setIgnoreMovement(true)
+    lockControls(player, true)
     seat(player, d, 0)
     setRidingPose(player, true)
     sit(player)
@@ -157,7 +168,7 @@ local function release(player)
     Ride.dragonId = nil
     Ride.seat = nil
     player:getModData().DBL_mounted = nil
-    player:setIgnoreMovement(false)
+    lockControls(player, false)
     player:setNoClip(Ride.wasNoClip, true)
     player:setVariable("forceGetUp", true)
     player:setFallTime(0)
@@ -335,6 +346,14 @@ function Ride.update(player)
     Ride.sitCheck = (Ride.sitCheck or 0) + dt
     if Ride.sitCheck > 0.5 then
         Ride.sitCheck = 0
+        -- test en jeu : le cavalier s'est-il relevé en vol ? (journal limité)
+        if not player:isSitOnGround() then
+            Ride.stoodUp = (Ride.stoodUp or 0) + 1
+            if Ride.stoodUp == 1 or Ride.stoodUp % 20 == 0 then
+                DBL.log(string.format("rider was standing: sat down again (x%d)", Ride.stoodUp))
+            end
+        end
+        lockControls(player, true)
         sit(player)
         -- test en jeu : le jeu a-t-il une case sous le personnage en l'air ? (journal limité)
         if not player:getCurrentSquare() then
@@ -360,7 +379,7 @@ function Ride.resume(player)
     d.state = "mounted"
     Ride.motion = Ride.isGrounded(d) and "ground" or "fly"
     player:setNoClip(true, true)
-    player:setIgnoreMovement(true)
+    lockControls(player, true)
     seat(player, d, 0)
     setRidingPose(player, true)
     sit(player)
