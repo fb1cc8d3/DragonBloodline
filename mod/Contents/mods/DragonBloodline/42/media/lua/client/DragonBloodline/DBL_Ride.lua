@@ -1,4 +1,4 @@
--- Dragon Bloodline : monter un dragon et voler.
+-- Dragon Bloodline : monter un dragon et voler (et monter derrière le dragonnier).
 --
 -- Monté, le personnage est assis et maintenu en l'air sur la selle de l'image du dragon affichée (il suit
 -- donc le léger mouvement de la selle pendant l'animation, Render.saddleWorld), comme le fait l'outil de
@@ -20,8 +20,22 @@
 -- Fichiers media/AnimSets/player/sitonground*/DBL_Ride*.xml : ces nœuds ne jouent que si la variable
 -- d'animation DBL_Riding est vraie (priorité 10, au-dessus des nœuds du jeu). Le personnage regarde
 -- dans la direction exacte du dragon (setTargetAndCurrentDirection : tourne tout de suite, sans pivoter).
+--
+-- Multijoueur (docs/multijoueur.md) :
+--   - monter, descendre, monter derrière : ce jeu DEMANDE au serveur (DBL.toServer) ; le serveur vérifie
+--     et répond « seat » (Ride.onSeat fait alors monter ou descendre le personnage) ou « res » (refus). En
+--     solo, la réponse arrive tout de suite (même machine) : rien ne change par rapport à la 0.2 ;
+--   - le dragon monté est piloté ICI, sans attendre le réseau : ce jeu envoie son état au serveur
+--     (« ride », 10 fois par seconde en vol, 2 fois posé), qui le relaie aux autres joueurs ;
+--   - passager (n'importe quel joueur, sans le trait) : assis derrière la selle de la copie du dragon qu'il
+--     voit, épinglé comme le cavalier ; il ne pilote pas et ne crache pas de feu ;
+--   - les autres joueurs montés : leur copie (chez nous) est épinglée sur le dragon que nous voyons, avec la
+--     pose de cavalier, et les cases manquantes en l'air sont créées (sinon le jeu les retire du monde :
+--     un joueur au-dessus d'une case qui n'existe pas devient invisible, recherche 06 § 2).
 
 require "DragonBloodline/DBL_Core"
+require "DragonBloodline/DBL_Net"
+require "DragonBloodline/DBL_Sim"
 require "DragonBloodline/DBL_Render"
 
 local DBL = DragonBloodline
@@ -38,24 +52,44 @@ local BREATH_ANGLE = math.cos(math.rad(32))
 local POSE_CLEAR_DELAY = 1.0 -- après la descente, la pose de cavalier reste 1 s (le temps de se relever)
 local AUTO_CLIMB = 5.0      -- étages par seconde quand le dragon monte tout seul au-dessus d'un toit
 local BURN_MAX = 4          -- vrais feux allumés au plus par souffle (option « Le souffle brûle »)
-local BURN_DELAY = 0.35     -- secondes : le temps que le jet arrive
+local RIDE_FLY_MS = 100     -- état du dragon monté envoyé au serveur toutes les 100 ms en vol...
+local RIDE_GROUND_MS = 500  -- ... et toutes les 500 ms posé
+local PENDING_MS = 3000     -- une demande sans réponse du serveur est oubliée après 3 s
+local PASSENGER_BACK = 0.6  -- le passager est assis 0,6 case derrière la selle (MODEL.passengerBack sinon)
+local PIN_RADIUS = 2        -- cases créées autour d'un joueur monté distant : 5 × 5 (voir ensureSquares)
+local SEAT_MAX_DIST = 8     -- le serveur nous donne un siège sur un dragon à plus de 8 cases : on refuse
+local REJOIN_MS = 10000     -- après la connexion, 10 s pour reposer au sol un personnage resté en l'air
 
-Ride.dragonId = nil
+Ride.dragonId = nil         -- dragon dont ce joueur est le cavalier
+Ride.passengerOf = nil      -- dragon dont ce joueur est le passager
 Ride.vx, Ride.vy = 0.0, 0.0
 Ride.flapRate = 1.0
 Ride.lastMs = nil
 Ride.breathReady = 0
 Ride.wasNoClip = false
 Ride.motion = "ground"      -- pour l'animation du dragon : ground, takeoff, land, glide, fly
-Ride.seat = nil             -- { x, y, z } : selle de l'image affichée, où le cavalier est posé
+Ride.seat = nil             -- { x, y, z } : selle (ou siège arrière) de l'image affichée, où le joueur est posé
 Ride.poseClearAt = nil      -- heure (ms) où retirer la pose de cavalier
+Ride.pending = nil          -- demande en attente de réponse : { c = "mount" / "dismount" / "board" / "leave", at }
+Ride.q = 0                  -- numéro des messages « ride »
+Ride.sendAt = 0
+Ride.remote = {}            -- [numéro en ligne] = true : joueurs distants montés, épinglés chez nous
+Ride.squaresMade = 0        -- cases créées en l'air pour eux (journal)
 
 function Ride.getDragon()
-    return DBL.getDragon(Ride.dragonId)
+    return DBL.viewDragon(Ride.dragonId)
 end
 
 function Ride.isMounted()
     return Ride.dragonId ~= nil and Ride.getDragon() ~= nil
+end
+
+function Ride.getPassengerDragon()
+    return DBL.viewDragon(Ride.passengerOf)
+end
+
+function Ride.isPassenger()
+    return Ride.passengerOf ~= nil and Ride.getPassengerDragon() ~= nil
 end
 
 -- Maintient le personnage à une position, sans chute.
@@ -112,20 +146,39 @@ local function seat(player, d, dt)
     face(player, d)
 end
 
--- Peut-on monter ce dragon ? Renvoie ok, clé du message d'erreur.
+-- Siège du passager : la selle de l'image affichée, reculée de 0,6 case le long du dragon, même hauteur.
+function Ride.passengerSeat(d)
+    local s = DBL.Render.saddleWorld(d)
+    local M = DragonBloodline.MODEL
+    local back = (M and M.passengerBack) or PASSENGER_BACK
+    local hx, hy = d.hx or 1, d.hy or 0
+    local l = math.sqrt(hx * hx + hy * hy)
+    if l < 1e-6 then hx, hy, l = 1, 0, 1 end
+    return { x = s.x - hx / l * back, y = s.y - hy / l * back, z = s.z }
+end
+
+-- Pose le passager sur son siège (le dragon est déjà animé : il n'est pas piloté ici, DBL_World.lua).
+local function seatPassenger(player, d)
+    local s = Ride.passengerSeat(d)
+    Ride.seat = s
+    hold(player, s.x, s.y, s.z)
+    face(player, d)
+end
+
+-- Peut-on monter ce dragon ? Renvoie ok, clé du message d'erreur. (Mêmes règles sur le serveur, DBL_Sim.lua.)
 function Ride.canMount(player, d)
-    if not d or d.state ~= "landed" then return false, "IGUI_DBL_NotLanded" end
-    if not DBL.isRider(player) then return false, "IGUI_DBL_NotBloodline" end
-    if player:getVehicle() then return false, "IGUI_DBL_InVehicle" end
-    if DBL.dist2(player:getX(), player:getY(), d.x, d.y) > 4.5 then return false, "IGUI_DBL_TooFar" end
-    if math.abs(math.floor(player:getZ()) - (d.ground or 0)) > 0 then return false, "IGUI_DBL_TooFar" end
-    return true, nil
+    return DBL.Sim.canMount(player, d, 0)
+end
+
+-- Peut-on monter derrière le dragonnier ? Renvoie ok, clé du message d'erreur.
+function Ride.canBoard(player, d)
+    return DBL.Sim.canBoard(player, d, 0)
 end
 
 -- Le dragon posé le plus proche (à moins de maxDist cases), ou nil.
 function Ride.nearestLanded(player, maxDist)
     local best, bestDist = nil, maxDist or 6
-    for _, d in ipairs(DBL.dragons()) do
+    for _, d in ipairs(DBL.viewDragons()) do
         if d.state == "landed" then
             local dist = DBL.dist2(player:getX(), player:getY(), d.x, d.y)
             if dist < bestDist then best, bestDist = d, dist end
@@ -134,6 +187,28 @@ function Ride.nearestLanded(player, maxDist)
     return best
 end
 
+-- Le dragon monté par un autre joueur, posé, le plus proche (à moins de maxDist cases), ou nil.
+function Ride.nearestBoardable(player, maxDist)
+    local me = DBL.netId(player)
+    local best, bestDist = nil, maxDist or 6
+    for _, d in ipairs(DBL.viewDragons()) do
+        if d.state == "mounted" and d.r ~= nil and d.r ~= me and Ride.isGrounded(d) then
+            local dist = DBL.dist2(player:getX(), player:getY(), d.x, d.y)
+            if dist < bestDist then best, bestDist = d, dist end
+        end
+    end
+    return best
+end
+
+local function setPending(c)
+    Ride.pending = { c = c, at = getTimestampMs() }
+end
+
+local function pendingIs(c)
+    return Ride.pending ~= nil and Ride.pending.c == c
+end
+
+-- Demande à monter (le serveur répond « seat », et Ride.onSeat fait monter le personnage).
 function Ride.mount(player, d)
     local ok, why = Ride.canMount(player, d)
     if not ok then
@@ -141,14 +216,24 @@ function Ride.mount(player, d)
         DBL.log("cannot mount: " .. tostring(why))
         return false
     end
+    if pendingIs("mount") then return false end
+    setPending("mount")
+    DBL.toServer("mount", { i = d.id })
+    return true
+end
+
+-- Le serveur a donné le siège du dragonnier à ce joueur : en selle.
+function Ride.begin(player, d)
     player:StopAllActionQueue()
     Ride.dragonId = d.id
     Ride.vx, Ride.vy = 0.0, 0.0
     Ride.lastMs = nil
     Ride.wasNoClip = player:isNoClip()
-    d.state = "mounted"
+    d.state = "mounted"            -- (en multijoueur, la copie n'attend pas le prochain état du serveur)
     d.called = true
     Ride.motion = "ground"
+    Ride.sendAt = 0
+    Ride.sentGrounded = nil
     player:setNoClip(true, true)
     lockControls(player, true)
     seat(player, d, 0)
@@ -158,19 +243,20 @@ function Ride.mount(player, d)
     DBL.playAt("DBL_Growl", d.x, d.y, d.ground or 0)
     HaloTextHelper.addGoodText(player, getText("IGUI_DBL_Mounted"))
     DBL.log(string.format("mounted dragon #%d at %.1f,%.1f z=%.2f (noclip was %s)", d.id, d.x, d.y, d.z, tostring(Ride.wasNoClip)))
-    return true
 end
 
 -- Le dragon est-il posé (selle à hauteur du sol) ?
 function Ride.isGrounded(d)
-    return d ~= nil and d.z <= (d.ground or 0) + DBL.saddleLevels() + 0.02
+    return DBL.Sim.isGrounded(d, 0.02)
 end
 
--- Rend au personnage ses commandes normales (sans le déplacer).
+-- Rend au personnage ses commandes normales (sans le déplacer). Cavalier ou passager.
 local function release(player)
     Ride.dragonId = nil
+    Ride.passengerOf = nil
     Ride.seat = nil
     player:getModData().DBL_mounted = nil
+    player:getModData().DBL_passenger = nil
     lockControls(player, false)
     player:setNoClip(Ride.wasNoClip, true)
     player:setVariable("forceGetUp", true)
@@ -179,44 +265,219 @@ local function release(player)
     Ride.poseClearAt = getTimestampMs() + POSE_CLEAR_DELAY * 1000
 end
 
+-- Multijoueur : quand ce jeu cesse de piloter sa copie du dragon, elle repart de là où elle est (sans cela,
+-- elle glisserait vers le dernier état du serveur reçu AVANT la montée, en attendant le suivant).
+local function settleCopy(d)
+    if not d or DBL.mode() == "sp" then return end
+    d.sx, d.sy, d.sz = d.x, d.y, d.z
+    d.shx, d.shy = d.hx, d.hy
+    d.svx, d.svy, d.predict = 0, 0, 0
+    d.snaps = nil
+end
+
+-- Pose le personnage à côté du dragon posé (side = 1 : à sa gauche, -1 : à sa droite), sur une case libre
+-- si possible.
+local function placeBeside(player, d, side)
+    local gz = d.ground or 0
+    local x, y = d.x, d.y
+    local tx, ty = DBL.Sim.findLandingSpot(d.x, d.y, gz, d.hy * side, -d.hx * side, { 1.5, 2.5 })
+    if tx then x, y = tx, ty end
+    hold(player, x, y, gz)
+    return x, y, gz
+end
+
+-- Demande à descendre (dragon posé). Le serveur répond « seat » : Ride.finishDismount.
 function Ride.dismount(player)
     local d = Ride.getDragon()
     if d and not Ride.isGrounded(d) then
         HaloTextHelper.addBadText(player, getText("IGUI_DBL_LandFirst"))
         return false
     end
-    release(player)
-    if d then
-        -- à côté du dragon (à sa gauche), sur une case libre si possible
-        local gz = d.ground or 0
-        local x, y = d.x, d.y
-        local tx, ty = DBL.World.findLandingSpot(d.x, d.y, gz, d.hy, -d.hx, { 1.5, 2.5 })
-        if tx then x, y = tx, ty end
-        hold(player, x, y, gz)
-        d.state = "landed"
-        d.z = gz + DBL.saddleLevels()
-        d.restUntil = DBL.hours() + 2.0
-        d.t = 0
-        DBL.log(string.format("dismounted dragon #%d at %.1f,%.1f z=%d", d.id, x, y, gz))
+    if not d then
+        release(player)
+        HaloTextHelper.addGoodText(player, getText("IGUI_DBL_Dismounted"))
+        return true
     end
-    HaloTextHelper.addGoodText(player, getText("IGUI_DBL_Dismounted"))
+    if pendingIs("dismount") then return false end
+    setPending("dismount")
+    DBL.toServer("dismount", { i = d.id, x = d.x, y = d.y, z = d.z, g = d.ground or 0 })
     return true
 end
 
--- Mort, ou dragon disparu : le dragon repart seul.
+-- Le serveur a accepté la descente : à côté du dragon (à sa gauche).
+function Ride.finishDismount(player, d)
+    release(player)
+    local x, y, gz = placeBeside(player, d, 1)
+    if DBL.mode() ~= "sp" then
+        d.state = "landed"
+        d.z = gz + DBL.saddleLevels()
+        settleCopy(d)
+    end
+    DBL.log(string.format("dismounted dragon #%d at %.1f,%.1f z=%d", d.id, x, y, gz))
+    HaloTextHelper.addGoodText(player, getText("IGUI_DBL_Dismounted"))
+end
+
+-- Le serveur a retiré le siège sans qu'on le demande (il nous a cru partis) : on descend, posé à la
+-- verticale sur le sol, sans dégâts.
+function Ride.forcedOff(player, d, why)
+    release(player)
+    local x, y, z = player:getX(), player:getY(), player:getZ()
+    local gz = DBL.floorZ(x, y, z)
+    hold(player, x, y, gz)
+    settleCopy(d)
+    DBL.log(string.format("seat on dragon #%d removed by the server (%s): put down at z=%d", d.id, why, gz))
+end
+
+-- Mort, ou dragon disparu : le dragon repart seul (le serveur le fait repartir, ou se poser s'il porte un
+-- passager).
 function Ride.abort(player, reason)
     local d = Ride.getDragon()
+    local id = Ride.dragonId
     DBL.log("ride aborted: " .. tostring(reason))
     if player then release(player) end
     Ride.dragonId = nil
-    if d then
-        d.state = "takeoff"
-        d.t = 0
-        d.called = false
+    settleCopy(d)
+    if id ~= nil then DBL.toServer("abort", { i = id, why = tostring(reason) }) end
+end
+
+-- ---------------------------------------------------------------- passager
+-- Demande à monter derrière le dragonnier.
+function Ride.board(player, d)
+    local ok, why = Ride.canBoard(player, d)
+    if not ok then
+        HaloTextHelper.addBadText(player, getText(why))
+        DBL.log("cannot board: " .. tostring(why))
+        return false
+    end
+    if pendingIs("board") then return false end
+    setPending("board")
+    DBL.toServer("board", { i = d.id })
+    return true
+end
+
+-- Le serveur a donné le siège arrière à ce joueur.
+function Ride.boardBegin(player, d)
+    player:StopAllActionQueue()
+    Ride.passengerOf = d.id
+    Ride.lastMs = nil
+    Ride.wasNoClip = player:isNoClip()
+    player:setNoClip(true, true)
+    lockControls(player, true)
+    seatPassenger(player, d)
+    setRidingPose(player, true)
+    sit(player)
+    player:getModData().DBL_passenger = d.id
+    HaloTextHelper.addGoodText(player, getText("IGUI_DBL_Boarded"))
+    DBL.log(string.format("boarded dragon #%d behind rider #%s", d.id, tostring(d.r)))
+end
+
+-- Demande à descendre (passager, dragon posé).
+function Ride.leave(player)
+    local d = Ride.getPassengerDragon()
+    if not d then
+        Ride.dropPassenger(player, "dragon missing")
+        return true
+    end
+    if not (d.state == "landed" or Ride.isGrounded(d)) then
+        HaloTextHelper.addBadText(player, getText("IGUI_DBL_LandFirst"))
+        return false
+    end
+    if pendingIs("leave") then return false end
+    setPending("leave")
+    DBL.toServer("leave", { i = d.id })
+    return true
+end
+
+-- Le passager n'a plus de siège (il est descendu, le cavalier aussi, ou le dragon s'est posé sans
+-- cavalier) : à côté du dragon, à sa droite.
+function Ride.leaveDone(player, d)
+    release(player)
+    local x, y, gz = placeBeside(player, d, -1)
+    DBL.log(string.format("passenger got off dragon #%d at %.1f,%.1f z=%d", d.id, x, y, gz))
+    HaloTextHelper.addGoodText(player, getText("IGUI_DBL_Dismounted"))
+end
+
+-- Le dragon du passager a disparu de notre vue : il descend, posé au sol à la verticale.
+function Ride.dropPassenger(player, why)
+    local id = Ride.passengerOf
+    release(player)
+    local x, y, z = player:getX(), player:getY(), player:getZ()
+    hold(player, x, y, DBL.floorZ(x, y, z))
+    DBL.log("passenger seat dropped: " .. tostring(why))
+    if id ~= nil then DBL.toServer("abort", { i = id, why = tostring(why) }) end
+end
+
+-- ---------------------------------------------------------------- réponses du serveur
+-- Les sièges du dragon d ont changé (message « seat », ou état plus récent) : ce joueur monte ou descend.
+function Ride.onSeat(d)
+    local player = DBL.me()
+    if not player or not d then return end
+    local me = DBL.netId(player)
+    local free = Ride.dragonId == nil and Ride.passengerOf == nil and not player:isDead()
+    local near = DBL.dist2(player:getX(), player:getY(), d.x, d.y) <= SEAT_MAX_DIST
+    -- siège du dragonnier
+    if Ride.dragonId == d.id and d.r ~= me then
+        if pendingIs("dismount") then
+            Ride.pending = nil
+            Ride.finishDismount(player, d)
+        else
+            Ride.forcedOff(player, d, "rider seat taken back")
+        end
+    elseif d.r ~= nil and d.r == me and Ride.dragonId ~= d.id then
+        if pendingIs("mount") then Ride.pending = nil end
+        if free and near then
+            Ride.begin(player, d)
+        else
+            DBL.log(string.format("rider seat on dragon #%d refused here (busy or %.0f tiles away)", d.id,
+                DBL.dist2(player:getX(), player:getY(), d.x, d.y)))
+            DBL.toServer("abort", { i = d.id, why = "seat refused by the client" })
+        end
+    end
+    -- siège du passager
+    if Ride.passengerOf == d.id and d.p ~= me then
+        if pendingIs("leave") then Ride.pending = nil end
+        Ride.leaveDone(player, d)
+    elseif d.p ~= nil and d.p == me and Ride.passengerOf ~= d.id then
+        if pendingIs("board") then Ride.pending = nil end
+        free = Ride.dragonId == nil and Ride.passengerOf == nil and not player:isDead()
+        if free and near then
+            Ride.boardBegin(player, d)
+        else
+            DBL.toServer("abort", { i = d.id, why = "seat refused by the client" })
+        end
     end
 end
 
+-- Refus du serveur : la demande en attente est oubliée.
+function Ride.onAnswer(c, ok)
+    if not ok and pendingIs(c) then Ride.pending = nil end
+end
+
 -- ---------------------------------------------------------------- souffle de feu
+-- Les zombies dans le cône devant le dragon prennent feu. En multijoueur, seulement ceux que CE jeu
+-- contrôle : chez un autre joueur, un zombie qui n'est pas à lui serait éteint au paquet suivant de son
+-- propriétaire (recherche 07 § 2.2) ; chaque joueur qui reçoit le souffle enflamme les siens.
+function Ride.igniteCone(d, reach, alt, hx, hy)
+    local cell = getCell()
+    if not cell then return 0 end
+    local onlyMine = DBL.mode() ~= "sp"
+    local burned = 0
+    local zombies = cell:getZombieList()
+    for i = 0, zombies:size() - 1 do
+        local z = zombies:get(i)
+        if z and not z:isDead() and z:getZ() <= alt + 0.5 and not (onlyMine and z:isRemoteZombie()) then
+            local dx, dy = z:getX() - d.x, z:getY() - d.y
+            local dist = math.sqrt(dx * dx + dy * dy)
+            if dist > 0.3 and dist <= reach and (dx * hx + dy * hy) / dist >= BREATH_ANGLE then
+                z:SetOnFire()
+                z:setFireSpreadProbability(0)   -- un zombie en feu n'allume pas de feu de broussailles
+                burned = burned + 1
+            end
+        end
+    end
+    return burned
+end
+
 function Ride.breathe(player)
     local d = Ride.getDragon()
     if not d then return end
@@ -230,28 +491,16 @@ function Ride.breathe(player)
     -- flammes, lumières, sons, feux au sol (option) : DBL_Fire.lua ; le jet suit la gueule et le dragon
     if DBL.Fire then DBL.Fire.breath(d, gx, gy, gz, 1.2, {}) end
     -- les zombies dans le cône devant le dragon prennent feu
-    local burned = 0
-    local zombies = getCell():getZombieList()
-    for i = 0, zombies:size() - 1 do
-        local z = zombies:get(i)
-        if z and not z:isDead() and z:getZ() <= alt + 0.5 then
-            local dx, dy = z:getX() - d.x, z:getY() - d.y
-            local dist = math.sqrt(dx * dx + dy * dy)
-            if dist > 0.3 and dist <= reach and (dx * d.hx + dy * d.hy) / dist >= BREATH_ANGLE then
-                z:SetOnFire()
-                z:setFireSpreadProbability(0)   -- un zombie en feu n'allume pas de feu de broussailles
-                burned = burned + 1
-            end
-        end
-    end
-    -- vrais feux du jeu sur les bâtiments, arbres, clôtures et herbes touchés (option, activée par défaut)
+    local burned = Ride.igniteCone(d, reach, alt, d.hx, d.hy)
+    -- vrais feux du jeu sur les bâtiments, arbres, clôtures et herbes touchés (option, activée par défaut) :
+    -- ce jeu choisit les cases (il connaît la carte autour du cavalier), le serveur vérifie et les allume
+    local targets = {}
     if DBL.sandbox("BreathBurns", true) then
-        Ride.burnQueue = Ride.burnQueue or {}
-        local targets = Ride.burnTargets(player, d, alt, reach)
-        for _, t in ipairs(targets) do
-            table.insert(Ride.burnQueue, { at = now + BURN_DELAY + t.dist * 0.02, x = t.x, y = t.y, z = t.z, kind = t.kind })
+        for _, t in ipairs(Ride.burnTargets(player, d, alt, reach)) do
+            table.insert(targets, { x = t.x, y = t.y, z = t.z, k = t.kind, d = t.dist })
         end
     end
+    DBL.toServer("breath", { i = d.id, x = gx, y = gy, z = gz, a = d.hx, b = d.hy, r = reach, t = targets })
     DBL.log(string.format("fire breath: %d zombie(s) set on fire, reach %.1f", burned, reach))
 end
 
@@ -329,27 +578,6 @@ function Ride.burnTargets(player, d, alt, reach)
     return out
 end
 
--- Allume les feux prévus quand le jet arrive.
-function Ride.processBurns()
-    local q = Ride.burnQueue
-    if not q or #q == 0 then return end
-    local now = getTimestampMs() / 1000
-    local cell = getCell()
-    local lit = {}
-    for i = #q, 1, -1 do
-        local t = q[i]
-        if now >= t.at then
-            table.remove(q, i)
-            local sq = cell and cell:getGridSquare(t.x, t.y, t.z)
-            if sq and IsoFire.CanAddFire(sq, true) then
-                IsoFireManager.StartFire(cell, sq, true, 100)
-                table.insert(lit, string.format("%s %d,%d,%d", t.kind, t.x, t.y, t.z))
-            end
-        end
-    end
-    if #lit > 0 then DBL.log("breath set real fires: " .. table.concat(lit, " ; ")) end
-end
-
 -- ---------------------------------------------------------------- toits
 -- Étage où doivent passer les pieds du dragon : un au-dessus du plus haut étage occupé (toit, mur d'étage)
 -- sous lui, au-dessus de son sol `ground`. Renvoie deux valeurs (ou nil) : sous le cavalier et la tête du
@@ -375,6 +603,31 @@ function Ride.clearance(d, ground)
         end
     end
     return hard, ahead
+end
+
+-- ---------------------------------------------------------------- état du dragon monté vers le serveur
+-- Multijoueur seulement (en solo, le serveur lit directement le dragon). 10 fois par seconde en vol, 2 fois
+-- posé, et tout de suite quand le dragon se pose ou décolle. Numéro q croissant : le serveur ignore un
+-- message arrivé après un plus récent.
+Ride.sent = { n = 0, since = 0 }
+function Ride.sendRide(d, grounded)
+    if DBL.mode() ~= "client" then return end
+    local now = getTimestampMs()
+    local changed = Ride.sentGrounded ~= grounded
+    if not changed and now < Ride.sendAt then return end
+    Ride.sentGrounded = grounded
+    Ride.sendAt = now + (grounded and RIDE_GROUND_MS or RIDE_FLY_MS)
+    Ride.q = Ride.q + 1
+    DBL.toServer("ride", { i = d.id, q = Ride.q, x = d.x, y = d.y, z = d.z, a = d.hx, b = d.hy,
+                           u = Ride.vx, w = Ride.vy, m = Ride.motion, f = Ride.flapRate, g = d.ground or 0 })
+    local s = Ride.sent
+    if s.since == 0 then s.since = now end
+    s.n = s.n + 1
+    if now - s.since >= 5000 then
+        DBL.log(string.format("ride sent: %d message(s) in %.1f s (%.1f/s), dragon #%d z=%.2f %s",
+            s.n, (now - s.since) / 1000, s.n * 1000 / (now - s.since), d.id, d.z, grounded and "landed" or "flying"))
+        s.n, s.since = 0, now
+    end
 end
 
 -- ---------------------------------------------------------------- vol (à chaque image)
@@ -418,6 +671,8 @@ function Ride.update(player)
 
     local saddle = DBL.saddleLevels()
     local up, down = keyDown(Ride.keyUp), keyDown(Ride.keyDown)
+    -- descente demandée au serveur (multijoueur) : le dragon reste posé en attendant la réponse
+    if pendingIs("dismount") then moving, up, down = false, false, false end
     local ground = DBL.floorZ(d.x, d.y, d.z)
     d.ground = ground
     local minAlt = ground + saddle
@@ -485,7 +740,10 @@ function Ride.update(player)
 
     -- image du dragon choisie, cavalier posé sur sa selle et tourné comme lui
     seat(player, d, dt)
+    -- multijoueur : le serveur peut couper le no-clip (ExtraInfo, changement de rôle, recherche 06 § 5)
+    if DBL.mode() == "client" then player:setNoClip(true, true) end
     if player:isSneaking() then player:setSneaking(false) end
+    Ride.sendRide(d, grounded)
     Ride.sitCheck = (Ride.sitCheck or 0) + dt
     if Ride.sitCheck > 0.5 then
         Ride.sitCheck = 0
@@ -517,8 +775,107 @@ function Ride.update(player)
     end
 end
 
--- Après le chargement d'une partie sauvegardée en plein vol : on remonte en selle.
+-- Le passager, à chaque image : sur son siège, assis, commandes coupées.
+function Ride.updatePassenger(player)
+    if not player or not Ride.passengerOf then return end
+    local d = Ride.getPassengerDragon()
+    if not d then Ride.dropPassenger(player, "dragon missing"); return end
+    if player:isDead() then return end            -- OnPlayerDeath s'en charge
+    local ms = getTimestampMs()
+    local dt = Ride.lastMs and (ms - Ride.lastMs) / 1000 or 0
+    Ride.lastMs = ms
+    dt = math.min(math.max(dt, 0), 0.1)
+    if isGamePaused() then dt = 0 end
+    seatPassenger(player, d)
+    if DBL.mode() == "client" then player:setNoClip(true, true) end
+    if player:isSneaking() then player:setSneaking(false) end
+    Ride.sitCheck = (Ride.sitCheck or 0) + dt
+    if Ride.sitCheck > 0.5 then
+        Ride.sitCheck = 0
+        lockControls(player, true)
+        sit(player)
+    end
+end
+
+-- ---------------------------------------------------------------- les autres joueurs montés (multijoueur)
+-- Cases manquantes au niveau floor(z) autour de (x, y). Le jeu retire du monde un joueur distant dont la
+-- case (x, y, étage) n'existe pas (PlayerPacket.processClient) : au-dessus d'un champ, un cavalier serait
+-- invisible. createNewGridSquare crée la case si son morceau de carte est chargé (sinon nil), comme le jeu
+-- quand on construit à l'étage (ISBuildingObject.lua). 5 × 5 cases et non 3 × 3 : la position du joueur
+-- reçue par le jeu a jusqu'à 200 ms de retard sur le dragon affiché (2,5 cases à 12,6 cases/s).
+local function ensureSquares(x, y, z)
+    local cell = getCell()
+    local zi = math.floor(z)
+    if not cell or zi < 1 then return 0 end
+    local fx, fy = math.floor(x), math.floor(y)
+    local made = 0
+    for dx = -PIN_RADIUS, PIN_RADIUS do
+        for dy = -PIN_RADIUS, PIN_RADIUS do
+            if cell:getGridSquare(fx + dx, fy + dy, zi) == nil then
+                if cell:createNewGridSquare(fx + dx, fy + dy, zi, true) then made = made + 1 end
+            end
+        end
+    end
+    return made
+end
+
+-- La copie d'un autre joueur monté est posée sur le siège du dragon que NOUS voyons, à la bonne hauteur
+-- (le jeu ne reçoit que l'étage entier, et avec retard), tournée comme lui, avec la pose de cavalier (la
+-- variable DBL_Riding n'est pas transmise par le jeu : chacun la pose lui-même, recherche 06 § 6).
+local function pinRemote(id, d, role, seen)
+    local p = DBL.playerByNetId(id)
+    if not p or p:isLocalPlayer() then return end
+    seen[id] = true
+    local s
+    if role == "rider" then s = DBL.Render.saddleWorld(d) else s = Ride.passengerSeat(d) end
+    local made = ensureSquares(s.x, s.y, s.z)
+    Ride.squaresMade = Ride.squaresMade + made
+    hold(p, s.x, s.y, s.z)
+    face(p, d)
+    p:setVariable("DBL_Riding", true)
+    if not Ride.remote[id] then
+        Ride.remote[id] = true
+        DBL.log(string.format("remote %s #%d seen on dragon #%d", role, id, d.id))
+    end
+    DBL.logEvery("remotepin" .. tostring(id), 5000, string.format(
+        "remote %s #%d pinned on dragon #%d at %.1f,%.1f z=%.2f (squares created so far: %d)",
+        role, id, d.id, s.x, s.y, s.z, Ride.squaresMade))
+end
+
+function Ride.pinRemotes()
+    local me = DBL.myId()
+    local seen = {}
+    for _, d in ipairs(DBL.viewDragons()) do
+        if d.state ~= "away" then
+            if d.r ~= nil and d.r ~= me then pinRemote(d.r, d, "rider", seen) end
+            if d.p ~= nil and d.p ~= me then pinRemote(d.p, d, "passenger", seen) end
+        end
+    end
+    local gone = {}
+    for id in pairs(Ride.remote) do
+        if not seen[id] then table.insert(gone, id) end
+    end
+    for _, id in ipairs(gone) do
+        Ride.remote[id] = nil
+        local p = DBL.playerByNetId(id)
+        -- clearVariable n'est pas transmis : on remet false (recherche 06 § 6)
+        if p then p:setVariable("DBL_Riding", false) end
+        DBL.log("remote player #" .. tostring(id) .. " no longer on a dragon")
+    end
+end
+
+-- ---------------------------------------------------------------- chargement, retour en jeu
+-- Solo : après le chargement d'une partie sauvegardée en plein vol, on remonte en selle.
+-- Multijoueur : on ne remonte pas (le serveur a posé le dragon et libéré le siège) ; si le personnage
+-- revient en l'air (sauvegardé en vol), il est reposé au sol à la verticale, sans dégâts (Ride.rejoinStep).
 function Ride.resume(player)
+    if DBL.mode() ~= "sp" then
+        local md = player:getModData()
+        Ride.rejoinFrom = md.DBL_mounted or md.DBL_passenger
+        md.DBL_mounted, md.DBL_passenger = nil, nil
+        Ride.rejoinUntil = getTimestampMs() + REJOIN_MS
+        return
+    end
     local id = player:getModData().DBL_mounted
     if not id then return end
     local d = DBL.getDragon(id)
@@ -529,6 +886,7 @@ function Ride.resume(player)
     Ride.dragonId = d.id
     Ride.wasNoClip = false
     d.state = "mounted"
+    d.r = DBL.netId(player)          -- siège du cavalier (en solo, le serveur est cette machine)
     Ride.motion = Ride.isGrounded(d) and "ground" or "fly"
     player:setNoClip(true, true)
     lockControls(player, true)
@@ -538,36 +896,85 @@ function Ride.resume(player)
     DBL.log(string.format("ride resumed on dragon #%d at z=%.2f", d.id, d.z))
 end
 
+-- Multijoueur, dans les secondes qui suivent la connexion : personnage en l'air et sur aucun dragon → posé
+-- au sol (dès que la carte sous lui est chargée) ; en attendant, sa chute est remise à zéro.
+function Ride.rejoinStep(player)
+    if getTimestampMs() > Ride.rejoinUntil or Ride.dragonId or Ride.passengerOf or player:isDead() then
+        Ride.rejoinUntil = nil
+        return
+    end
+    local x, y, z = player:getX(), player:getY(), player:getZ()
+    local cell = getCell()
+    local loaded = cell and cell:getGridSquare(math.floor(x), math.floor(y), 0) ~= nil
+    local gz = DBL.floorZ(x, y, z)
+    if z <= gz + 0.3 then
+        if loaded then Ride.rejoinUntil = nil end
+        return
+    end
+    player:setFallTime(0)
+    player:setLastFallSpeed(0)
+    if loaded then
+        hold(player, x, y, gz)
+        lockControls(player, false)
+        DBL.log(string.format("rejoined in the air at z=%.2f (was on dragon #%s): put down on level %d",
+            z, tostring(Ride.rejoinFrom), gz))
+        Ride.rejoinUntil = nil
+    end
+end
+
 -- Avant la mise à jour du personnage : on le remet sur la selle (la chute calculée par le jeu part de là).
 local function pin(player)
-    if not Ride.dragonId or player:getPlayerNum() ~= 0 then return end
-    local d = Ride.getDragon()
-    if d then
-        local s = Ride.seat or d
-        hold(player, s.x, s.y, s.z)
+    if player:getPlayerNum() ~= 0 then return end
+    if Ride.dragonId then
+        local d = Ride.getDragon()
+        if d then
+            local s = Ride.seat or d
+            hold(player, s.x, s.y, s.z)
+        end
+    elseif Ride.passengerOf then
+        local s = Ride.seat
+        if s then hold(player, s.x, s.y, s.z) end
+    elseif Ride.rejoinUntil then
+        player:setFallTime(0)
+        player:setLastFallSpeed(0)
     end
 end
 
 -- Après la mise à jour de tous les personnages, juste avant l'affichage : vol, puis position finale.
 local function onTick()
-    if Ride.burnQueue and #Ride.burnQueue > 0 then
-        local ok, err = pcall(Ride.processBurns)
-        if not ok then Ride.burnQueue = nil; DBL.log("burn error: " .. tostring(err)) end
+    if Ride.pending and getTimestampMs() - Ride.pending.at > PENDING_MS then
+        DBL.log("no answer from the server to " .. Ride.pending.c)
+        Ride.pending = nil
     end
+    local player = getSpecificPlayer(0)
     if Ride.dragonId then
-        Ride.update(getSpecificPlayer(0))
+        Ride.update(player)
+    elseif Ride.passengerOf then
+        Ride.updatePassenger(player)
     elseif Ride.poseClearAt and getTimestampMs() >= Ride.poseClearAt then
         Ride.poseClearAt = nil
-        local player = getSpecificPlayer(0)
         if player then setRidingPose(player, false) end
+    end
+    if DBL.mode() == "client" then
+        local ok, err = pcall(Ride.pinRemotes)
+        if not ok then DBL.logEvery("pinerr", 10000, "remote pin error: " .. tostring(err)) end
+        if Ride.rejoinUntil and player then Ride.rejoinStep(player) end
     end
 end
 
 Events.OnPlayerUpdate.Add(pin)
 Events.OnTick.Add(onTick)
 Events.OnPlayerDeath.Add(function(player)
-    if Ride.dragonId and player:getPlayerNum() == 0 then
+    if player:getPlayerNum() ~= 0 then return end
+    if Ride.dragonId then
         Ride.abort(nil, "rider died")
         player:clearVariable("DBL_Riding")
+    elseif Ride.passengerOf then
+        local id = Ride.passengerOf
+        Ride.passengerOf = nil
+        Ride.seat = nil
+        player:getModData().DBL_passenger = nil
+        player:clearVariable("DBL_Riding")
+        DBL.toServer("abort", { i = id, why = "passenger died" })
     end
 end)

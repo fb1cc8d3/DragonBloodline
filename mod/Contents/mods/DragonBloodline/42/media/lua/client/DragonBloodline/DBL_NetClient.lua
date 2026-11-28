@@ -1,0 +1,394 @@
+-- Dragon Bloodline : ce que le jeu d'un joueur reçoit du serveur.
+--
+-- Messages du serveur (docs/multijoueur.md § 4) : snap, st (état des dragons proches), rs (dragon monté
+-- par un autre joueur), seat (sièges), ev (sons, animation d'attaque, textes), struck (« tu es blessé »),
+-- breathFx (souffle d'un autre cavalier), res (réponse à une demande).
+-- En solo, le serveur est sur la même machine : il appelle NetClient.handle directement, et seuls seat, ev,
+-- struck, breathFx et res servent (les dragons affichés sont alors les vrais, pas des copies).
+--
+-- Copies des dragons (multijoueur) : DBL.view["d" .. id], avec les mêmes noms de champs que les vrais
+-- dragons (x, y, z, hx, hy, state, ground, wild, r, p...), ce qui permet à DBL_Render, DBL_World et
+-- DBL_Ride de les lire sans savoir d'où elles viennent. Lissage (recherche 05 § 5.4) :
+--   - dragon du serveur (4 états par seconde) : on prolonge son mouvement avec sa vitesse (u, w), et on
+--     rattrape la position du serveur en 0,3 s ; au-delà de 8 cases d'écart, on se recale d'un coup ;
+--   - dragon monté par un autre joueur (10 états par seconde) : on montre la position d'il y a 150 ms, entre
+--     les deux états reçus qui l'encadrent ; sans état récent, on prolonge 0,5 s au plus ;
+--   - le dragon que CE joueur monte n'est jamais touché : c'est son jeu qui le pilote (DBL_Ride.lua).
+-- Les messages peuvent arriver dans le désordre : un état plus ancien que le dernier reçu est ignoré
+-- (numéros q, et n pour les sièges).
+
+require "DragonBloodline/DBL_Core"
+require "DragonBloodline/DBL_Net"
+
+local DBL = DragonBloodline
+DBL.NetClient = DBL.NetClient or {}
+local NC = DBL.NetClient
+local Net = DBL.Net
+
+local CATCH_UP = 0.3        -- secondes pour rattraper la position du serveur
+local SNAP_DIST = 8         -- au-delà, recalage d'un coup
+local PREDICT_MAX = 0.5     -- secondes de prolongation au plus sans nouvel état
+local INTERP_DELAY = 150    -- ms de retard pour un dragon monté par un autre joueur
+local FORGET_MS = 5000      -- une copie sans nouvelles depuis 5 s et loin de nous est retirée
+local HELLO_EVERY = 5000    -- « hello » renvoyé toutes les 5 s tant que le serveur n'a rien envoyé...
+local HELLO_TRIES = 6       -- ... 6 fois au plus
+
+NC.helloAt = nil
+NC.helloTries = 0
+NC.heard = false            -- un état du serveur est-il déjà arrivé ?
+
+local function key(id) return "d" .. tostring(id) end
+
+local function ride()
+    return DBL.Ride
+end
+
+-- ---------------------------------------------------------------- copies
+-- Une copie est-elle le dragon que ce joueur monte ? (alors on n'y touche pas)
+local function isMine(rp)
+    local R = ride()
+    return R ~= nil and R.dragonId ~= nil and R.dragonId == rp.id
+end
+
+local function newCopy(id)
+    local rp = { id = id, state = "away", x = 0, y = 0, z = 0, hx = 1, hy = 0, ground = 0, wild = false,
+                 placed = false, q = -1, rq = -1, n = -1, sx = 0, sy = 0, sz = 0, shx = 1, shy = 0,
+                 svx = 0, svy = 0, predict = 0, seenMs = 0, snaps = nil }
+    DBL.view[key(id)] = rp
+    return rp
+end
+
+local function removeCopy(id)
+    DBL.view[key(id)] = nil
+    if DBL.World and DBL.World.anim then DBL.World.anim[id] = nil end
+end
+
+-- Les sièges ont changé (seat, ou état plus récent) : DBL_Ride.lua fait monter ou descendre ce joueur.
+local function applySeat(rp, r, p, n)
+    if n == nil or n <= rp.n then return false end
+    rp.n = n
+    rp.r, rp.p = r, p
+    return true
+end
+
+-- Un état de dragon reçu (st ou snap) : e = { i, s, x, y, z, a, b, u, w, m, f, g, wd, r, p, n }.
+local function applyState(e, q, now)
+    local id = Net.id(e.i)
+    if not id then return end
+    if e.s == "gone" then
+        removeCopy(id)
+        return
+    end
+    local rp = DBL.view[key(id)] or newCopy(id)
+    if q <= rp.q then return end                 -- arrivé après un état plus récent
+    rp.q = q
+    rp.seenMs = now
+    local seatMoved = applySeat(rp, Net.num(e.r), Net.num(e.p), Net.num(e.n))
+    if not isMine(rp) then
+        rp.state = type(e.s) == "string" and e.s or rp.state
+        rp.wild = e.wd == true
+        rp.ground = Net.num(e.g) or rp.ground
+        if rp.state ~= "mounted" then rp.snaps = nil end
+        -- un dragon monté par un autre est placé par ses messages « rs » ; sinon, état du serveur
+        if not (rp.state == "mounted" and rp.snaps) then
+            local x, y, z = Net.num(e.x), Net.num(e.y), Net.num(e.z)
+            if x and y and z then
+                rp.sx, rp.sy, rp.sz = x, y, z
+                rp.shx, rp.shy = Net.num(e.a) or rp.shx, Net.num(e.b) or rp.shy
+                rp.svx, rp.svy = Net.num(e.u) or 0, Net.num(e.w) or 0
+                rp.predict = PREDICT_MAX
+                if rp.state == "mounted" then
+                    rp.motion = type(e.m) == "string" and e.m or rp.motion
+                    rp.flap = Net.num(e.f) or rp.flap
+                end
+                if not rp.placed then
+                    rp.x, rp.y, rp.z, rp.hx, rp.hy = x, y, z, rp.shx, rp.shy
+                    rp.placed = true
+                end
+            end
+        end
+    end
+    if seatMoved and ride() then ride().onSeat(rp) end
+end
+
+-- Dragon monté par un autre joueur : on garde les 3 derniers états, datés à leur arrivée.
+local function applyRide(args, now)
+    local id = Net.id(args.i)
+    if not id then return end
+    local rp = DBL.view[key(id)] or newCopy(id)
+    if isMine(rp) then return end
+    local q = Net.num(args.q)
+    if not q or q <= rp.rq then return end
+    local x, y, z = Net.num(args.x), Net.num(args.y), Net.num(args.z)
+    if not (x and y and z) then return end
+    rp.rq = q
+    rp.seenMs = now
+    rp.state = "mounted"
+    rp.motion = type(args.m) == "string" and args.m or "fly"
+    rp.flap = Net.num(args.f) or 1
+    rp.ground = Net.num(args.g) or rp.ground
+    local s = { t = now, x = x, y = y, z = z, hx = Net.num(args.a) or rp.hx, hy = Net.num(args.b) or rp.hy,
+                vx = Net.num(args.u) or 0, vy = Net.num(args.w) or 0 }
+    rp.snaps = rp.snaps or {}
+    table.insert(rp.snaps, s)
+    while #rp.snaps > 3 do table.remove(rp.snaps, 1) end
+    if not rp.placed then
+        rp.x, rp.y, rp.z, rp.hx, rp.hy = x, y, z, s.hx, s.hy
+        rp.placed = true
+    end
+end
+
+local function normalize(rp)
+    local l = math.sqrt(rp.hx * rp.hx + rp.hy * rp.hy)
+    if l > 1e-6 then rp.hx, rp.hy = rp.hx / l, rp.hy / l else rp.hx, rp.hy = 1, 0 end
+end
+
+-- Dragon monté par un autre : position d'il y a 150 ms entre deux états, ou prolongée 0,5 s au plus.
+local function interpolate(rp, now)
+    local list = rp.snaps
+    local t = now - INTERP_DELAY
+    local a, b = nil, nil
+    for i = 1, #list - 1 do
+        if list[i].t <= t and t <= list[i + 1].t then a, b = list[i], list[i + 1] end
+    end
+    if a and b then
+        local k = (b.t > a.t) and (t - a.t) / (b.t - a.t) or 1
+        rp.x = a.x + (b.x - a.x) * k
+        rp.y = a.y + (b.y - a.y) * k
+        rp.z = a.z + (b.z - a.z) * k
+        rp.hx = a.hx + (b.hx - a.hx) * k
+        rp.hy = a.hy + (b.hy - a.hy) * k
+    else
+        local last = list[#list]
+        if t < list[1].t then last = list[1] end
+        local ahead = math.max(0, math.min(PREDICT_MAX, (t - last.t) / 1000))
+        rp.x = last.x + last.vx * ahead
+        rp.y = last.y + last.vy * ahead
+        rp.z = last.z
+        rp.hx, rp.hy = last.hx, last.hy
+    end
+    normalize(rp)
+end
+
+-- Dragon du serveur : on prolonge son mouvement et on rattrape sa position en CATCH_UP secondes.
+local function predict(rp, dt)
+    if rp.predict > 0 then
+        local step = math.min(dt, rp.predict)
+        rp.predict = rp.predict - step
+        rp.sx = rp.sx + rp.svx * step
+        rp.sy = rp.sy + rp.svy * step
+    end
+    if DBL.dist2(rp.x, rp.y, rp.sx, rp.sy) > SNAP_DIST or math.abs(rp.z - rp.sz) > SNAP_DIST then
+        rp.x, rp.y, rp.z = rp.sx, rp.sy, rp.sz
+        rp.hx, rp.hy = rp.shx, rp.shy
+    else
+        local k = math.min(1, dt / CATCH_UP)
+        rp.x = rp.x + (rp.sx - rp.x) * k
+        rp.y = rp.y + (rp.sy - rp.y) * k
+        rp.z = rp.z + (rp.sz - rp.z) * k
+        if math.abs(rp.z - rp.sz) < 0.001 then rp.z = rp.sz end
+        rp.hx = rp.hx + (rp.shx - rp.hx) * k
+        rp.hy = rp.hy + (rp.shy - rp.hy) * k
+    end
+    normalize(rp)
+end
+
+-- ---------------------------------------------------------------- messages
+local H = {}
+
+function H.snap(args)
+    local now = getTimestampMs()
+    local q = Net.num(args.q) or 0
+    local n = 0
+    if type(args.d) == "table" then
+        for _, e in ipairs(args.d) do
+            if type(e) == "table" then applyState(e, q, now); n = n + 1 end
+        end
+    end
+    NC.heard = true
+    DBL.log(string.format("snap received: %d dragon(s)", n))
+end
+
+function H.st(args)
+    local now = getTimestampMs()
+    local q = Net.num(args.q) or 0
+    if type(args.d) == "table" then
+        for _, e in ipairs(args.d) do
+            if type(e) == "table" then applyState(e, q, now) end
+        end
+    end
+    NC.heard = true
+end
+
+function H.rs(args)
+    applyRide(args, getTimestampMs())
+end
+
+-- Sièges. En solo, le serveur a déjà écrit d.r et d.p dans le vrai dragon (le même que celui affiché).
+function H.seat(args)
+    local id = Net.id(args.i)
+    if not id then return end
+    local d
+    if DBL.mode() == "sp" then
+        d = DBL.getDragon(id)
+    else
+        d = DBL.view[key(id)]
+        if not d or not applySeat(d, Net.num(args.r), Net.num(args.p), Net.num(args.n)) then return end
+    end
+    if d and ride() then ride().onSeat(d) end
+end
+
+-- Réponse du serveur à une demande : texte au-dessus du joueur (bon, neutre ou mauvais).
+function H.res(args)
+    local player = DBL.me()
+    if not player then return end
+    local text = type(args.w) == "string" and getText(args.w) or nil
+    if text then
+        if args.k == true then
+            HaloTextHelper.addGoodText(player, text)
+        elseif args.n == true then
+            HaloTextHelper.addText(player, text)
+        else
+            HaloTextHelper.addBadText(player, text)
+        end
+    end
+    if args.k ~= true then DBL.log("server answer: " .. tostring(args.c) .. " refused (" .. tostring(args.w) .. ")") end
+    if ride() and ride().onAnswer then ride().onAnswer(args.c, args.k == true) end
+end
+
+-- Événements des dragons : sons, animation d'attaque, textes.
+function H.ev(args)
+    local e = args.e
+    local x, y, z = Net.num(args.x), Net.num(args.y), Net.num(args.z)
+    if type(e) ~= "string" or not (x and y and z) then return end
+    local d = DBL.viewDragon(Net.id(args.i))
+    local player = DBL.me()
+    if e == "growl" or e == "land" then
+        DBL.playAt("DBL_Growl", x, y, z)
+    elseif e == "roar" then
+        DBL.playAt("DBL_Roar", x, y, z)
+    elseif e == "dive" then
+        DBL.playAt("DBL_Roar", x, y, z)
+        if player and args.t ~= nil and args.t == DBL.netId(player) then
+            HaloTextHelper.addBadText(player, getText("IGUI_DBL_DragonDives"))
+        end
+    elseif e == "call" then
+        DBL.playAt("DBL_Call", x, y, z)
+    elseif e == "attack" then
+        -- un autre joueur est attaqué (la victime reçoit « struck ») : on voit l'attaque et on l'entend
+        if d and DBL.World then DBL.World.playOnce(d, "attack") end
+        if args.k == "claw" then
+            DBL.playAt("DBL_Claw", x, y, z)
+        elseif args.k == "fire" and d and DBL.Fire then
+            local victim = DBL.playerByNetId(Net.num(args.t))
+            DBL.Fire.breath(d, x, y, math.floor(z), 1.0, { attack = true, target = victim })
+        end
+    end
+end
+
+-- Ce joueur est blessé par un dragon (blessures déjà posées par le serveur) : renversement, son, texte,
+-- jet de flammes qui le suit.
+function H.struck(args)
+    local player = DBL.me()
+    if not player or player:isDead() then return end
+    local d = DBL.viewDragon(Net.id(args.i))
+    if d and DBL.World then DBL.World.playOnce(d, "attack") end
+    local px, py, pz = player:getX(), player:getY(), player:getZ()
+    local parts = (type(args.p) == "table") and table.concat(args.p, ", ") or ""
+    if args.k == "claw" then
+        if not player:isSitOnGround() then
+            player:setBumpType("stagger")
+            player:setVariable("BumpDone", false)
+            player:setVariable("BumpFall", true)
+            player:setVariable("BumpFallType", "pushedFront")
+        end
+        DBL.playAt("DBL_Claw", px, py, pz)
+        HaloTextHelper.addBadText(player, getText("IGUI_DBL_Clawed"))
+    else
+        -- jet de flammes de la gueule sur le personnage (suivi), sons compris : DBL_Fire.lua
+        if d and DBL.Fire then
+            DBL.Fire.breath(d, px, py, math.floor(pz), 1.0, { attack = true, target = player })
+        end
+        HaloTextHelper.addBadText(player, getText("IGUI_DBL_Burned"))
+    end
+    DBL.log(string.format("struck by dragon #%s: %s on %s", tostring(args.i), tostring(args.k), parts))
+end
+
+-- Souffle d'un autre cavalier : flammes, lumières, sons, et les zombies du cône que CE jeu contrôle.
+function H.breathFx(args)
+    local d = DBL.viewDragon(Net.id(args.i))
+    local x, y, z, reach = Net.num(args.x), Net.num(args.y), Net.num(args.z), Net.num(args.r)
+    if not (d and x and y and z and reach) then return end
+    if DBL.Fire then DBL.Fire.breath(d, x, y, z, 1.2, {}) end
+    local burned = 0
+    if ride() and ride().igniteCone then
+        burned = ride().igniteCone(d, reach, d.z, Net.num(args.a) or d.hx, Net.num(args.b) or d.hy)
+    end
+    DBL.logEvery("breathFx", 2000, string.format("breathFx from dragon #%d: %d own zombie(s) set on fire", d.id, burned))
+end
+
+function NC.handle(cmd, args)
+    local h = H[cmd]
+    if not h or type(args) ~= "table" then return end
+    local ok, err = pcall(h, args)
+    if not ok then DBL.log("client: error in " .. tostring(cmd) .. ": " .. tostring(err)) end
+end
+
+Events.OnServerCommand.Add(function(module, command, args)
+    if module ~= DBL.NET then return end
+    NC.handle(command, args)
+end)
+
+-- ---------------------------------------------------------------- bonjour au serveur
+-- À la création du joueur (multijoueur) : le serveur répond par « snap » et libère tout siège encore à
+-- notre nom (on revient : on n'est sur aucun dragon).
+function NC.hello()
+    if DBL.mode() ~= "client" then return end
+    NC.heard = false
+    NC.helloTries = 1
+    NC.helloAt = getTimestampMs() + HELLO_EVERY
+    DBL.toServer("hello", { v = DBL.VERSION })
+    DBL.log("hello sent to the server")
+end
+
+-- ---------------------------------------------------------------- à chaque image (multijoueur)
+local lastMs = nil
+function NC.onTick()
+    if DBL.mode() ~= "client" then return end
+    local now = getTimestampMs()
+    local dt = lastMs and (now - lastMs) / 1000 or 0
+    lastMs = now
+    -- pas de réponse du serveur : on redit bonjour (un message est fiable, mais le serveur pouvait ne pas
+    -- encore connaître notre personnage)
+    if NC.helloAt and now >= NC.helloAt then
+        if NC.heard or NC.helloTries >= HELLO_TRIES then
+            NC.helloAt = nil
+        else
+            NC.helloTries = NC.helloTries + 1
+            NC.helloAt = now + HELLO_EVERY
+            DBL.toServer("hello", { v = DBL.VERSION })
+            DBL.log("hello sent again (no answer yet), try " .. NC.helloTries)
+        end
+    end
+    if dt <= 0 then return end
+    dt = math.min(dt, 0.25)
+    local player = DBL.me()
+    local forget = {}
+    for _, rp in pairs(DBL.view) do
+        if rp.placed and not isMine(rp) then
+            if rp.state == "mounted" and rp.snaps and #rp.snaps > 0 then
+                interpolate(rp, now)
+            else
+                predict(rp, dt)
+            end
+        end
+        -- sans nouvelles depuis 5 s et loin : retiré (après la boucle : on ne retire rien pendant un parcours)
+        if player and not isMine(rp) and now - rp.seenMs > FORGET_MS
+            and DBL.dist2(rp.x, rp.y, player:getX(), player:getY()) > Net.NEAR then
+            table.insert(forget, rp.id)
+        end
+    end
+    for _, id in ipairs(forget) do removeCopy(id) end
+end
+
+Events.OnTick.Add(NC.onTick)

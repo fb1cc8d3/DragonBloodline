@@ -1,0 +1,522 @@
+-- Dragon Bloodline : la vie des dragons non montés (fichier partagé).
+--
+-- Cette simulation tourne là où sont les vrais dragons : en solo sur la machine du joueur (comme en 0.2),
+-- en multijoueur sur le serveur seulement. server/DragonBloodline/DBL_Server.lua la fait avancer à chaque
+-- tic (Server.onTick). Elle ne joue aucun son, n'affiche aucun texte et ne dessine rien : le serveur n'a
+-- ni haut-parleurs ni écran. Elle annonce ce qui se passe par Sim.listener (des « événements » : un
+-- rugissement, une attaque...), que DBL_Server.lua envoie aux joueurs ; leur jeu les joue
+-- (client/DragonBloodline/DBL_NetClient.lua).
+--
+-- États d'un dragon (d.state) :
+--   away     : loin, hors de la carte visible ; revient survoler la région à d.returnAt (heure de jeu)
+--   pass     : survole la région en ligne droite (de d.x, d.y vers d.ex, d.ey), à 11-15 m de haut
+--   dive     : pique sur un personnage repéré (pas de la lignée, dehors)
+--   climb    : remonte après une attaque
+--   called   : vient vers le dragonnier qui l'a appelé, puis se pose près de lui
+--   landing  : descend se poser (repos en chemin, appel, ou cavalier parti avec un passager à bord)
+--   landed   : posé au sol ; repart à d.restUntil
+--   takeoff  : décolle
+--   mounted  : monté (piloté par le jeu de son cavalier, DBL_Ride.lua ; pas simulé ici)
+--
+-- Plusieurs joueurs : pour chaque dragon, le « joueur » est celui en ligne le plus proche et vivant (sauf
+-- le dragonnier qui l'a appelé, pour un dragon appelé, et la victime choisie, pendant un piqué). Un passage
+-- commence au-dessus d'un joueur tiré au hasard. En solo, c'est toujours le joueur.
+--
+-- « Si le dragon te croise, il peut t'attaquer » : à chaque passage, la première fois qu'un dragon
+-- voit un personnage à découvert à moins de 30 cases, il tente sa chance (option « chance d'attaque »).
+-- Se mettre à l'abri dans un bâtiment ou un véhicule fait renoncer le dragon.
+--
+-- Le serveur n'a les cases de la carte qu'autour des joueurs : DBL.floorZ, findLandingSpot et isExposed
+-- acceptent une case absente (nil).
+
+require "DragonBloodline/DBL_Core"
+require "DragonBloodline/DBL_Net"
+
+local DBL = DragonBloodline
+DBL.Sim = DBL.Sim or {}
+local Sim = DBL.Sim
+
+local CRUISE = 6.5          -- vitesse de croisière (cases par seconde)
+local DIVE_SPEED = 11.0
+local CALL_SPEED = 9.0
+local PASS_RADIUS = 90      -- un passage commence et finit à 90 cases du joueur
+local DETECT = 30           -- distance à laquelle un dragon repère quelqu'un
+local STRIKE_DIST = 1.8
+local REST_CHANCE = 25      -- % de chances qu'un dragon de passage se pose un moment
+local WAKE_DIST = 6         -- un dragon posé attaque qui s'approche à moins de 6 cases (sauf lignée)
+local CALLED_WAIT_H = 2.0   -- un dragon appelé attend 2 heures de jeu qu'on le monte
+local SOFT_DESCENT = 1.5    -- étages par seconde au plus quand le dragon se pose avec un passager seul
+local MOUNT_DIST = 4.5      -- on monte sur un dragon (ou derrière le dragonnier) à 4,5 cases au plus
+
+Sim.MOUNT_DIST = MOUNT_DIST
+
+-- Qui écoute la simulation (DBL_Server.lua). Toutes ses fonctions sont facultatives :
+--   event(d, e, x, y, z, target) : un son ou un texte à faire jouer chez les joueurs proches
+--   strike(d, player, kind, hits) : le dragon vient de blesser ce joueur (kind = "claw" ou "fire")
+--   changed(d) : l'état du dragon a changé (à envoyer tout de suite aux joueurs)
+--   removed(d) : le dragon n'existe plus
+Sim.listener = Sim.listener or {}
+
+local function emit(d, e, x, y, z, target)
+    local L = Sim.listener
+    if L.event then L.event(d, e, x, y, z, target) end
+end
+
+local function cruiseAlt()
+    return ZombRandFloat(4.5, 6.0)
+end
+
+-- ---------------------------------------------------------------- déplacements
+-- Tourne progressivement le cap du dragon vers (tx, ty) et avance. Renvoie la distance restante.
+function Sim.steer(d, tx, ty, speed, turn, dt)
+    local dx, dy = tx - d.x, ty - d.y
+    local dist = math.sqrt(dx * dx + dy * dy)
+    if dist < 0.01 then return 0 end
+    local nx, ny = dx / dist, dy / dist
+    local k = math.min(1, turn * dt)
+    local hx, hy = d.hx + (nx - d.hx) * k, d.hy + (ny - d.hy) * k
+    local l = math.sqrt(hx * hx + hy * hy)
+    if l > 0.001 then d.hx, d.hy = hx / l, hy / l end
+    local step = speed * dt
+    if dist <= step * 1.5 then
+        d.x, d.y = tx, ty
+        return 0
+    end
+    d.x = d.x + d.hx * step
+    d.y = d.y + d.hy * step
+    return dist - step
+end
+local steer = Sim.steer
+
+function Sim.forward(d, speed, dt)
+    d.x = d.x + d.hx * speed * dt
+    d.y = d.y + d.hy * speed * dt
+end
+local forward = Sim.forward
+
+function Sim.setState(d, state)
+    local changed = d.state ~= state
+    if changed then
+        DBL.log("dragon #" .. d.id .. " " .. tostring(d.state) .. " -> " .. state
+            .. string.format(" at %.0f,%.0f z=%.1f", d.x, d.y, d.z))
+    end
+    d.state = state
+    d.t = 0
+    if changed and Sim.listener.changed then Sim.listener.changed(d) end
+end
+local setState = Sim.setState
+
+function Sim.removeDragon(d)
+    DBL.removeDragon(d)
+    if Sim.listener.removed then Sim.listener.removed(d) end
+end
+
+-- Part au loin et reviendra plus tard (option « heures entre deux passages »).
+local function goAway(d)
+    if not d.wild then
+        Sim.removeDragon(d)    -- un dragon de la famille repart chez lui
+        return
+    end
+    local h = DBL.sandbox("PassHours", 4.0)
+    d.returnAt = DBL.hours() + h * ZombRandFloat(0.6, 1.4)
+    setState(d, "away")
+end
+
+-- Commence un passage au-dessus de la région du joueur : ligne droite qui passe à moins de 18 cases de lui.
+local function startPass(d, player)
+    local px, py = player:getX(), player:getY()
+    local a = ZombRandFloat(0, 2 * math.pi)
+    local dx, dy = math.cos(a), math.sin(a)
+    local off = ZombRandFloat(-18, 18)
+    local cx, cy = px - dy * off, py + dx * off
+    d.x, d.y = cx - dx * PASS_RADIUS, cy - dy * PASS_RADIUS
+    d.ex, d.ey = cx + dx * PASS_RADIUS, cy + dy * PASS_RADIUS
+    d.hx, d.hy = dx, dy
+    d.ground = 0
+    d.z = cruiseAlt()
+    d.cruise = d.z
+    d.rolled = false
+    d.rest = ZombRand(100) < REST_CHANCE
+    d.tgt = nil
+    setState(d, "pass")
+end
+
+-- Continue tout droit en remontant, puis repart en passage vers le lointain.
+local function passAhead(d)
+    d.ex, d.ey = d.x + d.hx * PASS_RADIUS, d.y + d.hy * PASS_RADIUS
+    d.rolled = true
+    d.rest = false
+    setState(d, "pass")
+end
+
+-- ---------------------------------------------------------------- choix d'un endroit où se poser
+-- Une case dehors, avec un sol, sans obstacle, à l'étage z, autour de (x, y) dans la direction (hx, hy).
+function Sim.findLandingSpot(x, y, z, hx, hy, radii)
+    local cell = getCell()
+    local angles = { 0, 45, -45, 90, -90, 135, -135, 180 }
+    for _, r in ipairs(radii or { 3, 4, 2, 5 }) do
+        for _, deg in ipairs(angles) do
+            local a = math.rad(deg)
+            local dx = hx * math.cos(a) - hy * math.sin(a)
+            local dy = hx * math.sin(a) + hy * math.cos(a)
+            local tx, ty = math.floor(x + dx * r) + 0.5, math.floor(y + dy * r) + 0.5
+            local sq = cell and cell:getGridSquare(math.floor(tx), math.floor(ty), z)
+            if sq and sq:isOutside() and sq:getBuilding() == nil and sq:TreatAsSolidFloor() and sq:isFree(false) then
+                return tx, ty, z
+            end
+        end
+    end
+    return nil
+end
+
+-- ---------------------------------------------------------------- sièges
+-- Le dragon sur lequel ce joueur est assis (cavalier ou passager), parmi les vrais dragons, ou nil.
+function Sim.seatedOn(player)
+    return DBL.seatOf(DBL.netId(player), DBL.dragons())
+end
+
+-- Le dragon est-il posé (selle à hauteur du sol) ? tol : marge en étages.
+function Sim.isGrounded(d, tol)
+    return d ~= nil and d.z <= (d.ground or 0) + DBL.saddleLevels() + (tol or 0.02)
+end
+
+-- Peut-on monter ce dragon (siège du dragonnier) ? Renvoie ok, clé du message d'erreur.
+-- slack : marge de distance en cases (sur le serveur en multijoueur, la position du joueur a un peu de retard).
+function Sim.canMount(player, d, slack)
+    if not d or d.state ~= "landed" then return false, "IGUI_DBL_NotLanded" end
+    if not DBL.isRider(player) then return false, "IGUI_DBL_NotBloodline" end
+    if player:getVehicle() then return false, "IGUI_DBL_InVehicle" end
+    if DBL.dist2(player:getX(), player:getY(), d.x, d.y) > MOUNT_DIST + (slack or 0) then return false, "IGUI_DBL_TooFar" end
+    if math.abs(math.floor(player:getZ()) - (d.ground or 0)) > 0 then return false, "IGUI_DBL_TooFar" end
+    return true, nil
+end
+
+-- Peut-on monter derrière le dragonnier (siège du passager, n'importe quel joueur) ? ok, clé du message.
+function Sim.canBoard(player, d, slack)
+    if not d or d.state ~= "mounted" or d.r == nil then return false, "IGUI_DBL_NoRider" end
+    if d.r == DBL.netId(player) then return false, "IGUI_DBL_NoRider" end
+    if d.p ~= nil then return false, "IGUI_DBL_SeatTaken" end
+    if not Sim.isGrounded(d, 0.05) then return false, "IGUI_DBL_NotLanded" end
+    if player:getVehicle() then return false, "IGUI_DBL_InVehicle" end
+    if DBL.dist2(player:getX(), player:getY(), d.x, d.y) > MOUNT_DIST + (slack or 0) then return false, "IGUI_DBL_TooFar" end
+    if math.abs(math.floor(player:getZ()) - (d.ground or 0)) > 0 then return false, "IGUI_DBL_TooFar" end
+    return true, nil
+end
+
+-- ---------------------------------------------------------------- attaque
+local CLAW_PARTS = { "Hand_L", "Hand_R", "ForeArm_L", "ForeArm_R", "UpperArm_L", "UpperArm_R", "Torso_Upper",
+                     "Torso_Lower", "Neck", "Head", "UpperLeg_L", "UpperLeg_R", "LowerLeg_L", "LowerLeg_R" }
+local FIRE_PARTS = { "Hand_L", "Hand_R", "ForeArm_L", "ForeArm_R", "UpperArm_L", "UpperArm_R", "Torso_Upper",
+                     "Head", "Neck" }
+
+local function randomPart(player, list)
+    local name = list[ZombRand(#list) + 1]
+    local bpt = BodyPartType[name]
+    return bpt and player:getBodyDamage():getBodyPart(bpt), name
+end
+
+-- Le dragon frappe : griffes (55 %) ou souffle de feu (45 %). Les griffes du dragon ne transmettent
+-- pas l'infection des zombies. Les blessures sont posées ici, là où tourne la simulation : en multijoueur
+-- c'est le serveur qui décide des blessures (il renvoie tout le corps du joueur toutes les 2 s, recherche
+-- 07 § 3.1). Le renversement, le texte et le jet de flammes se font chez la victime (message « struck »).
+function Sim.strike(d, player)
+    local mult = DBL.sandbox("AttackDamage", 1.0)
+    local kind, hits = nil, {}
+    if ZombRand(100) < 55 then
+        kind = "claw"
+        for _ = 1, ZombRand(1, 3) do
+            local part, name = randomPart(player, CLAW_PARTS)
+            if part and mult > 0 then
+                part:AddDamage(14 * mult)
+                if ZombRand(100) < 45 then part:setCut(true, true) else part:setScratched(true, true) end
+                table.insert(hits, name)
+            end
+        end
+        DBL.log("dragon #" .. d.id .. " CLAWS player: " .. table.concat(hits, ", "))
+    else
+        kind = "fire"
+        for _ = 1, ZombRand(1, 4) do
+            local part, name = randomPart(player, FIRE_PARTS)
+            if part and mult > 0 then
+                part:setBurned()
+                part:AddDamage(9 * mult)
+                table.insert(hits, name)
+            end
+        end
+        DBL.log("dragon #" .. d.id .. " FIRE on player: " .. table.concat(hits, ", "))
+    end
+    d.lastAttack = DBL.hours()
+    if Sim.listener.strike then Sim.listener.strike(d, player, kind, hits) end
+end
+
+local function startDive(d, player)
+    d.target = true
+    d.tgt = DBL.netId(player)           -- la victime choisie (le dragon ne change pas de cible en route)
+    emit(d, "dive", d.x, d.y, 0, player) -- rugissement chez tous, « Un dragon fond sur toi ! » chez la victime
+    setState(d, "dive")
+end
+
+-- ---------------------------------------------------------------- appel d'un dragon par un dragonnier
+-- Renvoie true si un dragon arrive.
+function Sim.call(player)
+    local px, py = player:getX(), player:getY()
+    local best, bestDist = nil, 1e9
+    for _, d in ipairs(DBL.dragons()) do
+        if d.state == "landed" or d.state == "called" or d.state == "landing" then
+            local dist = DBL.dist2(px, py, d.x, d.y)
+            if dist < 60 then
+                DBL.log("call: dragon #" .. d.id .. " already " .. d.state)
+                return false
+            end
+        end
+        if d.state == "pass" or d.state == "climb" or d.state == "takeoff" then
+            local dist = DBL.dist2(px, py, d.x, d.y)
+            if dist < bestDist and dist < 150 then best, bestDist = d, dist end
+        end
+    end
+    if not best then
+        for _, d in ipairs(DBL.dragons()) do
+            if d.state == "away" then best = d; break end
+        end
+    end
+    if not best then
+        best = DBL.newDragon(false)
+    end
+    if best.state == "away" then
+        local a = ZombRandFloat(0, 2 * math.pi)
+        best.x, best.y = px + math.cos(a) * 70, py + math.sin(a) * 70
+        best.hx, best.hy = -math.cos(a), -math.sin(a)
+        best.ground = 0
+        best.z = cruiseAlt()
+    end
+    best.cruise = best.z
+    best.rest = false
+    best.rolled = true
+    best.caller = DBL.netId(player)
+    setState(best, "called")
+    DBL.log(string.format("call: dragon #%d comes from %.0f tiles", best.id, DBL.dist2(px, py, best.x, best.y)))
+    return true
+end
+
+-- Le cavalier n'est plus là (parti, mort) et un passager est à bord : le dragon se pose doucement, à la
+-- verticale si c'est possible (sinon à côté, sur une case dégagée), avant de libérer le passager.
+-- Au-dessus d'un toit en pente, le sol trouvé par floorZ serait DANS le bâtiment : on cherche alors à côté.
+function Sim.landWithPassenger(d)
+    local now = DBL.hours()
+    local g = DBL.floorZ(d.x, d.y, d.z)
+    local top = DBL.occupiedTop(d.x, d.y, g + 1, math.floor(d.z))
+    if top then
+        local tx, ty, tz = Sim.findLandingSpot(d.x, d.y, 0, d.hx or 1, d.hy or 0, { 4, 8, 12 })
+        if tx then
+            d.lx, d.ly, d.ground = tx, ty, tz
+        else
+            d.lx, d.ly, d.ground = d.x, d.y, top + 1      -- rien de dégagé : sur le toit
+        end
+    else
+        d.lx, d.ly, d.ground = d.x, d.y, g
+    end
+    d.soft = true
+    d.called = true                 -- posé, il n'attaque pas le passager qui descend
+    d.restUntil = now + 0.05        -- puis repart (environ 3 minutes de jeu)
+    setState(d, "landing")
+end
+
+-- ---------------------------------------------------------------- mise à jour de chaque dragon
+-- player : le joueur que ce dragon « regarde » (voir l'en-tête) ; now : heure de jeu.
+function Sim.update(d, dt, player, now)
+    d.t = (d.t or 0) + dt
+    local px, py, pz = player:getX(), player:getY(), player:getZ()
+    local hdist = DBL.dist2(d.x, d.y, px, py)
+    local rider = DBL.isRider(player)
+    local safe = rider and DBL.sandbox("RidersAreSafe", true)
+    local mounted = Sim.seatedOn(player) ~= nil      -- le joueur est sur un dragon : on ne l'attaque pas
+
+    if d.state == "away" then
+        if now >= (d.returnAt or 0) then startPass(d, player) end
+        return
+    end
+
+    if d.state == "pass" then
+        steer(d, d.ex, d.ey, CRUISE, 0.5, dt)
+        d.z = DBL.approach(d.z, d.cruise or 5, 1.0 * dt)
+        -- repère quelqu'un ?
+        if not d.rolled and hdist < DETECT and DBL.isExposed(player) and not mounted then
+            d.rolled = true
+            if safe then
+                emit(d, "growl", d.x, d.y, 0, player)
+                DBL.log("dragon #" .. d.id .. " sees a dragon rider and greets them")
+            else
+                local chance = DBL.sandbox("AttackChance", 35)
+                local roll = ZombRand(100)
+                DBL.log("dragon #" .. d.id .. " spots player at " .. math.floor(hdist) .. " tiles, roll " .. roll .. " < " .. chance .. " ?")
+                if roll < chance then
+                    startDive(d, player)
+                    return
+                end
+            end
+        end
+        -- se pose un moment ?
+        if d.rest and hdist < 40 then
+            d.rest = false
+            local tx, ty, tz = Sim.findLandingSpot(d.x + d.hx * 25, d.y + d.hy * 25, 0, d.hx, d.hy, { 0, 3, 6, 9 })
+            if tx and DBL.dist2(tx, ty, px, py) > 10 then
+                d.lx, d.ly, d.ground = tx, ty, tz
+                d.restUntil = now + ZombRandFloat(0.5, 1.5)
+                d.called = false
+                setState(d, "landing")
+                return
+            end
+        end
+        if DBL.dist2(d.x, d.y, d.ex, d.ey) < 4 or hdist > PASS_RADIUS * 1.7 then
+            goAway(d)
+        end
+        return
+    end
+
+    if d.state == "dive" then
+        if not DBL.isExposed(player) or mounted or (safe) then
+            emit(d, "roar", d.x, d.y, 0, nil)
+            DBL.log("dragon #" .. d.id .. " gives up: target sheltered")
+            setState(d, "climb")
+            return
+        end
+        local targetZ = pz + 0.9
+        steer(d, px, py, DIVE_SPEED, 3.0, dt)
+        local eta = math.max(0.3, hdist / DIVE_SPEED)
+        d.z = DBL.approach(d.z, targetZ, math.max(1.0, (d.z - targetZ) / eta) * dt)
+        if hdist < STRIKE_DIST and math.abs(d.z - targetZ) < 1.0 then
+            Sim.strike(d, player)
+            setState(d, "climb")
+        elseif d.t > 15 then
+            setState(d, "climb")
+        end
+        return
+    end
+
+    if d.state == "climb" then
+        forward(d, 9.0, dt)
+        d.z = DBL.approach(d.z, d.cruise or 5, 1.5 * dt)
+        if d.t > 6 then passAhead(d) end
+        return
+    end
+
+    if d.state == "called" then
+        -- vise un endroit libre près du dragonnier (recalculé tant qu'il est loin, le joueur bouge)
+        if not d.lx or (d.t > 1 and hdist > 15) then
+            d.t = 0
+            local fx, fy = player:getForwardDirection():getX(), player:getForwardDirection():getY()
+            local tz = math.floor(pz)
+            local tx, ty = Sim.findLandingSpot(px, py, tz, fx, fy)
+            if not tx then tx, ty = px + fx * 3, py + fy * 3 end
+            d.lx, d.ly, d.ground = tx, ty, tz
+        end
+        local rest = steer(d, d.lx, d.ly, CALL_SPEED, 2.0, dt)
+        if rest < 20 then
+            setState(d, "landing")
+            d.restUntil = now + CALLED_WAIT_H
+            d.called = true
+        else
+            d.z = DBL.approach(d.z, d.cruise or 5, 1.0 * dt)
+        end
+        return
+    end
+
+    if d.state == "landing" then
+        local rest = steer(d, d.lx, d.ly, math.max(2.5, math.min(CALL_SPEED, DBL.dist2(d.x, d.y, d.lx, d.ly))), 3.0, dt)
+        local groundZ = (d.ground or 0) + DBL.saddleLevels()
+        local eta = math.max(0.4, rest / 6)
+        if d.soft then eta = math.max(eta, (d.z - groundZ) / SOFT_DESCENT) end   -- passager à bord : en douceur
+        d.z = DBL.approach(d.z, groundZ, math.max(0.6, (d.z - groundZ) / eta) * dt)
+        if rest < 0.05 and math.abs(d.z - groundZ) < 0.02 then
+            d.z = groundZ
+            emit(d, "land", d.x, d.y, d.ground, nil)
+            setState(d, "landed")
+        elseif d.t > 25 then
+            d.x, d.y, d.z = d.lx, d.ly, groundZ
+            setState(d, "landed")
+        end
+        return
+    end
+
+    if d.state == "landed" then
+        d.z = (d.ground or 0) + DBL.saddleLevels()
+        if not d.called and not safe and not mounted and hdist < WAKE_DIST and DBL.isExposed(player)
+            and DBL.sandbox("AttackChance", 35) > 0 then
+            DBL.log("dragon #" .. d.id .. " woken up by a stranger at " .. string.format("%.1f", hdist) .. " tiles")
+            startDive(d, player)
+            return
+        end
+        if now >= (d.restUntil or 0) and d.p == nil then
+            setState(d, "takeoff")
+        end
+        return
+    end
+
+    if d.state == "takeoff" then
+        forward(d, math.min(6.0, 1.5 + d.t * 1.5), dt)
+        d.cruise = d.cruise or cruiseAlt()
+        d.z = DBL.approach(d.z, d.cruise, 1.2 * dt)
+        if d.z >= d.cruise - 0.05 or d.t > 8 then passAhead(d) end
+        return
+    end
+end
+
+-- ---------------------------------------------------------------- quel joueur pour quel dragon
+local function alive(players)
+    local out = {}
+    for _, p in ipairs(players) do
+        if p and not p:isDead() then table.insert(out, p) end
+    end
+    return out
+end
+
+-- Un joueur vivant au hasard (début d'un passage), ou nil.
+function Sim.randomPlayer(players)
+    local list = alive(players)
+    if #list <= 1 then return list[1] end
+    return list[ZombRand(#list) + 1]
+end
+
+-- Le joueur que ce dragon regarde : la victime d'un piqué, le dragonnier qui l'a appelé, sinon le plus
+-- proche (vivant). nil si personne.
+function Sim.focus(d, players)
+    local list = alive(players)
+    if #list == 0 then return nil end
+    if d.state == "away" then return Sim.randomPlayer(list) end
+    local want = nil
+    if d.state == "dive" or d.state == "climb" then
+        want = d.tgt
+    elseif d.called and (d.state == "called" or d.state == "landing") then
+        want = d.caller
+    end
+    if want ~= nil then
+        for _, p in ipairs(list) do
+            if DBL.netId(p) == want then return p end
+        end
+    end
+    if #list == 1 then return list[1] end
+    local best, bestDist = nil, 1e18
+    for _, p in ipairs(list) do
+        local dist = DBL.dist2(d.x, d.y, p:getX(), p:getY())
+        if dist < bestDist then best, bestDist = p, dist end
+    end
+    return best
+end
+
+-- ---------------------------------------------------------------- nombre de dragons sauvages
+-- Garde le bon nombre de dragons sauvages (option « nombre de dragons »).
+function Sim.census()
+    local want = DBL.sandbox("WildDragons", 1)
+    local wild = {}
+    for _, d in ipairs(DBL.dragons()) do
+        if d.wild then table.insert(wild, d) end
+    end
+    local now = DBL.hours()
+    for _ = #wild + 1, want do
+        local d = DBL.newDragon(true)
+        d.returnAt = now + DBL.sandbox("PassHours", 4.0) * ZombRandFloat(0.05, 0.5)   -- premier passage assez vite
+    end
+    for i = want + 1, #wild do
+        if wild[i].state == "away" then Sim.removeDragon(wild[i]) end
+    end
+end

@@ -1,13 +1,16 @@
 -- Dragon Bloodline : touches (Options > Mods > Lignée du dragon), menu clic droit, messages.
 --
 -- Touches par défaut (modifiables) : flèche haut = monter, flèche bas = descendre,
--- flèche droite = souffle de feu, flèche gauche = action (appeler un dragon / monter / descendre du dragon).
+-- flèche droite = souffle de feu, flèche gauche = action (appeler un dragon / monter / descendre du dragon /
+-- monter derrière le dragonnier, pour n'importe quel joueur, en multijoueur).
 
 require "PZAPI/ModOptions"
 require "DragonBloodline/DBL_Core"
+require "DragonBloodline/DBL_Net"
 require "DragonBloodline/DBL_World"
 require "DragonBloodline/DBL_Ride"
 require "DragonBloodline/DBL_Render"
+require "DragonBloodline/DBL_NetClient"
 
 local DBL = DragonBloodline
 local Ride = DBL.Ride
@@ -22,7 +25,8 @@ Ride.keyAction = options:addKeyBind("action", getText("UI_DBL_KeyAction"), Keybo
 
 local lastCall = -1e9
 
--- Appeler un dragon (dragonniers seulement, dehors).
+-- Appeler un dragon (dragonniers seulement, dehors). Le sifflet se joue tout de suite ; c'est le serveur qui
+-- envoie un dragon et répond (« Tu siffles : un dragon arrive » ou « Un dragon est déjà là », message res).
 local function callDragon(player)
     if not DBL.isRider(player) then
         HaloTextHelper.addBadText(player, getText("IGUI_DBL_NotBloodline"))
@@ -36,22 +40,28 @@ local function callDragon(player)
     if now - lastCall < CALL_COOLDOWN then return end
     lastCall = now
     DBL.playAt("DBL_Call", player:getX(), player:getY(), player:getZ())
-    if DBL.World.call(player) then
-        HaloTextHelper.addGoodText(player, getText("IGUI_DBL_Calling"))
-    else
-        HaloTextHelper.addText(player, getText("IGUI_DBL_AlreadyHere"))
-    end
+    DBL.toServer("call", {})
 end
 
--- Touche « action » : descendre si on est monté, sinon monter sur le dragon posé tout près, sinon l'appeler.
+-- Touche « action » : descendre si on est monté (cavalier ou passager), sinon monter sur le dragon posé tout
+-- près, sinon monter derrière le dragonnier d'un dragon posé tout près, sinon l'appeler.
 local function action(player)
     if Ride.isMounted() then
         Ride.dismount(player)
         return
     end
+    if Ride.isPassenger() then
+        Ride.leave(player)
+        return
+    end
     local d = Ride.nearestLanded(player, 4.5)
     if d then
         Ride.mount(player, d)
+        return
+    end
+    local b = Ride.nearestBoardable(player, 4.5)
+    if b then
+        Ride.board(player, b)
         return
     end
     callDragon(player)
@@ -76,7 +86,13 @@ local function tooltip(option, key)
 end
 
 local function onMount(player, id)
-    Ride.mount(player, DBL.getDragon(id))
+    local d = DBL.viewDragon(id)
+    if d then Ride.mount(player, d) end
+end
+
+local function onBoard(player, id)
+    local d = DBL.viewDragon(id)
+    if d then Ride.board(player, d) end
 end
 
 local function onFillWorldMenu(playerNum, context, worldobjects, test)
@@ -93,13 +109,33 @@ local function onFillWorldMenu(playerNum, context, worldobjects, test)
         context:addOption(getText("ContextMenu_DBL_Breathe"), player, Ride.breathe)
         return
     end
+    if Ride.isPassenger() then
+        if test then return ISWorldObjectContextMenu.setTest() end
+        local pd = Ride.getPassengerDragon()
+        local opt = context:addOption(getText("ContextMenu_DBL_Leave"), player, Ride.leave)
+        if not (pd.state == "landed" or Ride.isGrounded(pd)) then
+            opt.notAvailable = true
+            tooltip(opt, "IGUI_DBL_LandFirst")
+        end
+        return
+    end
     local d = Ride.nearestLanded(player, 6)
+    local b = Ride.nearestBoardable(player, 6)
     local rider = DBL.isRider(player)
-    if not d and not rider then return end
+    if not d and not b and not rider then return end
     if test then return ISWorldObjectContextMenu.setTest() end
     if d then
         local opt = context:addOption(getText("ContextMenu_DBL_Mount"), player, onMount, d.id)
         local ok, why = Ride.canMount(player, d)
+        if not ok then
+            opt.notAvailable = true
+            tooltip(opt, why)
+        end
+    end
+    if b then
+        -- n'importe quel joueur peut monter derrière le dragonnier (sans le trait)
+        local opt = context:addOption(getText("ContextMenu_DBL_Board"), player, onBoard, b.id)
+        local ok, why = Ride.canBoard(player, b)
         if not ok then
             opt.notAvailable = true
             tooltip(opt, why)
@@ -120,6 +156,7 @@ local hintAt = nil
 local function onCreatePlayer(playerIndex, player)
     if playerIndex ~= 0 then return end
     Ride.resume(player)
+    DBL.NetClient.hello()        -- multijoueur seulement : le serveur envoie l'état des dragons
     DBL.log("player created: dragon rider = " .. tostring(DBL.isRider(player)))
     if DBL.isRider(player) and not player:getModData().DBL_hinted then
         hintAt = getTimestampMs() + 4000

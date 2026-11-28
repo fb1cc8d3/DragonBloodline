@@ -45,6 +45,14 @@ local function say(s) print("   | " .. s) end
 getDebug = function() return true end
 isClient = function() return false end
 isServer = function() return false end
+-- réseau (0.3) : en solo, le mod appelle directement le serveur et le joueur (DBL_Net.lua) ; les fonctions
+-- réseau du jeu ne doivent jamais servir (en solo, sendServerCommand ne fait rien, getOnlinePlayers est vide)
+local function noNet(name) return function() error(name .. " appelé en solo") end end
+sendClientCommand = noNet("sendClientCommand")
+sendServerCommand = noNet("sendServerCommand")
+sendDamage = noNet("sendDamage")
+getOnlinePlayers = function() return { size = function() return 0 end, get = function() return nil end } end
+getPlayerByOnlineID = function() return nil end
 isGamePaused = function() return false end
 getText = function(k) return k end
 ZombRand = function(a, b)
@@ -491,6 +499,7 @@ local realPrint = print
 print = function(s) realPrint("   " .. tostring(s)) end
 require "DragonBloodline/DBL_Client"
 require "DragonBloodline/DBL_Fire"        -- le jeu charge tous les fichiers de lua/client
+require "DragonBloodline/DBL_Server"      -- puis ceux de lua/server (en solo aussi, au chargement de la partie)
 print = realPrint
 DBL = DragonBloodline
 assert(DBL.MODEL and DBL.MODEL.anims and DBL.MODEL.points, "données du modèle 3D (MODEL)")

@@ -1,8 +1,10 @@
--- Dragon Bloodline : le cœur du mod (fichier partagé, chargé avant les fichiers client).
+-- Dragon Bloodline : le cœur du mod (fichier partagé, chargé avant les fichiers client et serveur).
 --
 -- Les dragons ne sont pas des objets du jeu : ce sont des tables Lua gardées dans les données de la
--- partie (ModData « DragonBloodline », sauvegardées avec le monde). DBL_World.lua les fait voler,
--- DBL_Ride.lua gère le dragon monté, DBL_Render.lua les dessine par-dessus la carte.
+-- partie (ModData « DragonBloodline », sauvegardées avec le monde). DBL_Sim.lua les fait voler (en solo
+-- sur la machine du joueur, en multijoueur sur le serveur), DBL_Ride.lua gère le dragon monté,
+-- DBL_Render.lua les dessine. En multijoueur, chaque joueur dessine des COPIES des dragons du serveur
+-- (DBL.view, remplies par DBL_NetClient.lua) : seul le serveur garde les vrais (docs/multijoueur.md).
 --
 -- Positions : x, y en cases (1 case = 1 m environ), z en étages du jeu (nombre à virgule).
 -- Pour un dragon, (x, y, z) est la position de la SELLE (le creux du dos où s'assoit le cavalier),
@@ -19,16 +21,40 @@ require "DragonBloodline/DBL_SpriteData"
 DragonBloodline = DragonBloodline or {}
 local DBL = DragonBloodline
 
+DBL.VERSION = "0.3.0"           -- version du mod, envoyée au serveur dans « hello »
 DBL.TRAIT_ID = "dragonbloodline:dragonrider"
 DBL.MODDATA = "DragonBloodline"
+DBL.NET = "DragonBloodline"     -- nom de « module » de nos messages réseau (le jeu les mélange avec ceux des autres mods)
 DBL.MAX_ALT = 7                 -- altitude maximale, en étages au-dessus du sol
 DBL.metersPerLevel = 2.46       -- hauteur d'un étage du jeu en mètres (mesurée à l'écran par DBL_Render)
+
+-- Où tourne ce code ?
+--   "sp"     : solo, tout se passe sur la machine du joueur (comme en 0.2) ;
+--   "client" : le jeu d'un joueur en multijoueur (y compris celui qui « héberge » : son serveur est un
+--              autre programme, sans rien de commun avec son jeu, recherche 05 § 1.2) ;
+--   "server" : le serveur (dédié, ou lancé par « Héberger »).
+function DBL.mode()
+    if isServer() then return "server" end
+    if isClient() then return "client" end
+    return "sp"
+end
 
 -- Lignes de test dans ~/Zomboid/console.txt, seulement quand le jeu est lancé avec -debug.
 function DBL.log(msg)
     if getDebug() then
         print("[DragonBloodline] " .. msg)
     end
+end
+
+-- Même chose, mais une ligne au plus toutes les `ms` millisecondes pour une même clé : pour les choses qui
+-- arrivent 10 fois par seconde (messages de vol, joueurs épinglés), sans remplir le journal.
+local logAt = {}
+function DBL.logEvery(key, ms, msg)
+    if not getDebug() then return end
+    local now = getTimestampMs()
+    if logAt[key] and now < logAt[key] then return end
+    logAt[key] = now + ms
+    DBL.log(msg)
 end
 
 -- Lit une option de partie (page « Lignée du dragon »), avec une valeur par défaut.
@@ -161,13 +187,20 @@ function DBL.isExposed(player)
 end
 
 -- Joue un son du mod à une position (sons définis dans scripts/DragonBloodline/DBL_Sounds.txt).
+-- En multijoueur, chaque joueur joue lui-même les sons des dragons qu'il voit (à partir de leur état et des
+-- événements du serveur) : playSound serait en plus envoyé aux voisins par le jeu (FMODSoundEmitter.playSound
+-- → PlayWorldSound, recherche 07 § 4.1), qui l'entendraient deux fois. playSoundImpl(nom, false, nil) le
+-- joue seulement ici. Le serveur, lui, ne joue aucun son.
 function DBL.playAt(name, x, y, z)
+    local mode = DBL.mode()
+    if mode == "server" then return 0 end
     local world = getWorld()
     local emitter = world and world:getFreeEmitter(x, y, z)
-    if emitter then
-        return emitter:playSound(name)
+    if not emitter then return 0 end
+    if mode == "client" then
+        return emitter:playSoundImpl(name, false, nil)
     end
-    return 0
+    return emitter:playSound(name)
 end
 
 -- Direction (0 = est, 1 = sud-est, 2 = sud, ... 7 = nord-est) la plus proche d'un cap (hx, hy).

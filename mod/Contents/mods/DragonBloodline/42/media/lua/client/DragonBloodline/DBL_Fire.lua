@@ -33,6 +33,12 @@
 --     (Events.OnSave, déclenché avant l'écriture du monde : GameWindow.save) ;
 --   - un personnage en feu peut allumer un vrai feu sous lui (IsoGameCharacter.SpreadFire, si l'option
 --     « le feu se propage » est active) : setFireSpreadProbability(0) l'en empêche.
+--
+-- Multijoueur : chaque joueur dessine les souffles qu'il voit (le sien tout de suite, ceux des autres à la
+-- réception de « breathFx », DBL_NetClient.lua) ; les lumières sont locales, comme celles des feux du jeu.
+-- Les feux au sol, eux, n'existent qu'en solo : un IsoFire posé par un joueur n'existe que chez lui
+-- (invisible pour les autres, inconnu du serveur), décale la liste des objets de la case que le serveur
+-- désigne par leur rang, et met le drapeau « en feu » sur la case (recherche 07 § 5.1).
 
 require "DragonBloodline/DBL_Core"
 
@@ -298,6 +304,7 @@ end
 -- Feux notés dans les données de la partie mais plus suivis (sauvegarde pendant un feu, case
 -- déchargée, plantage) : retirés dès que leur case est chargée.
 local function cleanPending()
+    if DBL.mode() ~= "sp" then return end        -- multijoueur : pas de feux au sol (ni de données de partie ici)
     local list = fireStore()
     if #list <= #Fire.groundFires then return end
     for i = #list, 1, -1 do
@@ -437,6 +444,7 @@ function Fire.breath(d, tx, ty, tz, dur, opts)
         vdx = 0, vdy = 0, vdz = 0, px = d.x, py = d.y, pz = d.z * mpl,
     }
     if b.fires == nil then b.fires = (not attack) and DBL.sandbox("GroundFires", true) end
+    if DBL.mode() ~= "sp" then b.fires = false end           -- feux au sol : solo seulement (voir l'en-tête)
     if not attack and not b.target and opts.follow ~= false then
         local dx, dy = tx - d.x, ty - d.y
         b.follow = true

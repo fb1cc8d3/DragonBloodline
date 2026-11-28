@@ -14,6 +14,8 @@
 --    brouillard. Elles servent aussi de secours tant que les modèles 3D se chargent.
 -- 3. L'ombre au sol (OnPreUIDraw) : seulement quand le dragon vole à plus d'un étage du sol.
 -- Les flammes sont dessinées par DBL_Fire.lua (DBL.Fire.draw), juste après le dragon.
+-- Les dragons dessinés sont ceux de DBL.viewDragons() : les vrais en solo, les copies reçues du serveur en
+-- multijoueur (DBL_NetClient.lua).
 --
 -- Position : (d.x, d.y, d.z) est la selle moyenne de l'animation en cours. L'origine du modèle s'en
 -- déduit : origine = selle - R(cap) · selle de référence de l'animation (points en cases : x vers
@@ -21,6 +23,7 @@
 -- autour de (d.x, d.y, d.z) (Render.saddleWorld) et le cavalier y est posé (DBL_Ride.lua).
 
 require "DragonBloodline/DBL_Core"
+require "DragonBloodline/DBL_Net"
 require "DragonBloodline/DBL_World"
 
 local DBL = DragonBloodline
@@ -277,7 +280,7 @@ function Render.drawWorld(playerIndex, x, y, z, square)
     local sw, sh = core:getScreenWidth(), core:getScreenHeight()
     local margin = wingspan() * ppm * 1.5
     local now = getTimestampMs()
-    for _, d in ipairs(DBL.dragons()) do
+    for _, d in ipairs(DBL.viewDragons()) do
         local drawn = false
         if d.state ~= "away" then
             local g = Render.geometry(d)
@@ -388,7 +391,7 @@ function Render.draw()
     local player = getSpecificPlayer(0)
     if not player then return end
     local list = {}
-    for _, d in ipairs(DBL.dragons()) do
+    for _, d in ipairs(DBL.viewDragons()) do
         if d.state ~= "away" then table.insert(list, d) end
     end
     if #list == 0 then return end
