@@ -28,8 +28,15 @@ de meilleurs modèles de dragon sous licence libre, nouvelle texture du modèle 
 
 Tests :
 - ✅ bancs hors jeu solo (`real`) et multijoueur : OK
-- ⏳ en jeu : le dragon a les bonnes couleurs (pas de bandes mélangées : sinon régénérer avec
-  `--texture-v-inverse`), il se fond dans le décor de jour et de nuit, la selle est éclairée
+- Test en jeu du 2026-11-28 (42.22.2, solo, `-debug`, de jour ; `console.txt` et l'avis du joueur) :
+  - ✅ aucune erreur du mod ; les 75 modèles préchargés en 4 s
+  - ✅ « le dragon s'affiche bien, les couleurs sont mieux » : texture dans le bon sens (pas de bandes), mieux
+    intégrée au décor
+  - ✅ vol jusqu'à 7 étages, cavalier tenu sur la selle (jamais debout) ; montée automatique au-dessus d'un toit
+    (`roof ahead or below: feet must clear level 3`), jamais « dans un bâtiment » (corrections 0.2.2 et 0.2.3)
+  - ✅ vrais incendies du souffle sur arbres, murs, herbe, et deux maisons (toit + pièce sous le toit) ; petites
+    flammes au sol éteintes à la sauvegarde
+  - ⏳ de nuit et dans le brouillard, attaque d'un dragon sauvage, multijoueur
 
 ## 0.3.0 — 2026-11-28
 

@@ -8,7 +8,7 @@ peuvent appeler un dragon, s'asseoir dans sa selle, voler et cracher du feu sur 
 
 Version **0.3.1** · jeu 42.22 et plus · solo et **multijoueur** (nouveau en 0.3.0 : tous les joueurs voient les
 mêmes dragons, et n'importe quel joueur peut monter derrière un dragonnier). Le solo a été testé en jeu
-jusqu'à la 0.2.2 (42.22.2, mode debug) ; le multijoueur n'est vérifié que par le banc d'essai hors jeu, **pas
+jusqu'à la 0.3.1 (42.22.2, mode debug) ; le multijoueur n'est vérifié que par le banc d'essai hors jeu, **pas
 encore en jeu**.
 Identifiants : Mod ID `DragonBloodline` · trait `dragonbloodline:dragonrider` · Workshop ID : pas encore publié.
 L'état des tests en jeu de chaque version est dans [CHANGELOG.md](CHANGELOG.md).
@@ -209,8 +209,8 @@ Vérifications faites dans le code du jeu 42.22.2 (classes et fichiers dans [Sou
   les normales sont lissées par groupe (peau 80°, os des ailes 70°, cornes 45°, membranes 30°). Le jeu éclaire
   un objet 3D posé avec 0,4 × la lumière de sa case, plus 0,375 × cette lumière venant d'en haut, sans reflet
   (`ItemModelRenderer.DoRender`, shader `basicEffect.frag`) : la texture est peinte plus claire en conséquence
-  ⏳ (rendu en jeu à vérifier ; si les couleurs apparaissent mélangées par bandes, le sens des UV est à
-  inverser : `make_dragon3d.py --texture-v-inverse`).
+  (vu en jeu en 0.3.1 : couleurs correctes, sens des UV bon ; `make_dragon3d.py --texture-v-inverse` existe au
+  cas où un autre moteur lirait les UV à l'envers).
 - **Le dragon en 3D** : `Render3DItem` dans l'événement `RenderOpaqueObjectsInWorld`, comme le bouchon de
   pêche du jeu (`Fishing/Bobber.lua`). Ce dessin a lieu pendant celui du monde, avant les personnages et le
   brouillard : le dragon reçoit la lumière du sol sous lui (il s'assombrit la nuit ⏳), le brouillard ⏳, et les
@@ -589,9 +589,10 @@ conventions du modèle 3D (axes, échelle, rotation).
 Version 0.1.0 testée le 2026-11-27 (jeu 42.22.2, solo, `-debug`, triches Invisible et God Mode cochées,
 Retro Ray Gun et Plasma Saber aussi chargés) : `~/Zomboid/console.txt` et deux vidéos de l'utilisateur.
 Versions 0.2.1 et 0.2.2 testées le 2026-11-28 (jeu 42.22.2, solo, `-debug`, de jour, sans brouillard, les
-mêmes mods chargés) : `~/Zomboid/console.txt` et quatre vidéos de l'utilisateur. Les 0.2.3 et 0.3.0 ne sont
-pas encore testées en jeu ; la 0.3.0 passe le banc solo et le banc multijoueur (12 tirages, latence 0 à
-260 ms). Détail dans [CHANGELOG.md](CHANGELOG.md).
+mêmes mods chargés) : `~/Zomboid/console.txt` et quatre vidéos de l'utilisateur. Version 0.3.1 testée en solo
+le 2026-11-28 (même configuration) : `~/Zomboid/console.txt` et l'avis du joueur (aspect du dragon, vol, toits,
+incendies). Le multijoueur (0.3.0) n'est pas encore essayé en jeu ; il passe le banc solo et le banc
+multijoueur (12 tirages, latence 0 à 260 ms). Détail dans [CHANGELOG.md](CHANGELOG.md).
 
 ### Droits
 
