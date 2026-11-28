@@ -45,7 +45,7 @@ local RT = {}
 local function rt(d)
     local r = RT[d]
     if not r then
-        r = { n = 0, rq = 0, vx = 0, vy = 0, rideQ = -1, rideMs = 0, breathMs = -1e12, dirty = false,
+        r = { n = 0, rq = 0, vx = 0, vy = 0, vz = 0, rideQ = -1, rideMs = 0, breathMs = -1e12, dirty = false,
               stat = { ok = 0, stale = 0, jump = 0, rate = 0, bad = 0, sent = 0 } }
         RT[d] = r
     end
@@ -108,7 +108,7 @@ end
 -- L'état d'un dragon tel qu'il est envoyé (docs/multijoueur.md § 4) : pas les minuteurs internes.
 function Server.encode(d)
     local r = rt(d)
-    return { i = d.id, s = d.state, x = d.x, y = d.y, z = d.z, a = d.hx, b = d.hy, u = r.vx, w = r.vy,
+    return { i = d.id, s = d.state, x = d.x, y = d.y, z = d.z, a = d.hx, b = d.hy, u = r.vx, w = r.vy, v = r.vz,
              m = d.motion, f = d.flap, g = d.ground or 0, wd = d.wild, r = d.r, p = d.p, n = r.n }
 end
 
@@ -419,7 +419,7 @@ function H.mount(player, args)
     d.called = true
     d.motion, d.flap = "ground", 0
     Sim.setState(d, "mounted")
-    rt(d).vx, rt(d).vy = 0, 0
+    rt(d).vx, rt(d).vy, rt(d).vz = 0, 0, 0
     seatChanged(d)
     -- le grognement du dragon s'entend chez les voisins (le cavalier le joue chez lui en montant)
     DBL.toNear("ev", { i = d.id, e = "growl", x = d.x, y = d.y, z = d.ground or 0 }, d.x, d.y, Net.NEAR, player)
@@ -462,7 +462,7 @@ function H.dismount(player, args)
     d.r, d.rn, d.p, d.pn = nil, nil, nil, nil
     d.motion, d.flap = nil, nil
     Sim.setState(d, "landed")
-    rt(d).vx, rt(d).vy = 0, 0
+    rt(d).vx, rt(d).vy, rt(d).vz = 0, 0, 0
     seatChanged(d)
     DBL.log(string.format("dismount by %s from dragon #%d accepted", who(player), d.id))
 end
@@ -506,7 +506,7 @@ function H.ride(player, args)
         d.hx, d.hy = a / l, b / l
     end
     local u, w = Net.num(args.u) or 0, Net.num(args.w) or 0
-    r.vx, r.vy = math.max(-30, math.min(30, u)), math.max(-30, math.min(30, w))
+    r.vx, r.vy, r.vz = math.max(-30, math.min(30, u)), math.max(-30, math.min(30, w)), 0
     d.motion = (type(args.m) == "string" and MOTIONS[args.m]) and args.m or "fly"
     d.flap = math.max(0, math.min(3, Net.num(args.f) or 1))
     local g = Net.num(args.g)
@@ -656,11 +656,13 @@ local function step(dt)
         if d.state ~= "mounted" then
             local player = Sim.focus(d, players)
             if player then
-                local x0, y0 = d.x, d.y
+                local x0, y0, z0 = d.x, d.y, d.z
                 Sim.update(d, dt, player, now)
                 if DBL.getDragon(d.id) == d then
+                    -- vitesse de ce tic, envoyée avec l'état : les joueurs prolongent le mouvement avec elle
                     local r = rt(d)
-                    r.vx, r.vy = (d.x - x0) / dt, (d.y - y0) / dt
+                    r.vx, r.vy, r.vz = (d.x - x0) / dt, (d.y - y0) / dt, (d.z - z0) / dt
+                    if DBL.dist2(x0, y0, d.x, d.y) > 20 then r.vx, r.vy, r.vz = 0, 0, 0 end   -- saut (début d'un passage)
                 end
             end
         end

@@ -9,8 +9,10 @@
 -- Copies des dragons (multijoueur) : DBL.view["d" .. id], avec les mêmes noms de champs que les vrais
 -- dragons (x, y, z, hx, hy, state, ground, wild, r, p...), ce qui permet à DBL_Render, DBL_World et
 -- DBL_Ride de les lire sans savoir d'où elles viennent. Lissage (recherche 05 § 5.4) :
---   - dragon du serveur (4 états par seconde) : on prolonge son mouvement avec sa vitesse (u, w), et on
---     rattrape la position du serveur en 0,3 s ; au-delà de 8 cases d'écart, on se recale d'un coup ;
+--   - dragon du serveur (4 états par seconde) : la copie avance avec la vitesse du dragon (u, w, et v pour
+--     l'altitude) pendant 0,5 s au plus après chaque état, et rattrape l'écart restant en 0,3 s ; au-delà de
+--     8 cases d'écart, on se recale d'un coup. (Rattraper seulement, sans avancer, laisserait la copie
+--     vitesse × 0,3 s en arrière : 2 cases pour un dragon de passage.)
 --   - dragon monté par un autre joueur (10 états par seconde) : on montre la position d'il y a 150 ms, entre
 --     les deux états reçus qui l'encadrent ; sans état récent, on prolonge 0,5 s au plus ;
 --   - le dragon que CE joueur monte n'est jamais touché : c'est son jeu qui le pilote (DBL_Ride.lua).
@@ -53,7 +55,7 @@ end
 local function newCopy(id)
     local rp = { id = id, state = "away", x = 0, y = 0, z = 0, hx = 1, hy = 0, ground = 0, wild = false,
                  placed = false, q = -1, rq = -1, n = -1, sx = 0, sy = 0, sz = 0, shx = 1, shy = 0,
-                 svx = 0, svy = 0, predict = 0, seenMs = 0, snaps = nil }
+                 svx = 0, svy = 0, svz = 0, predict = 0, seenMs = 0, snaps = nil }
     DBL.view[key(id)] = rp
     return rp
 end
@@ -95,7 +97,7 @@ local function applyState(e, q, now)
             if x and y and z then
                 rp.sx, rp.sy, rp.sz = x, y, z
                 rp.shx, rp.shy = Net.num(e.a) or rp.shx, Net.num(e.b) or rp.shy
-                rp.svx, rp.svy = Net.num(e.u) or 0, Net.num(e.w) or 0
+                rp.svx, rp.svy, rp.svz = Net.num(e.u) or 0, Net.num(e.w) or 0, Net.num(e.v) or 0
                 rp.predict = PREDICT_MAX
                 if rp.state == "mounted" then
                     rp.motion = type(e.m) == "string" and e.m or rp.motion
@@ -172,14 +174,16 @@ local function interpolate(rp, now)
     normalize(rp)
 end
 
--- Dragon du serveur : on prolonge son mouvement et on rattrape sa position en CATCH_UP secondes.
+-- Dragon du serveur : la copie avance comme lui (prolongation), puis rattrape l'écart en CATCH_UP secondes.
 local function predict(rp, dt)
     rp.vx, rp.vy = 0, 0
     if rp.predict > 0 then
         local step = math.min(dt, rp.predict)
         rp.predict = rp.predict - step
-        rp.sx = rp.sx + rp.svx * step
-        rp.sy = rp.sy + rp.svy * step
+        local mx, my, mz = rp.svx * step, rp.svy * step, rp.svz * step
+        local lowest = (rp.ground or 0) + DBL.saddleLevels()         -- jamais sous le sol en descendant
+        rp.sx, rp.sy, rp.sz = rp.sx + mx, rp.sy + my, math.max(math.min(rp.sz, lowest), rp.sz + mz)
+        rp.x, rp.y, rp.z = rp.x + mx, rp.y + my, math.max(math.min(rp.z, lowest), rp.z + mz)
         rp.vx, rp.vy = rp.svx, rp.svy
     end
     if DBL.dist2(rp.x, rp.y, rp.sx, rp.sy) > SNAP_DIST or math.abs(rp.z - rp.sz) > SNAP_DIST then
