@@ -1,0 +1,767 @@
+-- API du jeu simulée, pour UN processus (serveur ou client) : fonctions globales, IsoPlayer, BodyDamage,
+-- émetteurs de sons, dessin. Repris de tests/sim_dbl.lua et complété avec les appels du multijoueur.
+--
+-- Ajouter un stub :
+--   - une méthode d'objet : function Player.m:nomDeLaMethode(...) ... end (ou W.Square.m, W.Cell.m, Emitter.m…) ;
+--   - une fonction globale : dans Stubs.install, g.nomDeLaFonction = function(...) ... end ;
+--   - une fonction d'une table statique (HaloTextHelper, IsoFireManager…) : dans la table correspondante.
+-- Une méthode absente plante avec son nom (strict.lua) ; une globale absente vaut nil, comme dans le jeu.
+local Strict = require("strict")
+local U = require("util")
+local W = require("world")
+
+local Stubs = {}
+
+local G = 4.0                 -- gravité en étages par seconde² (9,8 m/s² ÷ 2,46 m par étage)
+Stubs.G = G
+
+-- ---------------------------------------------------------------- vecteurs, véhicule, traits
+local Vector2 = Strict.class("Vector2")
+function Vector2.m:getX() return self._x end
+function Vector2.m:getY() return self._y end
+function Vector2.m:getLength() return math.sqrt(self._x * self._x + self._y * self._y) end
+
+local Vehicle = Strict.class("BaseVehicle")
+function Vehicle.m:getX() return self._x end
+function Vehicle.m:getY() return self._y end
+function Vehicle.m:getZ() return 0 end
+function Vehicle.m:getId() return self._id end
+Stubs.Vehicle = Vehicle
+
+local Trait = Strict.class("CharacterTrait")
+function Trait.m:getName() return self._id end
+local ResLoc = Strict.class("ResourceLocation")
+function ResLoc.m:toString() return self._s end
+
+-- ---------------------------------------------------------------- blessures (le serveur fait autorité, R3 §3.1)
+local PARTS = { "Hand_L", "Hand_R", "ForeArm_L", "ForeArm_R", "UpperArm_L", "UpperArm_R", "Torso_Upper",
+                "Torso_Lower", "Head", "Neck", "Groin", "UpperLeg_L", "UpperLeg_R", "LowerLeg_L", "LowerLeg_R",
+                "Foot_L", "Foot_R" }
+local BPT = {}
+for _, n in ipairs(PARTS) do BPT[n] = "BPT_" .. n end
+BPT.MAX = "BPT_MAX"
+function BPT.ToString(b) return type(b) == "string" and b:gsub("^BPT_", "") or tostring(b) end
+function BPT.FromString(s) return BPT[s] end
+function BPT.FromIndex(i) local n = PARTS[(i or 0) + 1]; return n and BPT[n] or nil end
+function BPT.ToIndex(b) for i, n in ipairs(PARTS) do if BPT[n] == b then return i - 1 end end return -1 end
+Stubs.BodyPartType = BPT
+
+local BodyDamage = Strict.class("BodyDamage")
+local BodyPart = Strict.class("BodyPart")
+
+local function partData(bd, t)
+    local d = bd._parts[t]
+    if not d then
+        d = { damage = 0, cut = false, scratched = false, burned = false, health = 100 }
+        bd._parts[t] = d
+    end
+    return d
+end
+function BodyDamage.m:getBodyPart(t)
+    if type(t) ~= "string" or not t:match("^BPT_") or t == "BPT_MAX" then
+        error("getBodyPart(" .. tostring(t) .. ") : BodyPartType attendu", 2)
+    end
+    return BodyPart.new({ _proc = self._proc, _bd = self, _type = t })
+end
+function BodyDamage.m:getOverallBodyHealth()
+    local h = 100
+    for _, d in pairs(self._parts) do h = h - d.damage / 4 end
+    return math.max(0, h)
+end
+function BodyDamage.m:getHealth() return self:getOverallBodyHealth() end
+function BodyPart.m:getType() return self._type end
+function BodyPart.m:AddDamage(v) local d = partData(self._bd, self._type); d.damage = d.damage + v; d.health = math.max(0, d.health - v) end
+function BodyPart.m:setCut(b) partData(self._bd, self._type).cut = b == true end
+function BodyPart.m:setScratched(b) partData(self._bd, self._type).scratched = b == true end
+function BodyPart.m:setBurned() partData(self._bd, self._type).burned = true end
+function BodyPart.m:isCut() return partData(self._bd, self._type).cut end
+function BodyPart.m:scratched() return partData(self._bd, self._type).scratched end
+function BodyPart.m:isBurnt() return partData(self._bd, self._type).burned end
+function BodyPart.m:getHealth() return partData(self._bd, self._type).health end
+function BodyPart.m:SetHealth(v) partData(self._bd, self._type).health = v end
+
+-- Liste triée des blessures d'un joueur : { "Hand_L:cut", "Head:burned", … }.
+function Stubs.wounds(player)
+    local out = {}
+    for t, d in pairs(player._bd._parts) do
+        local n = t:gsub("^BPT_", "")
+        if d.cut then table.insert(out, n .. ":cut") end
+        if d.scratched then table.insert(out, n .. ":scratch") end
+        if d.burned then table.insert(out, n .. ":burn") end
+        if d.fall then table.insert(out, n .. ":fall") end
+        if d.damage > 0 and not (d.cut or d.scratched or d.burned or d.fall) then table.insert(out, n .. ":dmg") end
+    end
+    table.sort(out)
+    return out
+end
+
+-- ---------------------------------------------------------------- IsoPlayer
+-- _kind : "local" (le joueur du client), "remote" (copie d'un autre joueur chez un client), "server" (copie
+-- du serveur). Position, état assis, variables, blessures : chaque copie a les siennes (process.lua les
+-- synchronise comme le jeu).
+local Player = Strict.class("IsoPlayer", W.IsoGameCharacter)
+Stubs.Player = Player
+
+function Stubs.newPlayer(proc, spec, kind)
+    local p = Player.new({
+        _proc = proc, _id = spec.id, _user = spec.user, _kind = kind,
+        _x = spec.x, _y = spec.y, _z = spec.z or 0, _lx = spec.x, _ly = spec.y, _lz = spec.z or 0,
+        _dx = 1, _dy = 0, _sit = false, _noclip = false, _ignore = false, _block = false,
+        _vars = {}, _md = {}, _traits = {}, _dead = false, _fallTime = 0, _fallSpeed = 0, _falling = false,
+        _inWorld = true, _bumpCount = 0, _bumpServer = 0, _bumpLocal = 0, _stoodUp = 0, _spread = 6,
+        _realx = spec.x, _realy = spec.y, _realz = math.floor(spec.z or 0), _tx = spec.x, _ty = spec.y,
+        _tz = math.floor(spec.z or 0), _maxFallSpeed = 0, _falls = {}, _removals = 0, _readds = 0,
+    })
+    p._bd = BodyDamage.new({ _proc = proc, _parts = {} })
+    if spec.trait then p._traits["dragonbloodline:dragonrider"] = true end
+    return p
+end
+
+function Player.m:getX() return self._x end
+function Player.m:getY() return self._y end
+function Player.m:getZ() return self._z end
+function Player.m:setX(v) self._x = v end
+function Player.m:setY(v) self._y = v end
+function Player.m:setZ(v) self._z = v end
+function Player.m:setLastX(v) self._lx = v end
+function Player.m:setLastY(v) self._ly = v end
+function Player.m:setLastZ(v) self._lz = v end
+function Player.m:getLastX() return self._lx end
+function Player.m:getLastY() return self._ly end
+function Player.m:getLastZ() return self._lz end
+function Player.m:setFallTime(v) self._fallTime = v end
+function Player.m:getFallTime() return self._fallTime end
+function Player.m:setLastFallSpeed(v) self._fallSpeed = v end
+function Player.m:getLastFallSpeed() return self._fallSpeed end
+function Player.m:isbFalling() return self._falling end
+function Player.m:setbFalling(v) self._falling = v == true end
+function Player.m:isFalling() return self._falling end
+function Player.m:isDead() return self._dead end
+function Player.m:isAlive() return not self._dead end
+function Player.m:isZombie() return false end
+function Player.m:getVehicle() return self._vehicle end
+function Player.m:getOnlineID() return self._id end
+function Player.m:getUsername() return self._user end
+function Player.m:getDisplayName() return self._user end
+function Player.m:isLocalPlayer() return self._kind == "local" end
+function Player.m:isLocal() return self._kind == "local" end
+function Player.m:isExistInTheWorld() return self._inWorld end
+-- index du joueur local (0) ; les copies gardent la valeur par défaut 0 (⏳ non vérifié dans le jeu)
+function Player.m:getPlayerNum() return 0 end
+function Player.m:getModData() return self._md end
+function Player.m:getBodyDamage() return self._bd end
+function Player.m:StopAllActionQueue() end
+function Player.m:isSneaking() return self._sneak == true end
+function Player.m:setSneaking(v) self._sneak = v == true end
+function Player.m:isAsleep() return false end
+function Player.m:isOnFire() return self._onFire == true end
+function Player.m:getFireSpreadProbability() return self._spread end
+function Player.m:setFireSpreadProbability(v) self._spread = v end
+function Player.m:isInvisible() return self._invisible == true end
+function Player.m:setInvisible(v) self._invisible = v == true end
+function Player.m:setGhostMode(v) self._invisible = v == true end
+function Player.m:isGhostMode() return self._invisible == true end
+function Player.m:isGodMod() return self._god == true end
+
+-- Case courante. Joueur local : la première case qui existe en dessous (setCurrentSquareFromPosition, R2 §2) ;
+-- copie distante : la case du dernier paquet (nil si retirée du monde) ; copie du serveur : cases zi et zi+1.
+function Player.m:getCurrentSquare()
+    local cell = self._proc.cell
+    local x, y, z = math.floor(self._x), math.floor(self._y), math.floor(self._z)
+    if self._kind == "local" then
+        for lz = z, 0, -1 do
+            local sq = cell:getGridSquare(x, y, lz)
+            if sq then return sq end
+        end
+        return nil
+    elseif self._kind == "remote" then
+        if not self._inWorld then return nil end
+        return cell:getGridSquare(x, y, z)
+    end
+    return cell:getGridSquare(x, y, z) or cell:getGridSquare(x, y, z + 1)
+end
+function Player.m:getSquare() return self:getCurrentSquare() end
+
+function Player.m:getForwardDirection() return Vector2.new({ _proc = self._proc, _x = self._dx, _y = self._dy }) end
+function Player.m:setDirectionAngle(a)
+    self._dx, self._dy = math.cos(math.rad(a)), math.sin(math.rad(a))
+end
+function Player.m:getDirectionAngle() return math.deg(math.atan(self._dy, self._dx)) end
+function Player.m:setTargetAndCurrentDirection(x, y)
+    if not (type(x) == "number" and type(y) == "number") or x * x + y * y <= 1e-9 then
+        error("setTargetAndCurrentDirection : direction nulle ou invalide", 2)
+    end
+    local l = math.sqrt(x * x + y * y)
+    self._dx, self._dy = x / l, y / l
+end
+
+function Player.m:isSitOnGround() return self._sit end
+function Player.m:reportEvent(e)
+    if e == "EventSitOnGround" and not self._sit then
+        self._sit = true
+        self._proc.H:playerStateChanged(self)
+    end
+end
+function Player.m:setVariable(k, v)
+    self._vars[k] = v
+    if k == "forceGetUp" and v and self._sit then
+        self._sit = false
+        self._proc.H:playerStateChanged(self)
+    end
+    self._proc.H:playerVariable(self, k, v)
+end
+function Player.m:clearVariable(k) self._vars[k] = nil end      -- jamais synchronisé (R2 §6)
+function Player.m:getVariableBoolean(k) local v = self._vars[k]; return v == true or v == "true" end
+function Player.m:getVariableString(k) local v = self._vars[k]; return v ~= nil and tostring(v) or "" end
+function Player.m:setBumpType(t)
+    self._bump = t
+    if self._kind == "local" then
+        self._bumpCount = self._bumpCount + 1
+        self._proc.H:playerStateChanged(self, true)
+    elseif self._kind == "server" then
+        self._bumpServer = self._bumpServer + 1           -- le serveur ne joue pas d'animation (R3 §3.3)
+    else
+        self._bumpLocal = self._bumpLocal + 1
+    end
+end
+function Player.m:getBumpType() return self._bump or "" end
+
+function Player.m:isNoClip() return self._noclip end
+-- forcé : marche pour tout joueur en MP, local seulement ; non forcé : refusé sans le rôle (R2 §5)
+function Player.m:setNoClip(v, forced)
+    if forced == true then
+        self._noclip = v == true
+    else
+        self._noclip = false
+        self._proc.stats.noclipRefused = self._proc.stats.noclipRefused + 1
+    end
+end
+function Player.m:setIgnoreMovement(v) self._ignore = v == true end
+function Player.m:isIgnoreMovement() return self._ignore end
+function Player.m:setBlockMovement(v) self._block = v == true end
+function Player.m:isBlockMovement() return self._block end
+
+function Player.m:hasTrait(t)
+    if not (Strict.isGameObject(t) and t._proc == self._proc) then
+        error("hasTrait : objet trait d'un autre processus ou invalide", 2)
+    end
+    return self._traits[t._id] == true
+end
+
+-- interdits en MP (R2 §5) : expulsion ou triche
+function Player.m:setGodMod(v)
+    self._god = v == true
+    if v then self._proc.H:violation(self._proc, "setGodMod(true) : expulsion immédiate par l'anti-triche Power (R2 §5)") end
+end
+function Player.m:teleportTo(x, y, z)
+    self._proc.H:violation(self._proc, "teleportTo : arrondit à la case et passe par l'anti-triche (R2 §5)")
+    self._x, self._y, self._z = math.floor(x), math.floor(y), math.floor(z or 0)
+end
+
+function Player.m:getEmitter()
+    self._emitter = self._emitter or Stubs.newEmitter(self._proc, self._x, self._y, self._z, self)
+    self._emitter._x, self._emitter._y, self._emitter._z = self._x, self._y, self._z
+    return self._emitter
+end
+function Player.m:playSound(name) return self:getEmitter():playSound(name) end
+
+-- ---------------------------------------------------------------- sons (R3 §4)
+local Emitter = Strict.class("FMODSoundEmitter")
+Stubs.Emitter = Emitter
+local soundId = 0
+
+function Stubs.newEmitter(proc, x, y, z, parent)
+    return Emitter.new({ _proc = proc, _x = x or 0, _y = y or 0, _z = z or 0, _parent = parent, _playing = {} })
+end
+
+local function nextSound()
+    soundId = soundId + 1
+    return soundId
+end
+
+-- relayé aux autres clients à moins de 70 cases, et joué ici (sur le serveur : rien)
+function Emitter.m:playSound(name)
+    local p = self._proc
+    if type(name) ~= "string" then error("playSound : nom de son attendu", 2) end
+    if p.isServer then p.stats.serverSounds = p.stats.serverSounds + 1; return 0 end
+    local x, y, z = self._x, self._y, self._z
+    if self._parent then x, y, z = self._parent._x, self._parent._y, self._parent._z end
+    p.H:soundPlayed(p, name, x, y, z, "local")
+    p.H:relaySound(p, name, x, y, z, self._parent)
+    local id = nextSound()
+    self._playing[id] = name
+    return id
+end
+-- local seulement (surcharge à 3 arguments, R3 §4.2)
+function Emitter.m:playSoundImpl(name, a, b)
+    local p = self._proc
+    if type(name) ~= "string" then error("playSoundImpl : nom de son attendu", 2) end
+    if p.isServer then return 0 end
+    p.H:soundPlayed(p, name, self._x, self._y, self._z, "local")
+    local id = nextSound()
+    self._playing[id] = name
+    return id
+end
+function Emitter.m:playClip(clip, parent) return self:playSoundImpl(tostring(clip), false, parent) end
+function Emitter.m:setPos(x, y, z) self._x, self._y, self._z = x, y, z end
+function Emitter.m:stopSound(id) self._playing[id] = nil; return 0 end
+function Emitter.m:stopSoundByName(name)
+    for id, n in pairs(self._playing) do if n == name then self._playing[id] = nil end end
+    return 0
+end
+function Emitter.m:stopAll() self._playing = {} end
+function Emitter.m:isPlaying(id) return self._playing[id] ~= nil end
+function Emitter.m:isEmpty() for _ in pairs(self._playing) do return false end return true end
+function Emitter.m:tick() end
+function Emitter.m:setVolume() end
+function Emitter.m:setVolumeAll() end
+
+local World = Strict.class("IsoWorld")
+function World.m:getFreeEmitter(x, y, z) return Stubs.newEmitter(self._proc, x, y, z, nil) end
+function World.m:getCell() return self._proc.cell end
+
+-- ---------------------------------------------------------------- dessin (clients ; repris de sim_dbl.lua)
+local InventoryItem = Strict.class("InventoryItem")
+function InventoryItem.m:getFullType() return self._ft end
+
+local Core = Strict.class("Core")
+local KEYMAP = { Forward = 17, Backward = 31, Left = 30, Right = 32, Run = 42, Sprint = 219 }
+Stubs.KEYMAP = KEYMAP
+function Core.m:getKey(n) return KEYMAP[n] or 0 end
+function Core.m:getScreenWidth() return 1920 end
+function Core.m:getScreenHeight() return 1080 end
+function Core.m:isOption3DGroundItem() return self._proc.opt3D end
+
+local Climate = Strict.class("ClimateManager")
+function Climate.m:getDayLightStrength() return 0.8 end
+function Climate.m:getFogIntensity() return 0.3 end
+function Climate.m:getAmbient() return 0.7 end
+function Climate.m:getWindAngleRadians() return 1.0 end
+function Climate.m:getWindIntensity() return 0.4 end
+
+local GameTime = Strict.class("GameTime")
+function GameTime.m:getWorldAgeHours() return self._proc.H:worldHours() end
+function GameTime.m:getTimeOfDay() return (self._proc.H:worldHours() + 9) % 24 end
+function GameTime.m:getHour() return math.floor((self._proc.H:worldHours() + 9) % 24) end
+function GameTime.m:getMinutes() return math.floor(self._proc.H:worldHours() * 60) % 60 end
+
+local ServerOptions = Strict.class("ServerOptions")
+function ServerOptions.m:getBoolean(n) return self._proc.H.serverOptions[n] == true end
+function ServerOptions.m:getInteger(n) return self._proc.H.serverOptions[n] or 0 end
+
+local function pngSize(path)
+    local f = io.open(path, "rb")
+    if not f then return nil end
+    local head = f:read(24); f:close()
+    if not head or #head < 24 then return nil end
+    local function u32(i) local a, b, c, d = head:byte(i, i + 3); return ((a * 256 + b) * 256 + c) * 256 + d end
+    return u32(17), u32(21)
+end
+local Texture = Strict.class("Texture")
+function Texture.m:getXStart() return 0 end
+function Texture.m:getXEnd() return 1 end
+function Texture.m:getYStart() return 0 end
+function Texture.m:getYEnd() return 1 end
+function Texture.m:getWidth() return self._w end
+function Texture.m:getHeight() return self._h end
+function Texture.m:getWidthOrig() return self._wo or self._w end
+function Texture.m:getHeightOrig() return self._ho or self._h end
+function Texture.m:getOffsetX() return self._ox or 0 end
+function Texture.m:getOffsetY() return self._oy or 0 end
+function Texture.m:getName() return self._path end
+local FIRE_TEX = { DBL_FlameAtlas = true, DBL_SmokeAtlas = true, DBL_Glow = true, DBL_Streak = true,
+                   DBL_Ember = true, DBL_Scorch = true, DBL_Ring = true }
+
+local Renderer = Strict.class("SpriteRenderer")
+local function anomaly(p, msg)
+    table.insert(p.anomalies, msg)
+    error(msg, 3)
+end
+function Renderer.m:render(...)
+    local p = self._proc
+    local n = select("#", ...)
+    if n ~= 10 and n ~= 21 then anomaly(p, "render : " .. n .. " arguments (10 ou 21 attendus)") end
+    if n == 21 then
+        if not p.additive then anomaly(p, "quad du feu dessiné hors du mode additif") end
+        p.frame.quads21 = p.frame.quads21 + 1
+    else
+        if p.additive then anomaly(p, "image ordinaire dessinée en mode additif") end
+        local t, x, y, w, h = ...
+        table.insert(p.frame.draws2D, { path = t and t._path, x = x, y = y, w = w, h = h })
+    end
+end
+function Renderer.m:setDoAdditive(v)
+    local p = self._proc
+    if type(v) ~= "boolean" then anomaly(p, "setDoAdditive(booléen)") end
+    if v == p.additive then anomaly(p, "setDoAdditive(" .. tostring(v) .. ") deux fois de suite") end
+    p.additive = v
+end
+function Renderer.m:getDoAdditive() return self._proc.additive end
+
+local LightSource = Strict.class("IsoLightSource")
+local LampList = W.ArrayList
+
+-- ---------------------------------------------------------------- installation des globales
+local EVENTS = {
+    "OnTick", "OnTickEvenPaused", "OnRenderTick", "OnPlayerUpdate", "OnPlayerMove", "OnCreatePlayer",
+    "OnPlayerDeath", "OnCharacterDeath", "OnZombieDead", "OnZombieUpdate", "OnKeyPressed", "OnKeyStartPressed",
+    "OnKeyKeepPressed", "OnPreUIDraw", "OnPostUIDraw", "OnPostRender", "RenderOpaqueObjectsInWorld",
+    "OnFillWorldObjectContextMenu", "OnFillInventoryObjectContextMenu", "OnSave", "OnPostSave", "OnGameStart",
+    "OnLoad", "OnGameBoot", "OnInitGlobalModData", "OnReceiveGlobalModData", "OnClientCommand",
+    "OnServerCommand", "OnServerStarted", "OnGameTimeLoaded", "OnConnected", "OnDisconnect", "OnConnectFailed",
+    "EveryOneMinute", "EveryTenMinutes", "EveryHours", "EveryDays", "OnInitWorld", "OnNewGame", "OnPreMapLoad",
+    "OnPostMapLoad", "OnMainMenuEnter", "OnResetLua", "OnWeaponSwing", "OnWeaponHitCharacter", "OnObjectAdded",
+    "OnEnterVehicle", "OnExitVehicle", "OnDawn", "OnDusk", "LoadGridsquare", "ReuseGridsquare",
+    "OnServerStartSaving", "OnServerFinishSaving", "OnClimateTick", "OnAIStateChange", "OnContainerUpdate",
+}
+Stubs.EVENTS = EVENTS
+
+local function newEvents(proc)
+    local known = {}
+    for _, n in ipairs(EVENTS) do known[n] = true end
+    local ev = {}
+    return setmetatable(ev, { __index = function(t, k)
+        if not known[k] then
+            error("événement inconnu Events." .. tostring(k) .. " (le jeu n'a pas cet événement ; sinon l'ajouter à EVENTS dans tests/mp/pz_stubs.lua)", 2)
+        end
+        local e = {
+            Add = function(f)
+                if type(f) ~= "function" then error("Events." .. k .. ".Add : fonction attendue", 2) end
+                proc.handlers[k] = proc.handlers[k] or {}
+                table.insert(proc.handlers[k], f)
+            end,
+            Remove = function(f)
+                local l = proc.handlers[k] or {}
+                for i = #l, 1, -1 do if l[i] == f then table.remove(l, i) end end
+            end,
+        }
+        rawset(t, k, e)
+        return e
+    end })
+end
+
+-- Fonction qui n'a pas de sens sur le serveur (rendu, touches…) : plante avec un message clair.
+local function serverForbidden(name)
+    return function()
+        error(name .. " appelé sur le serveur (pas de rendu, de touches ni de texte au-dessus des têtes, R1 §8.12)", 2)
+    end
+end
+
+local function ownSquare(proc, sq, what)
+    if not (Strict.instanceof(sq, "IsoGridSquare") and sq._proc == proc) then
+        error(what .. " : case invalide ou d'un autre processus (" .. tostring(sq) .. ")", 3)
+    end
+end
+
+function Stubs.install(proc)
+    local H = proc.H
+    local g = proc.env
+    local isServer, isClientP = proc.isServer, proc.isClient
+
+    -- environnement de base (voir process.lua pour la bibliothèque Lua)
+    g.Events = newEvents(proc)
+    g.isClient = function() return isClientP end
+    g.isServer = function() return isServer end
+    g.isCoopHost = function() return proc.coopHost == true end
+    g.isMultiplayer = function() return true end
+    g.getDebug = function() return true end
+    g.isGamePaused = function() return false end
+    g.getText = function(k, ...) return k end
+    g.getTimestampMs = function() return math.floor(H.now + proc.clockOffset) end
+    g.getTimestamp = function() return math.floor((H.now + proc.clockOffset) / 1000) end
+    g.ZombRand = function(a, b)
+        if b == nil then
+            if a <= 0 then return 0 end
+            return proc.rng.int(0, math.floor(a) - 1)
+        end
+        if b <= a then return math.floor(a) end
+        return proc.rng.int(math.floor(a), math.floor(b) - 1)
+    end
+    g.ZombRandFloat = function(a, b) return a + (b - a) * proc.rng.float() end
+    g.getGameTime = function() return GameTime.new({ _proc = proc }) end
+    g.SandboxVars = proc.sandbox
+    g.getServerOptions = function() return ServerOptions.new({ _proc = proc }) end
+    g.getClimateManager = function() return Climate.new({ _proc = proc }) end
+    g.getCore = function() return Core.new({ _proc = proc }) end
+    g.instanceof = function(o, c) return Strict.instanceof(o, c) end
+    g.BodyPartType = BPT
+    g.Keyboard = { KEY_UP = 200, KEY_DOWN = 208, KEY_LEFT = 203, KEY_RIGHT = 205, KEY_SPACE = 57, KEY_E = 18,
+                   KEY_F = 33, KEY_Q = 16, KEY_R = 19, KEY_ESCAPE = 1, KEY_RETURN = 28 }
+    g.IsoFlagType = { burning = "burning", smoke = "smoke", water = "water", exterior = "exterior",
+                      solidfloor = "solidfloor", solid = "solid", solidtrans = "solidtrans" }
+
+    -- ModData : une copie par processus (R1 §3)
+    local md = proc.modData
+    g.ModData = Strict.static("ModData", {
+        getOrCreate = function(tag) md[tag] = md[tag] or {}; return md[tag] end,
+        get = function(tag) return md[tag] end,
+        exists = function(tag) return md[tag] ~= nil end,
+        create = function(tag) md[tag] = {}; return md[tag] end,
+        add = function(tag, t) md[tag] = t end,
+        remove = function(tag) md[tag] = nil end,
+        getTableNames = function() local l = {}; for k in pairs(md) do table.insert(l, k) end; return W.list(proc, l) end,
+        transmit = function(tag) H:transmitModData(proc, tag) end,
+        request = function(tag)
+            if isServer then error("ModData.request : can only request from Client", 2) end
+            H:requestModData(proc, tag)
+        end,
+    }, proc.name)
+
+    -- traits : objets propres à chaque processus (registres chargés des deux côtés, R1 §4)
+    local traits = {}
+    g.ResourceLocation = Strict.static("ResourceLocation", {
+        of = function(s) return ResLoc.new({ _proc = proc, _s = s }) end }, proc.name)
+    g.CharacterTrait = Strict.static("CharacterTrait", {
+        get = function(rl)
+            local id = Strict.isGameObject(rl) and rl._s or rl
+            if type(id) ~= "string" then error("CharacterTrait.get : ResourceLocation attendue", 2) end
+            if id ~= "dragonbloodline:dragonrider" then return nil end
+            traits[id] = traits[id] or Trait.new({ _proc = proc, _id = id })
+            return traits[id]
+        end,
+        register = function() end,
+    }, proc.name)
+
+    -- monde, cases, feux
+    g.getCell = function() return proc.cell end
+    g.getWorld = function() return World.new({ _proc = proc }) end
+    g.getSoundManager = function() return Strict.static("SoundManager", {}, proc.name) end
+    g.IsoFire = Strict.static("IsoFire", {
+        new = function(cell, sq)
+            if cell ~= proc.cell then error("IsoFire.new : cellule d'un autre processus", 2) end
+            ownSquare(proc, sq, "IsoFire.new")
+            return W.IsoFire.new({ _proc = proc, _perm = true })
+        end,
+        -- IsoFire.CanAddFire : pas d'eau, pas déjà en feu, quelque chose dessus ; sans « n'importe où »,
+        -- seulement ce qui brûle seul (les arbres) ; option serveur NoFire (R3 §1.4)
+        CanAddFire = function(sq, anywhere)
+            if sq == nil then return false end
+            ownSquare(proc, sq, "CanAddFire")
+            if H.serverOptions.NoFire then return false end
+            if sq._flags.burning or sq._flags.water then return false end
+            local something = #sq._objs > 0 or sq._z == 0
+            if anywhere then return something end
+            return sq:getTree() ~= nil
+        end,
+    }, proc.name)
+    g.IsoFireManager = Strict.static("IsoFireManager", {
+        -- R3 §1.1 : sur un client, StartFire ne fait rien (avertissement avec 5 arguments)
+        StartFire = function(...)
+            local n = select("#", ...)
+            local cell, sq, ignite, fs, life = ...
+            if n ~= 4 and n ~= 5 then error("IsoFireManager.StartFire : 4 ou 5 arguments, reçu " .. n, 2) end
+            if cell ~= proc.cell then error("StartFire : cellule d'un autre processus ou nil", 2) end
+            ownSquare(proc, sq, "StartFire")
+            if type(ignite) ~= "boolean" or type(fs) ~= "number" or (n == 5 and type(life) ~= "number") then
+                error("StartFire(cellule, case, booléen, nombre[, nombre]) : types", 2)
+            end
+            table.insert(H.startFireCalls, { t = H.now, proc = proc.name, x = sq._x, y = sq._y, z = sq._z, n = n })
+            if isClientP then
+                proc.stats.clientStartFire = proc.stats.clientStartFire + 1
+                if n == 5 then proc:log("WARN : The StartFire function was called on Client") end
+                return
+            end
+            H:serverStartFire(proc, sq, ignite, fs, n == 5 and life or 0)
+        end,
+    }, proc.name)
+
+    g.IsoLightSource = Strict.static("IsoLightSource", { new = function(x, y, z, r, gg, b, radius, life)
+        for _, v in ipairs({ x, y, z, radius, life }) do
+            if v ~= math.floor(v) then error("IsoLightSource.new : entier attendu", 2) end
+        end
+        for _, v in ipairs({ r, gg, b }) do
+            if v < 0 or v > 1 then error("IsoLightSource.new : couleur hors de 0..1", 2) end
+        end
+        if life <= 0 then error("IsoLightSource sans vie : lumière permanente", 2) end
+        if isServer then proc.stats.serverLights = proc.stats.serverLights + 1 end
+        return LightSource.new({ _proc = proc, _life = life })
+    end }, proc.name)
+
+    -- joueurs
+    g.getSpecificPlayer = function(i) if i == 0 then return proc.localPlayer end return nil end
+    g.getPlayer = function() return proc.localPlayer end
+    g.getNumActivePlayers = function() return proc.localPlayer and 1 or 0 end
+    g.IsoPlayer = Strict.static("IsoPlayer", {
+        getPlayers = function() return W.list(proc, proc.localPlayer and { proc.localPlayer } or {}) end,
+    }, proc.name)
+    g.getOnlinePlayers = function()
+        local l = {}
+        for _, p in pairs(proc.players) do
+            if not p._gone then table.insert(l, p) end
+        end
+        table.sort(l, function(a, b) return a._id < b._id end)
+        return W.list(proc, l)
+    end
+    g.getPlayerByOnlineID = function(id)
+        local p = proc.players[id]
+        if p and not p._gone then return p end
+        return nil
+    end
+    g.getPlayerFromUsername = function(u)
+        for _, p in pairs(proc.players) do if p._user == u and not p._gone then return p end end
+        return nil
+    end
+
+    -- réseau (R1 §2)
+    g.sendClientCommand = function(a, b, c, d)
+        local player, module, cmd, args
+        if type(a) == "string" then
+            module, cmd, args = a, b, c
+            if isServer then error("sendClientCommand : IllegalStateException(\"can't call this function on the server\")", 2) end
+            player = proc.localPlayer
+        else
+            player, module, cmd, args = a, b, c, d
+            if isServer then
+                -- sur le serveur, la version à 4 arguments déclenche OnClientCommand tout de suite
+                local copy = U.netCopy(args)
+                proc:fire("OnClientCommand", module, cmd, player, copy)
+                return
+            end
+            if not (Strict.instanceof(player, "IsoPlayer") and player._proc == proc and player._kind == "local") then
+                proc.stats.ccNotLocal = proc.stats.ccNotLocal + 1
+                return                 -- joueur nil ou pas local : rien (R1 §2.1)
+            end
+        end
+        if type(module) ~= "string" or type(cmd) ~= "string" then error("sendClientCommand : module et commande en chaînes", 2) end
+        if not proc.connected then return end
+        H.net:clientCommand(proc, player, module, cmd, args)
+    end
+    g.sendServerCommand = function(a, b, c, d)
+        if not isServer then
+            proc.stats.scOnClient = proc.stats.scOnClient + 1
+            return                     -- seulement si GameServer.server (R1 §2.1)
+        end
+        if type(a) == "string" then
+            H.net:serverCommand(proc, nil, a, b, c)
+        else
+            if not (Strict.instanceof(a, "IsoPlayer") and a._proc == proc) then
+                error("sendServerCommand : joueur du serveur attendu", 2)
+            end
+            local target = H:clientOf(a)
+            if target and not a._gone then H.net:serverCommand(proc, target, b, c, d) end
+        end
+    end
+    local function vargs(...)
+        local t, n = {}, select("#", ...)
+        for i = 1, n, 2 do
+            local k, v = select(i, ...)
+            t[k] = v
+        end
+        return t
+    end
+    g.sendClientCommandV = function(player, module, cmd, ...) return g.sendClientCommand(player, module, cmd, vargs(...)) end
+    g.sendServerCommandV = function(module, cmd, ...) return g.sendServerCommand(module, cmd, vargs(...)) end
+    -- blessures envoyées par le serveur (R3 §3.2) ; sans effet ailleurs
+    g.sendDamage = function(player)
+        if not isServer then return end
+        if Strict.instanceof(player, "IsoPlayer") and player._proc == proc then H:sendDamage(player, "sendDamage") end
+    end
+    g.syncBodyPart = function(part, mask)
+        if not isServer then return end
+        if Strict.instanceof(part, "BodyPart") and part._proc == proc then
+            local owner = H:serverPlayerOfBodyDamage(part._bd)
+            if owner then H:sendDamage(owner, "syncBodyPart") end
+        end
+    end
+    g.sendPlayerExtraInfo = function()
+        H:violation(proc, "sendPlayerExtraInfo : noclip envoyé au serveur → expulsion (R2 §5)")
+    end
+    g.addVariableToSyncList = function(k) proc.syncVars[k] = true end
+    g.addSound = function(src, x, y, z, radius, volume)
+        table.insert(H.noises, { t = H.now, proc = proc.name, x = x, y = y, radius = radius })
+    end
+    g.playServerSound = function(name, sq)
+        if not isServer then return end
+        H:relaySoundFromServer(name, sq._x, sq._y, sq._z, 10)
+    end
+
+    if isServer then
+        -- pas de rendu, de touches, de texte au-dessus des têtes ni de menus sur le serveur
+        g.isKeyDown = serverForbidden("isKeyDown")
+        g.getRenderer = serverForbidden("getRenderer")
+        g.getTexture = serverForbidden("getTexture")
+        g.Render3DItem = serverForbidden("Render3DItem")
+        g.instanceItem = serverForbidden("instanceItem")
+        g.isoToScreenX = serverForbidden("isoToScreenX")
+        g.isoToScreenY = serverForbidden("isoToScreenY")
+        g.HaloTextHelper = setmetatable({}, { __index = function(_, k)
+            return serverForbidden("HaloTextHelper." .. tostring(k)) end })
+        return
+    end
+
+    -- ---------------------------------------------------------- client seulement
+    g.isKeyDown = function(k) return proc.keys[k] == true end
+    g.PZAPI = { ModOptions = Strict.static("ModOptions", { create = function(self, id, name)
+        return Strict.static("ModOptions.options", {
+            addKeyBind = function(_, kid, kname, key) return Strict.static("ModOptions.keyBind", {
+                getValue = function() return key end }, proc.name) end,
+            addTickBox = function(_, kid, kname, v) return Strict.static("ModOptions.tickBox", {
+                getValue = function() return v end }, proc.name) end,
+        }, proc.name)
+    end }, proc.name) }
+    g.HaloTextHelper = Strict.static("HaloTextHelper", {
+        addText = function(p, t) H:halo(proc, p, t, "") end,
+        addGoodText = function(p, t) H:halo(proc, p, t, "+") end,
+        addBadText = function(p, t) H:halo(proc, p, t, "-") end,
+        addTextWithArrow = function(p, t) H:halo(proc, p, t, ">") end,
+    }, proc.name)
+    g.ISWorldObjectContextMenu = Strict.static("ISWorldObjectContextMenu", {
+        addToolTip = function() return {} end,
+        setTest = function() return true end,
+    }, proc.name)
+    g.isoToScreenX = function(i, x, y, z)
+        local pl = proc.localPlayer
+        return 960 + ((x - pl._x) - (y - pl._y)) * H.screenScale
+    end
+    g.isoToScreenY = function(i, x, y, z)
+        local pl = proc.localPlayer
+        return 540 + ((x - pl._x) + (y - pl._y)) * H.screenScale / 2 - (z - pl._z) * H.screenScale * 3
+    end
+    local renderer = Renderer.new({ _proc = proc })
+    g.getRenderer = function() return renderer end
+    local texCache = {}
+    g.getTexture = function(path)
+        if texCache[path] ~= nil then return texCache[path] or nil end
+        local t
+        if path:sub(1, 15) == "media/textures/" then
+            local name = path:match("([^/]+)%.png$") or path
+            local w, h = pngSize(H.modRoot .. "/../" .. path:sub(7))
+            if w then
+                if FIRE_TEX[name] and not (w & (w - 1) == 0 and h & (h - 1) == 0) then
+                    table.insert(proc.anomalies, path .. " : taille pas en puissances de 2")
+                end
+                t = Texture.new({ _proc = proc, _path = path, _w = w, _h = h })
+            elseif name:match("^DBL_%a+_%d+_%d$") or name == "DBL_Shadow" then
+                t = Texture.new({ _proc = proc, _path = path, _w = 64, _h = 64 })
+            end
+        elseif path:match("^Fire_0[23]_%d+$") then
+            t = Texture.new({ _proc = proc, _path = path, _w = 82, _h = 113, _wo = 128, _ho = 256, _ox = 28, _oy = 143 })
+        else
+            t = Texture.new({ _proc = proc, _path = path, _w = 64, _h = 64 })
+        end
+        texCache[path] = t or false
+        return t
+    end
+    local items = {}
+    g.instanceItem = function(ft)
+        if type(ft) ~= "string" then error("instanceItem : nom attendu", 2) end
+        if not proc:modelFrames()[ft] then return nil end
+        items[ft] = items[ft] or InventoryItem.new({ _proc = proc, _ft = ft })
+        return items[ft]
+    end
+    g.Render3DItem = function(...)
+        local n = select("#", ...)
+        local item, sq, x, y, z, rot = ...
+        local bad
+        if n ~= 6 then bad = "Render3DItem : " .. n .. " arguments"
+        elseif not (Strict.instanceof(item, "InventoryItem") and item._proc == proc and items[item._ft] == item) then
+            bad = "Render3DItem : objet non créé par instanceItem dans ce processus"
+        elseif not (Strict.instanceof(sq, "IsoGridSquare") and sq._proc == proc) then bad = "Render3DItem : case nil ou étrangère"
+        elseif type(x) ~= "number" or type(y) ~= "number" or type(z) ~= "number" then bad = "Render3DItem : position"
+        elseif type(rot) ~= "number" or rot < 0 or rot >= 360 then bad = "Render3DItem : angle " .. tostring(rot) end
+        if bad then anomaly(proc, bad) end
+        table.insert(proc.frame.calls3D, { key = item._ft, x = x, y = y, z = z, rot = rot })
+    end
+end
+
+return Stubs
