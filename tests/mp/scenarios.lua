@@ -1,0 +1,958 @@
+-- Scénarios multijoueur de Dragon Bloodline (docs/multijoueur.md § 8). Les observations ne lisent pas le code
+-- du mod : positions des dragons d'après les appels à Render3DItem de chaque client (et les points de MODEL),
+-- joueurs, blessures, feux, zombies et sons d'après les objets simulés, messages d'après le journal du réseau
+-- (noms du tableau des messages du plan, § 4). Seuls les dragons du serveur sont lus dans son ModData
+-- (« DragonBloodline ».dragons, la vérité que le plan garde sur le serveur), pour les comparer aux images.
+local Strict = require("strict")
+local U = require("util")
+local Harness = require("harness")
+local Stubs = require("pz_stubs")
+
+-- Tolérances (à ajuster ici si besoin)
+local TOL = {
+    sameDragon = 1.5,      -- écart horizontal au plus entre deux clients qui dessinent le même dragon (cases)
+    sameDragonDz = 1.0,    -- … et en hauteur (étages)
+    serverGap = 2.5,       -- écart au plus entre l'image d'un client et la position du serveur (interpolée)
+    seatDz = 0.3,          -- hauteur d'un joueur monté vu par un autre client, par rapport à la selle dessinée
+    seatDh = 1.3,          -- distance horizontale au plus entre un monté et la selle dessinée
+    visible = 0.97,        -- part des images où un monté distant doit être dans le monde
+    invisibleRun = 0.35,   -- durée au plus d'une disparition (s)
+    heightOk = 0.97,       -- part des images où la hauteur doit être juste
+    riderPin = 0.05,       -- cavalier sur la selle de son image (cases)
+    fall = 0.5,            -- chute au plus d'un joueur côté client (étages)
+}
+
+local NET = "DragonBloodline"
+local KEY = { up = 200, down = 208, action = 203, fire = 205 }
+
+local function say(fmt, ...) print("   | " .. string.format(fmt, ...)) end
+
+local function nearest(list, x, y)
+    local best, bd = nil, 1e9
+    for _, d in ipairs(list or {}) do
+        local dd = U.dist2(d.x, d.y, x, y)
+        if dd < bd then best, bd = d, dd end
+    end
+    return best, bd
+end
+
+local function flying(d) return d.z >= 1.5 end
+
+local function diff(now, before)
+    local seen, out = {}, {}
+    for _, w in ipairs(before) do seen[w] = true end
+    for _, w in ipairs(now) do if not seen[w] then table.insert(out, w) end end
+    return out
+end
+
+local function has(list, pattern)
+    for _, w in ipairs(list) do if w:find(pattern) then return true end end
+    return false
+end
+
+return function(opts)
+    local here = opts.here
+    local overrides = {}
+    if not opts.real then
+        overrides["shared/DragonBloodline/DBL_ModelData.lua"] = here .. "/fixtures/DBL_ModelData.lua"
+        overrides["shared/DragonBloodline/DBL_SpriteData.lua"] = here .. "/fixtures/DBL_SpriteData.lua"
+    end
+    local H = Harness.new({
+        seed = opts.seed, verbose = opts.verbose, modRoot = opts.root, overrides = overrides, patches = opts.patches,
+        latency = opts.latency, jitter = opts.jitter, shuffle = opts.shuffle,
+        sandbox = { DragonBloodline = { WildDragons = 1, PassHours = 0.25, AttackChance = 0, AttackDamage = 1.0,
+                                        RidersAreSafe = true, FlightSpeed = 1.0, BreathBurns = true, GroundFires = true } },
+    })
+    local function sandbox(k, v)
+        local t = U.deepcopy(H.sandbox.DragonBloodline)
+        t[k] = v
+        H:setSandbox("DragonBloodline", t)
+    end
+    print(string.format("== banc multijoueur : %s ; données %s ; graine %d ; latence %d+%d ms%s", opts.root,
+        opts.real and "du mod" or "tests/fixtures", opts.seed, H.net.latency, H.net.jitter,
+        H.net.shuffle and ", paquets mélangés" or ""))
+    local S = H:startServer()
+    local A = H:connect("A", { id = 3, user = "joueurA", x = 100.5, y = 100.5, z = 0, trait = true, coopHost = true })
+    local B = H:connect("B", { id = 7, user = "joueurB", x = 104.5, y = 100.5, z = 0 })
+    local C = H:connect("C", { id = 12, user = "joueurC", x = 100.5, y = 106.5, z = 0 })
+    local CL = { A, B, C }
+    local function sp(c) return S.players[c.spec.id] end
+    local function lp(c) return c.localPlayer end
+    local function seated(c) local p = lp(c); return p._sit and p._vars.DBL_Riding == true end
+    local function riding(v) return v == true or v == "true" end
+
+    -- sondes communes : dernière image avec des flammes du souffle (quads additifs) chez chaque client
+    H:onFrame(function(p, f)
+        if f.quads21 > 0 then p.lastFireDraw = f.t; p.fireFrames = (p.fireFrames or 0) + 1 end
+    end)
+
+    local ctx = {}
+    local function seatMsgs(since, where)
+        return H.net:find({ dir = "S>C", cmd = "seat", since = since, delivered = true,
+                            where = function(e) return type(e.args) == "table" and (not where or where(e.args)) end })
+    end
+    local function dragonId()
+        if ctx.dragonId then return ctx.dragonId end
+        H:fail("identifiant du dragon de A inconnu : aucun message « seat » avec r = " .. A.spec.id .. " reçu (plan § 4)")
+    end
+    local function doubles(p, t0, t1)
+        local list = {}
+        for _, s in ipairs(p.sounds) do if s.t >= t0 and s.t <= t1 then table.insert(list, s) end end
+        local out = {}
+        for i = 1, #list do
+            for j = i + 1, #list do
+                local a, b = list[i], list[j]
+                if b.t - a.t > 250 then break end
+                if a.name == b.name and U.dist2(a.x, a.y, b.x, b.y) < 6 then
+                    table.insert(out, string.format("%s deux fois en %d ms (%s puis %s) à %.2f s", a.name,
+                        math.floor(b.t - a.t), a.how, b.how, a.t / 1000))
+                end
+            end
+        end
+        return out
+    end
+    local function noDoubles(list, t0, t1, what)
+        for _, c in ipairs(list) do
+            local d = doubles(c, t0, t1)
+            H:check(#d == 0, string.format("son en double chez %s %s : %s (emitter:playSound est déjà relayé aux voisins ; "
+                .. "en MP, jouer en local avec playSoundImpl, R3 §4)", c.name, what, d[1] or ""))
+        end
+    end
+    local function serverFiresSince(t)
+        local out = {}
+        for _, f in ipairs(H.serverFires) do if f.t >= t and not f.refused then table.insert(out, f) end end
+        return out
+    end
+    local function drawnNear(c, x, y, maxd)
+        local d, dd = nearest(c.frame.dragons, x, y)
+        if d and dd <= (maxd or 8) then return d, dd end
+        return nil, dd
+    end
+
+    -- ================================================================ scénarios
+    local SC = {}
+
+    SC[#SC + 1] = { id = "0", title = "connexion : chargement, hello et réponse du serveur", fn = function()
+        local probs = {}
+        for k in pairs(H.syntaxProblems) do table.insert(probs, k) end
+        table.sort(probs)
+        H:check(#probs == 0, "syntaxe inconnue de Kahlua (Lua 5.1) : " .. table.concat(probs, " ; "))
+        for k in pairs(S.requireMissing) do
+            if k:find("client/", 1, true) then H:fail("le serveur demande un module de client/ : " .. k) end
+        end
+        H:run(3)
+        local srvFiles = U.listLua(H.modRoot .. "/server")
+        say("fichiers : serveur %d (server/ : %d), client %d", #S.files, #srvFiles, #A.files)
+        for _, c in ipairs(CL) do
+            local hello = H.net:find({ dir = "C>S", from = c.name, cmd = "hello", module = NET })
+            if #hello == 0 then
+                local sent = H.net:find({ dir = "C>S", from = c.name })
+                H:fail(string.format("le client %s n'a jamais envoyé « hello » au serveur (plan § 4 : à la création du joueur, "
+                    .. "module %s) ; commandes envoyées par %s : %s%s", c.name, NET, c.name,
+                    #sent > 0 and (#sent .. ", dont " .. tostring(sent[1].cmd)) or "aucune",
+                    #srvFiles == 0 and " ; il n'y a aucun fichier dans server/" or ""))
+            end
+            local snap = H.net:find({ dir = "S>C", to = c.name, cmd = "snap", delivered = true })
+            if #snap == 0 then
+                H:fail(string.format("le serveur n'a jamais répondu à « hello » de %s (pas de « snap » reçu) ; gestionnaires "
+                    .. "OnClientCommand sur le serveur : %d ; fichiers exécutés sur le serveur : %s", c.name,
+                    #(S.handlers.OnClientCommand or {}), table.concat(S.files, ", ")))
+            end
+            say("%s : hello %s, snap reçu après %.0f ms", c.name, U.dump(hello[1].args, 2), snap[1].at - hello[1].t)
+        end
+        return "trois clients connectés, hello → snap"
+    end }
+
+    SC[#SC + 1] = { id = "a", title = "tous voient le même dragon sauvage, au même endroit, pendant son vol", fn = function()
+        sandbox("WildDragons", 1); sandbox("AttackChance", 0); sandbox("PassHours", 0.25)
+        local rec = { A = {}, B = {}, C = {} }
+        local track = {}
+        local fr = H:onFrame(function(p, f)
+            local ds = {}
+            for _, d in ipairs(f.dragons) do if flying(d) then table.insert(ds, { x = d.x, y = d.y, z = d.z }) end end
+            table.insert(rec[p.name], { t = f.t, px = p.localPlayer._x, py = p.localPlayer._y, ds = ds })
+        end)
+        local st = H:onServerTick(function()
+            local ds = {}
+            for _, d in ipairs(H:serverDragons()) do
+                if d.state ~= "away" then table.insert(ds, { id = d.id, x = d.x, y = d.y, z = d.z or 0 }) end
+            end
+            table.insert(track, { t = H.now, ds = ds })
+        end)
+        local function enough()
+            local lastDraw = 0
+            for _, n in ipairs({ "A", "B", "C" }) do
+                local k = 0
+                for _, s in ipairs(rec[n]) do if #s.ds > 0 then k = k + 1; lastDraw = math.max(lastDraw, s.t) end end
+                if k < 60 then return false end
+            end
+            return H.now - lastDraw > 3000
+        end
+        H:runUntil(enough, 300, 1.0)
+        H:removeProbe(fr); H:removeProbe(st)
+        -- comparaisons entre clients (images à moins de 40 ms l'une de l'autre)
+        local cmp, worst, missing = 0, nil, nil
+        local seenBy = {}
+        for _, X in ipairs({ "A", "B", "C" }) do
+            seenBy[X] = 0
+            for _, s in ipairs(rec[X]) do if #s.ds > 0 then seenBy[X] = seenBy[X] + 1 end end
+        end
+        for _, X in ipairs({ "A", "B", "C" }) do
+            for _, Y in ipairs({ "A", "B", "C" }) do
+                if X ~= Y then
+                    local ys, j = rec[Y], 1
+                    for _, sx in ipairs(rec[X]) do
+                        if #sx.ds > 0 then
+                            while j < #ys and ys[j + 1].t <= sx.t do j = j + 1 end
+                            local sy = ys[j]
+                            if ys[j + 1] and math.abs(ys[j + 1].t - sx.t) < math.abs(sy.t - sx.t) then sy = ys[j + 1] end
+                            if sy and math.abs(sy.t - sx.t) <= 40 then
+                                for _, dx in ipairs(sx.ds) do
+                                    if U.dist2(sy.px, sy.py, dx.x, dx.y) <= 25 then
+                                        local dy, dd = nearest(sy.ds, dx.x, dx.y)
+                                        cmp = cmp + 1
+                                        if not dy then
+                                            missing = missing or string.format("à %.2f s, %s dessine un dragon en vol en (%.1f, %.1f, z %.1f), "
+                                                .. "à %.0f cases de %s, mais %s n'en dessine aucun", sx.t / 1000, X, dx.x, dx.y, dx.z,
+                                                U.dist2(sy.px, sy.py, dx.x, dx.y), Y, Y)
+                                        else
+                                            local dz = math.abs(dy.z - dx.z)
+                                            if not worst or dd > worst.dd then
+                                                worst = { dd = dd, dz = dz, t = sx.t, X = X, Y = Y, a = dx, b = dy }
+                                            end
+                                            if dz > TOL.sameDragonDz and (not worst.dzBad) then worst.dzBad = dz end
+                                        end
+                                    end
+                                end
+                            end
+                        end
+                    end
+                end
+            end
+        end
+        say("images avec un dragon en vol : A %d, B %d, C %d ; %d comparaisons", seenBy.A, seenBy.B, seenBy.C, cmp)
+        H:check(cmp > 0, string.format("aucun dragon sauvage vu en vol par deux clients à la fois en %.0f s (A %d images, "
+            .. "B %d, C %d)", H.now / 1000, seenBy.A, seenBy.B, seenBy.C))
+        H:check(not missing, (missing or "") .. " : chaque client a ses propres dragons (R1 §5.1) ?")
+        H:check(worst.dd <= TOL.sameDragon, string.format("à %.2f s, %s et %s dessinent le dragon à %.2f cases l'un de l'autre "
+            .. "(%s : %.1f, %.1f ; %s : %.1f, %.1f ; au plus %.1f)", worst.t / 1000, worst.X, worst.Y, worst.dd,
+            worst.X, worst.a.x, worst.a.y, worst.Y, worst.b.x, worst.b.y, TOL.sameDragon))
+        H:check(not worst.dzBad, string.format("hauteur différente entre deux clients : %.2f étage", worst.dzBad or 0))
+        -- comparaison avec le serveur (position interpolée entre deux tics)
+        local srvMax, srvN = 0, 0
+        for _, X in ipairs({ "A", "B", "C" }) do
+            local k = 1
+            for _, s in ipairs(rec[X]) do
+                if #s.ds > 0 then
+                    while k < #track and track[k + 1].t <= s.t do k = k + 1 end
+                    local t1, t2 = track[k], track[k + 1]
+                    if t1 and t2 and #t1.ds > 0 then
+                        for _, d in ipairs(s.ds) do
+                            local best = 1e9
+                            for _, a in ipairs(t1.ds) do
+                                local b2
+                                for _, b in ipairs(t2.ds) do if b.id == a.id then b2 = b end end
+                                local f = (s.t - t1.t) / math.max(1, t2.t - t1.t)
+                                local x = b2 and (a.x + (b2.x - a.x) * f) or a.x
+                                local y = b2 and (a.y + (b2.y - a.y) * f) or a.y
+                                best = math.min(best, U.dist2(x, y, d.x, d.y))
+                            end
+                            srvN = srvN + 1
+                            srvMax = math.max(srvMax, best)
+                        end
+                    end
+                end
+            end
+        end
+        if srvN > 0 then
+            say("écart avec le serveur : au plus %.2f case(s) sur %d images", srvMax, srvN)
+            H:check(srvMax <= TOL.serverGap, string.format("un client dessine le dragon à %.2f cases de sa position sur le serveur (au plus %.1f)",
+                srvMax, TOL.serverGap))
+        else
+            say("dragons du serveur illisibles (ModData DragonBloodline.dragons) : pas de comparaison avec le serveur")
+        end
+        return string.format("%d comparaisons entre clients, écart max %.2f case(s)%s", cmp, worst.dd,
+            srvN > 0 and string.format(", %.2f avec le serveur", srvMax) or "")
+    end }
+
+    SC[#SC + 1] = { id = "b", title = "un dragon sauvage attaque B (sans le trait)", fn = function()
+        sandbox("AttackChance", 100); sandbox("WildDragons", 1); sandbox("PassHours", 0.25)
+        H:setVehicle(A, true); H:setVehicle(C, true)          -- A et C à l'abri dans une voiture, à côté de B
+        say("A et C en voiture à côté de B (%.1f, %.1f) : seul B peut être visé", lp(B)._x, lp(B)._y)
+        local strikes, claw = 0, false
+        local res = {}
+        while strikes < 5 and not claw do
+            local srv0, loc0, bump0 = Stubs.wounds(sp(B)), Stubs.wounds(lp(B)), lp(B)._bumpCount
+            local hit = H:runUntil(function()
+                return #Stubs.wounds(sp(B)) > #srv0 or #Stubs.wounds(lp(B)) > #loc0 or lp(B)._bumpCount > bump0
+            end, 600, 0.1)
+            H:check(hit, string.format("B n'a pas été attaqué en 600 s (AttackChance 100, B dehors) ; %d attaque(s) avant", strikes))
+            strikes = strikes + 1
+            local t0 = H.now
+            H:run(0.6)
+            local srvNew = diff(Stubs.wounds(sp(B)), srv0)
+            local locNew = diff(Stubs.wounds(lp(B)), loc0)
+            say("attaque %d à %.1f s : serveur %s ; client de B %s", strikes, t0 / 1000,
+                #srvNew > 0 and table.concat(srvNew, ",") or "rien", #locNew > 0 and table.concat(locNew, ",") or "rien")
+            if #srvNew == 0 and #locNew == 0 then
+                H:fail(string.format("B renversé (setBumpType) mais blessé nulle part, ni sur le serveur ni chez lui"))
+            end
+            if #srvNew == 0 then
+                H:run(2.5)
+                H:fail(string.format("B blessé seulement sur son client (%s), rien sur le serveur : le serveur fait autorité sur le "
+                    .. "BodyDamage, ces blessures sont effacées par sa synchro (après 2,5 s chez B : %s) ; blesser sur le serveur "
+                    .. "puis sendDamage (R3 §3)", table.concat(locNew, ","),
+                    #Stubs.wounds(lp(B)) > 0 and table.concat(Stubs.wounds(lp(B)), ",") or "rien"))
+            end
+            H:run(2.5)
+            local after = Stubs.wounds(lp(B))
+            for _, w in ipairs(srvNew) do
+                local found = false
+                for _, x in ipairs(after) do if x == w then found = true end end
+                H:check(found, "blessure " .. w .. " du serveur absente chez B après 2,5 s (sendDamage ?)")
+            end
+            local kind = (has(srvNew, ":cut") or has(srvNew, ":scratch")) and "griffes" or "feu"
+            if kind == "griffes" then
+                claw = true
+                H:check(lp(B)._bumpCount > bump0, "griffes : pas de renversement chez la victime (setBumpType sur le joueur LOCAL "
+                    .. "de B, par son client ; le serveur ne joue pas d'animation, R3 §3.3)"
+                    .. (sp(B)._bumpServer > 0 and " — setBumpType appelé sur la copie du serveur" or ""))
+            else
+                H:check((B.lastFireDraw or -1) >= t0 - 1000, "feu : pas de jet de flammes dessiné chez la victime B")
+            end
+            noDoubles({ B, C }, t0 - 5000, H.now, "pendant l'attaque")
+            local halos = {}
+            for _, h in ipairs(B.halos) do if h.t >= t0 - 3000 then table.insert(halos, h.kind .. h.text) end end
+            say("   %s ; blessures persistantes chez B ; textes chez B : %s", kind, #halos > 0 and table.concat(halos, " ") or "aucun")
+            table.insert(res, kind)
+        end
+        sandbox("AttackChance", 0)
+        if not claw then say("pas de coup de griffes en %d attaques : renversement non vérifié", strikes) end
+        H:setVehicle(A, false); H:setVehicle(C, false)
+        return string.format("%d attaque(s) (%s), blessures du serveur gardées par B, %s", strikes, table.concat(res, ", "),
+            claw and "renversement chez B" or "renversement non vérifié")
+    end }
+
+    SC[#SC + 1] = { id = "c", title = "A (dragonnier) appelle un dragon et monte", fn = function()
+        sandbox("WildDragons", 0); sandbox("AttackChance", 0)
+        local ds, readable = H:serverDragons()
+        if readable then
+            -- un dragon sauvage posé pour se reposer (jusqu'à 1,5 h de jeu = 225 s) empêcherait l'appel
+            H:runUntil(function()
+                for _, d in ipairs(H:serverDragons()) do if d.state ~= "away" then return false end end
+                return true
+            end, 300, 1.0)
+        end
+        H:setVehicle(A, false); H:setVehicle(C, false)      -- au cas où (b) s'est arrêté avant de les faire sortir
+        H:teleport(A, 100.5, 100.5, 0); H:teleport(B, 104.5, 97.5, 0)
+        H:walk(C, 110.5, 103.5)
+        H:run(1)
+        local t0 = H.now
+        H:press(A, KEY.action)
+        local landed = H:runUntil(function()
+            local d = drawnNear(A, lp(A)._x, lp(A)._y, 8)
+            return d and d.anim == "idle"
+        end, 70, 0.2)
+        if not landed then
+            local call = H.net:find({ dir = "C>S", from = "A", cmd = "call", since = t0 })
+            local ds, halos = {}, {}
+            for _, d in ipairs(A.frame.dragons) do
+                table.insert(ds, string.format("%s à %.0f cases", d.anim, U.dist2(d.x, d.y, lp(A)._x, lp(A)._y)))
+            end
+            for _, h in ipairs(A.halos) do if h.t >= t0 then table.insert(halos, h.kind .. h.text) end end
+            H:fail(string.format("%s ; A dessine : %s ; textes chez A : %s",
+                #call == 0 and "A a appuyé sur la touche d'action mais n'a pas envoyé « call » au serveur (plan § 4)"
+                    or "aucun dragon posé près de A 70 s après son appel (« call » envoyé)",
+                #ds > 0 and table.concat(ds, ", ") or "aucun dragon", #halos > 0 and table.concat(halos, " ") or "aucun"))
+        end
+        H:run(1.0)
+        local d = drawnNear(A, lp(A)._x, lp(A)._y, 8)
+        say("dragon posé chez A en (%.1f, %.1f) à %.1f case(s) de A, %.1f s après l'appel", d.x, d.y,
+            U.dist2(d.x, d.y, lp(A)._x, lp(A)._y), (H.now - t0) / 1000)
+        for _, c in ipairs({ B, C }) do
+            local e, dd = drawnNear(c, d.x, d.y, 20)
+            H:check(e, string.format("%s ne dessine pas le dragon posé près de A (en %.1f, %.1f)", c.name, d.x, d.y))
+            H:check(dd <= TOL.sameDragon and e.anim == "idle", string.format("%s dessine le dragon posé à %.2f cases de l'image de A (%s)",
+                c.name, dd, e.anim))
+        end
+        ctx.landed = { x = d.x, y = d.y }
+        local t1 = H.now
+        H:press(A, KEY.action)
+        local ok = H:runUntil(function() return seated(A) end, 3)
+        H:check(ok, "A n'est pas monté (assis avec DBL_Riding) 3 s après la touche d'action")
+        H:run(0.5)
+        local p = lp(A)
+        H:check(p._noclip and p._block, "A monté sans noclip ou sans déplacements bloqués")
+        local dd = drawnNear(A, p._x, p._y, 3)
+        H:check(dd and U.dist2(dd.x, dd.y, p._x, p._y) < 0.1 and math.abs(dd.z - p._z) < 0.1, "A pas sur la selle de son image du dragon")
+        local seats = seatMsgs(t1, function(a) return a.r == A.spec.id end)
+        local got = {}
+        for _, e in ipairs(seats) do got[e.to] = true; ctx.dragonId = ctx.dragonId or e.args.i end
+        for _, c in ipairs(CL) do
+            H:check(got[c.name], string.format("%s n'a pas reçu « seat » avec r = %d (A cavalier, plan § 4)", c.name, A.spec.id))
+        end
+        local okC = H:runUntil(function() local r = C.players[A.spec.id]; return r and riding(r._vars.DBL_Riding) end, 1.5)
+        H:check(okC, "C ne pose pas DBL_Riding sur sa copie de A (la variable n'est pas synchronisée, plan § 6)")
+        return string.format("dragon #%s posé près de A, vu au même endroit par B et C ; A en selle, « seat » reçu par tous",
+            tostring(ctx.dragonId))
+    end }
+
+    SC[#SC + 1] = { id = "d", deps = { "c" }, title = "B (sans le trait) monte derrière A ; refus pour C", fn = function()
+        local d = drawnNear(B, ctx.landed.x, ctx.landed.y, 20)
+        H:check(d, "B ne voit pas le dragon de A")
+        H:walkTo(B, d.x - d.hx * 2.5 + d.hy * 1.0, d.y - d.hy * 2.5 - d.hx * 1.0, 15)
+        local t0 = H.now
+        H:press(B, KEY.action)
+        local ok = H:runUntil(function() return seated(B) end, 3)
+        if not ok then
+            local sent = H.net:find({ dir = "C>S", from = "B", since = t0 })
+            H:fail(string.format("B n'est pas monté derrière A 3 s après la touche d'action (commandes de B : %s ; textes : %s)",
+                #sent > 0 and sent[1].cmd or "aucune", #B.halos > 0 and B.halos[#B.halos].text or "aucun"))
+        end
+        H:run(0.5)
+        local p = lp(B)
+        H:check(p._block, "B passager sans déplacements bloqués")
+        local e = drawnNear(B, p._x, p._y, 3)
+        H:check(e, "B ne dessine pas le dragon sous lui")
+        local dh = U.dist2(e.x, e.y, p._x, p._y)
+        local behind = (p._x - e.x) * e.hx + (p._y - e.y) * e.hy
+        say("B : %.2f case derrière la selle de son image (%.2f le long du dragon), dz %.2f", dh, behind, p._z - e.z)
+        H:check(dh >= 0.3 and dh <= 1.0 and behind < 0, string.format("B pas sur le siège arrière (%.2f case de la selle, "
+            .. "%.2f le long du dragon ; attendu 0,3 à 1 case derrière)", dh, behind))
+        H:check(math.abs(p._z - e.z) < TOL.seatDz, string.format("B pas à la hauteur de la selle (dz %.2f)", p._z - e.z))
+        local seats = seatMsgs(t0, function(a) return a.p == B.spec.id end)
+        local got = {}
+        for _, s in ipairs(seats) do got[s.to] = true end
+        for _, c in ipairs(CL) do
+            H:check(got[c.name], string.format("%s n'a pas reçu « seat » avec p = %d (B passager)", c.name, B.spec.id))
+        end
+        -- refus : C trop loin, puis C près mais le siège est pris
+        local tC = H.now
+        say("C à %.1f cases du dragon appuie sur la touche d'action", U.dist2(lp(C)._x, lp(C)._y, e.x, e.y))
+        H:press(C, KEY.action)
+        H:run(1.5)
+        H:check(not lp(C)._sit and #seatMsgs(tC, function(a) return a.p == C.spec.id or a.r == C.spec.id end) == 0,
+            "C monté sur le dragon à plus de 4,5 cases")
+        H:walkTo(C, e.x + e.hy * 2.5, e.y - e.hx * 2.5, 15)
+        tC = H.now
+        H:press(C, KEY.action)
+        local okC, errC = pcall(function()
+            local sent = H.net:find({ dir = "C>S", from = "C", since = tC })
+            if #sent == 0 then C.env.sendClientCommand(lp(C), NET, "board", { i = dragonId() }) end
+        end)
+        if not okC and Harness.isFailure(errC) then error(errC, 0) end
+        H:run(1.5)
+        H:check(not lp(C)._sit and #seatMsgs(tC, function(a) return a.p == C.spec.id or a.r == C.spec.id end) == 0,
+            "C monté alors que le siège arrière est pris")
+        H:walkTo(C, 110.5, 103.5, 15)
+        return "B assis derrière la selle ; C refusé (trop loin, puis siège pris)"
+    end }
+
+    SC[#SC + 1] = { id = "e", deps = { "d" }, title = "vol : A et B épinglés, visibles et à la bonne hauteur chez C", fn = function()
+        for _, c in ipairs({ A, B }) do sp(c)._maxFallSpeed = 0 end
+        local fall0 = #H.fallDamage
+        local st = { A = { n = 0, bad = 0, worst = 0 }, B = { n = 0, bad = 0, worst = 0, dz = 0 },
+                     C = {} }
+        for _, who in ipairs({ A, B }) do
+            st.C[who.name] = { frames = 0, vis = 0, measured = 0, hOk = 0, worstDz = 0, ride = 0, run = 0, maxRun = 0,
+                               lastVisible = nil }
+        end
+        local tStart = H.now
+        local probe = H:onFrame(function(p, f)
+            if f.t - tStart < 1000 then return end            -- 1 s de grâce au décollage
+            if p == A and seated(A) then
+                local e = nearest(f.dragons, lp(A)._x, lp(A)._y)
+                if e then
+                    st.A.n = st.A.n + 1
+                    local dd = math.sqrt(U.dist2(e.x, e.y, lp(A)._x, lp(A)._y) ^ 2 + (e.z - lp(A)._z) ^ 2)
+                    st.A.worst = math.max(st.A.worst, dd)
+                    if dd > TOL.riderPin then st.A.bad = st.A.bad + 1 end
+                end
+            elseif p == B then
+                local e = nearest(f.dragons, lp(B)._x, lp(B)._y)
+                if e then
+                    st.B.n = st.B.n + 1
+                    local dh = U.dist2(e.x, e.y, lp(B)._x, lp(B)._y)
+                    local dz = math.abs(e.z - lp(B)._z)
+                    st.B.worst = math.max(st.B.worst, dh)
+                    st.B.dz = math.max(st.B.dz, dz)
+                    if dh > 1.2 or dz > TOL.seatDz or not seated(B) then st.B.bad = st.B.bad + 1 end
+                end
+            elseif p == C then
+                for _, who in ipairs({ A, B }) do
+                    local s = st.C[who.name]
+                    local r = C.players[who.spec.id]
+                    s.frames = s.frames + 1
+                    if r and r._inWorld and not r._gone then
+                        s.vis = s.vis + 1
+                        if s.lastInvisible then
+                            s.maxRun = math.max(s.maxRun, (f.t - s.lastInvisible) / 1000)
+                            s.lastInvisible = nil
+                        end
+                        if riding(r._vars.DBL_Riding) then s.ride = s.ride + 1 end
+                        local e, dh = nearest(f.dragons, r._x, r._y)
+                        if e and dh > TOL.seatDh and dh <= 12 then
+                            s.offSeat = (s.offSeat or 0) + 1
+                            s.worstDh = math.max(s.worstDh or 0, dh)
+                        end
+                        if e and dh <= TOL.seatDh then
+                            s.measured = s.measured + 1
+                            local dz = math.abs(r._z - e.z)
+                            s.worstDz = math.max(s.worstDz, dz)
+                            if dz < TOL.seatDz then s.hOk = s.hOk + 1 end
+                        end
+                    else
+                        s.lastInvisible = s.lastInvisible or f.t
+                    end
+                end
+            end
+        end)
+        local stood0 = lp(B)._stoodUp
+        local ride0 = #H.net:find({ dir = "C>S", from = "A", cmd = "ride" })
+        local tFly = H.now
+        H:check(H:pilotTo(A, { z = 5.5 }, 8), "le dragon de A n'a pas décollé (touche monter, 8 s)")
+        H:check(H:pilotTo(A, { x = 110, y = 112, z = 5.5 }, 15), "A n'atteint pas le premier point du vol")
+        -- le serveur coupe le noclip (commande d'administrateur, changement de rôle) : remis au tic suivant ?
+        H:serverResetsNoclip(A)
+        H:runUntil(function() return lp(A)._noclipResetAt ~= nil end, 1)
+        local tn = lp(A)._noclipResetAt
+        H:check(H:runUntil(function() return lp(A)._noclip end, 0.2),
+            "noclip coupé par le serveur et pas remis en 0,2 s (le remettre à chaque tic de vol, R2 §5)")
+        say("noclip remis %.0f ms après sa coupure par le serveur", H.now - tn)
+        H:check(H:pilotTo(A, { x = 123.5, y = 108.5, z = 2.4, tol = 2.0 }, 15), "A n'atteint pas le point bas à côté du bâtiment")
+        say("A en vol stationnaire à côté du bâtiment (%.1f, %.1f, z %.2f) : cases d'air sur le serveur", lp(A)._x, lp(A)._y, lp(A)._z)
+        -- C tente de monter sur un dragon en vol
+        H:walkTo(C, 122.5, 111.5, 8)
+        local tC = H.now
+        H:press(C, KEY.action)
+        C.env.sendClientCommand(lp(C), NET, "board", { i = dragonId() })
+        H:run(2.0)
+        H:check(not lp(C)._sit and #seatMsgs(tC, function(a) return a.p == C.spec.id or a.r == C.spec.id end) == 0,
+            "C est monté sur un dragon en vol")
+        H:run(4.0)
+        H:walk(C, 110.5, 103.5)
+        H:check(H:pilotTo(A, { x = 108, y = 96, z = 5.0 }, 15), "A n'atteint pas le dernier point du vol")
+        H:run(1.0)
+        H:removeProbe(probe)
+        local dur = (H.now - tFly) / 1000
+        local rides = #H.net:find({ dir = "C>S", from = "A", cmd = "ride" }) - ride0
+        -- bilan
+        say("A : %d images, écart à la selle au plus %.3f ; B : %d images, au plus %.2f case et dz %.2f de la selle ; %.1f « ride »/s",
+            st.A.n, st.A.worst, st.B.n, st.B.worst, st.B.dz, rides / dur)
+        H:check(st.A.n > 100 and st.A.bad == 0, string.format("A pas épinglé sur la selle de son image (%d images sur %d, écart max %.3f)",
+            st.A.bad, st.A.n, st.A.worst))
+        H:check(st.B.n > 100 and st.B.bad == 0, string.format("B pas épinglé sur le siège arrière de son image pendant le vol "
+            .. "(%d images sur %d ; distance max %.2f, dz max %.2f)", st.B.bad, st.B.n, st.B.worst, st.B.dz))
+        H:check(lp(B)._stoodUp == stood0, "B s'est relevé en plein vol")
+        for _, who in ipairs({ A, B }) do
+            local s = st.C[who.name]
+            if s.lastInvisible then s.maxRun = math.max(s.maxRun, (H.now - s.lastInvisible) / 1000) end
+            local fv = s.vis / math.max(1, s.frames)
+            say("chez C, %s : visible %d/%d images (%.0f %%), plus longue disparition %.2f s, hauteur juste %d/%d (pire %.2f), "
+                .. "DBL_Riding %d", who.name, s.vis, s.frames, fv * 100, s.maxRun, s.hOk, s.measured, s.worstDz, s.ride)
+            H:check(fv >= TOL.visible and s.maxRun <= TOL.invisibleRun, string.format("%s retiré du monde chez C pendant le vol "
+                .. "(visible %.0f %% des images, disparition jusqu'à %.2f s) : la case (x, y, étage) n'existe pas chez C ; créer les "
+                .. "cases autour du siège (createNewGridSquare, R2 §2, plan § 6)", who.name, fv * 100, s.maxRun))
+            if (s.offSeat or 0) > s.vis * 0.03 then
+                H:fail(string.format("la copie de %s chez C n'est pas sur le siège du dragon que C dessine (%d images sur %d à plus de "
+                    .. "%.1f case, jusqu'à %.1f) : épingler la copie distante au siège à chaque OnTick (plan § 6)", who.name,
+                    s.offSeat, s.vis, TOL.seatDh, s.worstDh))
+            end
+            H:check(s.measured >= s.vis * 0.5, string.format("C ne dessine pas le dragon sous %s (%d images mesurées sur %d)",
+                who.name, s.measured, s.vis))
+            H:check(s.hOk >= s.measured * TOL.heightOk, string.format("%s pas à la hauteur de la selle chez C (%d/%d images justes, "
+                .. "écart jusqu'à %.2f étage ; z est arrondi à l'étage dans les paquets, R2 §1 : épingler la copie)", who.name,
+                s.hOk, s.measured, s.worstDz))
+            H:check(s.ride >= s.vis * TOL.visible, string.format("DBL_Riding absent sur la copie de %s chez C (%d/%d images)",
+                who.name, s.ride, s.vis))
+        end
+        for i = fall0 + 1, #H.fallDamage do
+            local f = H.fallDamage[i]
+            H:fail(string.format("dégâts de chute sur le serveur pour %s à %.1f s (vitesse %.1f) : remettre la chute à zéro des "
+                .. "montés à chaque OnTick du serveur (R2 §3)", f.user, f.t / 1000, f.speed))
+        end
+        for _, c in ipairs({ A, B }) do
+            H:check(sp(c)._maxFallSpeed < 1.0, string.format("la copie de %s tombe sur le serveur (vitesse de chute jusqu'à %.1f "
+                .. "étage/s, près du bâtiment) : setFallTime(0), setLastFallSpeed(0), setbFalling(false) à chaque OnTick (R2 §3)",
+                c.name, sp(c)._maxFallSpeed))
+        end
+        for _, v in ipairs(H.speedViolations) do H:fail(string.format("anti-triche de vitesse : %s à %.1f cases/s", v.user, v.v)) end
+        return string.format("%.0f s de vol, A et B visibles chez C (%.0f %% et %.0f %%), hauteur à %.2f près, pas de chute sur le serveur",
+            dur, st.C.A.vis / math.max(1, st.C.A.frames) * 100, st.C.B.vis / math.max(1, st.C.B.frames) * 100,
+            math.max(st.C.A.worstDz, st.C.B.worstDz))
+    end }
+
+    SC[#SC + 1] = { id = "f", deps = { "e" }, title = "souffle de A : vrais feux sur le serveur, flammes chez C, zombies", fn = function()
+        H:walk(C, 95.5, 111.5)
+        H:check(H:pilotTo(A, { x = 94, y = 116, z = 2.5 }, 15), "A n'atteint pas le point de départ du souffle")
+        H:pilot(A, { x = 100, y = 116, z = 2.5, coast = 0.5 })
+        H:runUntil(function() return lp(A)._x >= 98.5 end, 6)
+        H:pilot(A, { z = 2.5 })
+        H:run(1.2)
+        local e = drawnNear(A, lp(A)._x, lp(A)._y, 3)
+        H:check(e, "A ne dessine pas son dragon")
+        local hx, hy = e.hx, e.hy
+        local function at(dist, lat) return e.x + hx * dist - hy * lat, e.y + hy * dist + hx * lat end
+        local zs = {}
+        local function zombie(dist, lat, owner, inCone)
+            local x, y = at(dist, lat)
+            local t = H.world:addZombie(x, y, 0, owner)
+            table.insert(zs, { t = t, owner = owner, cone = inCone })
+        end
+        zombie(3.0, 0.0, "C", true); zombie(3.5, -0.4, "C", true); zombie(4.5, 0.4, "C", true)
+        zombie(5.0, 0.0, "A", true); zombie(6.0, -0.3, "A", true); zombie(5.5, 0.3, "B", true)
+        zombie(-4.0, 0.0, "C", false)
+        for _, tr in ipairs({ { 5.5, 1.0 }, { 6.5, -1.0 } }) do
+            local x, y = at(tr[1], tr[2])
+            H.world:addTree(math.floor(x), math.floor(y))
+        end
+        H:run(0.6)
+        local local0 = 0
+        for _, c in ipairs(CL) do local0 = local0 + c.stats.localFires end
+        local t0 = H.now
+        H:press(A, KEY.fire)
+        H:run(1.5)
+        -- vrais feux
+        local fires = serverFiresSince(t0)
+        local sent = H.net:find({ dir = "C>S", from = "A", cmd = "breath", since = t0 })
+        H:check(#fires >= 1, string.format("aucun vrai feu sur le serveur 1,5 s après le souffle de A (« breath » envoyé : %d ; "
+            .. "StartFire ne fait rien sur un client, R3 §1.1 ; appels sur les clients : %d)", #sent,
+            A.stats.clientStartFire + B.stats.clientStartFire + C.stats.clientStartFire))
+        H:check(#fires <= 4, "plus de 4 vrais feux pour un souffle : " .. #fires)
+        local localNow = 0
+        for _, c in ipairs(CL) do localNow = localNow + c.stats.localFires end
+        H:check(localNow == 0, string.format("%d feu(x) au sol créé(s) sur un client (IsoFire + AddTileObject) : ils n'existent que chez "
+            .. "lui (R3 §5.1) ; en MP, pas de petites flammes au sol (plan § 1)", localNow))
+        -- flammes chez C et B
+        for _, c in ipairs({ C, B }) do
+            H:check((c.lastFireDraw or -1) >= t0, c.name .. " ne dessine pas les flammes du souffle de A (« breathFx », plan § 4)")
+        end
+        -- zombies
+        local function onFireAt(p, z) local c = p.zombieById[z.t.id]; return c and c._onFire end
+        local function litBy(z)
+            local who = {}
+            for _, l in ipairs(H.fireLog) do if l.zid == z.t.id and l.t >= t0 then who[l.proc] = true end end
+            local k = {}
+            for n in pairs(who) do table.insert(k, n) end
+            table.sort(k)
+            return table.concat(k, ",")
+        end
+        local owners = { A = A, B = B, C = C }
+        local lit = 0
+        for _, z in ipairs(zs) do
+            local own = owners[z.owner]
+            if z.cone then
+                H:check(onFireAt(own, z), string.format("zombie de %s dans le cône pas en feu chez son propriétaire (SetOnFire appelé par : %s) ; "
+                    .. "chaque client enflamme SES zombies du cône (not z:isRemoteZombie(), R3 §2.5)", z.owner, litBy(z) ~= "" and litBy(z) or "personne"))
+                lit = lit + 1
+            else
+                H:check(not onFireAt(own, z), "zombie derrière le dragon en feu")
+            end
+        end
+        H:run(3.0)
+        for _, z in ipairs(zs) do
+            if z.cone then
+                H:check(onFireAt(owners[z.owner], z) and onFireAt(S, z), string.format("zombie de %s enflammé puis éteint", z.owner))
+                for _, c in ipairs(CL) do
+                    H:check(onFireAt(c, z), string.format("zombie de %s en feu chez son propriétaire mais pas chez %s", z.owner, c.name))
+                end
+            end
+        end
+        noDoubles(CL, t0 - 500, H.now, "pendant le souffle")
+        ctx.lastBreath = t0
+        local sv = 0
+        for _, f in ipairs(H.startFireCalls) do if f.t >= t0 and f.proc ~= "S" then sv = sv + 1 end end
+        return string.format("%d vrai(s) feu(x) sur le serveur, flammes chez B et C, %d zombies enflammés par leur propriétaire%s",
+            #fires, lit, sv > 0 and string.format(" (StartFire appelé %d fois sur un client, sans effet)", sv) or "")
+    end }
+
+    SC[#SC + 1] = { id = "i1", deps = { "e" }, title = "messages forgés pendant le vol (ride, dismount, breath)", fn = function()
+        local id = dragonId()
+        local e = drawnNear(C, lp(A)._x, lp(A)._y, 10)
+        H:check(e, "C ne dessine pas le dragon de A")
+        -- 1. B envoie « ride » pour le dragon de A : position plausible (5 cases, sous la limite de saut de 8 cases),
+        --    numéros de séquence plus grands que ceux du cavalier : seul le contrôle de l'expéditeur peut le refuser
+        local fx, fy, fz = e.x + e.hy * 5, e.y - e.hx * 5, e.z + 0.5
+        local bad = 0
+        local pr = H:onFrame(function(p, f)
+            if p ~= C then return end
+            for _, d in ipairs(f.dragons) do if U.dist2(d.x, d.y, fx, fy) < 1.5 then bad = bad + 1 end end
+        end)
+        for k = 1, 5 do
+            B.env.sendClientCommand(lp(B), NET, "ride", { i = id, q = 1000000 + k, x = fx, y = fy, z = fz, a = e.hx, b = e.hy,
+                                                           u = 0, w = 0, m = "fly", f = 1 })
+            H:run(0.12)
+        end
+        H:run(1.0)
+        H:removeProbe(pr)
+        H:check(bad == 0, string.format("« ride » forgé par B (pas le cavalier) accepté : C dessine le dragon au point forgé (%d images)", bad))
+        for _, d in ipairs(H:serverDragons()) do
+            H:check(U.dist2(d.x, d.y, fx, fy) > 1.5, "« ride » forgé par B : le serveur a déplacé le dragon au point forgé")
+        end
+        -- 2. B envoie « dismount »
+        local t2 = H.now
+        B.env.sendClientCommand(lp(B), NET, "dismount", { i = id, x = lp(B)._x, y = lp(B)._y, z = 0 })
+        H:run(1.0)
+        H:check(seated(A) and #seatMsgs(t2, function(a) return a.i == id and a.r == nil end) == 0,
+            "« dismount » forgé par B : A a perdu son dragon")
+        -- 3. A envoie un souffle à 20 cibles (après le délai de 3 s)
+        H:run(math.max(0, 3.5 - (H.now - (ctx.lastBreath or 0)) / 1000))
+        local d = drawnNear(A, lp(A)._x, lp(A)._y, 3)
+        local targets = {}
+        for k = 0, 19 do
+            local dist, lat = 2 + (k % 5), (k // 5) - 1.5
+            local x = math.floor(d.x + d.hx * dist - d.hy * lat)
+            local y = math.floor(d.y + d.hy * dist + d.hx * lat)
+            table.insert(targets, { x, y, 0, "tree", x = x, y = y, z = 0, k = "tree" })
+        end
+        local t3 = H.now
+        A.env.sendClientCommand(lp(A), NET, "breath", { i = id, x = d.x, y = d.y, z = d.z, a = d.hx, b = d.hy, r = 10, t = targets })
+        H:run(2.5)
+        local n3 = #serverFiresSince(t3)
+        H:check(n3 <= 4, string.format("« breath » forgé avec 20 cibles : %d vrais feux sur le serveur (au plus 4, plan § 4)", n3))
+        -- 4. cibles à 100 cases du dragon (près de C, déplacé là-bas pour que le serveur ait les cases)
+        H:run(3.5)
+        local cx, cy = math.floor(d.x) + 100.5, math.floor(d.y) + 0.5
+        H:teleport(C, cx, cy, 0)
+        H:run(1.0)
+        local far = {}
+        for k = 3, 6 do table.insert(far, { cx + k, cy, 0, "tree", x = math.floor(cx + k), y = math.floor(cy), z = 0, k = "tree" }) end
+        local t4 = H.now
+        A.env.sendClientCommand(lp(A), NET, "breath", { i = id, x = d.x, y = d.y, z = d.z, a = d.hx, b = d.hy, r = 10, t = far })
+        H:run(2.5)
+        for _, f in ipairs(serverFiresSince(t4)) do
+            H:check(U.dist2(f.x, f.y, cx, cy) > 10, string.format("« breath » forgé avec des cibles à 100 cases du dragon : feu allumé en %d,%d",
+                f.x, f.y))
+        end
+        H:teleport(C, 95.5, 111.5, 0)
+        -- 5. B (passager) envoie un souffle
+        H:run(3.5)
+        local t5 = H.now
+        B.env.sendClientCommand(lp(B), NET, "breath", { i = id, x = d.x, y = d.y, z = d.z, a = d.hx, b = d.hy, r = 10,
+                                                         t = { targets[1], targets[2] } })
+        H:run(2.0)
+        H:check(#serverFiresSince(t5) == 0, "« breath » forgé par B (passager, pas le cavalier) : feux allumés")
+        -- 6. messages mal formés : le serveur ne doit pas planter
+        local okm, errm = pcall(function()
+            B.env.sendClientCommand(lp(B), NET, "ride", {})
+            B.env.sendClientCommand(lp(B), NET, "ride", { i = "x", q = "y", x = "z" })
+            A.env.sendClientCommand(lp(A), NET, "breath", { i = id, t = "nope" })
+            A.env.sendClientCommand(lp(A), NET, "breath", { i = id, t = { { "a", "b" } } })
+            C.env.sendClientCommand(lp(C), NET, "mount", { i = { 1 } })
+            C.env.sendClientCommand(lp(C), NET, "zzz", { a = 1 })
+            C.env.sendClientCommand(lp(C), NET, "board", {})
+            H:run(1.0)
+        end)
+        if not okm then
+            if Harness.isFailure(errm) then errm = errm.msg end
+            H:fail("le serveur plante sur un message mal formé : " .. tostring(errm))
+        end
+        H:check(seated(A) and seated(B), "après les messages forgés, A ou B n'est plus en selle")
+        return "ride et dismount de B ignorés, souffle à 20 cibles plafonné, cibles lointaines et souffle du passager refusés, "
+            .. "messages mal formés sans erreur"
+    end }
+
+    SC[#SC + 1] = { id = "g", deps = { "e" }, title = "A se pose et descend ; B descend aussi", fn = function()
+        H:walk(C, 110.5, 106.5)
+        H:check(H:pilotTo(A, { x = 104.5, y = 112.5, z = 2.5, tol = 1.5 }, 15), "A n'atteint pas l'endroit où se poser")
+        H:pilot(A, { down = true })
+        local ok = H:runUntil(function()
+            local e = drawnNear(A, lp(A)._x, lp(A)._y, 3)
+            return e and e.anim == "idle"
+        end, 12, 0.1)
+        H:stopPilot(A)
+        H:check(ok, string.format("le dragon de A ne s'est pas posé (z %.2f)", lp(A)._z))
+        H:run(0.5)
+        local falls0 = { A = #lp(A)._falls, B = #lp(B)._falls }
+        local w0 = { A = Stubs.wounds(sp(A)), B = Stubs.wounds(sp(B)) }
+        local fd0 = #H.fallDamage
+        local t0 = H.now
+        H:press(A, KEY.action)
+        local okA = H:runUntil(function() return not lp(A)._sit and not lp(A)._block end, 3)
+        if not okA then
+            local sent = H.net:find({ dir = "C>S", from = "A", cmd = "dismount", since = t0 })
+            local zs = {}
+            for _, d in ipairs(H:serverDragons()) do table.insert(zs, string.format("#%s %s z %.2f", tostring(d.id), tostring(d.state), d.z or 0)) end
+            H:fail(string.format("A pas descendu du dragon posé 3 s après la touche d'action, pressée 0,5 s après l'atterrissage "
+                .. "(« dismount » envoyé : %d ; dragons du serveur : %s) ; le serveur sait-il déjà que le dragon est posé ? "
+                .. "(« ride » à 2 Hz posé : envoyer un état tout de suite à l'atterrissage)", #sent, table.concat(zs, ", ")))
+        end
+        local okB = H:runUntil(function() return not lp(B)._sit and not lp(B)._block end, 3)
+        H:check(okB, "B pas libéré quand A descend (plan § 4 : le passager descend aussi)")
+        H:run(1.0)
+        for _, c in ipairs({ A, B }) do
+            local p = lp(c)
+            H:check(math.abs(p._z) < 0.05 and not p._noclip, string.format("%s pas au sol après la descente (z %.2f, noclip %s)",
+                c.name, p._z, tostring(p._noclip)))
+            for i = falls0[c.name] + 1, #p._falls do
+                H:check(p._falls[i].height <= TOL.fall, string.format("%s est tombé de %.1f étage(s) en descendant", c.name, p._falls[i].height))
+            end
+            H:check(#diff(Stubs.wounds(sp(c)), w0[c.name]) == 0, c.name .. " blessé en descendant : " .. table.concat(diff(Stubs.wounds(sp(c)), w0[c.name]), ","))
+        end
+        H:check(#H.fallDamage == fd0, "dégâts de chute sur le serveur à la descente")
+        H:run(2.0)
+        for _, c in ipairs({ A, B }) do
+            H:check(not riding(lp(c)._vars.DBL_Riding), c.name .. " garde la pose de cavalier (DBL_Riding) 3 s après la descente")
+            local r = C.players[c.spec.id]
+            H:check(r and not riding(r._vars.DBL_Riding), "C garde DBL_Riding sur sa copie de " .. c.name .. " après la descente")
+        end
+        local e = drawnNear(C, lp(A)._x, lp(A)._y, 8)
+        H:check(e and e.anim == "idle", "C ne voit pas le dragon posé à côté de A")
+        ctx.landed = { x = e.x, y = e.y }
+        local free = seatMsgs(t0, function(a) return a.i == dragonId() and a.r == nil and a.p == nil end)
+        say("dragon posé en (%.1f, %.1f) ; « seat » sans cavalier ni passager reçu par %d client(s)", e.x, e.y, #free)
+        return "A et B au sol, sans chute ni blessure, pose retirée partout"
+    end }
+
+    SC[#SC + 1] = { id = "i2", deps = { "g" }, title = "messages forgés au sol (mount sans le trait, board sans cavalier)", fn = function()
+        local id = dragonId()
+        local e = drawnNear(C, ctx.landed.x, ctx.landed.y, 20)
+        H:check(e, "C ne voit pas le dragon posé")
+        H:walkTo(C, e.x + e.hy * 2.5, e.y - e.hx * 2.5, 15)
+        local t0 = H.now
+        C.env.sendClientCommand(lp(C), NET, "mount", { i = id })
+        H:run(1.5)
+        H:check(not lp(C)._sit and #seatMsgs(t0, function(a) return a.r == C.spec.id end) == 0, "« mount » forgé par C (sans le trait) accepté")
+        t0 = H.now
+        H:press(C, KEY.action)
+        H:run(1.5)
+        H:check(not lp(C)._sit and #seatMsgs(t0, function(a) return a.r == C.spec.id or a.p == C.spec.id end) == 0,
+            "C (sans le trait) est monté avec la touche d'action")
+        t0 = H.now
+        B.env.sendClientCommand(lp(B), NET, "board", { i = id })
+        H:run(1.5)
+        H:check(not lp(B)._sit and #seatMsgs(t0, function(a) return a.p == B.spec.id end) == 0,
+            "« board » accepté sur un dragon sans cavalier (plan : dragon monté et posé)")
+        H:walkTo(C, 110.5, 106.5, 15)
+        return "mount sans le trait et board sans cavalier refusés"
+    end }
+
+    SC[#SC + 1] = { id = "h", deps = { "g" }, title = "A se déconnecte en vol avec B : le dragon se pose, B libéré sans dégâts", fn = function()
+        local d = drawnNear(A, ctx.landed.x, ctx.landed.y, 20)
+        H:check(d, "A ne voit plus le dragon posé")
+        if U.dist2(lp(A)._x, lp(A)._y, d.x, d.y) > 3 then H:walkTo(A, d.x - d.hy * 2, d.y + d.hx * 2, 10) end
+        H:press(A, KEY.action)
+        H:check(H:runUntil(function() return seated(A) end, 3), "A ne remonte pas sur le dragon")
+        H:walkTo(B, d.x - d.hx * 2.5, d.y - d.hy * 2.5, 15)
+        H:press(B, KEY.action)
+        H:check(H:runUntil(function() return seated(B) end, 3), "B ne remonte pas derrière A")
+        H:check(H:pilotTo(A, { z = 5.5 }, 8), "le dragon ne décolle pas")
+        H:stopPilot(A)
+        H:run(1.0)
+        local z0 = lp(B)._z
+        H:check(z0 > 3 and seated(B), string.format("B n'est pas en l'air avec le dragon avant la déconnexion (z %.2f) : "
+            .. "son client suit-il sa copie du dragon monté par A ?", z0))
+        local rc = C.players[B.spec.id]
+        H:check(rc and rc._inWorld and rc._z > 3, "C ne voit pas B en l'air avant la déconnexion de A")
+        local falls0 = #lp(B)._falls
+        local w0 = Stubs.wounds(sp(B))
+        local fd0 = #H.fallDamage
+        local t0 = H.now
+        say("A se déconnecte à %.1f s, B à z %.2f", t0 / 1000, z0)
+        H:disconnect(A)
+        local zmin, zprev, maxDrop = z0, z0, 0
+        local pr = H:onFrame(function(p, f)
+            if p ~= B then return end
+            local z = lp(B)._z
+            if lp(B)._sit then maxDrop = math.max(maxDrop, zprev - z) end
+            zprev = z
+            zmin = math.min(zmin, z)
+        end)
+        local ok = H:runUntil(function() return not lp(B)._sit and not lp(B)._block and lp(B)._z < 0.05 end, 30, 0.1)
+        H:removeProbe(pr)
+        if not ok then
+            H:fail(string.format("B pas libéré au sol 30 s après la déconnexion de A (z %.2f, assis %s, bloqué %s) : le serveur "
+                .. "doit vérifier chaque seconde que le cavalier est en ligne et poser le dragon (plan § 5)", lp(B)._z,
+                tostring(lp(B)._sit), tostring(lp(B)._block)))
+        end
+        local tRel = (H.now - t0) / 1000
+        say("B libéré au sol %.1f s après la déconnexion ; descente au plus %.2f étage par image", tRel, maxDrop)
+        H:check(maxDrop < 0.5, string.format("B descend de %.2f étage en une image : chute au lieu d'une descente avec le dragon", maxDrop))
+        H:run(1.0)
+        for i = falls0 + 1, #lp(B)._falls do
+            H:check(lp(B)._falls[i].height <= TOL.fall, string.format("B est tombé de %.1f étage(s) (libéré en l'air ?)", lp(B)._falls[i].height))
+        end
+        H:check(#H.fallDamage == fd0, "dégâts de chute sur le serveur pour B")
+        H:check(#diff(Stubs.wounds(sp(B)), w0) == 0, "B blessé : " .. table.concat(diff(Stubs.wounds(sp(B)), w0), ","))
+        H:check(not lp(B)._noclip, "B garde le noclip après sa libération")
+        H:run(2.0)
+        H:check(not riding(lp(B)._vars.DBL_Riding), "B garde la pose de cavalier après sa libération")
+        H:check(C.players[A.spec.id] == nil, "C voit encore A après sa déconnexion")
+        return string.format("dragon posé avec B depuis z %.1f, B libéré au sol %.1f s après la déconnexion, sans chute ni blessure", z0, tRel)
+    end }
+
+    -- ================================================================ déroulement
+    local only
+    if opts.only then
+        only = {}
+        for s in opts.only:gmatch("[^,]+") do only[s] = true end
+        local changed = true
+        while changed do
+            changed = false
+            for _, sc in ipairs(SC) do
+                if only[sc.id] then
+                    for _, d in ipairs(sc.deps or {}) do if not only[d] then only[d] = true; changed = true end end
+                end
+            end
+        end
+    end
+    local status, failed = {}, 0
+    for _, sc in ipairs(SC) do
+        if only and not only[sc.id] then goto continue end
+        local skip
+        for _, d in ipairs(sc.deps or {}) do if status[d] ~= "ok" then skip = d end end
+        print(string.format("== (%s) %s", sc.id, sc.title))
+        if skip then
+            print(string.format("-> (%s) sauté : dépend de (%s)", sc.id, skip))
+            status[sc.id] = "sauté"
+        else
+            local t0 = H.now
+            local ok, res = xpcall(sc.fn, function(e)
+                if Harness.isFailure(e) then return e end
+                return debug.traceback(tostring(e), 2)
+            end)
+            if ok then
+                status[sc.id] = "ok"
+                print(string.format("-> (%s) OK en %.0f s simulées : %s", sc.id, (H.now - t0) / 1000, res or ""))
+            else
+                status[sc.id] = "échec"
+                failed = failed + 1
+                if Harness.isFailure(res) then
+                    print(string.format("ÉCHEC (%s) à %.1f s : %s", sc.id, H.now / 1000, res.msg))
+                else
+                    print(string.format("ÉCHEC (%s) : erreur du banc : %s", sc.id, tostring(res)))
+                end
+                print(H:context())
+                if not opts.keepGoing then return false end
+            end
+        end
+        ::continue::
+    end
+    -- vérifications de toute la partie
+    print("== bilan")
+    local fin = {}
+    for _, v in ipairs(H.violations) do table.insert(fin, string.format("appel interdit chez %s : %s", v.proc, v.msg)) end
+    for _, v in ipairs(H.speedViolations) do table.insert(fin, string.format("anti-triche de vitesse : %s à %.1f cases/s", v.user, v.v)) end
+    if H.net.rateDropped > 0 then table.insert(fin, H.net.rateDropped .. " commande(s) jetée(s) : plus de 300 par seconde") end
+    for _, f in ipairs(fin) do print("ÉCHEC : " .. f) end
+    local unknown = {}
+    for _, p in ipairs(H.procs) do
+        for k in pairs(p.unknownGlobals) do
+            if rawget(p.env, k) == nil then unknown[k .. " (" .. p.name .. ")"] = true end
+        end
+    end
+    local ul = {}
+    for k in pairs(unknown) do table.insert(ul, k) end
+    table.sort(ul)
+    if #ul > 0 then say("globales lues mais absentes : %s", table.concat(ul, ", ")) end
+    say("commandes : %s", #H.net.log > 0 and H.net:summary() or "aucune")
+    say("%.0f s simulées", H.now / 1000)
+    if failed > 0 or #fin > 0 then
+        local l = {}
+        for _, sc in ipairs(SC) do if status[sc.id] then table.insert(l, sc.id .. " " .. status[sc.id]) end end
+        print("ÉCHEC : " .. table.concat(l, ", "))
+        return false
+    end
+    print("OK")
+    return true
+end
