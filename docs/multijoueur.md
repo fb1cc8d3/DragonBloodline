@@ -177,3 +177,91 @@ jamais confiance à un nom de dragon ou de joueur venu du client sans le retrouv
 - Les petites flammes au sol (cosmétiques) n'existent qu'en solo.
 - Sur un serveur dont l'administrateur active l'anti-triche NoClip (désactivé par défaut), le cavalier peut être
   ramené en arrière près des murs et des toits.
+
+## 10. Écarts pendant la réalisation
+
+Ce qui a changé par rapport au plan ci-dessus en écrivant le code (branche `v0.3/mp`), et pourquoi. Le reste
+est fait comme prévu. Un petit banc multijoueur privé (un serveur et trois joueurs dans des environnements Lua
+séparés, 0 à 150 ms de latence) a servi à trouver plusieurs de ces points ; le banc officiel reste
+`tests/sim_mp.lua`.
+
+**Messages : champs et commande en plus** (tous facultatifs pour qui les reçoit)
+
+| Message | Ajout | Pourquoi |
+|---|---|---|
+| C→S `abort` `{i, why}` | nouvelle commande : le cavalier ou le passager n'est plus en selle (mort, dragon disparu de sa vue, siège refusé par le jeu) | en solo, la mort du cavalier faisait repartir le dragon tout de suite (0.2) : il faut le dire au serveur, qui est sur la même machine ; en multijoueur, le serveur le voit aussi tout seul en 1 s |
+| C→S `ride`, `dismount` | `g` = étage du sol sous le dragon (vu par le cavalier) | le serveur s'en sert pour « posé ? » (monter derrière, descendre) quand il n'a pas la carte à cet endroit ; s'il l'a, il calcule le sol lui-même |
+| C→S `breath` | `d` dans chaque cible = distance le long du jet | le délai d'allumage (0,35 s + 0,02 s par case) reste exactement celui de la 0.2 ; sans `d`, le serveur le calcule |
+| S→C `seat`, états | `n` = numéro de siège du dragon (+1 à chaque changement) | les messages arrivent dans le désordre : un vieux `seat` pourrait sinon refaire monter un joueur descendu (et le téléporter) |
+| S→C états | `v` = vitesse verticale | les copies avancent avec la vitesse du serveur (voir plus bas), altitude comprise |
+| S→C `st` | entrée `{i, s = "gone"}` | un dragon de la famille qui rentre chez lui disparaît du serveur : les copies sont retirées tout de suite |
+| S→C `snap` | `q` | même numéro que `st` (ordre) ; pas de limite de distance |
+| S→C `rs` | `q` donné par le serveur (un compteur par dragon), `g` | le numéro du cavalier recommence à chaque montée ; celui du serveur ne recule jamais |
+| S→C `ev` | `k` = `"claw"` / `"fire"` pour `attack` ; `ev call` avec `i = 0` | le témoin doit savoir s'il joue les griffes ou le jet de flammes |
+| S→C `res` | `k = true` (accepté, texte vert), `n = true` (texte neutre) | l'appel répond aussi « un dragon arrive » (vert) et « un dragon est déjà là » (neutre), comme en 0.2 |
+
+Pas envoyés : `ev wing` (chaque jeu joue le son des ailes depuis l'animation, comme en 0.2) et `ev takeoff`
+(aucun son au décollage). « `snap` à tous après une remise à zéro » : il n'y a pas de remise à zéro.
+`DBL.emit` s'appelle `Sim.listener.event` (avec `strike`, `changed`, `removed`).
+
+**Règles du serveur**
+
+- `ride` : la limite « 1 message par 80 ms » est un seau de jetons (un jeton toutes les 80 ms, 2 d'avance) : le
+  réseau rapproche parfois deux messages envoyés à 100 ms d'écart, et une limite stricte en jetterait.
+  Le saut permis est 8 cases **ou** ce qu'on parcourt à 15 cases/s depuis le dernier état accepté + 2 : sans
+  cela, après une perte de messages, tous les suivants seraient refusés et le dragon resterait bloqué sur le
+  serveur.
+- `breath` : 2,5 s au moins entre deux souffles (3 s chez le cavalier, 0,5 s de marge pour le réseau) ;
+  point visé à portée + 2 (+ 1 case de marge) ; cibles à portée × 1,15 + 3 du dragon (le cône du souffle est
+  large de 28°, et les cases sont entières) ; étage ≤ celui du dragon + 1 ; 4 au plus. Le serveur met aussi
+  `setFireSpreadProbability(0)` sur SES zombies du cône (recherche 07 § 2.4) ⏳.
+- `mount`, `board` : 1 case de marge sur la distance en multijoueur (la copie du joueur sur le serveur a
+  jusqu'à 200 ms de retard). En solo, 4,5 cases exactement.
+- `call` : au plus un appel toutes les 5 s par joueur sur le serveur (le jeu du joueur en impose déjà 10).
+- `hello` : le serveur libère tout siège encore au nom de ce compte (un joueur qui arrive n'est sur aucun
+  dragon ; sinon, après une reconnexion rapide, il serait encore « cavalier » d'un dragon qu'il ne pilote plus).
+- Au démarrage du serveur : tous les sièges sauvegardés sont effacés (les numéros en ligne changent à chaque
+  connexion) et un dragon resté « monté » repart.
+- Cavalier parti, mort ou revenu : **sans passager**, le dragon repart tout de suite (comme en 0.2) ; **avec un
+  passager**, il se pose à la verticale (à côté, sur une case dégagée, si le sol trouvé est sous un toit en
+  pente), à 1,5 étage/s au plus, puis le passager est libéré et le dragon repart environ 3 minutes de jeu plus
+  tard. Posé ainsi, il n'attaque pas le passager qui descend.
+- Pour un dragon, le « joueur » qu'il regarde : la victime choisie pendant un piqué, le dragonnier qui l'a
+  appelé pour un dragon appelé, sinon le plus proche vivant (banc privé : sans cela, un dragon appelé allait
+  se poser près d'un autre joueur plus proche que l'appelant).
+
+**Joueurs**
+
+- Copies des dragons du serveur : elles **avancent** avec la vitesse reçue (x, y, z ; 0,5 s au plus après
+  chaque état, jamais sous le sol) et rattrapent l'écart restant en 0,3 s. Rattraper seulement laissait la
+  copie vitesse × 0,3 s en arrière : 1,7 à 2,4 cases pour un dragon de passage (banc privé) ; maintenant 0,6.
+- Cases créées pour un joueur monté distant : 3 × 3 autour du siège, et 3 × 3 autour du point « siège +
+  vitesse × 0,25 s » **en x, y et z**, à son étage et à celui du siège ; dragon posé ou qui décolle : aussi
+  l'étage au-dessus. Pourquoi : la position d'un cavalier arrive jusqu'à 150 ms en avance sur notre dragon
+  (montré avec 150 ms de retard), donc plus haut s'il monte, plus bas s'il descend ; banc privé à 100 ms de
+  latence, avant cette règle : le cavalier était retiré du monde chez les autres à chaque montée ou descente.
+  Un passager, lui, arrive en retard : les cases déjà créées sur le chemin le couvrent. Environ 3 à 5 cases
+  créées par case parcourue, chez chaque témoin ⏳ (mémoire, coût d'affichage).
+- `ride` part 100 ms après le précédent **prévu** (et non après l'image où il est parti) : 10 par seconde
+  quelle que soit la cadence d'images (sinon 7,6 par seconde à 30 images/s).
+- Monter, descendre, monter derrière : le jeu du joueur vérifie d'abord (mêmes règles, `Sim.canMount`,
+  `Sim.canBoard`), puis demande au serveur, qui répond `seat` ou `res`. En attendant la réponse d'une descente,
+  le dragon ne décolle pas (touches ignorées, 3 s au plus).
+- Le jeu d'un joueur refuse un siège sur un dragon à plus de 8 cases de lui (il serait téléporté, ce que
+  l'anti-triche compterait comme un excès de vitesse) et le rend au serveur (`abort`).
+- Quand ce joueur cesse de piloter sa copie (descente, siège retiré), la copie repart de là où elle est : elle
+  glisserait sinon vers le dernier état du serveur reçu avant la montée.
+- Un `rs` arrivé alors que la copie ne connaît plus de cavalier (parti juste avant la descente) est ignoré.
+- Un personnage dont le serveur retire le siège sans qu'il l'ait demandé est posé au sol à la verticale.
+- Le passager qui meurt prévient le serveur (`abort`), qui libère le siège ; comme pour le cavalier en 0.2, on
+  ne lui rend pas ses commandes (le personnage est mort).
+- « Hello » est renvoyé toutes les 5 s (6 fois au plus) tant que rien n'est arrivé du serveur.
+
+**Solo**
+
+- En solo, la simulation est lancée par `World.onTick` (client) au début de chaque image, avant l'animation et
+  le vol du dragon monté : c'est l'ordre de la 0.2. Le fichier `server/` est chargé après ceux de `client/`
+  (recherche 05 § 1.1) : son propre `OnTick` passerait en dernier. Sur un serveur, `OnTick` habituel.
+- Le solo ne passe jamais par `sendClientCommand` / `sendServerCommand` (le banc solo échoue s'ils sont
+  appelés) ; les vrais feux gardent `StartFire(cellule, case, true, 100)` comme en 0.2 (`…, 100, 500` sur un
+  serveur, comme le jeu).
