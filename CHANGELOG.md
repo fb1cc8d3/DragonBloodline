@@ -2,6 +2,69 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.3.0 — 2026-11-28
+
+**Multijoueur**, à la demande du joueur : sur un serveur (dédié ou « Héberger »), tout le monde voit les mêmes
+dragons, et **n'importe quel joueur** (sans le trait) peut monter **derrière un dragonnier** comme passager.
+Travail fait par plusieurs agents : trois recherches dans le code du jeu 42.22.2
+([05](docs/recherche/05_mp_reseau.md), [06](docs/recherche/06_mp_vol_anticheat.md),
+[07](docs/recherche/07_mp_effets.md)), un plan ([docs/multijoueur.md](docs/multijoueur.md)), une réalisation,
+un banc d'essai multijoueur écrit séparément, sans voir la réalisation, puis une relecture par un agent neuf.
+
+- **Le serveur fait voler les dragons libres** (sauvages, appelés, posés) dans son `OnTick` (10 Hz) et envoie
+  leur état aux joueurs proches (4 fois par seconde et à chaque changement) ; chaque joueur affiche une copie
+  lissée (prédiction avec la vitesse, rattrapage en 0,3 s). Code partagé : `DBL_Sim.lua` (simulation pour
+  plusieurs joueurs), `DBL_Net.lua` (messages, appel direct en solo), `server/DBL_Server.lua`,
+  `client/DBL_NetClient.lua`.
+- **Le dragon monté est piloté par l'ordinateur du dragonnier** (aucun délai sur les touches) ; il envoie sa
+  position 10 fois par seconde (2 au sol) ; le serveur vérifie (bon joueur, saut plausible, débit) et relaie.
+- **Passager** : flèche gauche ou clic droit « Monter derrière le dragonnier » quand le dragon est posé avec
+  son dragonnier en selle ; assis derrière la selle, déplacements bloqués comme le cavalier ; il descend quand
+  le dragon est posé, ou en même temps que le dragonnier. Si le dragonnier se déconnecte ou meurt en vol, le
+  serveur pose le dragon avec le passager, qui descend sans dégâts.
+- **Joueurs montés vus par les autres** : le jeu efface chez les autres un joueur qui est sur une case
+  inexistante (`PlayerPacket.processClient`, vérifié), et il n'y a pas de cases en plein ciel. Chaque
+  ordinateur crée donc des cases vides sur le trajet des joueurs montés qu'il voit, les tient sur leur siège
+  et leur donne la pose du cavalier (la variable d'animation n'est pas synchronisée par le jeu).
+- **Blessures des dragons sur le serveur** (le jeu efface en moins de 2 s une blessure posée par un client),
+  puis `sendDamage` ; le renversement et le texte se font chez la victime.
+- **Souffle** : vrais incendies allumés par le serveur (cibles choisies par le dragonnier, vérifiées) ;
+  flammes, lumières et sons chez chaque joueur proche ; chaque ordinateur enflamme les zombies qu'il gère
+  (`isRemoteZombie`). Petites flammes au sol cosmétiques : solo seulement.
+- **Sons** joués en local en multijoueur (`playSoundImpl`) : `playSound` est relayé aux voisins par le jeu et
+  s'entendrait en double.
+- Un dragon sauvage vise le joueur à découvert le plus proche (un joueur à l'abri tout près ne cache plus les
+  autres) ; si la victime d'un piqué quitte la partie ou meurt, il renonce au lieu de frapper un autre joueur.
+- Relecture par un agent neuf (aucun appel au jeu inexistant, solo identique) ; corrigé ensuite :
+  - vitesse plafonnée à 15 cases/s en multijoueur : avec l'option « Vitesse de vol » au-dessus de 1,6 (et la
+    course), l'anti-triche « Speed » du jeu (20 cases/s) aurait expulsé le dragonnier et le passager ;
+  - le serveur libère le siège d'un dragonnier qui n'envoie plus rien pendant 8 s (sinon, siège pris à jamais
+    et passager suspendu si l'« abort » se perdait) ;
+  - flèche gauche d'un joueur sans le trait : monter derrière un dragonnier passe avant « monter sur un dragon
+    posé » (qui lui répondait « pas de la lignée ») ;
+  - zombies enflammés par les autres joueurs : propagation du feu bloquée par le serveur pendant 6 s autour de
+    l'impact ;
+  - un état reçu après le retrait d'un dragon ne recrée plus un dragon figé en l'air ;
+  - la protection « retour en jeu en plein ciel » ne touche plus que les joueurs sauvegardés sur un dragon ;
+  - en solo, la liste des dragons retirés ne grossit plus.
+- Le no-clip est remis à chaque image de vol (un serveur peut le couper) ; jamais `sendPlayerExtraInfo`, ni
+  god mode forcé, ni `teleportTo` (anti-triche).
+- Un joueur qui revient en jeu sauvegardé en plein ciel, sans dragon, est reposé au sol sans dégâts.
+- Nouvelles traductions (FR, EN) : monter derrière le dragonnier, siège pris, pas de dragonnier, etc.
+- Bancs d'essai : `tests/sim_dbl.lua` (solo) inchangé et vert ; nouveau `tests/sim_mp.lua` (un serveur et trois
+  joueurs, chacun dans son propre Lua, faux réseau qui suit les règles du jeu ; `--selftest` le vérifie
+  lui-même). Corrigés pendant la réalisation grâce aux essais hors jeu : le dragon appelé qui se posait près du
+  mauvais joueur, des copies en retard de 2 cases, le dragonnier qui disparaissait chez les autres en montée
+  ou en descente, et (banc multijoueur) un joueur en voiture qui cachait au dragon sauvage un joueur dehors.
+
+Tests :
+- ✅ banc solo avec les vrais fichiers et avec les données de test : OK (résultats identiques à la 0.2.3)
+- ✅ banc multijoueur : tous les scénarios sur 12 tirages, latence 0 à 260 ms, données de test et vraies
+  (et 8 tirages après les corrections de la relecture)
+- ⏳ en jeu (partie hébergée, puis un 2e ordinateur) : voir README « Multijoueur » ; à vérifier d'abord : le
+  passager et le dragonnier sont visibles chez les autres en plein ciel, à la bonne hauteur, assis ; pas de
+  dégâts de chute ; les blessures d'un dragon sauvage restent ; les incendies brûlent chez tous
+
 ## 0.2.3 — 2026-11-28
 
 Après le test de la 0.2.2 : le cavalier disparaissait et le toit s'effaçait au-dessus d'un grand bâtiment ;

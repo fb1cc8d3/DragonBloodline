@@ -44,6 +44,9 @@ local Ride = DBL.Ride
 
 local SPEED = 7.0           -- cases par seconde en vol
 local RUN_BOOST = 1.8       -- avec la touche de course
+local MP_SPEED_MAX = 15.0   -- en multijoueur : l'anti-triche « Speed » du jeu expulse au-delà de 20 cases/s à
+                            -- l'horizontale (AntiCheatSpeed.validate, 42.22.2) ; l'option « Vitesse de vol » va
+                            -- jusqu'à 3 (21 cases/s, 37,8 avec la course) : on plafonne avec de la marge
 local CLIMB_RATE = 1.8      -- étages par seconde
 local TAKEOFF_ALT = 0.9     -- au décollage, le dragon monte au moins de 0,9 étage
 local BREATH_COOLDOWN = 3.0 -- secondes entre deux souffles
@@ -716,6 +719,7 @@ function Ride.update(player)
     -- vitesse (avec inertie)
     local speed = SPEED * DBL.sandbox("FlightSpeed", 1.0)
     if isKeyDown(core:getKey("Run")) or isKeyDown(core:getKey("Sprint")) then speed = speed * RUN_BOOST end
+    if DBL.mode() ~= "sp" then speed = math.min(speed, MP_SPEED_MAX) end
     local tvx, tvy = 0, 0
     if moving and not grounded then tvx, tvy = ix * speed, iy * speed end
     if hardFeet and alt < hardFeet + saddle - 0.05 then tvx, tvy = tvx * 0.3, tvy * 0.3 end   -- freine en montant
@@ -915,7 +919,9 @@ function Ride.resume(player)
         local md = player:getModData()
         Ride.rejoinFrom = md.DBL_mounted or md.DBL_passenger
         md.DBL_mounted, md.DBL_passenger = nil, nil
-        Ride.rejoinUntil = getTimestampMs() + REJOIN_MS
+        -- seulement pour un personnage sauvegardé sur un dragon : les autres gardent leurs chutes normales
+        -- (escaliers, cordes, saut d'une fenêtre juste après la connexion)
+        if Ride.rejoinFrom ~= nil then Ride.rejoinUntil = getTimestampMs() + REJOIN_MS end
         return
     end
     local id = player:getModData().DBL_mounted

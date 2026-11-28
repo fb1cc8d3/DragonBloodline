@@ -6,9 +6,10 @@ Des dragons survolent le Kentucky. S'ils te croisent quand tu es dehors, ils peu
 griffes ou feu. Les personnages nés dans une **famille de dragonniers** sont épargnés, et eux seuls
 peuvent appeler un dragon, s'asseoir dans sa selle, voler et cracher du feu sur les zombies.
 
-Version **0.2.3** · jeu 42.22 et plus (0.2.1 et 0.2.2 testées sur 42.22.2 en mode debug, de jour : dragon
-3D, vol et feu fonctionnent ; la 0.2.3, pas encore testée, fait passer le dragon au-dessus des toits et
-fait brûler bâtiments et arbres) · solo (multijoueur : non pris en charge).
+Version **0.3.0** · jeu 42.22 et plus · solo et **multijoueur** (nouveau en 0.3.0 : tous les joueurs voient les
+mêmes dragons, et n'importe quel joueur peut monter derrière un dragonnier). Le solo a été testé en jeu
+jusqu'à la 0.2.2 (42.22.2, mode debug) ; le multijoueur n'est vérifié que par le banc d'essai hors jeu, **pas
+encore en jeu**.
 Identifiants : Mod ID `DragonBloodline` · trait `dragonbloodline:dragonrider` · Workshop ID : pas encore publié.
 L'état des tests en jeu de chaque version est dans [CHANGELOG.md](CHANGELOG.md).
 
@@ -137,7 +138,13 @@ Rien n'est attaché à un lieu de la carte : pas de coordonnées ni de carte à 
    7 min 30, puis repart.
 
 Un personnage **sans le trait** voit passer les dragons sauvages, et doit courir se mettre à l'abri quand
-l'un d'eux pique sur lui.
+l'un d'eux pique sur lui. En multijoueur, il peut aussi **monter derrière un dragonnier** :
+
+7. **Passager** (multijoueur) : quand un dragonnier est en selle et que son dragon est posé, n'importe quel
+   autre joueur, à 4,5 cases au plus, monte derrière lui avec la flèche gauche ou clic droit > *Monter
+   derrière le dragonnier*. Il s'assoit derrière la selle et suit le vol ; il ne pilote pas et ne crache pas
+   de feu. Il descend quand le dragon est posé (flèche gauche, ou clic droit > *Descendre du dragon*) ; si
+   le dragonnier descend, le passager descend aussi.
 
 | Menu clic droit (dans le monde) | Quand il apparaît | Grisé si |
 |---|---|---|
@@ -145,6 +152,8 @@ l'un d'eux pique sur lui.
 | Monter sur le dragon | un dragon posé à moins de 6 cases | pas de la lignée, en véhicule, à plus de 4,5 cases ou à un autre étage (raison dans l'info-bulle) |
 | Descendre du dragon | monté | en l'air |
 | Souffle de feu | monté | — |
+| Monter derrière le dragonnier | multijoueur, un dragon posé avec un dragonnier en selle, à moins de 6 cases | en l'air, siège pris, à plus de 4,5 cases (raison dans l'info-bulle) |
+| Descendre du dragon (passager) | passager | en l'air |
 
 ### Touches (Options > Mods > Lignée du dragon)
 
@@ -170,7 +179,7 @@ ne se changent que par le mode debug.
 | Chance d'attaque (%) | 35 | 0 à 100 | chance qu'un dragon qui te voit dehors pique sur toi ; 0 empêche aussi l'attaque d'un dragon posé |
 | Blessures des dragons | 1 | 0 à 5 | multiplie les dégâts des griffes et du feu ; à 0, les griffes te font encore tomber |
 | Les dragonniers sont épargnés | oui | — | les dragons n'attaquent jamais un dragonnier |
-| Vitesse de vol | 1 | 0,5 à 3 | vitesse du dragon monté (1 = 7 cases/s, environ 12,6 avec la touche de course) |
+| Vitesse de vol | 1 | 0,5 à 3 | vitesse du dragon monté (1 = 7 cases/s, environ 12,6 avec la touche de course) ; en multijoueur, 15 cases/s au plus (anti-triche du jeu) |
 | Le souffle brûle bâtiments et arbres | oui | — | le souffle du dragon monté allume de vrais feux du jeu (toits et étages des bâtiments, arbres, murs, herbe ; 4 au plus par souffle) qui se propagent selon l'option du jeu « Propagation du feu » ; les dragons sauvages n'en allument pas. Remplace « Le souffle met le feu au sol » (0.2.2 et avant) : une partie existante prend la valeur par défaut |
 | Petites flammes au sol | oui | — | 1 à 3 petites flammes de 4 à 8 s qui ne s'étendent jamais |
 
@@ -265,10 +274,9 @@ Vérifications faites dans le code du jeu 42.22.2 (classes et fichiers dans [Sou
 
 ## Compatibilité
 
-- **Multijoueur** : non pris en charge. Tout tourne chez le joueur (dossier `lua/client`) : chaque joueur
-  verrait ses propres dragons, non synchronisés, et les petits feux ou blessures ne seraient pas envoyés au
-  serveur ⏳.
-- **Écran partagé** : seul le premier joueur est géré.
+- **Multijoueur** (0.3.0, ⏳ pas encore essayé en jeu) : serveur dédié ou partie hébergée (« Héberger »).
+  Voir [Multijoueur](#multijoueur). Le mod doit être installé chez tous les joueurs et sur le serveur.
+- **Écran partagé** : seul le premier joueur de chaque ordinateur est géré.
 - **Partie existante** : le mod peut être ajouté en cours de partie (les dragons arrivent dans les minutes
   qui suivent) ; pour le trait, il faut un nouveau personnage.
 - **Retirer le mod** : ⚠️ ne pas le retirer d'une partie où un personnage a le trait. Au chargement, le jeu
@@ -282,9 +290,49 @@ Vérifications faites dans le code du jeu 42.22.2 (classes et fichiers dans [Sou
   Retro Ray Gun) a aussi ce fichier : ce n'est pas un conflit, le jeu exécute le `registries.lua` de chaque
   mod séparément (`ModRegistries.init`, 42.22.2).
 
+## Multijoueur
+
+Ce qui change pour les joueurs : rien, sauf le **passager** (voir [Dans le jeu](#dans-le-jeu), point 7).
+Tout le monde voit les mêmes dragons au même endroit, les blessures des dragons restent, les incendies du
+souffle brûlent chez tout le monde.
+
+Qui fait quoi (détail dans [docs/multijoueur.md](docs/multijoueur.md)) :
+
+| Quoi | Qui |
+|---|---|
+| Dragons sauvages et appelés (vol, attaques, atterrissage) | le **serveur** (10 fois par seconde), qui envoie leur position aux joueurs proches 4 fois par seconde |
+| Dragon monté (pilotage) | l'**ordinateur du dragonnier**, sans attendre le serveur ; il envoie la position 10 fois par seconde, le serveur la vérifie et la relaie |
+| Blessures des dragons | le **serveur** (le jeu efface toute blessure posée par un joueur sur lui-même en moins de 2 s) |
+| Vrais incendies du souffle | le **serveur** (un joueur ne peut pas allumer de feu) |
+| Zombies enflammés par le souffle | l'ordinateur de chaque joueur, pour les zombies qu'il gère |
+| Dessin du dragon, flammes, lumières, sons | chaque ordinateur, d'après les messages reçus |
+| Petites flammes au sol (cosmétiques) | **solo seulement** : le jeu ne les montrerait qu'à celui qui les crée |
+
+**Pour l'administrateur du serveur**
+
+- Rien à régler pour jouer. En multijoueur, la vitesse de vol est plafonnée à 15 cases/s, sous la limite de
+  l'anti-triche « Speed » du jeu (20 cases/s, `AntiCheatSpeed.validate`) : avec l'option « Vitesse de vol »
+  au-dessus de 1,2 (avec la course) ou 2,1 (sans), le dragon ne va pas plus vite qu'en solo à 15 cases/s.
+- Laisser `AntiCheatNoClip` désactivé (4, le défaut) : activé, même en simple journal, il ramène en arrière
+  un joueur qui vole près des murs et des toits.
+- Conseillé : ajouter `-DragonBloodline.ride` à l'option `ClientCommandFilter`, sinon le journal `cmd` du
+  serveur enregistre chaque message de vol (10 par seconde et par dragonnier en vol).
+- Un dragonnier qui se déconnecte, meurt, ou dont le jeu n'envoie plus rien pendant 8 s, en vol : le serveur
+  pose le dragon à la verticale, avec le passager, qui descend sans dégâts ; puis le dragon repart.
+
+**Tester à plusieurs** : héberger une partie depuis le menu (« Héberger ») suffit pour voler avec un vrai
+serveur ; pour voir le passager et ce que voient les autres, il faut un **deuxième ordinateur** (ou un ami)
+qui rejoint la partie. Les lignes `[DragonBloodline]` (mode debug) disent ce qui se passe : `hello from … dragon
+rider = …` et `ride relay …` côté serveur, `snap received`, `remote rider … pinned …` côté joueurs.
+
 ## Limites connues
 
-- Solo seulement (voir Compatibilité).
+- Multijoueur pas encore essayé en jeu (vérifié seulement par le banc d'essai hors jeu, `tests/sim_mp.lua`).
+- Un seul passager ; il ne pilote pas et ne crache pas de feu.
+- Multijoueur en écran partagé : seul le premier joueur de chaque ordinateur est géré (renversement, textes).
+- En multijoueur, pour que les autres voient un joueur monté en plein ciel, chaque ordinateur crée des cases
+  vides en l'air sur son passage (le jeu efface un joueur distant qui est sur une case inexistante,
+  `PlayerPacket.processClient`) : coût en mémoire ⏳ à mesurer en jeu.
 - Aucune animation du jeu n'est à califourchon : le cavalier a la pose du conducteur de voiture.
 - Sans l'option « Affichage des objets 3D », le dragon est en images 2D et cache le cavalier en vol.
 - On ne peut pas blesser ni tuer un dragon.
@@ -309,6 +357,8 @@ Vérifications faites dans le code du jeu 42.22.2 (classes et fichiers dans [Sou
 - **Le dragon reste invisible, ou une icône flotte dans le ciel.** Vérifier que l'option « Affichage des
   objets 3D » est cochée, et regarder `~/Zomboid/console.txt` (lignes `[DragonBloodline]` en mode debug).
 - **Puis-je retirer le mod ?** Pas d'une partie où un personnage a le trait (voir Compatibilité).
+- **Peut-on jouer à plusieurs ?** Oui depuis la 0.3.0 (⏳ pas encore essayé en jeu) : voir
+  [Multijoueur](#multijoueur). Un joueur sans le trait peut monter derrière un dragonnier.
 
 ## Signaler un bug
 
@@ -329,8 +379,12 @@ d'abord avec ce mod seul.
 | `.../media/lua/shared/DragonBloodline/DBL_Core.lua` | réglages, trait, mémoire des dragons, outils |
 | `.../media/lua/shared/DragonBloodline/DBL_ModelData.lua` | animations du dragon 3D, selle et gueule de chaque image (généré) |
 | `.../media/lua/shared/DragonBloodline/DBL_SpriteData.lua` | taille et ancrage des images 2D de secours (généré) |
-| `.../media/lua/client/DragonBloodline/DBL_World.lua` | vie des dragons : passages, attaques, appel, atterrissage, animations |
-| `.../media/lua/client/DragonBloodline/DBL_Ride.lua` | monter, voler, souffle de feu, descendre |
+| `.../media/lua/shared/DragonBloodline/DBL_Net.lua` | messages entre joueurs et serveur (et appel direct en solo) |
+| `.../media/lua/shared/DragonBloodline/DBL_Sim.lua` | vie des dragons : passages, attaques, appel, atterrissage (sur le serveur, ou en solo) |
+| `.../media/lua/server/DragonBloodline/DBL_Server.lua` | le serveur : simulation, vérification des demandes, sièges, blessures, vrais incendies |
+| `.../media/lua/client/DragonBloodline/DBL_NetClient.lua` | ce que reçoit un joueur : copies des dragons et lissage |
+| `.../media/lua/client/DragonBloodline/DBL_World.lua` | animations des dragons |
+| `.../media/lua/client/DragonBloodline/DBL_Ride.lua` | monter, voler, souffle de feu, descendre, passager, joueurs montés des autres |
 | `.../media/lua/client/DragonBloodline/DBL_Render.lua` | dessin du dragon en 3D (ou en 2D), ombre au sol |
 | `.../media/lua/client/DragonBloodline/DBL_Fire.lua` | le souffle : flammes, braises, fumée, lumières, petites flammes au sol |
 | `.../media/lua/client/DragonBloodline/DBL_Client.lua` | touches, menu clic droit, messages |
@@ -338,7 +392,8 @@ d'abord avec ce mod seul.
 | `make_fire.py` | textures du feu |
 | `make_assets.py` | sons, icône du trait, icône et affiche du mod, ombre |
 | `sources/bocdagla_low_poly_dragon/` | le modèle d'origine et sa licence |
-| `tests/sim_dbl.lua` | banc d'essai hors jeu : simule le jeu et déroule les scénarios |
+| `tests/sim_dbl.lua` | banc d'essai hors jeu (solo) : simule le jeu et déroule les scénarios |
+| `tests/sim_mp.lua` (+ `tests/mp/`) | banc d'essai hors jeu multijoueur : un serveur et trois joueurs, chacun dans son propre Lua, reliés par un faux réseau qui suit les règles du jeu (voir `tests/mp/LISEZMOI.md`) |
 | `docs/` | recherches ([docs/recherche/](docs/recherche/README.md)), conventions du modèle 3D ([docs/modele3d.md](docs/modele3d.md)), images du README (`docs/images/`) et leur outil (`docs/outils/dragon_imgs.py`) |
 
 Installation pour le développement : `ln -s "$PWD/mod" ~/Zomboid/Workshop/DragonBloodline`.
@@ -454,6 +509,11 @@ les sons `CampfireLight`, `FlameTrapExplode`, `MolotovCocktailExplode`, l'animat
 | Ordre mise à jour → OnTick → dessin | `IngameState.updateInternal` / `onTick` ; `IsoPlayer.updateInternal2` (OnPlayerUpdate avant la chute) |
 | Chute et blessure à l'atterrissage | `IsoGameCharacter.updateFalling`, `shouldBeFalling`, `DoLand` |
 | No-clip forcé, et seulement en debug ou multijoueur | `IsoPlayer.setNoClip(noClip, isForced)` ; `PlayerCheats.isSet` / `isCheatAllowed` |
+| Multijoueur : quel code tourne où | `GameServer.doMinimumInit`, `GameLoadingState.enter` (dossiers `server/` lus partout), `CoopMaster.launchServer` (« Héberger » = autre processus), `IngameState.updateInternal` sur le serveur (`OnTick` à 10 Hz) |
+| Multijoueur : messages | `sendClientCommand`, `sendServerCommand`, `OnClientCommand`, `OnServerCommand` (`LuaManager$GlobalObject`, `GameClient`, `GameServer`), `TableNetworkUtils` (ce qui passe dans un message), `ServerOptions.MaxPacketsPerSecond`, `ClientCommandFilter` |
+| Multijoueur : position des joueurs | `PlayerPacket.processClient` (joueur distant retiré du monde si sa case n'existe pas, vérifié), `NetworkPlayerAI.set` / `setStatic` (z envoyé arrondi à l'étage), `IsoCell.createNewGridSquare` (`server/BuildingObjects/ISBuildingObject.lua`) |
+| Multijoueur : anti-triche | `AntiCheatSpeed.validate` (20 cases/s à l'horizontale), `AntiCheatNoClip` (désactivé par défaut), `AntiCheatPower`, `ExtraInfoPacket` (jamais `sendPlayerExtraInfo`) |
+| Multijoueur : blessures, feu, sons | `NetworkPlayerManager.update` / `NetworkPlayerAI.syncDamage` (le serveur renvoie les blessures toutes les 2 s), `sendDamage` ; `IsoFireManager.StartFire` (rien sur un client) ; `IsoZombie.isRemoteZombie` ; `FMODSoundEmitter.playSound` (relayé aux voisins) / `playSoundImpl` (local) ; `VariableSyncPacket` (variables d'animation non synchronisées sauf `addVariableToSyncList`) |
 | Cavalier assis, pose de conducteur | `media/lua/shared/TimedActions/ISSitOnGround.lua` (`EventSitOnGround`, `forceGetUp`) ; `media/AnimSets/player/sitonground*` ; `media/AnimSets/player-vehicle/idle/default.xml` ; `media/anims_X/Bob/Bob_IdleDriving.x` ; `AnimNode` (`m_ConditionPriority`) ; `PlayerSitOnGroundState` (`execute` : `pressedMovement` → `forceGetUp` ; `exit` remet `setIgnoreMovement(false)`) ; `media/actiongroups/player/sitonground-sitting/to_getup.xml` ; `IsoPlayer.pressedMovement` / `setBlockMovement` ; `IsoGameCharacter.setTargetAndCurrentDirection` |
 | Blessures sans infection | `BodyPart.setCut(boolean, boolean)`, `setScratched(boolean, boolean)` |
 | Chute du personnage frappé | `media/lua/client/DebugUIs/DebugContextMenu.lua` (`setBumpType("stagger")`, `BumpFall`) |
@@ -478,20 +538,29 @@ les sons `CampfireLight`, `FlameTrapExplode`, `MolotovCocktailExplode`, l'animat
 | Umbrella — https://github.com/PZ-Umbrella/Umbrella (définitions de l'API Lua, version 42.22.2) | vérifier que chaque fonction du jeu appelée par le mod existe |
 | pz-scripts-data — https://github.com/PZ-Wiki-Modding/pz-scripts-data, dans PZ-API-Docs — https://github.com/PZ-Wiki-Modding/PZ-API-Docs | vérifier les clés des scripts (trait, objets, modèles, sons) |
 | PZwiki — https://pzwiki.net | extraits de recherche seulement : le site refuse la lecture automatique |
+| PZwiki, OnClientCommand — https://pzwiki.net/wiki/Lua_Events/OnClientCommand ; forum TIS, « multiplayer coding questions » — https://theindiestone.com/forums/index.php/topic/15256-multiplayer-coding-questions/ | contexte pour les messages client ↔ serveur (tout le reste est vérifié dans le code du jeu) |
+| Annonce du multijoueur B42 — https://projectzomboid.com/blog/news/2025/12/unstable-42-mp-released/ ; anti-triche, défauts — https://wiki.supercraft.host/wiki/project-zomboid/security_and_anti_cheat/ | contexte ; défauts des options d'anti-triche (confirmés dans `ServerOptions`) |
 
 ### Mods d'autres auteurs étudiés
 
 | Mod (numéro Workshop) | Ce qui a servi |
 |---|---|
 | « Horse Mod [B42.20+/MP] » (3661336777), https://steamcommunity.com/sharedfiles/filedetails/?id=3661336777 | preuve qu'un animal monté est possible en B42 ; rien copié |
-| « True Action Dancing B42 » (3650071729), https://steamcommunity.com/sharedfiles/filedetails/?id=3650071729 | exemple d'animations de personnage ajoutées par un mod (AnimSets et `anims_X`) ; rien copié |
+| « True Action Dancing B42 » (3650071729), https://steamcommunity.com/sharedfiles/filedetails/?id=3650071729 | exemple d'animations de personnage ajoutées par un mod (AnimSets et `anims_X`) ; en 0.3, exemple d'effet appliqué en local puis envoyé au serveur ; rien copié |
+| « Project Arcade » (3645980077), https://steamcommunity.com/sharedfiles/filedetails/?id=3645980077 | multijoueur : fichiers `server/` protégés, relais d'un son à tous les joueurs, son joué en local (`playClip`) ; rien copié |
+| « Spiffomon 3D B42 MP » (3522453285), https://steamcommunity.com/sharedfiles/filedetails/?id=3522453285 | multijoueur : le serveur décide (inventaire) ; rien copié |
+| « Barricades Rebuilt » (3795855624), https://steamcommunity.com/sharedfiles/filedetails/?id=3795855624 | multijoueur : demande au serveur au lieu d'agir sur le client ; rien copié |
+| « Viewpoint True Ballistics » (3812864848) et « Project Viewpoint: True Weathers & Lighting » (3813908957), https://steamcommunity.com/sharedfiles/filedetails/?id=3812864848 | multijoueur : relais d'effets limité par joueur (80 ms) et aux joueurs proches, « hello » du client, synchro périodique ; rien copié |
+| « [B42]PROJECT RV Interior » (3543229299) et 3816856700 | joueur déplacé par `setX` + `setLastX`, hauteur tenue à chaque image ; rien copié |
+| « US Military Grenades [B42] » (3745718141) | feu allumé par le serveur sur demande d'un joueur ; rien copié |
 
 ### Outils
 
 | Outil | Rôle |
 |---|---|
 | `make_dragon3d.py`, `make_fire.py`, `make_assets.py` | modèles, données, images 2D, textures du feu, sons, icônes, affiche |
-| `tests/sim_dbl.lua` (+ `tests/fixtures/`) | banc d'essai hors jeu (Lua 5.5) |
+| `tests/sim_dbl.lua` (+ `tests/fixtures/`) | banc d'essai hors jeu, solo (Lua 5.5) |
+| `tests/sim_mp.lua` (+ `tests/mp/`) | banc d'essai hors jeu, multijoueur : `lua tests/sim_mp.lua mod/Contents/mods/DragonBloodline/42/media/lua` (options `--seed`, `--latency`, `--jitter`, `--real`) ; `--selftest` vérifie le faux réseau lui-même (mod minimal, mod de référence, 20 mutations) |
 | `docs/recherche/outils/` : `disasm.py`, `jd.py`, `xref.py`, `find_ref.py`, `lvt.py` | lire le code du jeu (`projectzomboid.jar`) ; seuls des noms de classes et de méthodes sont cités ici, aucun code du jeu n'est recopié |
 | `docs/recherche/outils/` : `api.py`, `inspect_gltf.py`, `render_glb.py`, `xpose.py`, `xscan.py`, `gen_fire.py`, `sim_preview.py`, `pngio.py` | signatures Umbrella, modèles `.glb`, poses des animations du personnage, maquette du feu |
 | `docs/outils/dragon_imgs.py` | images du dragon de ce README |
@@ -501,7 +570,8 @@ les sons `CampfireLight`, `FlameTrapExplode`, `MolotovCocktailExplode`, l'animat
 ### Recherches
 
 [docs/recherche/](docs/recherche/README.md) : dragon 3D comme animal du jeu, formats et façons d'afficher un
-modèle 3D, modèles de dragons et textures sous licence libre, feu. [docs/modele3d.md](docs/modele3d.md) :
+modèle 3D, modèles de dragons et textures sous licence libre, feu ; multijoueur (05 réseau, 06 vol et
+anti-triche, 07 effets). [docs/multijoueur.md](docs/multijoueur.md) : le plan de la 0.3 et ses écarts. [docs/modele3d.md](docs/modele3d.md) :
 conventions du modèle 3D (axes, échelle, rotation).
 
 ### Tests en jeu
@@ -509,8 +579,9 @@ conventions du modèle 3D (axes, échelle, rotation).
 Version 0.1.0 testée le 2026-11-27 (jeu 42.22.2, solo, `-debug`, triches Invisible et God Mode cochées,
 Retro Ray Gun et Plasma Saber aussi chargés) : `~/Zomboid/console.txt` et deux vidéos de l'utilisateur.
 Versions 0.2.1 et 0.2.2 testées le 2026-11-28 (jeu 42.22.2, solo, `-debug`, de jour, sans brouillard, les
-mêmes mods chargés) : `~/Zomboid/console.txt` et quatre vidéos de l'utilisateur. La 0.2.3 n'est pas encore
-testée en jeu. Détail dans [CHANGELOG.md](CHANGELOG.md).
+mêmes mods chargés) : `~/Zomboid/console.txt` et quatre vidéos de l'utilisateur. Les 0.2.3 et 0.3.0 ne sont
+pas encore testées en jeu ; la 0.3.0 passe le banc solo et le banc multijoueur (12 tirages, latence 0 à
+260 ms). Détail dans [CHANGELOG.md](CHANGELOG.md).
 
 ### Droits
 

@@ -54,14 +54,20 @@ local function action(player)
         Ride.leave(player)
         return
     end
+    -- un joueur sans le trait essaie d'abord de monter derrière un dragonnier (sinon un dragon posé sans
+    -- cavalier tout près lui répondrait « pas de la lignée » et il ne monterait jamais en passager)
     local d = Ride.nearestLanded(player, 4.5)
-    if d then
+    local b = Ride.nearestBoardable(player, 4.5)
+    if d and DBL.isRider(player) then
         Ride.mount(player, d)
         return
     end
-    local b = Ride.nearestBoardable(player, 4.5)
     if b then
         Ride.board(player, b)
+        return
+    end
+    if d then
+        Ride.mount(player, d)          -- refusé, avec la raison affichée
         return
     end
     callDragon(player)

@@ -135,7 +135,7 @@ Sim.listener.changed = function(d)
 end
 
 Sim.listener.removed = function(d)
-    table.insert(Server.gone, d.id)
+    if DBL.mode() == "server" then table.insert(Server.gone, d.id) end   -- (en solo, personne à prévenir)
     RT[d] = nil
 end
 
@@ -202,12 +202,20 @@ local function present(id, name)
     return true, nil
 end
 
--- Toutes les secondes (multijoueur) : cavaliers et passagers encore en ligne et en vie ?
+-- Toutes les secondes (multijoueur) : cavaliers et passagers encore en ligne et en vie ? Un cavalier dont
+-- aucun message de vol n'est arrivé depuis RIDE_TIMEOUT_MS (client figé, « abort » perdu, erreur Lua répétée)
+-- perd aussi son siège : sinon les autres le verraient sur la selle à jamais, le passager resterait en l'air.
+local RIDE_TIMEOUT_MS = 8000
 function Server.checkSeats()
+    local now = getTimestampMs()
     for _, d in ipairs(DBL.dragons()) do
         if d.r ~= nil then
             local ok, why = present(d.r, d.rn)
-            if not ok then Server.riderLost(d, why) end
+            if not ok then
+                Server.riderLost(d, why)
+            elseif d.state == "mounted" and now - (rt(d).rideMs or now) > RIDE_TIMEOUT_MS then
+                Server.riderLost(d, string.format("no ride message for %.0f s", (now - rt(d).rideMs) / 1000))
+            end
         elseif d.state == "mounted" then
             Server.riderLost(d, "no rider")
         end
@@ -334,6 +342,30 @@ function Server.processBurns()
     if #lit > 0 then DBL.log("breath set real fires: " .. table.concat(lit, " ; ")) end
 end
 
+-- Après un souffle (multijoueur) : tout zombie en feu près de l'impact ne propage pas le feu, pendant 6 s.
+Server.guards = Server.guards or {}
+function Server.guardStep()
+    local now = getTimestampMs()
+    for i = #Server.guards, 1, -1 do
+        if now > Server.guards[i].untilMs then table.remove(Server.guards, i) end
+    end
+    if #Server.guards == 0 then return end
+    local cell = getCell()
+    if not cell then return end
+    local zl = cell:getZombieList()
+    for i = 0, zl:size() - 1 do
+        local z = zl:get(i)
+        if z and z:isOnFire() and z:getFireSpreadProbability() > 0 then
+            for _, g in ipairs(Server.guards) do
+                if math.abs(z:getZ() - g.z) <= 1 and DBL.dist2(z:getX(), z:getY(), g.x, g.y) <= g.r then
+                    z:setFireSpreadProbability(0)
+                    break
+                end
+            end
+        end
+    end
+end
+
 -- Zombies du cône, côté serveur : un zombie en feu peut allumer des feux de broussailles, et c'est le
 -- serveur qui en décide (IsoGameCharacter.SpreadFireMP) ; la valeur posée par les joueurs ne lui arrive pas
 -- (recherche 07 § 2.4). Multijoueur seulement (en solo, DBL_Ride.lua s'en charge déjà).
@@ -420,6 +452,7 @@ function H.mount(player, args)
     d.motion, d.flap = "ground", 0
     Sim.setState(d, "mounted")
     rt(d).vx, rt(d).vy, rt(d).vz = 0, 0, 0
+    rt(d).rideMs = getTimestampMs()          -- départ du délai sans message de vol (checkSeats)
     seatChanged(d)
     -- le grognement du dragon s'entend chez les voisins (le cavalier le joue chez lui en montant)
     DBL.toNear("ev", { i = d.id, e = "growl", x = d.x, y = d.y, z = d.ground or 0 }, d.x, d.y, Net.NEAR, player)
@@ -593,6 +626,10 @@ function H.breath(player, args)
     if DBL.mode() == "server" then
         local ok, n = pcall(noSpread, d, reach, hx, hy)
         if ok then guarded = n end
+        -- les zombies enflammés par les autres joueurs (leurs copies du dragon ont 2 à 3 cases de retard) et
+        -- ceux qui arrivent en courant : gardés pendant 6 s dans un cercle autour de l'impact (Server.guardStep)
+        table.insert(Server.guards, { x = d.x + hx * reach * 0.6, y = d.y + hy * reach * 0.6, z = math.floor(z),
+                                      r = reach + 4, untilMs = now + 6000 })
     end
     local queued = 0
     if DBL.sandbox("BreathBurns", true) and type(args.t) == "table" then
@@ -681,6 +718,10 @@ local function step(dt)
     if #Server.burnQueue > 0 then
         local ok, err = pcall(Server.processBurns)
         if not ok then Server.burnQueue = {}; DBL.log("burn error: " .. tostring(err)) end
+    end
+    if #Server.guards > 0 then
+        local ok, err = pcall(Server.guardStep)
+        if not ok then Server.guards = {}; DBL.log("guard error: " .. tostring(err)) end
     end
 end
 

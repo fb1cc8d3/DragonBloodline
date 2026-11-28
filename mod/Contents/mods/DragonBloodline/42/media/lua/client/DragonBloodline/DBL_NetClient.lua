@@ -28,6 +28,7 @@ local NC = DBL.NetClient
 local Net = DBL.Net
 
 local CATCH_UP = 0.3        -- secondes pour rattraper la position du serveur
+NC.gone = NC.gone or {}     -- dragons retirés par le serveur (« gone »)
 local SNAP_DIST = 8         -- au-delà, recalage d'un coup
 local PREDICT_MAX = 0.5     -- secondes de prolongation au plus sans nouvel état
 local INTERP_DELAY = 150    -- ms de retard pour un dragon monté par un autre joueur
@@ -78,9 +79,13 @@ local function applyState(e, q, now)
     local id = Net.id(e.i)
     if not id then return end
     if e.s == "gone" then
+        NC.gone[id] = true
         removeCopy(id)
         return
     end
+    -- un dragon retiré par le serveur ne revient jamais (numéros jamais réutilisés) : un état parti avant
+    -- « gone » et arrivé après (ordre non garanti) recréerait sinon un dragon figé en l'air
+    if NC.gone[id] then return end
     local rp = DBL.view[key(id)] or newCopy(id)
     if q <= rp.q then return end                 -- arrivé après un état plus récent
     rp.q = q
@@ -116,7 +121,7 @@ end
 -- Dragon monté par un autre joueur : on garde les 3 derniers états, datés à leur arrivée.
 local function applyRide(args, now)
     local id = Net.id(args.i)
-    if not id then return end
+    if not id or NC.gone[id] then return end
     local rp = DBL.view[key(id)] or newCopy(id)
     if isMine(rp) then return end
     -- pas de cavalier connu : message parti juste avant la descente (et arrivé après) ; on l'ignore

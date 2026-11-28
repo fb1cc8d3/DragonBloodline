@@ -505,6 +505,13 @@ function Sim.focus(d, players)
         for _, p in ipairs(list) do
             if DBL.netId(p) == want then return p end
         end
+        -- la victime d'un piqué a quitté la partie ou est morte : le dragon renonce et remonte. Sinon il
+        -- frapperait le joueur le plus proche, qui n'a eu ni le tirage de la chance d'attaque, ni l'alerte.
+        if d.state == "dive" then
+            d.tgt = nil
+            DBL.log("dragon #" .. d.id .. " gives up: dive target left")
+            Sim.setState(d, "climb")
+        end
     end
     if #list == 1 then return list[1] end
     -- le plus proche à découvert : un joueur à l'abri tout près (en voiture, dans une maison) ne doit pas
