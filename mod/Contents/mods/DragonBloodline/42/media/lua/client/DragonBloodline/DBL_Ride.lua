@@ -36,6 +36,9 @@ local BREATH_COOLDOWN = 3.0 -- secondes entre deux souffles
 local BREATH_REACH = 8.0    -- portée du souffle (cases)
 local BREATH_ANGLE = math.cos(math.rad(32))
 local POSE_CLEAR_DELAY = 1.0 -- après la descente, la pose de cavalier reste 1 s (le temps de se relever)
+local AUTO_CLIMB = 5.0      -- étages par seconde quand le dragon monte tout seul au-dessus d'un toit
+local BURN_MAX = 4          -- vrais feux allumés au plus par souffle (option « Le souffle brûle »)
+local BURN_DELAY = 0.35     -- secondes : le temps que le jet arrive
 
 Ride.dragonId = nil
 Ride.vx, Ride.vy = 0.0, 0.0
@@ -241,14 +244,137 @@ function Ride.breathe(player)
             end
         end
     end
-    -- le sol prend feu (option, désactivée par défaut)
-    if DBL.sandbox("BreathSetsFires", false) then
-        local sq = getCell():getGridSquare(math.floor(gx), math.floor(gy), gz)
-        if sq and sq:isOutside() then
-            IsoFireManager.StartFire(getCell(), sq, true, 100)
+    -- vrais feux du jeu sur les bâtiments, arbres, clôtures et herbes touchés (option, activée par défaut)
+    if DBL.sandbox("BreathBurns", true) then
+        Ride.burnQueue = Ride.burnQueue or {}
+        local targets = Ride.burnTargets(player, d, alt, reach)
+        for _, t in ipairs(targets) do
+            table.insert(Ride.burnQueue, { at = now + BURN_DELAY + t.dist * 0.02, x = t.x, y = t.y, z = t.z, kind = t.kind })
         end
     end
     DBL.log(string.format("fire breath: %d zombie(s) set on fire, reach %.1f", burned, reach))
+end
+
+-- Le plus haut étage occupé de la colonne (x, y), au plus maxZ : ce que le jet touche en premier.
+local function columnTop(cell, x, y, maxZ)
+    for z = math.min(maxZ, DBL.SCAN_TOP), 0, -1 do
+        local sq = cell:getGridSquare(x, y, z)
+        if sq and sq:getObjects():size() > 0 then return sq end
+    end
+    return nil
+end
+
+-- L'étage habitable le plus haut d'un bâtiment dans la colonne (x, y) (sous son toit), ou nil.
+local function topRoom(cell, x, y, maxZ)
+    for z = math.min(maxZ, DBL.SCAN_TOP), 0, -1 do
+        local sq = cell:getGridSquare(x, y, z)
+        if sq and sq:getRoom() ~= nil then return sq end
+    end
+    return nil
+end
+
+-- Cases à enflammer dans le cône du souffle : d'abord bâtiments (toit + étage sous le toit, pour que le
+-- feu se voie et brûle l'intérieur), arbres et murs, puis ce qui brûle (herbe…). Jamais près du joueur.
+-- Les dégâts sont ceux d'un vrai feu du jeu (IsoGridSquare.BurnWalls : murs, toits, sols, clôtures, arbres
+-- calcinés) et il se propage selon l'option du jeu « Propagation du feu ».
+function Ride.burnTargets(player, d, alt, reach)
+    local cell = getCell()
+    if not cell then return {} end
+    local maxZ = math.floor(alt)
+    local seen, cands = {}, {}
+    local px, py, pz = player:getX(), player:getY(), math.floor(player:getZ())
+    local function nearPlayer(sq)
+        return math.abs(sq:getX() + 0.5 - px) < 2.5 and math.abs(sq:getY() + 0.5 - py) < 2.5
+            and math.abs(sq:getZ() - pz) <= 1
+    end
+    local function add(sq, score, dist, kind)
+        if not sq or nearPlayer(sq) then return end
+        local key = sq:getX() .. "," .. sq:getY() .. "," .. sq:getZ()
+        if seen[key] then return end
+        if not IsoFire.CanAddFire(sq, true) then return end      -- eau, déjà en feu, déjà brûlé, case vide
+        seen[key] = true
+        table.insert(cands, { x = sq:getX(), y = sq:getY(), z = sq:getZ(), score = score, dist = dist, kind = kind })
+    end
+    local tan = math.tan(math.rad(28))
+    local dist = 1.5
+    while dist <= reach do
+        local half = math.floor(dist * tan)
+        for lat = -half, half do
+            local x = math.floor(d.x + d.hx * dist - d.hy * lat)
+            local y = math.floor(d.y + d.hy * dist + d.hx * lat)
+            local top = columnTop(cell, x, y, maxZ)
+            if top then
+                local room = topRoom(cell, x, y, maxZ)
+                if room or top:getBuilding() ~= nil then
+                    add(top, 4, dist, "roof")
+                    if room and room ~= top then add(room, 4, dist, "building") end
+                elseif top:getTree() ~= nil then
+                    add(top, 3, dist, "tree")
+                elseif top:getWall() ~= nil then
+                    add(top, 2, dist, "wall")
+                elseif IsoFire.CanAddFire(top, false) then          -- ce qui brûle seul (herbe, bois…)
+                    add(top, 1, dist, "flammable")
+                end
+            end
+        end
+        dist = dist + 1.0
+    end
+    local aim = reach * 0.75          -- le jet retombe là (même point que Ride.breathe)
+    table.sort(cands, function(a, b)
+        if a.score ~= b.score then return a.score > b.score end
+        return math.abs(a.dist - aim) < math.abs(b.dist - aim)    -- à score égal, au plus près de l'impact
+    end)
+    local out = {}
+    for i = 1, math.min(BURN_MAX, #cands) do out[i] = cands[i] end
+    return out
+end
+
+-- Allume les feux prévus quand le jet arrive.
+function Ride.processBurns()
+    local q = Ride.burnQueue
+    if not q or #q == 0 then return end
+    local now = getTimestampMs() / 1000
+    local cell = getCell()
+    local lit = {}
+    for i = #q, 1, -1 do
+        local t = q[i]
+        if now >= t.at then
+            table.remove(q, i)
+            local sq = cell and cell:getGridSquare(t.x, t.y, t.z)
+            if sq and IsoFire.CanAddFire(sq, true) then
+                IsoFireManager.StartFire(cell, sq, true, 100)
+                table.insert(lit, string.format("%s %d,%d,%d", t.kind, t.x, t.y, t.z))
+            end
+        end
+    end
+    if #lit > 0 then DBL.log("breath set real fires: " .. table.concat(lit, " ; ")) end
+end
+
+-- ---------------------------------------------------------------- toits
+-- Étage où doivent passer les pieds du dragon : un au-dessus du plus haut étage occupé (toit, mur d'étage)
+-- sous lui, au-dessus de son sol `ground`. Renvoie deux valeurs (ou nil) : sous le cavalier et la tête du
+-- dragon (obligatoire), et sur le trajet de la prochaine seconde (pour monter avant d'arriver). Test 0.2.2 :
+-- à hauteur d'un toit, le jeu croit le cavalier dans le bâtiment (toit retiré, ou dessiné par-dessus lui).
+function Ride.clearance(d, ground)
+    local s = Ride.seat or d
+    local scanTo = math.max(math.floor(d.z) + 6, DBL.MAX_ALT + 1)
+    local function feetAt(x, y)
+        local top = DBL.occupiedTop(x, y, ground + 1, scanTo)
+        return top and (top + 1) or nil
+    end
+    local function maxOf(a, b) if a == nil then return b elseif b == nil then return a end return math.max(a, b) end
+    local hard = feetAt(s.x, s.y)
+    local ahead = nil
+    local vx, vy = Ride.vx or 0, Ride.vy or 0
+    local v = math.sqrt(vx * vx + vy * vy)
+    if v > 0.5 then
+        local ux, uy = vx / v, vy / v
+        hard = maxOf(hard, feetAt(d.x + ux * 1.5, d.y + uy * 1.5))
+        for _, dist in ipairs({ 3.0, 3.0 + v * 0.45, 3.0 + v * 0.9 }) do
+            ahead = maxOf(ahead, feetAt(d.x + ux * dist, d.y + uy * dist))
+        end
+    end
+    return hard, ahead
 end
 
 -- ---------------------------------------------------------------- vol (à chaque image)
@@ -296,9 +422,14 @@ function Ride.update(player)
     d.ground = ground
     local minAlt = ground + saddle
 
+    -- toits sous le dragon et sur son chemin : il passe au-dessus (voir Ride.clearance)
+    local hardFeet, aheadFeet = Ride.clearance(d, ground)
+    local overRoof = hardFeet ~= nil and hardFeet + saddle > minAlt + 0.01
+    local roofAlt = math.max(minAlt, (hardFeet or 0) + saddle, (aheadFeet or 0) + saddle)
+
     -- décollage automatique quand on avance au sol
     local alt = d.z
-    local liftingOff = (moving or up) and alt < minAlt + TAKEOFF_ALT
+    local liftingOff = (moving or up) and not overRoof and alt < minAlt + TAKEOFF_ALT
     if liftingOff then
         alt = math.min(minAlt + TAKEOFF_ALT, alt + CLIMB_RATE * 1.2 * dt)
     elseif up then
@@ -306,14 +437,26 @@ function Ride.update(player)
     elseif down then
         alt = alt - CLIMB_RATE * dt
     end
-    alt = math.max(minAlt, math.min(DBL.MAX_ALT + saddle, alt))
-    local grounded = alt <= minAlt + 0.02
+    alt = math.max(minAlt, math.min(math.max(DBL.MAX_ALT + saddle, roofAlt), alt))
+    -- montée automatique (plus rapide que la descente : on ne peut pas descendre dans un toit)
+    local autoClimb = alt < roofAlt - 0.01
+    if autoClimb then
+        alt = math.min(roofAlt, alt + AUTO_CLIMB * dt)
+        Ride.roofLogAt = Ride.roofLogAt or 0
+        if getTimestampMs() >= Ride.roofLogAt then
+            Ride.roofLogAt = getTimestampMs() + 2000
+            DBL.log(string.format("roof ahead or below: feet must clear level %d, climbing from z=%.2f",
+                math.max(hardFeet or 0, aheadFeet or 0), d.z))
+        end
+    end
+    local grounded = not overRoof and alt <= minAlt + 0.02
 
     -- vitesse (avec inertie)
     local speed = SPEED * DBL.sandbox("FlightSpeed", 1.0)
     if isKeyDown(core:getKey("Run")) or isKeyDown(core:getKey("Sprint")) then speed = speed * RUN_BOOST end
     local tvx, tvy = 0, 0
     if moving and not grounded then tvx, tvy = ix * speed, iy * speed end
+    if hardFeet and alt < hardFeet + saddle - 0.05 then tvx, tvy = tvx * 0.3, tvy * 0.3 end   -- freine en montant
     local k = math.min(1, dt * 2.2)
     Ride.vx = Ride.vx + (tvx - Ride.vx) * k
     Ride.vy = Ride.vy + (tvy - Ride.vy) * k
@@ -328,7 +471,7 @@ function Ride.update(player)
 
     -- battements d'ailes : plus rapides en montant, plane en descendant, aucun au sol
     if grounded then Ride.flapRate = 0
-    elseif up or (moving and alt < minAlt + TAKEOFF_ALT) then Ride.flapRate = 1.8
+    elseif up or autoClimb or (moving and alt < minAlt + TAKEOFF_ALT) then Ride.flapRate = 1.8
     elseif down then Ride.flapRate = 0.0
     elseif v > speed * 0.9 then Ride.flapRate = 1.4
     else Ride.flapRate = 1.0 end
@@ -336,7 +479,7 @@ function Ride.update(player)
     -- animation du dragon : au sol, décollage, atterrissage (près du sol en descendant), plané, vol
     if grounded then Ride.motion = "ground"
     elseif liftingOff then Ride.motion = "takeoff"
-    elseif down and alt < minAlt + DBL.World.LIFT then Ride.motion = "land"
+    elseif down and not overRoof and alt < minAlt + DBL.World.LIFT then Ride.motion = "land"
     elseif down then Ride.motion = "glide"
     else Ride.motion = "fly" end
 
@@ -355,6 +498,15 @@ function Ride.update(player)
         end
         lockControls(player, true)
         sit(player)
+        -- test en jeu : le jeu voit-il le cavalier dans un bâtiment ? (journal limité)
+        local rsq = player:getCurrentSquare()
+        if rsq and rsq:getRoom() ~= nil then
+            Ride.inRoom = (Ride.inRoom or 0) + 1
+            if Ride.inRoom == 1 or Ride.inRoom % 20 == 0 then
+                DBL.log(string.format("rider square is inside a building at %d,%d z=%d (x%d)",
+                    rsq:getX(), rsq:getY(), rsq:getZ(), Ride.inRoom))
+            end
+        end
         -- test en jeu : le jeu a-t-il une case sous le personnage en l'air ? (journal limité)
         if not player:getCurrentSquare() then
             Ride.noSquare = (Ride.noSquare or 0) + 1
@@ -398,6 +550,10 @@ end
 
 -- Après la mise à jour de tous les personnages, juste avant l'affichage : vol, puis position finale.
 local function onTick()
+    if Ride.burnQueue and #Ride.burnQueue > 0 then
+        local ok, err = pcall(Ride.processBurns)
+        if not ok then Ride.burnQueue = nil; DBL.log("burn error: " .. tostring(err)) end
+    end
     if Ride.dragonId then
         Ride.update(getSpecificPlayer(0))
     elseif Ride.poseClearAt and getTimestampMs() >= Ride.poseClearAt then

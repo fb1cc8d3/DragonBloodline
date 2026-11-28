@@ -2,6 +2,52 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.2.3 — 2026-11-28
+
+Après le test de la 0.2.2 : le cavalier disparaissait et le toit s'effaçait au-dessus d'un grand bâtiment ;
+demande du joueur : le feu doit brûler maisons, bâtiments et arbres.
+
+- **Le dragon passe au-dessus des toits.** Cause, vue dans le journal et la vidéo : un toit en pente n'est pas
+  un sol pour le jeu (`TreatAsSolidFloor`), le dragon pouvait donc voler à hauteur du toit (cavalier à
+  z = 3,37 au-dessus d'un toit à l'étage 3). Le jeu croyait alors le cavalier dans le bâtiment : il retirait
+  le toit autour de lui, ou le dessinait par-dessus le cavalier, qui disparaissait. Maintenant, à chaque
+  image, le mod cherche le plus haut étage occupé sous le cavalier, sous la tête du dragon et sur le trajet
+  de la prochaine seconde ; les pieds du dragon passent un étage au-dessus. Il monte tout seul (5 étages/s)
+  et freine s'il est déjà à hauteur du toit. On ne peut ni descendre dans un toit, ni descendre du dragon
+  au-dessus (« Pose-toi d'abord »), sauf sur un toit plat. Au-dessus d'un grand bâtiment, l'altitude peut
+  dépasser 7 étages.
+- **Le souffle du cavalier brûle bâtiments et arbres.** Nouvelle option de partie « Le souffle brûle
+  bâtiments et arbres » (cochée par défaut), qui remplace « Le souffle met le feu au sol » (décochée par
+  défaut, seulement le point visé). Dans le cône du souffle, au plus 4 vrais feux du jeu
+  (`IsoFireManager.StartFire`, comme l'outil « allumer un feu » du mode debug), au plus près de l'impact,
+  0,35 s après le souffle : d'abord les bâtiments (le toit, pour que le feu se voie, et l'étage sous le toit,
+  pour qu'il brûle l'intérieur), puis les arbres, les murs, et ce qui brûle seul (herbe). Le reste est le
+  feu du jeu : propagation selon l'option « Propagation du feu », murs, toits, sols et meubles brûlés, arbres
+  calcinés (`IsoGridSquare.BurnWalls`). Jamais à moins de 2,5 cases du cavalier. Les dragons sauvages n'en
+  allument pas. Une partie existante prend la valeur par défaut (le jeu ignore l'ancienne option,
+  `SandboxOptions.load`).
+- Nouvelles lignes de journal pour le prochain test : `roof ahead or below: feet must clear level N`,
+  `breath set real fires: roof x,y,z ; building … ; tree …`, `rider square is inside a building at …`.
+- Banc d'essai : un bâtiment de 2 étages avec un toit en pente et un arbre ; nouveau scénario (survol du toit :
+  pieds du dragon jamais sous l'étage 3 ; descente et pied à terre refusés au-dessus ; souffle sur le
+  bâtiment : toit et étage en feu, rien près du cavalier ; arbre en feu ; option décochée : aucun feu).
+
+Tests :
+- ✅ banc d'essai hors jeu avec les vrais fichiers : OK
+- ⏳ en jeu : survoler une maison et un grand bâtiment (le toit reste, le cavalier reste visible, le dragon
+  monte avant le bâtiment) ; souffle sur une maison et sur des arbres (ils brûlent) ; se poser à côté d'une
+  maison et en descendre
+
+Tests de la 0.2.2 (2026-11-28, jeu 42.22.2, solo, `-debug`, de jour, sans brouillard ; `console.txt` et deux
+vidéos de l'utilisateur) :
+- ✅ aucune erreur du mod ; aucune ligne `rider was standing` : le cavalier reste assis en dirigeant, en
+  tournant et en crachant du feu (vidéo)
+- ✅ souffle sur une foule : jusqu'à 5 zombies enflammés par souffle, 1 à 5 petites flammes au sol
+- ❌ au-dessus d'un grand bâtiment, le cavalier n'est plus visible (selle vide) et le jeu retire par moments
+  le toit autour de lui : le dragon volait à hauteur du toit (corrigé en 0.2.3)
+- ❌ demande : le souffle ne brûle ni les maisons ni les arbres (ajouté en 0.2.3)
+- ⏳ demande : transporter un autre joueur en plus du dragonnier
+
 ## 0.2.2 — 2026-11-28
 
 Correction après le premier test en jeu de la 0.2 (0.2.1, voir ses tests ci-dessous).

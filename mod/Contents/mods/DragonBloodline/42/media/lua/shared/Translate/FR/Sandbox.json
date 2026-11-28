@@ -12,8 +12,8 @@
     "Sandbox_DragonBloodline_RidersAreSafe_tooltip": "Les dragons n'attaquent jamais les personnages de la lignée des dragonniers.",
     "Sandbox_DragonBloodline_FlightSpeed": "Vitesse de vol",
     "Sandbox_DragonBloodline_FlightSpeed_tooltip": "Multiplie la vitesse d'un dragon monté. 1 = environ 7 cases par seconde (environ 12,6 avec la touche de course).",
-    "Sandbox_DragonBloodline_BreathSetsFires": "Le souffle met le feu au sol",
-    "Sandbox_DragonBloodline_BreathSetsFires_tooltip": "Le souffle de feu d'un dragon monté met aussi le feu à l'endroit visé (attention, le feu peut s'étendre). Sinon, seuls les zombies prennent feu.",
+    "Sandbox_DragonBloodline_BreathBurns": "Le souffle brûle bâtiments et arbres",
+    "Sandbox_DragonBloodline_BreathBurns_tooltip": "Le souffle de feu de votre dragon allume de vrais feux du jeu sur ce qu'il touche : toits et étages des maisons et bâtiments, arbres, murs, herbe (4 au plus par souffle). Ces feux se propagent et détruisent comme n'importe quel incendie (option du jeu « Propagation du feu ») : attention à votre base. Les dragons sauvages n'en allument pas. Décoché : seuls les zombies prennent feu.",
     "Sandbox_DragonBloodline_GroundFires": "Petites flammes au sol",
-    "Sandbox_DragonBloodline_GroundFires_tooltip": "Le souffle de feu d'un dragon monté laisse quelques petites flammes brûler quelques secondes à l'impact. Elles ne se propagent jamais et ne brûlent pas le sol (ce qui marche dedans prend feu). Contrairement à l'option précédente, sans danger pour la carte."
+    "Sandbox_DragonBloodline_GroundFires_tooltip": "Le souffle de feu d'un dragon monté laisse quelques petites flammes brûler quelques secondes à l'impact. Elles ne se propagent jamais et ne brûlent pas le sol (ce qui marche dedans prend feu). Sans danger pour la carte, contrairement à l'option précédente."
 }

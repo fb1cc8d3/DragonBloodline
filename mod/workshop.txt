@@ -11,11 +11,11 @@ description=[*]New trait: [b]Dragon Rider Bloodline[/b] (4 points). Only these c
 description=[*]Wild dragons fly over the area you are in from time to time. When one spots someone in the open, it may dive: clawing wounds (no zombie infection) or burns. Taking shelter in a building or a vehicle makes it give up.
 description=[*]Some dragons land for a while to rest. Do not get too close if you are not of the bloodline.
 description=[*]Dragon riders can whistle for a dragon (left arrow or right-click outside). It lands next to you: climb into the saddle.
-description=[*]Flying: your usual movement keys steer, run key = faster, up / down arrows = altitude, right arrow = fire breath. Fly down to the ground to land, then left arrow or right-click to get off.
+description=[*]Flying: your usual movement keys steer, run key = faster, up / down arrows = altitude, right arrow = fire breath (sets buildings and trees on fire). The dragon always flies over roofs. Fly down to the ground to land, then left arrow or right-click to get off.
 description=[*]Fire breath: a glowing stream of flames with embers and smoke that really lights up the ground and walls, sets zombies ablaze and leaves short-lived flames on the ground that never spread.
 description=[*]Original synthesized sounds: roar, growl, wing beats, fire, claws, whistle.
 description=[*]Keys can be changed in Options > Mods > Dragon Bloodline.
-description=[*]Sandbox options: number of wild dragons, hours between flyovers, attack chance, damage, riders spared, flight speed, fire breath sets the ground on fire, small ground flames.
+description=[*]Sandbox options: number of wild dragons, hours between flyovers, attack chance, damage, riders spared, flight speed, fire breath burns buildings and trees (real spreading fires, on by default), small ground flames.
 description=[*]English and French.
 description=[/list]
 description=

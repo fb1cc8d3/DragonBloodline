@@ -134,6 +134,25 @@ function DBL.floorZ(x, y, maxZ)
     return 0
 end
 
+-- Le plus haut étage occupé (toit, mur, étage d'un bâtiment) entre fromZ et toZ sous la case (x, y), ou nil.
+-- Une case vide (l'air au-dessus d'une rue, ou la case créée par le jeu sous un cavalier) ne compte pas ;
+-- les personnages ne sont pas dans getObjects(). Sert à faire passer le dragon au-dessus des toits : un
+-- cavalier à hauteur d'un toit est vu par le jeu comme dans le bâtiment (toit retiré, cavalier caché).
+DBL.SCAN_TOP = 15               -- étage le plus haut examiné
+function DBL.occupiedTop(x, y, fromZ, toZ)
+    local cell = getCell()
+    if not cell then return nil end
+    local fx, fy = math.floor(x), math.floor(y)
+    for z = math.min(DBL.SCAN_TOP, math.floor(toZ)), math.max(0, fromZ), -1 do
+        local sq = cell:getGridSquare(fx, fy, z)
+        if sq then
+            local objs = sq:getObjects()
+            if objs and objs:size() > 0 then return z end
+        end
+    end
+    return nil
+end
+
 -- Le personnage est-il à découvert (dehors, à pied) ? Un dragon ne peut pas l'atteindre sinon.
 function DBL.isExposed(player)
     if player == nil or player:isDead() or player:getVehicle() then return false end

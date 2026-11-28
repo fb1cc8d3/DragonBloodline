@@ -12,8 +12,8 @@
     "Sandbox_DragonBloodline_RidersAreSafe_tooltip": "Dragons never attack characters with the Dragon Rider Bloodline trait.",
     "Sandbox_DragonBloodline_FlightSpeed": "Flight speed",
     "Sandbox_DragonBloodline_FlightSpeed_tooltip": "Multiplies the speed of a ridden dragon. 1 = about 7 tiles per second (about 12.6 with the run key).",
-    "Sandbox_DragonBloodline_BreathSetsFires": "Fire breath ignites the ground",
-    "Sandbox_DragonBloodline_BreathSetsFires_tooltip": "The fire breath of a ridden dragon also sets the target spot on fire (careful, fire can spread). Otherwise only zombies catch fire.",
+    "Sandbox_DragonBloodline_BreathBurns": "Fire breath burns buildings and trees",
+    "Sandbox_DragonBloodline_BreathBurns_tooltip": "Your dragon's fire breath starts real game fires on what it hits: roofs and floors of houses and buildings, trees, walls, grass (at most 4 per breath). These fires spread and destroy like any fire in the game (game option \"Fire Spread\"): mind your base. Wild dragons never start them. Unchecked: only zombies catch fire.",
     "Sandbox_DragonBloodline_GroundFires": "Short flames on the ground",
-    "Sandbox_DragonBloodline_GroundFires_tooltip": "The fire breath of a ridden dragon leaves a few small flames burning for a few seconds where it hits. They never spread and do not burn the ground (anything walking into them catches fire). Unlike the option above, this is safe for the map."
+    "Sandbox_DragonBloodline_GroundFires_tooltip": "The fire breath of a ridden dragon leaves a few small flames burning for a few seconds where it hits. They never spread and do not burn the ground (anything walking into them catches fire). Safe for the map, unlike the option above."
 }

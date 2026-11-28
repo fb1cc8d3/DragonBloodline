@@ -33,10 +33,14 @@ option DragonBloodline.FlightSpeed {
     page = DragonBloodline, translation = DragonBloodline_FlightSpeed,
     type = double, min = 0.5, max = 3.0, default = 1.0,
 }
-/* Le souffle de feu du dragon monté met aussi le feu au sol (sinon, seuls les zombies brûlent). */
-option DragonBloodline.BreathSetsFires {
-    page = DragonBloodline, translation = DragonBloodline_BreathSetsFires,
-    type = boolean, default = false,
+/* Le souffle de feu du dragon monté allume de vrais feux du jeu sur ce qu'il touche : toits et étages des
+   bâtiments, arbres, murs, herbe (4 au plus par souffle). Ils se propagent et détruisent comme tout incendie
+   du jeu (option « Propagation du feu »). Les dragons sauvages n'en allument pas. Remplace l'option
+   « BreathSetsFires » de la 0.2.2 (désactivée par défaut, seulement le sol visé) : le jeu ignore l'ancienne
+   valeur d'une partie sauvegardée (SandboxOptions.load), cette option prend donc sa valeur par défaut. */
+option DragonBloodline.BreathBurns {
+    page = DragonBloodline, translation = DragonBloodline_BreathBurns,
+    type = boolean, default = true,
 }
 /* Le souffle de feu du dragon monté laisse quelques petits feux au sol, quelques secondes, à l'impact.
    Ce sont des feux « permanents » comme ceux des feux de camp : ils ne se propagent pas et ne brûlent

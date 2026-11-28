@@ -6,8 +6,9 @@ Des dragons survolent le Kentucky. S'ils te croisent quand tu es dehors, ils peu
 griffes ou feu. Les personnages nés dans une **famille de dragonniers** sont épargnés, et eux seuls
 peuvent appeler un dragon, s'asseoir dans sa selle, voler et cracher du feu sur les zombies.
 
-Version **0.2.2** · jeu 42.22 et plus (0.2.1 testée sur 42.22.2 en mode debug, de jour : dragon 3D, vol et
-feu fonctionnent ; la 0.2.2 corrige le cavalier qui se levait en vol) · solo (multijoueur : non pris en charge).
+Version **0.2.3** · jeu 42.22 et plus (0.2.1 et 0.2.2 testées sur 42.22.2 en mode debug, de jour : dragon
+3D, vol et feu fonctionnent ; la 0.2.3, pas encore testée, fait passer le dragon au-dessus des toits et
+fait brûler bâtiments et arbres) · solo (multijoueur : non pris en charge).
 Identifiants : Mod ID `DragonBloodline` · trait `dragonbloodline:dragonrider` · Workshop ID : pas encore publié.
 L'état des tests en jeu de chaque version est dans [CHANGELOG.md](CHANGELOG.md).
 
@@ -123,10 +124,14 @@ Rien n'est attaché à un lieu de la carte : pas de coordonnées ni de carte à 
    s'assoit sur la selle, les mains en avant comme sur des rênes.
 4. **Voler** : les touches de déplacement dirigent le dragon (avancer = vers le haut de l'écran ; au sol,
    avancer fait décoller), la touche de course va plus vite, flèche haut / flèche bas changent l'altitude
-   (jusqu'à 7 étages).
+   (jusqu'à 7 étages, plus au-dessus d'un grand bâtiment). Le dragon passe toujours **au-dessus des
+   toits** : devant un bâtiment, il monte tout seul (et ralentit s'il est déjà dessus) ; on ne peut pas
+   descendre dans un toit ni se poser dessus (sauf un toit plat).
 5. **Souffle de feu** : flèche droite, ou clic droit > *Souffle de feu* (une fois toutes les 3 s). Les
    zombies devant le dragon prennent feu ; le sol s'éclaire en orange ; de petites flammes restent quelques
-   secondes au sol.
+   secondes au sol. Les **bâtiments, arbres, murs et herbes** touchés prennent vraiment feu (4 feux au plus
+   par souffle) : ce sont des incendies du jeu, qui se propagent et détruisent (option de partie *Le
+   souffle brûle bâtiments et arbres*, cochée par défaut).
 6. **Se poser** : flèche bas jusqu'au sol. **Descendre** : flèche gauche, ou clic droit > *Descendre du
    dragon* (refusé en l'air : « Pose-toi d'abord (descends jusqu'au sol) »). Le dragon attend encore
    7 min 30, puis repart.
@@ -166,7 +171,7 @@ ne se changent que par le mode debug.
 | Blessures des dragons | 1 | 0 à 5 | multiplie les dégâts des griffes et du feu ; à 0, les griffes te font encore tomber |
 | Les dragonniers sont épargnés | oui | — | les dragons n'attaquent jamais un dragonnier |
 | Vitesse de vol | 1 | 0,5 à 3 | vitesse du dragon monté (1 = 7 cases/s, environ 12,6 avec la touche de course) |
-| Le souffle met le feu au sol | non | — | le souffle allume un vrai feu du jeu, qui peut s'étendre |
+| Le souffle brûle bâtiments et arbres | oui | — | le souffle du dragon monté allume de vrais feux du jeu (toits et étages des bâtiments, arbres, murs, herbe ; 4 au plus par souffle) qui se propagent selon l'option du jeu « Propagation du feu » ; les dragons sauvages n'en allument pas. Remplace « Le souffle met le feu au sol » (0.2.2 et avant) : une partie existante prend la valeur par défaut |
 | Petites flammes au sol | oui | — | 1 à 3 petites flammes de 4 à 8 s qui ne s'étendent jamais |
 
 ### Options du jeu
@@ -228,6 +233,24 @@ Vérifications faites dans le code du jeu 42.22.2 (classes et fichiers dans [Sou
   mettait debout sur le dragon par moments).
 - **Attaques** : blessures avec `setCut(true, true)` / `setScratched(true, true)`, dont le second argument
   empêche l'infection zombie ; chute comme dans le menu debug du jeu (`setBumpType("stagger")`).
+- **Au-dessus des toits** : à chaque image, le mod cherche le plus haut étage occupé (un toit, un étage de
+  bâtiment : une case qui a des objets, `getObjects()`) sous le cavalier, sous la tête du dragon et sur le
+  trajet de la prochaine seconde (`DBL.occupiedTop`, `Ride.clearance`). Les pieds du dragon doivent passer
+  un étage au-dessus : il monte tout seul (5 étages/s, plus vite que la descente) et freine s'il est déjà au
+  niveau du toit. Raison, vue en jeu en 0.2.2 : à hauteur d'un toit en pente (un toit n'est pas un sol pour
+  `TreatAsSolidFloor`, le dragon descendait donc jusqu'à l'étage sous le toit), le jeu croit le cavalier
+  dans le bâtiment : il retire le toit autour de lui (comme quand on entre dans une maison) ou le dessine
+  par-dessus le cavalier, qui disparaît. ⏳ à vérifier en jeu.
+- **Vrais incendies** : le souffle du cavalier cherche, dans son cône, ce que le jet touche en premier dans
+  chaque colonne de cases (`getObjects()`, du haut vers le bas) : bâtiment (le toit, pour que le feu se
+  voie, et l'étage sous le toit, `getRoom()`, pour qu'il brûle l'intérieur), arbre (`getTree()`), mur
+  (`getWall()`), puis ce qui brûle seul (`IsoFire.CanAddFire(case, false)`, par exemple l'herbe). Il en
+  allume 4 au plus, au plus près du point d'impact, jamais à moins de 2,5 cases du cavalier, quand le jet
+  arrive (0,35 s), avec l'appel de l'outil « allumer un feu » du mode debug :
+  `IsoFireManager.StartFire(cellule, case, true, 100)` (`media/lua/server/ClientCommands.lua`). La suite est
+  celle du jeu : `IsoGridSquare.BurnWalls` noircit ou détruit murs, toits, sols, clôtures et meubles, et
+  remplace un arbre par un arbre calciné ; le feu se propage selon l'option du jeu « Propagation du feu ».
+  ⏳ à vérifier en jeu.
 - **Le feu** : les flammes sont dessinées par-dessus la carte en mélange additif
   (`getRenderer():setDoAdditive(true)`, toujours coupé ensuite) : elles ajoutent de la lumière au lieu d'être
   collées dessus. Des lumières temporaires du jeu (`IsoLightSource` avec une durée de vie, ajoutées à
@@ -438,6 +461,9 @@ les sons `CampfireLight`, `FlameTrapExplode`, `MolotovCocktailExplode`, l'animat
 | Lumières temporaires | `IsoLightSource`, `IsoCell.getLamppostPositions`, `LightingJNI.checkLights`, `EffectsManager.startMuzzleFlash` |
 | Petites flammes qui ne s'étendent pas | `IsoFire` (feux permanents, `setLifeStage`, `update`, `save`) ; `media/lua/server/Camping/SCampfireGlobalObject.lua` |
 | Zombies en feu sans propagation | `IsoGameCharacter.SetOnFire`, `SpreadFire`, `setFireSpreadProbability` |
+| Vrais incendies (bâtiments, arbres) | `IsoFireManager.StartFire` (vérifie `IsoFire.CanAddFire`) ; `IsoFire.CanAddFire` (eau, déjà en feu, déjà brûlé, `Fire_IsSquareFlamable`) ; `IsoGridSquare.BurnWalls` (murs, toits `roofs_`, sols `floors_burnt_`, clôtures, arbres calcinés) ; `media/lua/server/ClientCommands.lua` (feu du mode debug) ; option du jeu `FireSpread` |
+| Toits : cavalier vu dans le bâtiment | `IsoGridSquare.getObjects`, `getRoom`, `TreatAsSolidFloor` ; vu en jeu (0.2.2) |
+| Ancienne option de partie ignorée | `SandboxOptions.load` (nom inconnu : ligne de journal, valeur ignorée) |
 | Feux éteints avant la sauvegarde | `GameWindow.save` (`OnSave` avant l'écriture du monde) |
 | Retirer le mod avec le trait | `CharacterTraits.load` (trait introuvable) ⏳ |
 | Options de touches | `media/lua/client/PZAPI/ModOptions.lua` |
@@ -482,9 +508,9 @@ conventions du modèle 3D (axes, échelle, rotation).
 
 Version 0.1.0 testée le 2026-11-27 (jeu 42.22.2, solo, `-debug`, triches Invisible et God Mode cochées,
 Retro Ray Gun et Plasma Saber aussi chargés) : `~/Zomboid/console.txt` et deux vidéos de l'utilisateur.
-Version 0.2.1 testée le 2026-11-28 (jeu 42.22.2, solo, `-debug`, de jour, sans brouillard, les mêmes mods
-chargés) : `~/Zomboid/console.txt` et deux vidéos de l'utilisateur. La 0.2.2 n'est pas encore testée en jeu.
-Détail dans [CHANGELOG.md](CHANGELOG.md).
+Versions 0.2.1 et 0.2.2 testées le 2026-11-28 (jeu 42.22.2, solo, `-debug`, de jour, sans brouillard, les
+mêmes mods chargés) : `~/Zomboid/console.txt` et quatre vidéos de l'utilisateur. La 0.2.3 n'est pas encore
+testée en jeu. Détail dans [CHANGELOG.md](CHANGELOG.md).
 
 ### Droits
 

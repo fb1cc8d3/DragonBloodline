@@ -57,7 +57,7 @@ local worldHours = 100
 getTimestampMs = function() return clockMs end
 getGameTime = function() return { getWorldAgeHours = function() return worldHours end } end
 SandboxVars = { DragonBloodline = { WildDragons = 1, PassHours = 4.0, AttackChance = 100, AttackDamage = 1.0,
-                                    RidersAreSafe = true, FlightSpeed = 1.0, BreathSetsFires = true,
+                                    RidersAreSafe = true, FlightSpeed = 1.0, BreathBurns = true,
                                     GroundFires = true } }
 local md = {}
 ModData = { getOrCreate = function(tag) md[tag] = md[tag] or {}; return md[tag] end }
@@ -86,13 +86,19 @@ HaloTextHelper = {
 ISWorldObjectContextMenu = { addToolTip = function() return {} end, setTest = function() return true end }
 BodyPartType = setmetatable({}, { __index = function(t, k) return "BPT_" .. k end })
 local fires = 0
-IsoFireManager = { StartFire = function(cell, sq, b, e) fires = fires + 1 end }
+local realFires = {}              -- vrais feux du jeu allumés par le souffle (IsoFireManager.StartFire)
+IsoFireManager = { StartFire = function(cell, sq, b, e)
+    assert(cell and sq and b == true and e == 100, "StartFire(cellule, case, true, 100)")
+    fires = fires + 1
+    table.insert(realFires, { x = sq:getX(), y = sq:getY(), z = sq:getZ() })
+end }
 local TRAIT = { id = "dragonbloodline:dragonrider" }
 ResourceLocation = { of = function(s) return s end }
 CharacterTrait = { get = function(rl) assert(rl == "dragonbloodline:dragonrider"); return TRAIT end }
 
--- monde : sol à z = 0 partout, un bâtiment de 2 étages en 120..125. Les cases sont gardées (objets posés,
--- drapeaux) ; une case de « unloaded » n'est pas chargée (getGridSquare renvoie nil).
+-- monde : sol à z = 0 partout, un bâtiment de 2 étages en 120..125 × 100..105 (pièces aux étages 0 et 1,
+-- toit en pente à l'étage 2 : un objet, pas un sol), un arbre en 130,102. Les cases sont gardées (objets
+-- posés, drapeaux) ; une case de « unloaded » n'est pas chargée (getGridSquare renvoie nil).
 IsoFlagType = { burning = "burning", smoke = "smoke", water = "water" }
 local squares, unloaded = {}, {}
 local function sqKey(x, y, z) return x .. "," .. y .. "," .. z end
@@ -103,11 +109,18 @@ local function square(x, y, z)
     local sq = squares[key]
     if sq ~= nil then return sq or nil end
     local inBuilding = x >= 120 and x <= 125 and y >= 100 and y <= 105
-    if z > 0 and not (inBuilding and z <= 1) then squares[key] = false; return nil end
+    if z > 0 and not (inBuilding and z <= 2) then squares[key] = false; return nil end
+    local roof = inBuilding and z == 2
+    local tree = x == 130 and y == 102 and z == 0
     local objs, flags = {}, {}
+    if inBuilding and z == 1 then table.insert(objs, { _class = "IsoObject", floor = true }) end
+    if roof then table.insert(objs, { _class = "IsoObject", roof = true }) end
+    if tree then table.insert(objs, { _class = "IsoTree" }) end
     sq = {
         objs = objs, flags = flags,
-        TreatAsSolidFloor = function() return true end, getFloor = function() return {} end,
+        TreatAsSolidFloor = function() return not roof end, getFloor = function() return (not roof) and {} or nil end,
+        getRoom = function() return (inBuilding and z <= 1) and {} or nil end,
+        getTree = function() return tree and {} or nil end, getWall = function() return nil end,
         isOutside = function() return not inBuilding end, getBuilding = function() return inBuilding and {} or nil end,
         isFree = function() return true end, getX = function() return x end, getY = function() return y end,
         getZ = function() return z end,
@@ -153,6 +166,14 @@ IsoFire = { new = function(cell, sq)
     function f:isPermanent() return self.perm end
     return f
 end }
+-- case où un vrai feu peut prendre (IsoFire.CanAddFire) : pas d'eau, pas déjà en feu, quelque chose dessus ;
+-- sans « n'importe où », seulement ce qui brûle seul (ici l'arbre)
+IsoFire.CanAddFire = function(sq, anywhere)
+    if not sq or sq.flags.burning or sq.flags.water then return false end
+    local something = #sq.objs > 0 or sq:getZ() == 0
+    if anywhere then return something end
+    return sq:getTree() ~= nil
+end
 instanceof = function(o, cls) return type(o) == "table" and o._class == cls end
 -- lumières temporaires : vivantes « vie » tics de 30 images/s (LightingJNI.checkLights)
 local lights = {}
@@ -760,6 +781,81 @@ for p in pairs(texs) do
     n = n + 1
     assert(not p:find("_M%.png$"), "image « montée » (_M) demandée : " .. p)
 end
+-- ------------------------------------------------------------------ scénario 5 : toits et vrais feux
+print("== scénario 5 : survol d'un bâtiment (toit à l'étage 2) et souffle qui l'enflamme")
+md = {}
+DBL.World.anim = {}
+SandboxVars.DragonBloodline.WildDragons = 1
+player = newPlayer(true)
+player.x, player.y = 104.5, 102.5
+fire("OnCreatePlayer", 0, player)
+run(11)
+press(Keyboard.KEY_LEFT); run(30)                 -- appel, le dragon se pose
+press(Keyboard.KEY_LEFT)                          -- monter
+assert(DBL.Ride.isMounted(), "scénario 5 : pas monté")
+local dz = DBL.Ride.getDragon()
+local saddle = DBL.saddleLevels()
+-- vers l'est (+x) : droite + arrière ; le dragon décolle tout seul et doit passer au-dessus du toit
+dz.y = 102.5; dz.hx, dz.hy = 1, 0
+local over, worst = 0, 99
+keys[32] = true; keys[31] = true
+for _ = 1, 400 do
+    if player.x > 127 then break end
+    run(0.033)
+    local fx, fy = math.floor(player.x), math.floor(player.y)
+    if fx >= 120 and fx <= 125 and fy >= 100 and fy <= 105 then
+        over = over + 1
+        worst = math.min(worst, dz.z - saddle)                 -- pieds du dragon (la selle oscille un peu en vol)
+        assert(player.z >= 3 + saddle - 0.1, "cavalier dans le toit")
+    end
+end
+keys[32] = nil; keys[31] = nil
+print(string.format("au-dessus du bâtiment : %d images, pieds du dragon au plus bas à l'étage %.2f (toit : étage 2) ; arrivée %.1f,%.1f z=%.2f",
+    over, worst, player.x, player.y, player.z))
+assert(over > 10, "le dragon n'a pas survolé le bâtiment")
+assert(worst >= 3 - 0.01, "le dragon est passé dans le toit")
+-- au-dessus du toit, on ne peut pas descendre dans le toit, ni descendre du dragon
+dz.x, dz.y = 122.5, 102.5
+run(0.5)
+keys[208] = true; run(3); keys[208] = nil
+assert(player.z >= 3 + saddle - 0.01, string.format("descendu dans le toit : z=%.2f", player.z))
+press(Keyboard.KEY_LEFT)
+assert(DBL.Ride.isMounted(), "descendu du dragon au-dessus d'un toit")
+-- souffle vers l'est depuis l'ouest du bâtiment, à hauteur du toit
+dz.x, dz.y, dz.z = 114.5, 102.5, 3.2; dz.hx, dz.hy = 1, 0
+DBL.Ride.vx, DBL.Ride.vy = 0, 0
+realFires = {}
+run(4)                                             -- recharge du souffle
+press(Keyboard.KEY_RIGHT)
+run(1.5)
+local roofs, rooms, nearP = 0, 0, 0
+for _, f in ipairs(realFires) do
+    if f.z == 2 then roofs = roofs + 1 elseif f.z == 1 then rooms = rooms + 1 end
+    if math.abs(f.x + 0.5 - player.x) < 2.5 and math.abs(f.y + 0.5 - player.y) < 2.5 then nearP = nearP + 1 end
+end
+print(string.format("souffle sur le bâtiment : %d vrais feux (toit %d, étage sous le toit %d)", #realFires, roofs, rooms))
+assert(#realFires >= 2 and #realFires <= 4, "nombre de vrais feux par souffle")
+assert(roofs >= 1 and rooms >= 1, "le toit et l'étage sous le toit doivent prendre feu")
+assert(nearP == 0, "feu allumé à côté du cavalier")
+-- l'arbre (130,102) : souffle depuis le côté est du bâtiment, à 1,8 étage (sous le toit, plus de bâtiment devant)
+dz.x, dz.y, dz.z = 126.5, 102.5, 1.8; dz.hx, dz.hy = 1, 0
+realFires = {}
+run(4)
+press(Keyboard.KEY_RIGHT)
+run(1.5)
+local treeLit = false
+for _, f in ipairs(realFires) do if f.x == 130 and f.y == 102 and f.z == 0 then treeLit = true end end
+assert(treeLit, "l'arbre devant le dragon doit prendre feu")
+-- option désactivée : aucun vrai feu
+SandboxVars.DragonBloodline.BreathBurns = false
+realFires = {}
+run(4)
+press(Keyboard.KEY_RIGHT)
+run(1.5)
+assert(#realFires == 0, "option « Le souffle brûle » désactivée : aucun vrai feu")
+SandboxVars.DragonBloodline.BreathBurns = true
+print("arbre en feu ; option désactivée : aucun feu")
+
 local s = {}; for k, v in pairs(sounds) do table.insert(s, k .. "=" .. v) end
 print("dessins 2D : " .. draws .. " ; appels 3D : " .. stats.calls3D .. " ; textures : " .. n .. " ; sons : " .. table.concat(s, " "))
 assert((sounds.DBL_Wing or 0) > 0, "aucun son d'aile")
