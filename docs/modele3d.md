@@ -1,4 +1,4 @@
-# Le dragon 3D (v0.2) : fabrication et repères
+# Le dragon 3D (v0.2, texture peinte) : fabrication et repères
 
 Le jeu sait dessiner un modèle 3D n'importe où dans le monde avec la fonction Lua `Render3DItem`, mais seulement
 un modèle **sans squelette** (`ItemModelRenderer.renderModel` s'arrête si le modèle n'est pas `static`).
@@ -11,12 +11,14 @@ chaque image de ses animations en un modèle immobile ; le Lua les enchaîne com
 ## Régénérer
 
 ```sh
-python3 -I make_dragon3d.py mod/Contents/mods/DragonBloodline/42 .     # ~15 s, 4 cœurs
+python3 -I make_dragon3d.py mod/Contents/mods/DragonBloodline/42 .     # ~40 s, 8 cœurs (texture comprise)
 python3 -I make_assets.py mod/Contents/mods/DragonBloodline mod          # icône, affiche, ombre, sons
 ```
 
-Option : `--palette origine|alt1|alt2|alt3` (palettes de l'auteur) au lieu du rouge par défaut ; seule la
-texture `DBL_Dragon.png` change (mêmes modèles, mêmes coordonnées de texture).
+`make_dragon3d.py` importe `dragon_peinture.py` (atlas, normales, occlusion, peinture ; Python standard).
+Options : `--palette origine|alt1|alt2|alt3` (couleurs tirées des palettes de l'auteur, ternies) au lieu de la
+rouille par défaut ; seule la texture `DBL_Dragon.png` change (mêmes modèles, mêmes UV).
+`--texture-v-inverse` : texture écrite retournée de haut en bas (voir « Texture » plus bas).
 
 ## Ce que fait le script
 
@@ -34,18 +36,21 @@ texture `DBL_Dragon.png` change (mêmes modèles, mêmes coordonnées de texture
    d'os du point de peau sous lui : elle suit le dos à chaque image. Taille : pour un personnage du jeu
    (1,47 case de haut : corps de 0,98 unité × 1,5). Le **point de selle** est le creux du siège (hanches du
    cavalier).
-4. **Couleurs** : une seule texture (le jeu n'en prend qu'une par modèle), `DBL_Dragon.png` 128 × 16 : 16 bandes
-   verticales de couleur unie ; chaque face prend le milieu d'une bande (U), V = 0,5, ce qui rend le résultat
-   insensible à un retournement vertical de l'image. Rôles : corps rouge, dos plus sombre, ventre doré (faces
-   tournées vers le bas), membranes rouge foncé, os des ailes, cornes et griffes ivoire, yeux, gueule, cuir,
-   sangles, acier, tapis, galon.
+4. **Texture peinte** (une seule : le jeu n'en prend qu'une par modèle), `DBL_Dragon.png` 1024 × 512 RVB,
+   faite par `dragon_peinture.py` (détails plus bas, « Texture »). Le modèle d'origine n'a pas de vraies UV
+   (chaque face pointe une case d'une palette 4 × 4) : le script en crée (atlas d'îlots). Les rôles des faces
+   (peau, membrane, os des ailes, corne, griffe, œil, gueule ; cuir, siège, sangle, acier, tapis, galon de la
+   selle) choisissent la matière peinte.
 5. **Taille** : envergure 8 cases en vol plané (échelle 0,852 case par unité du fichier source) ; selle à
    0,80 étage (1,96 case) au repos ; pieds à la hauteur 0 au repos, en marche et en attaque (décalage par
    animation), au début du décollage ; vol et plané gardent le décalage du repos.
 6. **Fichiers** : un `.glb` par image (un nœud, un maillage, une primitive, une matière, positions, normales,
-   UV, indices 16 bits ; normales lissées entre faces de moins de 40°), relus et vérifiés (en-tête, morceaux
-   alignés sur 4 octets, vues dans le tampon, min/max des positions, indices, normales unitaires, UV dans
-   [0, 1], données relues = données écrites).
+   UV, indices 16 bits), relus et vérifiés (en-tête, morceaux alignés sur 4 octets, vues dans le tampon,
+   min/max des positions, indices, normales unitaires, UV dans [0, 1], données relues = données écrites).
+   Normales lissées par groupe : peau 80° (corps, cou, queue, tête, pattes : plus de facettes dures),
+   os des ailes 70°, cornes et griffes 45°, membranes et yeux 30° (bords nets) ; selle 50° par pièce. Chaque
+   pièce de la selle est un volume fermé, orienté vers l'extérieur (auparavant ses normales pointaient
+   vers le dragon : le dessus de la selle ne recevait que la lumière ambiante).
 
 | Animation | Source | Images | Images/s | Boucle |
 |---|---|---|---|---|
@@ -56,7 +61,46 @@ texture `DBL_Dragon.png` change (mêmes modèles, mêmes coordonnées de texture
 | `walk` | Walk_menacing_loop (1,67 s) | 16 | 9,6 | oui |
 | `attack` | Attack (0,92 s) | 11 | 10,9 | non |
 
-75 images, 3 292 triangles chacune (dragon 2 004, selle 1 288), environ 126 Ko chacune, 9,4 Mo en tout.
+75 images, 3 292 triangles et 4 478 sommets chacune (dragon 2 004 triangles, selle 1 288), environ 164 Ko
+chacune, 12,3 Mo en tout (9,4 Mo avec les bandes de couleur : les coutures de l'atlas dédoublent des sommets) ;
+texture 0,56 Mo.
+
+## Texture (`dragon_peinture.py`)
+
+- **Atlas** : faces groupées en îlots presque plans (normales à moins de 55° de la face de départ, pas de
+  recouvrement, îlot creux refusé), projetés à plat, tournés au plus petit rectangle, rangés « ligne
+  d'horizon » avec 4 pixels de marge recopiée (pas de liseré au filtrage). Le maillage est exactement
+  symétrique en pose de liaison : le côté droit réutilise les îlots du côté gauche (deux fois plus de pixels).
+  Densité : 67 pixels par case sur la peau (comme les animaux du jeu : vache, cerf en 256 × 256), 0,8 à 2 fois
+  selon la pièce (selle plus fine, dessous de selle caché très peu).
+- **Peinture** en 3D (pose de liaison), donc sans couture visible : écailles (cellules de Worley, plus
+  grandes sur le dos, petites sur la tête et les pattes), ventre en plaques le long de l'échine, taches
+  sombres sur le dos, variations lentes de teinte, poussière vers le bas et dans les creux, usure claire
+  sur les arêtes saillantes ; membranes plus sombres près des os, plus claires au milieu, veines en rayons
+  depuis le poignet ; cornes et griffes os sale (base sombre, pointe ivoire, anneaux) ; selle en cuir grainé
+  et rayé, siège patiné, sangles sombres, acier terni et rouillé, tapis de laine bleu passé, galon ocre.
+- **Occlusion ambiante** cuite dans la texture : 96 directions, cartes de profondeur 256 × 256 ; le corps et
+  la selle ne sont pas assombris par les ailes (elles bougent d'une image à l'autre) ; les membranes
+  prennent la moyenne de leurs deux faces ; un peu plus de lumière du ciel que du sol (dessous plus sombre).
+- **Couleurs** : rouille et sang séché ternis (dos plus sombre, ventre ocre plus clair et plus chaud),
+  peintes plus claires que la couleur voulue à l'écran car le jeu les montre à 40-78 % (paragraphe suivant).
+- **Sens des UV** (D) : UV (0, 0) = coin haut gauche de l'image, comme glTF. Chaîne : l'importeur glTF
+  d'Assimp retourne v (convention OpenGL), puis V `ImportedStaticMesh.processAiScene` refait V = 1 − v, comme
+  pour les modèles .X/.FBX du jeu. Si le premier test montre un dragon aux couleurs mélangées par bandes
+  horizontales, régénérer avec `--texture-v-inverse`.
+
+## Lumière du jeu sur le modèle
+
+- V `ItemModelRenderer.DoRender` (lumière de la case prise par `IsoGridSquare.interpolateLight` dans `init`) :
+  ambiance = 0,4 × lumière de la case ; lumières 0 à 3 éteintes ; lumière 4 = 0,375 × lumière de la case,
+  dans la direction (0, 5, −2) tournée de l'angle du modèle (elle tourne avec lui : d'en haut, un peu du côté
+  gauche du dragon, D pour le côté).
+- V `basicEffect.frag` : couleur = texture × min(1, ambiance + Σ lumière × max(0, n · l)), sans reflet ; les
+  deux faces d'un triangle reçoivent la même normale.
+- Conséquence : en plein jour la texture est montrée entre 40 % (faces dans l'ombre) et 78 % (dessus) ; la
+  nuit, tout est multiplié par la lumière (bleutée) de la case. Le relief vient donc surtout de la texture
+  (occlusion, creux des écailles), d'où sa peinture. Les aperçus (`scene_tris` avec une texture) imitent ce
+  calcul ; les images de présentation (`make_assets.py`, `docs/outils/dragon_imgs.py`) l'exposent × 1,25.
 
 ## Comment le jeu place le modèle (`Render3DItem(objet, case, x, y, z, rot)`)
 
@@ -122,8 +166,9 @@ changeant ce champ à chaque image.
    −0,48 qui ne se compense pas comme prévu : corriger z.
 3. **Taille** : envergure en vol plané ≈ 8 cases ; la selle (0,8 étage) passe au-dessus de la tête d'un
    personnage debout. Dragon 1,5 fois trop grand = `undoCoreScale` ignoré (mettre `scale = 0.6667`).
-4. **Couleurs** : rouge, ventre doré, selle brune sur tapis bleu ; des couleurs mélangées voudraient dire une
-   texture retournée de gauche à droite.
+4. **Couleurs** : dragon brun rouille couvert d'écailles, ventre ocre, ailes plus sombres veinées, cornes os,
+   selle de cuir brun sur tapis bleu passé. Des couleurs mélangées (bandes, morceaux de selle sur la peau)
+   voudraient dire des UV lues à l'envers : régénérer avec `--texture-v-inverse`.
 5. **Chargement** : chaque image se charge au premier dessin (`Loading`, rien d'affiché pendant ce temps) ;
    « objets 3D au sol » coupé → images 2D du Lua. Regarder aussi la profondeur (dragon caché ou non derrière
    les bâtiments, D) et la lumière de nuit (couleur de la case passée à `Render3DItem`).

@@ -19,17 +19,19 @@ import make_dragon3d as M   # noqa: E402
 import gif_writer           # noqa: E402
 
 V42 = os.path.join(REPO, "mod", "Contents", "mods", "DragonBloodline", "42")
+EXPO = 1.25     # images de présentation : lumière du jeu (jour) un peu plus exposée
 MDIR = os.path.join(V42, "media", "models_X", "DragonBloodline")
 TDIR = os.path.join(V42, "media", "textures", "DragonBloodline")
 
 
-def colors():
-    w, h, px = M.read_png(os.path.join(TDIR, "DBL_Dragon.png"))
-    cols = {}
-    for i, s in enumerate(M.SLOTS):
-        o = ((h // 2) * w + i * M.STRIPE + M.STRIPE // 2) * 4
-        cols[s] = tuple(px[o:o + 3])
-    return cols
+_TEX = []
+
+
+def texture():
+    """La texture peinte du mod (lue une fois par processus)."""
+    if not _TEX:
+        _TEX.append(M.Texture.load(os.path.join(TDIR, "DBL_Dragon.png")))
+    return _TEX[0]
 
 
 def load(name):
@@ -43,14 +45,14 @@ def load(name):
     uv = M.read_accessor(js, binc, a["TEXCOORD_0"])
     idx = [r[0] for r in M.read_accessor(js, binc, prim["indices"])]
     faces = [tuple(idx[i:i + 3]) for i in range(0, len(idx), 3)]
-    n = len(M.SLOTS)
-    slots = [min(n - 1, int(uv[f[0]][0] * n)) for f in faces]
-    return SimpleNamespace(pos=pos, nrm=nrm, saddle=(0.0, 0.0, 0.0)), faces, slots
+    return SimpleNamespace(pos=pos, nrm=nrm, saddle=(0.0, 0.0, 0.0)), faces, uv
 
 
 def tris_of(name, heading):
-    fr, faces, slots = load(name)
-    return M.scene_tris(fr, faces, slots, colors(), heading, origin=(0.0, 0.0, 0.0))
+    """Triangles texturés, lumière du jeu (make_dragon3d.scene_tris), un peu plus exposés pour le README."""
+    fr, faces, uv = load(name)
+    return M.scene_tris(fr, faces, None, M.Skin(texture(), uv), heading, origin=(0.0, 0.0, 0.0),
+                        lighting={"expo": EXPO})
 
 
 def bounds_job(args):

@@ -2,8 +2,11 @@
 
 Usage (Python standard, sans dépendance) :
     python3 -I make_dragon3d.py <dossier .../Contents/mods/DragonBloodline/42> [dossier d'aperçu] [--palette NOM]
+                                [--texture-v-inverse]
 
-NOM : rouge (par défaut), origine, alt1, alt2, alt3 (les palettes d'origine du modèle).
+NOM : rouge (par défaut : rouille et sang séché), origine, alt1, alt2, alt3 (couleurs tirées des palettes
+d'origine du modèle, ternies). --texture-v-inverse : écrit la texture retournée de haut en bas (secours, si
+le jeu lisait les UV dans l'autre sens : dragon aux couleurs mélangées).
 
 Le jeu sait dessiner un objet en 3D n'importe où dans le monde (Render3DItem), mais seulement un objet
 SANS squelette. Ce script prend donc le dragon animé (squelette de 76 os, 6 animations), joue ses
@@ -12,12 +15,14 @@ dessin animé (flipbook). En chemin :
   - la queue fouette en vol et balance au repos, le cou bouge un peu (ajouté aux os avant le calcul) ;
   - une selle est ajoutée sur le dos (couverture, siège, sangles, étriers), collée à la peau du dragon
     (elle suit chaque image) ;
-  - le dragon est repeint (rouge sombre, ventre doré, ailes rouge foncé, cornes et griffes ivoire) ;
+  - le dragon reçoit de vraies coordonnées de texture (atlas) et une texture peinte par dragon_peinture.py :
+    écailles, ventre en plaques, membranes veinées, cornes couleur os sale, poussière, usure, occlusion
+    ambiante ; normales lissées (corps organique) avec arêtes vives là où il en faut (ailes, cornes) ;
   - la taille est fixée : envergure 8 cases, pieds au sol (hauteur 0) au repos.
 
 Sorties (dans le dossier 42/) :
   media/models_X/DragonBloodline/DBLF_<anim>_<NN>.glb    une image = un modèle 3D immobile
-  media/textures/DragonBloodline/DBL_Dragon.png          la texture unique (bandes de couleur)
+  media/textures/DragonBloodline/DBL_Dragon.png          la texture unique, peinte (1024 x 512, atlas)
   media/textures/Item_DBL_Dragon.png                     icône des objets cachés (diagnostic)
   media/scripts/DragonBloodline/DBL_Models3D.txt         un « model » par image
   media/scripts/DragonBloodline/DBL_Frames.txt           un objet caché par image (WorldStaticModel)
@@ -35,9 +40,13 @@ Repères (voir docs/modele3d.md, établis dans le code du jeu) :
 
 Le fichier source est une donnée : il est lu (JSON + tableaux de nombres), jamais exécuté."""
 import json, math, os, re, struct, sys, zlib
+from collections import defaultdict
 from multiprocessing import Pool
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)  # python3 -I n'ajoute pas le dossier du script
+import dragon_peinture as P  # noqa: E402
+
 SRC_DIR = os.path.join(HERE, "sources", "bocdagla_low_poly_dragon")
 SRC_GLB = os.path.join(SRC_DIR, "Dragon2.glb")
 
@@ -45,7 +54,21 @@ MODULE = "DragonBloodline"
 LEVEL = 2.44949          # une hauteur d'étage, en cases (Core.DoPushIsoStuff : z * 2.4494900703430176)
 WINGSPAN = 8.0           # envergure voulue, en cases (ailes ouvertes, pose de vol plané)
 PZ_HUMAN = 1.47          # taille d'un personnage du jeu, en cases (corps 0,98 unité x 1,5) : sert à la selle
-SMOOTH_DEG = 40.0        # angle en dessous duquel deux faces voisines partagent leurs normales (lissage)
+# lissage des normales : groupe de chaque couleur, et angle en dessous duquel deux faces voisines du même
+# groupe partagent leurs normales (au-delà : arête vive)
+SMOOTH_GROUP = {"body": "peau", "dorsal": "peau", "belly": "peau", "mouth": "peau"}
+SMOOTH_DEG = {"peau": 80.0, "wingbone": 70.0, "membrane": 30.0, "horn": 45.0, "claw": 45.0, "eye": 30.0}
+# arrondi des silhouettes (coupe en 4 de la peau, milieux poussés sur la surface courbe) : coupé par défaut.
+# Essayé sur {"neck", "tail", "head", "torso", "wingroot"} : silhouettes à peine plus rondes à l'échelle du jeu
+# pour + 1 371 triangles et des .glb 25 % plus lourds (15,3 Mo au lieu de 12,3).
+TESS_PARTS = set()
+TESS_ALPHA = 0.75
+# texture peinte : taille, marge autour des îlots, densité relative de pixels par groupe
+TEX_W, TEX_H = 1024, 512
+UV_PAD = 4
+UV_DENSITY = {"peau": 1.0, "wingbone": 0.9, "membrane": 0.8, "horn": 1.4, "claw": 1.0, "eye": 2.0,
+              "selle_seat": 1.8, "selle_leather": 1.6, "selle_strap": 1.4, "selle_steel": 1.4,
+              "selle_blanket": 1.4, "selle_trim": 1.4, "selle_dark": 1.0, "selle_cache": 0.3}
 
 # Animations produites : nom, animation source, nombre d'images, en boucle ?
 #   fly     vol battu (boucle)            glide   vol plané (ailes ouvertes)
@@ -60,12 +83,10 @@ ANIMS = [
     ("attack", "Attack", 11, False),
 ]
 
-# ---------------------------------------------------------------- couleurs (une bande verticale par couleur)
+# ---------------------------------------------------------------- matières (rôle de chaque face)
 SLOTS = ["body", "dorsal", "belly", "membrane", "wingbone", "horn", "claw", "eye", "mouth",
          "leather", "strap", "steel", "blanket", "trim", "seat", "dark"]
 SLOT = {n: i for i, n in enumerate(SLOTS)}
-STRIPE = 8                       # largeur d'une bande, en pixels
-TEX_W, TEX_H = STRIPE * len(SLOTS), 16
 
 SADDLE_COLORS = {
     "leather": (118, 70, 36),    # cuir du siège (côtés, quartiers)
@@ -769,6 +790,25 @@ class Saddle:
             self.box(c, vmul(fwd, 0.07 * H * k), vmul(up, 0.055 * H * k), vmul(dirv, 0.035 * H * k), w, "leather")
             self.box(vadd(c, vmul(up, 0.04 * H * k)), vmul(fwd, 0.072 * H * k), vmul(up, 0.02 * H * k),
                      vmul(dirv, 0.04 * H * k), w, "strap")
+        self.orient()
+
+    def orient(self):
+        """Chaque pièce est un volume fermé aux faces dans le même sens ; on la retourne si son volume signé
+        est négatif : normales vers l'extérieur (le jeu éclaire avec les normales du fichier, et les deux
+        faces des triangles avec la même normale : une selle aux normales vers l'intérieur restait sombre)."""
+        par = list(range(len(self.verts)))
+
+        def find(x):
+            while par[x] != x:
+                par[x] = par[par[x]]
+                x = par[x]
+            return x
+        for a, b, c, s in self.faces:
+            par[find(b)] = find(a); par[find(c)] = find(a)
+        vol = defaultdict(float)
+        for a, b, c, s in self.faces:
+            vol[find(a)] += dot(self.verts[a][0], cross(self.verts[b][0], self.verts[c][0]))
+        self.faces = [(a, c, b, s) if vol[find(a)] < 0 else (a, b, c, s) for a, b, c, s in self.faces]
 
     def to_bind(self):
         """Ramène chaque sommet dans le repère de liaison du maillage (comme les sommets du dragon)."""
@@ -803,63 +843,7 @@ class Rig:
         self.saddle = Saddle(d, rest_pos, keep, self.jm_rest, self.S)
         self.saddle.build(self.saddle_center_z())
         sb = self.saddle.to_bind()
-        # sommets : (position liaison, normale liaison, os, poids, couleur). Les sommets d'une même position
-        # et d'une même couleur sont fusionnés quand leurs faces font un angle de moins de SMOOTH_DEG
-        # (normales lissées) : les arêtes vives (ailes, cornes, crête) restent nettes, le fichier est 2 fois
-        # plus petit qu'en facettes plates.
-        self.vsrc = []
-        self.faces = []
-        cos_t = math.cos(math.radians(SMOOTH_DEG))
-        groups = {}
-        corners = []
-        key = {}
-        for f, s in zip(d.faces, self.face_slot):
-            a, b, c = (d.pos[i] for i in f)
-            g = cross(vsub(b, a), vsub(c, a))
-            fn = norm(g)
-            tri = []
-            for i in f:
-                pk = (tuple(round(x, 5) for x in d.pos[i]), s)
-                cl = groups.setdefault(pk, [])
-                for c_ in cl:
-                    if dot(c_[0], fn) > cos_t:
-                        c_[1][0] += g[0]; c_[1][1] += g[1]; c_[1][2] += g[2]
-                        tri.append(c_[2])
-                        break
-                else:
-                    idx = len(self.vsrc)
-                    cl.append((fn, [g[0], g[1], g[2]], idx))
-                    self.vsrc.append([d.pos[i], None, d.joints[i], d.weights[i], s])
-                    tri.append(idx)
-                key[(i, s)] = tri[-1]
-            self.faces.append(tuple(tri))
-        for cl in groups.values():
-            for fn, acc, idx in cl:
-                self.vsrc[idx][1] = norm(tuple(acc))
-        self.vsrc = [tuple(v) for v in self.vsrc]
-        self.n_dragon_faces = len(self.faces)
-        base = len(self.vsrc)
-        # selle : normales calculées dans la pose de repos (lisses par pièce), ramenées au repère de liaison
-        sv = self.saddle.verts
-        acc = [[0.0, 0.0, 0.0] for _ in sv]
-        for a, b, c, s in self.saddle.faces:
-            n = cross(vsub(sv[b][0], sv[a][0]), vsub(sv[c][0], sv[a][0]))
-            for i in (a, b, c):
-                acc[i][0] += n[0]; acc[i][1] += n[1]; acc[i][2] += n[2]
-        skey = {}
-        for a, b, c, s in self.saddle.faces:
-            tri = []
-            for i in (a, b, c):
-                k = (i, s)
-                if k not in skey:
-                    skey[k] = len(self.vsrc)
-                    pb, joints, weights = sb[i]
-                    m = blend(self.jm_rest, joints, weights)
-                    nb = norm(xd(inv_affine(m), norm(tuple(acc[i]))))
-                    self.vsrc.append((pb, nb, joints, weights, s))
-                tri.append(skey[k])
-            self.faces.append(tuple(tri))
-        self.n_saddle_verts = len(self.vsrc) - base
+        self.build_mesh(sb)
         # repères : selle (point) et gueule
         sp, sw = self.saddle.point
         joints = tuple(j for j, _ in sw) + (0,) * (4 - len(sw))
@@ -867,9 +851,209 @@ class Rig:
         self.saddle_bind = (xf(inv_affine(blend(self.jm_rest, joints, weights)), sp), joints, weights)
         # pieds : sommets des doigts (os .004 et .Tip des pattes)
         feet = set(i for i, n in enumerate(self.dom) if n.startswith("Leg") and (n.endswith(".004") or n.endswith(".Tip")))
-        self.foot_verts = sorted(set(k for (i, s), k in key.items() if i in feet))
+        self.foot_verts = sorted(set(k for i in feet for k in self.src_new[i]))
         jaws = set(i for i, n in enumerate(self.dom) if n in ("Head.002", "Head.003", "Head.Tip", "Head.downTip"))
-        self.jaw_verts = sorted(set(k for (i, s), k in key.items() if i in jaws))
+        self.jaw_verts = sorted(set(k for i in jaws for k in self.src_new[i]))
+
+    def build_mesh(self, sb):
+        """Sommets du maillage final : (position liaison, normale liaison, os, poids, couleur) + UV.
+        - normales lissées par groupe (SMOOTH_DEG) : corps organique très lissé, os des ailes moins,
+          membranes, cornes et griffes nettes ;
+        - UV : atlas d'îlots presque plans (dragon_peinture), côté droit du dragon replié sur le gauche ;
+        - un sommet par (position, UV, normale, os) ; self.paint = de quoi peindre chaque face de l'atlas."""
+        d = self.d
+        # 1. dragon : positions soudées (pose de liaison, exactement symétrique en x)
+        weld, PB, PJ, src_pid = {}, [], [], []
+        for i, p in enumerate(d.pos):
+            k = (tuple(round(x, 5) for x in p), tuple(d.joints[i]), tuple(round(w, 5) for w in d.weights[i]))
+            if k not in weld:
+                weld[k] = len(PB)
+                PB.append(p); PJ.append((tuple(d.joints[i]), tuple(d.weights[i])))
+            src_pid.append(weld[k])
+        dfaces = [tuple(src_pid[i] for i in f) for f in d.faces]
+        dslot = [SLOTS[s] for s in self.face_slot]
+        dpart = list(self.face_part)
+        dgroup = [SMOOTH_GROUP.get(s, s) for s in dslot]
+        dnrm, dfn = P.corner_normals(PB, dfaces, dgroup, SMOOTH_DEG)
+        if TESS_PARTS:
+            zs = [p[2] for p, _, _ in sb]
+            dfaces, dslot, dpart, dnrm = self.tessellate(PB, PJ, dfaces, dslot, dpart, dnrm, (min(zs), max(zs)))
+            dgroup = [SMOOTH_GROUP.get(s, s) for s in dslot]
+            dfn = [norm(cross(vsub(PB[f[1]], PB[f[0]]), vsub(PB[f[2]], PB[f[0]]))) for f in dfaces]
+        # miroir : position (x -> -x) ; face miroir
+        bypos = {}
+        for i, p in enumerate(PB):
+            bypos.setdefault(tuple(round(x, 4) for x in p), i)
+        mpid = [bypos.get((round(-p[0], 4), round(p[1], 4), round(p[2], 4))) for p in PB]
+        fkey = {}
+        for fi, f in enumerate(dfaces):
+            fkey.setdefault(frozenset(f), fi)
+        mface = []
+        for fi, f in enumerate(dfaces):
+            m = frozenset(mpid[p] for p in f) if all(mpid[p] is not None for p in f) else None
+            mface.append(fkey.get(m) if m is not None else None)
+        canon = []
+        for fi, f in enumerate(dfaces):
+            cx = sum(PB[p][0] for p in f) / 3
+            mf = mface[fi]
+            canon.append(mf is None or cx > 1e-6 or (abs(cx) <= 1e-6 and fi <= mf))
+        # 2. selle : positions de liaison, normales lissées par pièce (arêtes nettes au-delà de 50°)
+        SPB = [p for p, _, _ in sb]
+        sfaces = [(a, b, c) for a, b, c, s in self.saddle.faces]
+        sslot = [SLOTS[s] for a, b, c, s in self.saddle.faces]
+        snrm, sfn = P.corner_normals(SPB, sfaces, sslot, {s: 50.0 for s in set(sslot)})
+        # faces de selle cachées (dessous posé sur la peau, tournées vers l'axe du corps ; pose de repos) :
+        # peu de pixels
+        SPR = [p for p, _ in self.saddle.verts]
+        shidden = []
+        for fi, f in enumerate(sfaces):
+            a, b, c = (SPR[i] for i in f)
+            n = norm(cross(vsub(b, a), vsub(c, a)))
+            ctr = vmul(vadd(vadd(a, b), c), 1 / 3)
+            axis = (0.0, self.saddle.axis_center(ctr[2]), ctr[2])
+            shidden.append(dot(n, norm(vsub(ctr, axis))) < -0.6)
+        # 3. îlots, densité, rangement
+        charts = []
+        dfids = [fi for fi in range(len(dfaces)) if canon[fi]]
+        for ch in P.grow_charts(PB, dfaces, dfids, dfn, dgroup):
+            ch["kind"] = "d"
+            ch["dens"] = UV_DENSITY.get(ch["cls"], 1.0)
+            charts.append(ch)
+        scls = [("cache" if h else s) for s, h in zip(sslot, shidden)]
+        for ch in P.grow_charts(SPB, sfaces, list(range(len(sfaces))), sfn, scls):
+            ch["kind"] = "s"
+            ch["dens"] = UV_DENSITY.get("selle_" + ch["cls"], 1.0)
+            charts.append(ch)
+        for ch in charts:
+            P.orient_chart(ch)
+        self.uv_scale, self.uv_fill = P.pack_charts(charts, TEX_W, TEX_H, UV_PAD)
+        duv, suv = {}, {}
+        for ch in charts:
+            for fi, t in zip(ch["faces"], ch["uvpx"]):
+                (duv if ch["kind"] == "d" else suv)[fi] = t
+        for fi, f in enumerate(dfaces):     # côté replié : coins pris sur la face miroir
+            if fi not in duv:
+                mf = mface[fi]
+                corner = {mpid[q]: uvq for q, uvq in zip(dfaces[mf], duv[mf])}
+                duv[fi] = tuple(corner[p] for p in f)
+        # 4. sommets finaux
+        self.vsrc, self.uv, self.faces, self.face_slots = [], [], [], []
+        vkey = {}
+        pid_new = defaultdict(set)
+
+        def vert(kind, pid, pos, joints, weights, n, uvpx, slot):
+            uvn = (uvpx[0] / TEX_W, uvpx[1] / TEX_H)
+            k = (kind, pid, tuple(round(x, 6) for x in uvn), tuple(round(x, 4) for x in n))
+            if k not in vkey:
+                vkey[k] = len(self.vsrc)
+                self.vsrc.append((pos, n, joints, weights, SLOT[slot]))
+                self.uv.append(uvn)
+                if kind == "d":
+                    pid_new[pid].add(vkey[k])
+            return vkey[k]
+        for fi, f in enumerate(dfaces):
+            tri = tuple(vert("d", p, PB[p], PJ[p][0], PJ[p][1], dnrm[fi][k], duv[fi][k], dslot[fi])
+                        for k, p in enumerate(f))
+            self.faces.append(tri)
+            self.face_slots.append(SLOT[dslot[fi]])
+        # sommet source -> sommets finaux (même position : pieds et gueule ne changent pas)
+        self.src_new = {i: pid_new[p] for i, p in enumerate(src_pid)}
+        self.n_dragon_faces = len(self.faces)
+        base = len(self.vsrc)
+        for fi, f in enumerate(sfaces):
+            tri = tuple(vert("s", p, SPB[p], sb[p][1], sb[p][2], snrm[fi][k], suv[fi][k], sslot[fi])
+                        for k, p in enumerate(f))
+            self.faces.append(tri)
+            self.face_slots.append(SLOT[sslot[fi]])
+        self.n_saddle_verts = len(self.vsrc) - base
+        self.n_charts = len(charts)
+        # 5. de quoi peindre : une entrée par face de l'atlas (faces du dragon côté gauche + selle)
+        self.paint = dict(PB=PB, dfaces=dfaces, dnrm=dnrm, dslot=dslot, dpart=dpart, canon=canon,
+                          duv=duv, SPB=SPB, sfaces=sfaces, snrm=snrm, sslot=sslot, suv=suv,
+                          wing_bind=[i for i in range(len(dfaces)) if dpart[i] == "wing"],
+                          joints_bind=self.joints_bind())
+
+    def tessellate(self, PB, PJ, dfaces, dslot, dpart, dnrm, saddle_z):
+        """Coupe en 4 les faces de peau du cou, de la queue, de la tête et du corps (hors de la selle) ; le
+        milieu de chaque arête lisse est poussé sur la surface courbe que dessinent les normales des deux
+        bouts (« Phong tessellation », facteur TESS_ALPHA) : silhouettes plus rondes. Les sommets d'origine
+        ne bougent pas (pieds, gueule, selle : mêmes points) ; sur une arête vive ou au bord d'une face non
+        coupée, le milieu reste sur l'arête (pas de fente)."""
+        z0, z1 = saddle_z[0] - 0.12, saddle_z[1] + 0.12
+
+        def wanted(fi):
+            if dpart[fi] not in TESS_PARTS or dslot[fi] not in ("body", "dorsal", "belly"):
+                return False
+            if dpart[fi] in ("torso", "wingroot"):
+                cz = sum(PB[p][2] for p in dfaces[fi]) / 3
+                return not (z0 <= cz <= z1)
+            return True
+        sel = set(fi for fi in range(len(dfaces)) if wanted(fi))
+        efaces = defaultdict(list)
+        for fi, f in enumerate(dfaces):
+            for k in range(3):
+                a, b = f[k], f[(k + 1) % 3]
+                efaces[(min(a, b), max(a, b))].append((fi, k))
+        mids = {}
+
+        def corner_n(fi, p):
+            return dnrm[fi][dfaces[fi].index(p)]
+
+        def midpoint(fi, k):
+            f = dfaces[fi]
+            a, b = f[k], f[(k + 1) % 3]
+            e = (min(a, b), max(a, b))
+            others = efaces[e]
+            na, nb = corner_n(fi, e[0]), corner_n(fi, e[1])
+            smooth = all(o in sel for o, _ in others) and all(
+                dot(corner_n(o, e[0]), na) > 0.995 and dot(corner_n(o, e[1]), nb) > 0.995 for o, _ in others)
+            key = e
+            if key not in mids:
+                A, B = PB[e[0]], PB[e[1]]
+                m = vmul(vadd(A, B), 0.5)
+                nm = norm(vadd(na, nb))
+                if smooth:
+                    sa = norm(tuple(sum(corner_n(o, e[0])[i] for o, _ in others) for i in range(3)))
+                    sb_ = norm(tuple(sum(corner_n(o, e[1])[i] for o, _ in others) for i in range(3)))
+                    pa = vsub(m, vmul(sa, dot(vsub(m, A), sa)))
+                    pb = vsub(m, vmul(sb_, dot(vsub(m, B), sb_)))
+                    m = vadd(vmul(m, 1 - TESS_ALPHA), vmul(vadd(pa, pb), 0.5 * TESS_ALPHA))
+                    nm = norm(vadd(sa, sb_))
+                w = defaultdict(float)
+                for q in e:
+                    for j, ww in zip(*PJ[q]):
+                        if ww > 0:
+                            w[j] += ww * 0.5
+                best = sorted(w.items(), key=lambda kv: (-kv[1], kv[0]))[:4]
+                tot = sum(x for _, x in best)
+                joints = tuple(j for j, _ in best) + (0,) * (4 - len(best))
+                weights = tuple(x / tot for _, x in best) + (0.0,) * (4 - len(best))
+                mids[key] = (len(PB), nm)
+                PB.append(m)
+                PJ.append((joints, weights))
+            pid, nm = mids[key]
+            return pid, (nm if smooth else norm(vadd(na, nb)))
+        nf, ns, npart, nn = [], [], [], []
+        for fi, f in enumerate(dfaces):
+            if fi not in sel:
+                nf.append(f); ns.append(dslot[fi]); npart.append(dpart[fi]); nn.append(dnrm[fi])
+                continue
+            (mab, nab), (mbc, nbc), (mca, nca) = midpoint(fi, 0), midpoint(fi, 1), midpoint(fi, 2)
+            a, b, c = f
+            na, nb, nc = dnrm[fi]
+            for tri, tn in (((a, mab, mca), (na, nab, nca)), ((mab, b, mbc), (nab, nb, nbc)),
+                            ((mca, mbc, c), (nca, nbc, nc)), ((mab, mbc, mca), (nab, nbc, nca))):
+                nf.append(tri); ns.append(dslot[fi]); npart.append(dpart[fi]); nn.append(tn)
+        self.n_tess = len(sel)
+        return nf, ns, npart, nn
+
+    def joints_bind(self):
+        """Position de chaque os nommé dans la pose de liaison (inverse de sa matrice de liaison)."""
+        out = {}
+        for k, j in enumerate(self.d.skin_joints):
+            m = inv_affine(self.d.ibm[k])
+            out[self.d.names[j]] = (m[12], m[13], m[14])
+        return out
 
     def saddle_center_z(self):
         """Centre du siège : juste derrière la racine des ailes."""
@@ -1095,10 +1279,6 @@ def check_glb(path, pos, faces):
     return len(data)
 
 
-def slot_uv(s):
-    return ((s + 0.5) / len(SLOTS), 0.5)
-
-
 # ---------------------------------------------------------------- texture, icône
 def palette_colors(name):
     cols = dict(SADDLE_COLORS)
@@ -1117,12 +1297,101 @@ def palette_colors(name):
     return cols
 
 
-def texture_rgba(cols):
-    px = bytearray()
-    for y in range(TEX_H):
-        for s in SLOTS:
-            px += bytes(tuple(cols[s]) + (255,)) * STRIPE
-    return px
+def paint_palette(name):
+    """Palette de peinture : rouille (par défaut) ou tirée d'une palette d'origine du modèle."""
+    return P.PALETTE_ROUILLE if name == "rouge" else P.palette_from(palette_colors(name))
+
+
+class Texture:
+    """Image RVB lue comme le jeu la lit : UV (0, 0) = coin haut gauche, filtrage bilinéaire."""
+
+    def __init__(self, w, h, rgb):
+        self.w, self.h, self.rgb = w, h, rgb
+
+    @classmethod
+    def load(cls, path):
+        w, h, px = read_png(path)
+        rgb = bytearray(w * h * 3)
+        for i in range(w * h):
+            rgb[i * 3:i * 3 + 3] = px[i * 4:i * 4 + 3]
+        return cls(w, h, rgb)
+
+    def sample(self, u, v):
+        w, h, d = self.w, self.h, self.rgb
+        x = u * w - 0.5
+        y = v * h - 0.5
+        x = 0.0 if x < 0 else (w - 1.0 if x > w - 1 else x)
+        y = 0.0 if y < 0 else (h - 1.0 if y > h - 1 else y)
+        ix, iy = int(x), int(y)
+        fx, fy = x - ix, y - iy
+        ix2, iy2 = min(ix + 1, w - 1), min(iy + 1, h - 1)
+        a = (iy * w + ix) * 3; b = (iy * w + ix2) * 3; c = (iy2 * w + ix) * 3; e = (iy2 * w + ix2) * 3
+        return tuple((d[a + k] * (1 - fx) + d[b + k] * fx) * (1 - fy) + (d[c + k] * (1 - fx) + d[e + k] * fx) * fy
+                     for k in range(3))
+
+
+class Skin:
+    """La texture et les UV des sommets : à passer à scene_tris à la place des couleurs par rôle."""
+
+    def __init__(self, tex, uv):
+        self.tex, self.uv = tex, uv
+
+
+# Lumière des objets 3D posés dans le monde (ItemModelRenderer, vérifié dans le code du jeu 42) :
+# ambiance = 0,4 x lumière de la case ; une lumière = 0,375 x lumière de la case, venant du vecteur
+# (0, 5, -2) tourné avec le modèle (d'en haut, un peu du côté gauche du dragon) ; basicEffect.frag :
+# couleur = texture x min(1, ambiance + somme des lumières x max(0, n . l)), sans reflet. Les deux faces
+# des triangles sont dessinées avec la même normale.
+GAME_AMBIENT, GAME_KEY = 0.4, 0.375
+GAME_LIGHT_DIR = norm((0.0, 2.0, 5.0))       # repère du dragon : (avant, gauche, haut)
+LIGHTING = {"case": (1.0, 1.0, 1.0), "expo": 1.0}   # lumière de la case (jour = 1) et exposition des images
+
+
+def scene_tris(frame, faces, slots, cols, heading, origin=None, extra=None, lighting=None):
+    """Triangles (monde du jeu, relatifs à origin). cols = couleurs par rôle (ancien dessin, couleurs
+    ombrées par sommet) ou un Skin (texture + UV, lumière du jeu calculée à chaque pixel)."""
+    o = origin if origin is not None else frame.saddle
+    tris = []
+    P_ = [to_world((p[0] - o[0], -(p[2] - o[2]), p[1] - o[1]), heading) for p in frame.pos]
+    N = [to_world((n[0], -n[2], n[1]), heading) for n in frame.nrm]
+    if isinstance(cols, Skin):
+        lt = dict(LIGHTING, **(lighting or {}))
+        lw = to_world(GAME_LIGHT_DIR, heading)
+        lit = (cols.tex, lw, (tuple(lt["case"]), lt["expo"]))
+        uv = cols.uv
+        for a, b, c in faces:
+            tris.append((P_[a], P_[b], P_[c], None, (uv[a], uv[b], uv[c]), (N[a], N[b], N[c]), lit))
+    else:
+        for (a, b, c), s in zip(faces, slots):
+            col = cols[SLOTS[s]]
+            A, B, C = P_[a], P_[b], P_[c]
+            g = cross(vsub(B, A), vsub(C, A))
+            flip = -1.0 if dot(g, CAM) < 0 else 1.0
+            ks = [shade(col, vmul(N[i], flip)) for i in (a, b, c)]
+            tris.append((A, B, C, ks))
+    for A, B, C, col in (extra or []):
+        g = norm(cross(vsub(B, A), vsub(C, A)))
+        if dot(g, CAM) < 0:
+            g = vmul(g, -1)
+        k = shade(col, g)
+        tris.append((A, B, C, [k, k, k]))
+    return tris
+
+
+def shade_tex(t, w0, w1, w2):
+    """Couleur d'un pixel d'un triangle texturé, comme basicEffect.frag (sans reflet ni bord éclairé)."""
+    (ua, va), (ub, vb), (uc, vc) = t[4]
+    na, nb, nc = t[5]
+    tex, lw, L = t[6]
+    col = tex.sample(ua * w0 + ub * w1 + uc * w2, va * w0 + vb * w1 + vc * w2)
+    nx = na[0] * w0 + nb[0] * w1 + nc[0] * w2
+    ny = na[1] * w0 + nb[1] * w1 + nc[1] * w2
+    nz = na[2] * w0 + nb[2] * w1 + nc[2] * w2
+    ln = math.sqrt(nx * nx + ny * ny + nz * nz) or 1.0
+    d = (nx * lw[0] + ny * lw[1] + nz * lw[2]) / ln
+    k = GAME_AMBIENT + GAME_KEY * (d if d > 0 else 0.0)
+    L, e = L
+    return (col[0] * min(1.0, k * L[0]) * e, col[1] * min(1.0, k * L[1]) * e, col[2] * min(1.0, k * L[2]) * e)
 
 
 # ---------------------------------------------------------------- dessin (images 2D, aperçus, affiche)
@@ -1157,39 +1426,19 @@ def shade(c, n):
     return tuple(min(255.0, c[i] * k + rim * (255, 190, 140)[i] + spec * 255) for i in range(3))
 
 
-def scene_tris(frame, faces, slots, cols, heading, origin=None, extra=None):
-    """Triangles (monde du jeu, relatifs à origin) avec couleurs ombrées par sommet."""
-    o = origin if origin is not None else frame.saddle
-    tris = []
-    P = [to_world((p[0] - o[0], -(p[2] - o[2]), p[1] - o[1]), heading) for p in frame.pos]
-    N = [to_world((n[0], -n[2], n[1]), heading) for n in frame.nrm]
-    allf = [(f, cols[SLOTS[s]]) for f, s in zip(faces, slots)]
-    for (a, b, c), col in allf:
-        A, B, C = P[a], P[b], P[c]
-        g = cross(vsub(B, A), vsub(C, A))
-        flip = -1.0 if dot(g, CAM) < 0 else 1.0
-        ks = [shade(col, vmul(N[i], flip)) for i in (a, b, c)]
-        tris.append((A, B, C, ks))
-    for A, B, C, col in (extra or []):
-        g = norm(cross(vsub(B, A), vsub(C, A)))
-        if dot(g, CAM) < 0:
-            g = vmul(g, -1)
-        k = shade(col, g)
-        tris.append((A, B, C, [k, k, k]))
-    return tris
-
-
 def rasterize(tris, W, H, ox, oy, sc):
+    """Tampon de profondeur, puis couleur des seuls pixels visibles (triangle et coordonnées gardés)."""
     INF = -1e9
     zbuf = [INF] * (W * H)
-    cbuf = [None] * (W * H)
-    for A, B, C, ks in tris:
+    tbuf = [-1] * (W * H)
+    wb0 = [0.0] * (W * H)
+    wb1 = [0.0] * (W * H)
+    for ti, t in enumerate(tris):
         pts = []
-        for p in (A, B, C):
+        for p in t[:3]:
             u, v, dep = project(p)
             pts.append((ox + u * sc, oy + v * sc, dep))
         (x0, y0, d0), (x1, y1, d1), (x2, y2, d2) = pts
-        k0, k1, k2 = ks
         area = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0)
         if abs(area) < 1e-9:
             continue
@@ -1213,8 +1462,22 @@ def rasterize(tris, W, H, ox, oy, sc):
                 i = row + x
                 if dep > zbuf[i]:
                     zbuf[i] = dep
-                    cbuf[i] = (w0 * k0[0] + w1 * k1[0] + w2 * k2[0], w0 * k0[1] + w1 * k1[1] + w2 * k2[1],
-                               w0 * k0[2] + w1 * k1[2] + w2 * k2[2])
+                    tbuf[i] = ti; wb0[i] = w0; wb1[i] = w1
+    cbuf = [None] * (W * H)
+    for i in range(W * H):
+        ti = tbuf[i]
+        if ti < 0:
+            continue
+        t = tris[ti]
+        w0, w1 = wb0[i], wb1[i]
+        w2 = 1.0 - w0 - w1
+        ks = t[3]
+        if ks is None:
+            cbuf[i] = shade_tex(t, w0, w1, w2)
+        else:
+            k0, k1, k2 = ks
+            cbuf[i] = (w0 * k0[0] + w1 * k1[0] + w2 * k2[0], w0 * k0[1] + w1 * k1[1] + w2 * k2[1],
+                       w0 * k0[2] + w1 * k1[2] + w2 * k2[2])
     return cbuf
 
 
@@ -1251,7 +1514,8 @@ def render(tris, K, ss=2, margin=3, outline=True, box=None):
         img.append(row)
     if outline:
         img = add_outline(img)
-    out = [[(int(r + 0.5), int(g + 0.5), int(b + 0.5), int(a * 255 + 0.5)) for r, g, b, a in row] for row in img]
+    out = [[(min(255, int(r + 0.5)), min(255, int(g + 0.5)), min(255, int(b + 0.5)), int(a * 255 + 0.5))
+            for r, g, b, a in row] for row in img]
     return out, ax, ay
 
 
@@ -1297,7 +1561,7 @@ def model_scripts(frames):
          "    Dragon Bloodline : le dragon en 3D, une image = un modèle immobile (fichier généré par",
          "    make_dragon3d.py, ne pas modifier à la main).",
          "    1 unité du .glb = 1 case : le jeu agrandit les modèles d'objets de 1,5 et undoCoreScale",
-         "    (ModelScript.Load) multiplie scale par 2/3. Texture : bandes de couleur, une seule pour tout.",
+         "    (ModelScript.Load) multiplie scale par 2/3. Texture : une seule, peinte (atlas), pour tout.",
          "*/",
          f"module {MODULE}", "{"]
     for f in frames:
@@ -1390,7 +1654,8 @@ def sprite_job(args):
     path, frame, faces, slots, cols, d = args
     tris = scene_tris(frame, faces, slots, cols, 45.0 * d)
     img, ax, ay = render(tris, SPRITE_K)
-    save_img(path, img)
+    with open(path, "wb") as fh:     # PNG en palette (256 couleurs + transparence) : 3 fois plus léger
+        fh.write(P.png_indexed_bytes(len(img[0]), len(img), img_bytes(img)))
     return len(img[0]), len(img), ax, ay
 
 
@@ -1498,6 +1763,8 @@ def build_all():
 def main():
     args = [a for a in sys.argv[1:]]
     palette = "rouge"
+    flip_v = "--texture-v-inverse" in args      # secours si le jeu lisait les UV à l'envers (voir docs/modele3d.md)
+    args = [a for a in args if a != "--texture-v-inverse"]
     if "--palette" in args:
         i = args.index("--palette")
         palette = args[i + 1]
@@ -1516,8 +1783,8 @@ def main():
 
     d, rig, frames_by_anim, info = build_all()
     faces = rig.faces
-    slots = [rig.vsrc[f[0]][4] for f in faces]
-    uv = [slot_uv(v[4]) for v in rig.vsrc]
+    slots = rig.face_slots
+    uv = rig.uv
     order = [f for anim, _, _, _ in ANIMS for f in frames_by_anim[anim]]
 
     # 1. modèles .glb (et ménage des anciennes images)
@@ -1533,9 +1800,13 @@ def main():
         if re.match(r"^DBLF_.*\.glb$", fn) and fn not in keep:
             os.remove(os.path.join(mdir, fn))
 
-    # 2. texture et icône
-    cols = palette_colors(palette)
-    write_png(os.path.join(tdir, "DBL_Dragon.png"), TEX_W, TEX_H, texture_rgba(cols))
+    # 2. texture peinte (atlas)
+    rgb = P.make_texture(rig.paint, TEX_W, TEX_H, UV_PAD, paint_palette(palette))
+    tex_rgb = rgb
+    if flip_v:
+        tex_rgb = b"".join(rgb[(TEX_H - 1 - y) * TEX_W * 3:(TEX_H - y) * TEX_W * 3] for y in range(TEX_H))
+    P.write_png_rgb(os.path.join(tdir, "DBL_Dragon.png"), TEX_W, TEX_H, tex_rgb)
+    cols = Skin(Texture(TEX_W, TEX_H, rgb), uv)
 
     # 3. scripts et données Lua
     write_text(os.path.join(sdir, "DBL_Models3D.txt"), model_scripts(order))
@@ -1579,9 +1850,12 @@ def main():
             preview_sheet(os.path.join(preview_dir, "apercu_dragon3d.png"), frames_by_anim, faces, slots, cols, pool)
 
     sizes = [len(rig.vsrc), len(faces)]
+    tsize = os.path.getsize(os.path.join(tdir, "DBL_Dragon.png"))
     print(f"{len(order)} images 3D ({sizes[0]} sommets, {sizes[1]} triangles chacune, dont selle "
-          f"{rig.n_saddle_verts} sommets), {total / 1e6:.2f} Mo de .glb ; {len(jobs)} images 2D ; "
-          f"selle au repos {contract_point(idle0.saddle)[2]:.3f} étage ; échelle {rig.S:.4f} case/unité")
+          f"{rig.n_saddle_verts} sommets), {total / 1e6:.2f} Mo de .glb ; texture {TEX_W} x {TEX_H} "
+          f"({tsize / 1e3:.0f} Ko, {rig.n_charts} îlots, {rig.uv_scale / rig.S:.0f} pixels par case sur la peau) ; "
+          f"{len(jobs)} images 2D ; selle au repos {contract_point(idle0.saddle)[2]:.3f} étage ; "
+          f"échelle {rig.S:.4f} case/unité")
 
 
 if __name__ == "__main__":

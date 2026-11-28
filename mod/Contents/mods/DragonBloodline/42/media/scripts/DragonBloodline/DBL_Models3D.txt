@@ -2,7 +2,7 @@
     Dragon Bloodline : le dragon en 3D, une image = un modèle immobile (fichier généré par
     make_dragon3d.py, ne pas modifier à la main).
     1 unité du .glb = 1 case : le jeu agrandit les modèles d'objets de 1,5 et undoCoreScale
-    (ModelScript.Load) multiplie scale par 2/3. Texture : bandes de couleur, une seule pour tout.
+    (ModelScript.Load) multiplie scale par 2/3. Texture : une seule, peinte (atlas), pour tout.
 */
 module DragonBloodline
 {

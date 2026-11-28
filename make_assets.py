@@ -31,8 +31,10 @@ def dragon():
     """Le dragon de make_dragon3d.py (toutes les images, calculées une seule fois)."""
     if not _DRAGON:
         d, rig, frames, info = M3.build_all()
-        _DRAGON.update(rig=rig, frames=frames, faces=rig.faces, slots=[rig.vsrc[f[0]][4] for f in rig.faces],
-                       cols=M3.palette_colors("rouge"))
+        # la texture peinte écrite par make_dragon3d.py (mêmes UV : même maillage)
+        tex = M3.Texture.load(os.path.join(MEDIA, "textures", "DragonBloodline", "DBL_Dragon.png"))
+        _DRAGON.update(rig=rig, frames=frames, faces=rig.faces, slots=rig.face_slots, cols=M3.Skin(tex, rig.uv))
+        M3.LIGHTING["expo"] = 1.25   # images de présentation : lumière du jeu (jour) un peu plus exposée
     return _DRAGON
 
 
