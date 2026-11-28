@@ -57,13 +57,15 @@ local RIDE_GROUND_MS = 500  -- ... et toutes les 500 ms posé
 local PENDING_MS = 3000     -- une demande sans réponse du serveur est oubliée après 3 s
 local PASSENGER_BACK = 0.6  -- le passager est assis 0,6 case derrière la selle (MODEL.passengerBack sinon)
 local PIN_RADIUS = 1        -- cases créées autour d'un joueur monté distant : 3 × 3 (voir ensureSquares)
-local PIN_AHEAD = 0.2       -- ... et 3 × 3 autour du point où il sera dans 0,2 s
+local PIN_AHEAD = 0.25      -- ... et 3 × 3 autour du point où il sera dans 0,25 s (vitesse en x, y et z)
+local PIN_MARGIN = 0.15     -- ... à 0,15 étage près
 local SEAT_MAX_DIST = 8     -- le serveur nous donne un siège sur un dragon à plus de 8 cases : on refuse
 local REJOIN_MS = 10000     -- après la connexion, 10 s pour reposer au sol un personnage resté en l'air
 
 Ride.dragonId = nil         -- dragon dont ce joueur est le cavalier
 Ride.passengerOf = nil      -- dragon dont ce joueur est le passager
 Ride.vx, Ride.vy = 0.0, 0.0
+Ride.vz = 0.0               -- vitesse verticale (étages par seconde), pour les cases créées chez les autres
 Ride.flapRate = 1.0
 Ride.lastMs = nil
 Ride.breathReady = 0
@@ -726,6 +728,7 @@ function Ride.update(player)
 
     d.x = d.x + Ride.vx * dt
     d.y = d.y + Ride.vy * dt
+    if dt > 0 then Ride.vz = (alt - d.z) / dt end
     d.z = alt
     d.t = 0
 
@@ -821,30 +824,40 @@ local function squaresAround(cell, x, y, zi)
     return made
 end
 
--- Où le jeu peut recevoir la position d'un joueur monté : autour du siège affiché (les cases créées restent :
--- tout le chemin déjà parcouru est couvert, ce qui suffit pour un joueur dont la position arrive en retard),
--- et un peu devant (la position d'un cavalier arrive jusqu'à 150 ms EN AVANCE sur notre dragon, montré avec
--- 150 ms de retard), à l'étage du siège ou à l'étage voisin s'il monte ou descend. Environ 3 cases créées par
--- case parcourue.
-local function ensureSquares(s, vx, vy)
+-- Où le jeu peut recevoir la position d'un joueur monté :
+--   - autour du siège affiché. Les cases créées restent : tout le chemin déjà parcouru, à ses étages, est
+--     couvert, ce qui suffit pour un joueur dont la position arrive EN RETARD sur notre dragon (passager) ;
+--   - un peu devant : la position d'un cavalier arrive jusqu'à 150 ms EN AVANCE sur notre dragon (montré avec
+--     150 ms de retard), plus haut s'il monte, plus bas s'il descend. Point visé : siège + vitesse × 0,25 s
+--     (en x, y et z), à l'étage de ce point et à celui du siège ;
+--   - dragon posé ou qui décolle : aussi l'étage au-dessus (un décollage monte tout de suite de 0,9 étage).
+-- Test (banc privé, 100 ms de latence) : sans la vitesse verticale, le cavalier était retiré du monde
+-- chez les autres à chaque montée ou descente. Environ 3 à 5 cases créées par case parcourue.
+local function ensureSquares(s, vx, vy, vz, lifting)
     local cell = getCell()
     if not cell then return 0 end
     local zi = math.floor(s.z)
     local made = squaresAround(cell, s.x, s.y, zi)
-    if vx * vx + vy * vy > 0.25 then
-        local ax, ay = s.x + vx * PIN_AHEAD, s.y + vy * PIN_AHEAD
-        made = made + squaresAround(cell, ax, ay, zi)
-        local lo, hi = math.floor(s.z - 0.4), math.floor(s.z + 0.4)
-        if lo ~= zi then made = made + squaresAround(cell, ax, ay, lo) end
-        if hi ~= zi then made = made + squaresAround(cell, ax, ay, hi) end
+    local ax, ay, az = s.x + vx * PIN_AHEAD, s.y + vy * PIN_AHEAD, s.z + vz * PIN_AHEAD
+    local levels = { [zi] = true }
+    levels[math.floor(az - PIN_MARGIN)] = true
+    levels[math.floor(az + PIN_MARGIN)] = true
+    if lifting then levels[zi + 1] = true end
+    local moving = vx * vx + vy * vy > 0.25
+    for z in pairs(levels) do
+        if z ~= zi then made = made + squaresAround(cell, s.x, s.y, z) end
+        if moving then made = made + squaresAround(cell, ax, ay, z) end
     end
     return made
 end
 
--- Vitesse affichée du dragon (cases par seconde) : la nôtre si nous le pilotons, sinon celle de la copie.
+-- Vitesse affichée du dragon (cases et étages par seconde) : la nôtre si nous le pilotons, sinon celle de
+-- la copie ; et s'il est posé ou décolle (motion du cavalier).
 local function velocityOf(d)
-    if Ride.dragonId == d.id then return Ride.vx or 0, Ride.vy or 0 end
-    return d.vx or 0, d.vy or 0
+    if Ride.dragonId == d.id then
+        return Ride.vx or 0, Ride.vy or 0, Ride.vz or 0, Ride.motion == "ground" or Ride.motion == "takeoff"
+    end
+    return d.vx or 0, d.vy or 0, d.vz or 0, d.motion == "ground" or d.motion == "takeoff"
 end
 
 -- La copie d'un autre joueur monté est posée sur le siège du dragon que NOUS voyons, à la bonne hauteur
@@ -856,8 +869,8 @@ local function pinRemote(id, d, role, seen)
     seen[id] = true
     local s
     if role == "rider" then s = DBL.Render.saddleWorld(d) else s = Ride.passengerSeat(d) end
-    local vx, vy = velocityOf(d)
-    local made = ensureSquares(s, vx, vy)
+    local vx, vy, vz, lifting = velocityOf(d)
+    local made = ensureSquares(s, vx, vy, vz, lifting)
     Ride.squaresMade = Ride.squaresMade + made
     hold(p, s.x, s.y, s.z)
     face(p, d)

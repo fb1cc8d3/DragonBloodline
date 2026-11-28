@@ -119,6 +119,8 @@ local function applyRide(args, now)
     if not id then return end
     local rp = DBL.view[key(id)] or newCopy(id)
     if isMine(rp) then return end
+    -- pas de cavalier connu : message parti juste avant la descente (et arrivé après) ; on l'ignore
+    if rp.r == nil then return end
     local q = Net.num(args.q)
     if not q or q <= rp.rq then return end
     local x, y, z = Net.num(args.x), Net.num(args.y), Net.num(args.z)
@@ -161,6 +163,7 @@ local function interpolate(rp, now)
         rp.hx = a.hx + (b.hx - a.hx) * k
         rp.hy = a.hy + (b.hy - a.hy) * k
         rp.vx, rp.vy = b.vx, b.vy
+        rp.vz = (b.t > a.t) and (b.z - a.z) * 1000 / (b.t - a.t) or 0
     else
         local last = list[#list]
         if t < list[1].t then last = list[1] end
@@ -169,14 +172,14 @@ local function interpolate(rp, now)
         rp.y = last.y + last.vy * ahead
         rp.z = last.z
         rp.hx, rp.hy = last.hx, last.hy
-        rp.vx, rp.vy = last.vx, last.vy
+        rp.vx, rp.vy, rp.vz = last.vx, last.vy, 0
     end
     normalize(rp)
 end
 
 -- Dragon du serveur : la copie avance comme lui (prolongation), puis rattrape l'écart en CATCH_UP secondes.
 local function predict(rp, dt)
-    rp.vx, rp.vy = 0, 0
+    rp.vx, rp.vy, rp.vz = 0, 0, 0
     if rp.predict > 0 then
         local step = math.min(dt, rp.predict)
         rp.predict = rp.predict - step
@@ -184,7 +187,7 @@ local function predict(rp, dt)
         local lowest = (rp.ground or 0) + DBL.saddleLevels()         -- jamais sous le sol en descendant
         rp.sx, rp.sy, rp.sz = rp.sx + mx, rp.sy + my, math.max(math.min(rp.sz, lowest), rp.sz + mz)
         rp.x, rp.y, rp.z = rp.x + mx, rp.y + my, math.max(math.min(rp.z, lowest), rp.z + mz)
-        rp.vx, rp.vy = rp.svx, rp.svy
+        rp.vx, rp.vy, rp.vz = rp.svx, rp.svy, rp.svz
     end
     if DBL.dist2(rp.x, rp.y, rp.sx, rp.sy) > SNAP_DIST or math.abs(rp.z - rp.sz) > SNAP_DIST then
         rp.x, rp.y, rp.z = rp.sx, rp.sy, rp.sz
