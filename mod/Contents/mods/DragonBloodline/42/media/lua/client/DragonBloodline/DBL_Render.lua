@@ -1,6 +1,6 @@
 -- Dragon Bloodline : dessin des dragons (modèle 3D ou images 2D) et de leur ombre.
 --
--- 1. En 3D (option du jeu « objets au sol en 3D » cochée, getCore():isOption3DGroundItem()) :
+-- 1. En 3D (option du jeu « Affichage des objets 3D » cochée, getCore():isOption3DGroundItem()) :
 --    le dragon est un vrai modèle 3D, dessiné par Render3DItem dans Events.RenderOpaqueObjectsInWorld,
 --    pendant le dessin du monde (avant les personnages, le brouillard et les objets translucides). Il a
 --    donc la profondeur (le cavalier et le dragon se cachent l'un l'autre comme il faut), la lumière de

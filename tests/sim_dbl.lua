@@ -9,7 +9,7 @@ local USE_REAL = arg[2] == "real"
 next = nil
 local real_random = math.random
 math.random = nil
-table.sort = nil
+-- (Kahlua a table.sort, dans stdlib.lua du jeu ; seuls next et math.random manquent)
 math.atan2 = function(y, x) return math.atan(y, x) end   -- Kahlua a atan2 (Lua 5.5 non)
 
 local handlers = {}

@@ -9,7 +9,7 @@
 -- en moyenne sur l'animation en cours : la selle de chaque image de l'animation bouge un peu autour
 -- (DBL_Render.lua, Render.saddleWorld), et le cavalier suit ce mouvement.
 --
--- Données générées (make_dragon.py) : DBL_ModelData.lua (DragonBloodline.MODEL : images 3D, points
+-- Données générées (make_dragon3d.py) : DBL_ModelData.lua (DragonBloodline.MODEL : images 3D, points
 -- selle / gueule de chaque image) et DBL_SpriteData.lua (DragonBloodline.SPRITES : images 2D de secours).
 -- Si un fichier manque, le require du jeu écrit un avertissement et continue ; le mod s'en passe.
 

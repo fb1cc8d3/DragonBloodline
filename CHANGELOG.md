@@ -2,6 +2,26 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.2.1 — 2026-11-28
+
+Corrections de textes trouvées par la passe de documentation (skill `pz-mod-docs`, quatre agents et un
+relecteur, README refait). Aucun changement de comportement.
+
+- Option « Heures entre deux passages » : « 4 = environ 15 minutes réelles » (et non 10) — la journée dure
+  1 h 30 par défaut dans le jeu 42.22 (`DayLength = 4`, `Sandbox/Apocalypse.lua`).
+- Option « Vitesse de vol » : environ 12,6 cases/s avec la touche de course (7 × 1,8), et non 12.
+- Touches d'altitude renommées « Dragon : prendre de l'altitude » / « Dragon : perdre de l'altitude » (on les
+  confondait avec monter sur le dragon et en descendre) ; les touches enregistrées ne changent pas.
+- Crédit du modèle de bocdagla complété dans `CREDITS.txt` et la description Workshop : lien vers la licence
+  CC BY (exigé par la licence) et mention que l'icône, l'affiche et l'aperçu sont des rendus du modèle.
+- Description Workshop : nom exact de l'option du jeu (« Display 3D Items »), ligne « Mod ID » retirée (le jeu
+  l'ajoute lui-même).
+- Commentaires du code mis à jour (`make_dragon3d.py`, nom de l'option du jeu).
+
+Tests :
+- ✅ JSON des traductions valides ; banc d'essai hors jeu avec les vrais fichiers : OK
+- ⏳ test en jeu (voir la 0.2.0)
+
 ## 0.2.0 — 2026-11-27
 
 À la demande du joueur : un rendu « au top » avec un vrai modèle 3D de dragon si possible, un feu bien

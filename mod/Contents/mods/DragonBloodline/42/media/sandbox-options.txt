@@ -7,8 +7,8 @@ option DragonBloodline.WildDragons {
     page = DragonBloodline, translation = DragonBloodline_WildDragons,
     type = integer, min = 0, max = 5, default = 1,
 }
-/* Temps moyen (heures de jeu) entre deux passages d'un même dragon. 4 = environ 10 minutes réelles
-   avec la durée de journée par défaut. */
+/* Temps moyen (heures de jeu) entre deux passages d'un même dragon. 4 = environ 15 minutes réelles
+   avec la durée de journée par défaut (1 h 30 : DayLength = 4, Sandbox/Apocalypse.lua). */
 option DragonBloodline.PassHours {
     page = DragonBloodline, translation = DragonBloodline_PassHours,
     type = double, min = 0.25, max = 72.0, default = 4.0,

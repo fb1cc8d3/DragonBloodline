@@ -6,8 +6,8 @@ Des dragons survolent le Kentucky. S'ils te croisent quand tu es dehors, ils peu
 griffes ou feu. Les personnages nés dans une **famille de dragonniers** sont épargnés, et eux seuls
 peuvent appeler un dragon, s'asseoir dans sa selle, voler et cracher du feu sur les zombies.
 
-Version **0.2.0** · jeu 42.22 et plus (version 0.1.0 testée sur 42.22.2 ; la 0.2.0 n'est **pas encore
-testée en jeu**) · solo (multijoueur : non pris en charge).
+Version **0.2.1** · jeu 42.22 et plus (version 0.1.0 testée sur 42.22.2 ; les 0.2 ne sont **pas encore
+testées en jeu**) · solo (multijoueur : non pris en charge).
 Identifiants : Mod ID `DragonBloodline` · trait `dragonbloodline:dragonrider` · Workshop ID : pas encore publié.
 L'état des tests en jeu de chaque version est dans [CHANGELOG.md](CHANGELOG.md).
 
@@ -113,8 +113,6 @@ cases devant toi, et attend 7 min 30 (2 heures de jeu) qu'on le monte.
 
 Rien n'est attaché à un lieu de la carte : pas de coordonnées ni de carte à consulter.
 
-⚠️ L'info-bulle de l'option « Heures entre deux passages » dit « 4 = environ 10 minutes réelles » :
-c'est environ 15 minutes avec la journée par défaut de la version 42.22 (à corriger dans la prochaine version).
 
 ## Dans le jeu
 
@@ -148,8 +146,8 @@ l'un d'eux pique sur lui.
 | Action | Touche par défaut |
 |---|---|
 | Dragon : appeler / monter / descendre | flèche gauche |
-| Dragon : monter (prendre de l'altitude ; au sol : décoller) | flèche haut |
-| Dragon : descendre (perdre de l'altitude jusqu'à se poser) | flèche bas |
+| Dragon : prendre de l'altitude (au sol : décoller) | flèche haut |
+| Dragon : perdre de l'altitude (jusqu'à se poser) | flèche bas |
 | Dragon : souffle de feu | flèche droite |
 | Diriger le dragon | les touches de déplacement du jeu |
 | Voler plus vite (× 1,8) | la touche de course ou de sprint du jeu |
@@ -406,7 +404,7 @@ Une seule : le modèle 3D du dragon.
 Phrase de la page de l'auteur (relue le 2026-11-28) : « You can use this file however you want as long as
 you give credit :D License: Creative Commons Attribution ». Fichier d'origine, empreinte et date dans
 `sources/bocdagla_low_poly_dragon/`. Le crédit est aussi dans `CREDITS.txt` et la description Workshop
-(⚠️ dans les deux, sans le lien vers la licence que la CC BY demande : à corriger dans la prochaine version).
+(avec le lien vers la licence, depuis la 0.2.1).
 
 Fait par le dépôt, sans ressource de tiers : la selle (`make_dragon3d.py`), les textures du feu
 (`make_fire.py`, bruit procédural), les sons (synthétisés par `make_assets.py`), l'icône du trait
