@@ -11,6 +11,9 @@ outils utiles ont été copiés dans `outils/`, les images dans `images/`.
 | [02_formats_et_supports_3D.md](02_formats_et_supports_3D.md) | formats 3D lus par le jeu (.fbx, .glb, .x) et façons d'afficher un modèle 3D qui bouge (`Render3DItem`, véhicule…) |
 | [03_modeles_de_dragons_et_textures.md](03_modeles_de_dragons_et_textures.md) | modèles de dragons et textures de feu sous licence libre (liens, licences, mesures) |
 | [04_feu.md](04_feu.md) | feu : lumières dynamiques, flammes du jeu, mélange additif, feux au sol, sons, effet proposé |
+| [05_mp_reseau.md](05_mp_reseau.md) | multijoueur : quel code tourne où, messages client ↔ serveur, ModData, joueurs en ligne, modèle d'autorité (0.3) |
+| [06_mp_vol_anticheat.md](06_mp_vol_anticheat.md) | multijoueur : position des joueurs envoyée, joueur en l'air chez les autres, anti-triche, noclip, animation, comment tester (0.3) |
+| [07_mp_effets.md](07_mp_effets.md) | multijoueur : vrais feux, zombies en feu, blessures d'un autre joueur, sons, objets créés par un client (0.3) |
 
 Outils (`outils/`, Python standard, lancés avec `python3 -I`) :
 - `disasm.py`, `jd.py`, `xref.py`, `find_ref.py`, `lvt.py` : lire le code compilé du jeu (`projectzomboid.jar`) ;
