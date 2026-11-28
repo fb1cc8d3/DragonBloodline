@@ -168,9 +168,12 @@ return function(opts)
         local rec = { A = {}, B = {}, C = {} }
         local track = {}
         local fr = H:onFrame(function(p, f)
-            local ds = {}
-            for _, d in ipairs(f.dragons) do if flying(d) then table.insert(ds, { x = d.x, y = d.y, z = d.z }) end end
-            table.insert(rec[p.name], { t = f.t, px = p.localPlayer._x, py = p.localPlayer._y, ds = ds })
+            local ds, all = {}, {}
+            for _, d in ipairs(f.dragons) do
+                table.insert(all, { x = d.x, y = d.y, z = d.z })
+                if flying(d) then table.insert(ds, { x = d.x, y = d.y, z = d.z }) end
+            end
+            table.insert(rec[p.name], { t = f.t, px = p.localPlayer._x, py = p.localPlayer._y, ds = ds, all = all })
         end)
         local st = H:onServerTick(function()
             local ds = {}
@@ -210,8 +213,16 @@ return function(opts)
                                 for _, dx in ipairs(sx.ds) do
                                     if U.dist2(sy.px, sy.py, dx.x, dx.y) <= 25 then
                                         local dy, dd = nearest(sy.ds, dx.x, dx.y)
-                                        cmp = cmp + 1
-                                        if not dy then
+                                        -- au passage du seuil « en vol » (z 1,5) pendant un atterrissage ou un décollage,
+                                        -- Y peut déjà dessiner le dragon juste sous le seuil (ou X juste au-dessus) : ce
+                                        -- n'est pas un dragon manquant si Y en dessine un tout près, sous le seuil
+                                        local da, dda = nearest(sy.all or {}, dx.x, dx.y)
+                                        local transition = (not dy) and da ~= nil and dda <= TOL.sameDragon * 3
+                                            and (da.z < 1.5 + TOL.sameDragonDz)
+                                        if not transition then cmp = cmp + 1 end
+                                        if transition then
+                                            -- comptée à part, sans écart
+                                        elseif not dy then
                                             missing = missing or string.format("à %.2f s, %s dessine un dragon en vol en (%.1f, %.1f, z %.1f), "
                                                 .. "à %.0f cases de %s, mais %s n'en dessine aucun", sx.t / 1000, X, dx.x, dx.y, dx.z,
                                                 U.dist2(sy.px, sy.py, dx.x, dx.y), Y, Y)

@@ -470,11 +470,23 @@ local function alive(players)
     return out
 end
 
--- Un joueur vivant au hasard (début d'un passage), ou nil.
+-- Les joueurs à découvert (dehors, à pied) de la liste.
+local function exposed(list)
+    local out = {}
+    for _, p in ipairs(list) do
+        if DBL.isExposed(p) then table.insert(out, p) end
+    end
+    return out
+end
+
+-- Un joueur vivant au hasard (début d'un passage), de préférence à découvert, ou nil. Un passage au-dessus d'un
+-- joueur à l'abri (dans un bâtiment ou une voiture) ne mène à rien.
 function Sim.randomPlayer(players)
     local list = alive(players)
     if #list <= 1 then return list[1] end
-    return list[ZombRand(#list) + 1]
+    local out = exposed(list)
+    if #out == 0 then out = list end
+    return out[ZombRand(#out) + 1]
 end
 
 -- Le joueur que ce dragon regarde : la victime d'un piqué, le dragonnier qui l'a appelé, sinon le plus
@@ -495,8 +507,12 @@ function Sim.focus(d, players)
         end
     end
     if #list == 1 then return list[1] end
+    -- le plus proche à découvert : un joueur à l'abri tout près (en voiture, dans une maison) ne doit pas
+    -- cacher au dragon un autre joueur dehors (banc multijoueur, scénario b) ; sinon le plus proche
+    local out = exposed(list)
+    if #out == 0 then out = list end
     local best, bestDist = nil, 1e18
-    for _, p in ipairs(list) do
+    for _, p in ipairs(out) do
         local dist = DBL.dist2(d.x, d.y, p:getX(), p:getY())
         if dist < bestDist then best, bestDist = p, dist end
     end
