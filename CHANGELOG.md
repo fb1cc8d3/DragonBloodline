@@ -104,8 +104,8 @@ Tests :
   un rechargement ; mort en vol ; personnage ordinaire : appel refusé, attaque aux griffes, aucune
   blessure à l'abri pendant 2000 s ; 10 arguments à chaque appel de dessin
 
-Test en jeu du 2026-11-27 (42.22.2, solo, -debug, triches Invisible et God Mode cochées, brouillard épais),
-d'après console.txt et deux vidéos :
+Test en jeu du 2026-11-27 (42.22.2, solo, -debug, triches Invisible et God Mode cochées, brouillard épais,
+Retro Ray Gun et Plasma Saber aussi chargés), d'après console.txt et deux vidéos :
 - ✅ aucune erreur du mod dans le journal
 - ✅ trait trouvé, personnage de la lignée reconnu
 - ✅ appel : le dragon arrive de 70 cases et se pose à côté du personnage ; second appel : « already landed »

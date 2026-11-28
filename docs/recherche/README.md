@@ -17,3 +17,14 @@ Outils (`outils/`, Python standard, lancés avec `python3 -I`) :
 - `api.py` : signatures des fonctions Lua du jeu d'après Umbrella ;
 - `inspect_gltf.py`, `render_glb.py` : examiner et dessiner un modèle .glb (avec squelette et animations) ;
 - `gen_fire.py`, `sim_preview.py`, `pngio.py` : textures de feu et maquette de l'effet (`images/fire_preview.png`).
+
+Crédits des images de `images/` :
+- `bocdagla_fly_t0.png`, `bocdagla_idle.png` : rendus du modèle « Low Poly Dragon Model 3D » par bocdagla
+  (https://bocdagla.itch.io/low-poly-dragon), licence Creative Commons Attribution (CC BY ; version actuelle
+  CC BY 4.0 : https://creativecommons.org/licenses/by/4.0/) ; non modifié, rendu par `outils/render_glb.py`.
+- `mattbas_fly_t0.png` : rendu du modèle « Simple 3D Dragon Model » par MattBas
+  (https://opengameart.org/content/simple-3d-dragon-model), licence CC BY-SA 4.0
+  (https://creativecommons.org/licenses/by-sa/4.0/) ; non modifié, rendu par `outils/render_glb.py`. Ce
+  modèle n'est pas utilisé par le mod (candidat écarté, voir le rapport 03) ; ce rendu reste sous CC BY-SA 4.0.
+- `fire_preview.png`, `textures_sheet.png` : maquette et textures de feu générées par `outils/gen_fire.py`
+  et `outils/sim_preview.py` (aucune ressource de tiers).
