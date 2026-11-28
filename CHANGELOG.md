@@ -2,6 +2,35 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.3.1 — 2026-11-28
+
+Demande du joueur : « la qualité du dragon n'est pas top, il dénote beaucoup dans le décor de Project Zomboid »
+(plusieurs agents). Trois agents : mesure du style des modèles du jeu (couleurs, texture, ombrage), recherche
+de meilleurs modèles de dragon sous licence libre, nouvelle texture du modèle actuel.
+
+- **Texture peinte** (nouveau `dragon_peinture.py`, appelé par `make_dragon3d.py`) au lieu de 16 bandes de
+  couleur unie : dépliage UV neuf (le modèle d'origine n'en avait pas d'utilisable), 1024 × 512, écailles
+  rouille et sang séché ternis, ventre ocre en plaques, membranes plus sombres veinées, cornes et griffes
+  couleur os sale, poussière vers le bas, usure claire sur les arêtes, occlusion ambiante cuite.
+- **Ombrage lissé** par groupe (peau 80°, os des ailes 70°, cornes et griffes 45°, membranes 30°) : plus de
+  facettes de « papier plié » sur le corps.
+- **Selle patinée** (cuir grainé, acier terni, tapis bleu passé) ; ses normales pointaient vers l'intérieur
+  (le dessus ne recevait que la lumière ambiante en jeu) : corrigé.
+- Couleurs calées sur l'éclairage des objets 3D du jeu (`ItemModelRenderer.DoRender` : 0,4 × lumière de la case
+  + 0,375 × lumière d'en haut, sans reflet) et sur une photo d'écran du test 0.2.1.
+- Inchangés : les 75 images, les noms d'objets et de modèles, l'échelle, l'orientation, les points de selle et de
+  gueule (`DBL_ModelData.lua` identique octet pour octet). Modèles : 9,4 → 12,3 Mo (sommets dédoublés aux bords
+  des îlots ; triangles inchangés) ; images 2D de secours en PNG à palette.
+- Icône, affiche, aperçu et images du README régénérés.
+- Pour plus tard (recherche : modèles candidats) : « European Dragon » de Regina Cachoa (CC BY 4.0, peint à la
+  main) serait un vrai saut de qualité (cou, tête, ailes, pattes), mais demande un compte Sketchfab pour le
+  télécharger et une passe de décimation.
+
+Tests :
+- ✅ bancs hors jeu solo (`real`) et multijoueur : OK
+- ⏳ en jeu : le dragon a les bonnes couleurs (pas de bandes mélangées : sinon régénérer avec
+  `--texture-v-inverse`), il se fond dans le décor de jour et de nuit, la selle est éclairée
+
 ## 0.3.0 — 2026-11-28
 
 **Multijoueur**, à la demande du joueur : sur un serveur (dédié ou « Héberger »), tout le monde voit les mêmes

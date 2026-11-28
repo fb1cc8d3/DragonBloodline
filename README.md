@@ -6,7 +6,7 @@ Des dragons survolent le Kentucky. S'ils te croisent quand tu es dehors, ils peu
 griffes ou feu. Les personnages nés dans une **famille de dragonniers** sont épargnés, et eux seuls
 peuvent appeler un dragon, s'asseoir dans sa selle, voler et cracher du feu sur les zombies.
 
-Version **0.3.0** · jeu 42.22 et plus · solo et **multijoueur** (nouveau en 0.3.0 : tous les joueurs voient les
+Version **0.3.1** · jeu 42.22 et plus · solo et **multijoueur** (nouveau en 0.3.0 : tous les joueurs voient les
 mêmes dragons, et n'importe quel joueur peut monter derrière un dragonnier). Le solo a été testé en jeu
 jusqu'à la 0.2.2 (42.22.2, mode debug) ; le multijoueur n'est vérifié que par le banc d'essai hors jeu, **pas
 encore en jeu**.
@@ -23,13 +23,13 @@ mod : crédit complet dans [Sources et outils](#ressources-de-tiers-incluses).*
 | <img src="docs/images/icone_trait_dragonnier.png" width="72" alt="Icône du trait : tête de dragon rouge en pixel art"> | **Lignée de dragonniers** (un trait) | trait à prendre à la création du personnage (4 points) : seul moyen de monter un dragon |
 | <img src="docs/images/icone_mod.png" width="64" alt="Icône du mod : petit dragon rouge en vol"> | **Le dragon** (une créature, pas un objet) | dragon rouge de 8 cases d'envergure, avec une selle ; sauvage ou appelé par un dragonnier |
 
-<img src="docs/images/vol_dragon.png" width="400" alt="Animation : le dragon rouge sellé bat des ailes en vol">
+<img src="docs/images/vol_dragon.png" width="400" alt="Animation : le dragon rouille sellé, à la peau écaillée, bat des ailes en vol">
 
 *Le cycle de vol (20 images, 12 par seconde comme dans le jeu). Rendu des modèles du mod avec l'angle de
-caméra du jeu, sans son éclairage : ce n'est pas une capture en jeu. Dragon de bocdagla (CC BY), repeint,
-selle ajoutée, queue et cou animés.*
+caméra du jeu, sans son éclairage : ce n'est pas une capture en jeu. Dragon de bocdagla (CC BY), nouvelle
+texture peinte (0.3.1), selle ajoutée, queue et cou animés.*
 
-<img src="docs/images/rendu_dragon.png" width="480" alt="Dragon rouge low poly posé, ailes basses, selle de cuir sur le dos">
+<img src="docs/images/rendu_dragon.png" width="480" alt="Dragon couleur rouille posé, peau écaillée, ailes veinées basses, selle de cuir patinée sur le dos">
 
 *Le dragon posé, avec sa selle (tapis, siège en cuir, sangles, étriers, sacoches). Même crédit.*
 
@@ -202,6 +202,15 @@ Vérifications faites dans le code du jeu 42.22.2 (classes et fichiers dans [Sou
   (`ModData.getOrCreate("DragonBloodline")`, sauvegardées avec elle). Il vole en temps réel (`OnTick`,
   arrêté en pause) ; les attentes (retour, repos, attente d'un dragon appelé) comptent en heures de jeu,
   donc accélérer le temps les raccourcit.
+- **L'aspect du dragon (0.3.1)** : le modèle d'origine n'avait pas de vraie texture (chaque face lisait une
+  couleur d'une petite palette), d'où un rouge saturé uni et des facettes dures qui juraient dans le décor.
+  `dragon_peinture.py` lui donne un dépliage UV (435 îlots, le côté droit réutilise le gauche) et peint une
+  texture de 1024 × 512 calculée en 3D (écailles, ventre ocre, ailes veinées, poussière, usure, ombres cuites) ;
+  les normales sont lissées par groupe (peau 80°, os des ailes 70°, cornes 45°, membranes 30°). Le jeu éclaire
+  un objet 3D posé avec 0,4 × la lumière de sa case, plus 0,375 × cette lumière venant d'en haut, sans reflet
+  (`ItemModelRenderer.DoRender`, shader `basicEffect.frag`) : la texture est peinte plus claire en conséquence
+  ⏳ (rendu en jeu à vérifier ; si les couleurs apparaissent mélangées par bandes, le sens des UV est à
+  inverser : `make_dragon3d.py --texture-v-inverse`).
 - **Le dragon en 3D** : `Render3DItem` dans l'événement `RenderOpaqueObjectsInWorld`, comme le bouchon de
   pêche du jeu (`Fishing/Bobber.lua`). Ce dessin a lieu pendant celui du monde, avant les personnages et le
   brouillard : le dragon reçoit la lumière du sol sous lui (il s'assombrit la nuit ⏳), le brouillard ⏳, et les
@@ -388,7 +397,7 @@ d'abord avec ce mod seul.
 | `.../media/lua/client/DragonBloodline/DBL_Render.lua` | dessin du dragon en 3D (ou en 2D), ombre au sol |
 | `.../media/lua/client/DragonBloodline/DBL_Fire.lua` | le souffle : flammes, braises, fumée, lumières, petites flammes au sol |
 | `.../media/lua/client/DragonBloodline/DBL_Client.lua` | touches, menu clic droit, messages |
-| `make_dragon3d.py` | prend le dragon de bocdagla (`sources/`), le repeint, ajoute la selle et les mouvements de queue, fige chaque image des animations en `.glb`, écrit les données Lua et les images 2D de secours |
+| `make_dragon3d.py` (+ `dragon_peinture.py`) | prend le dragon de bocdagla (`sources/`), lui donne un dépliage UV et une texture peinte (écailles, ventre, ailes veinées, poussière, ombres cuites), lisse les normales, ajoute la selle et les mouvements de queue, fige chaque image des animations en `.glb`, écrit les données Lua et les images 2D de secours |
 | `make_fire.py` | textures du feu |
 | `make_assets.py` | sons, icône du trait, icône et affiche du mod, ombre |
 | `sources/bocdagla_low_poly_dragon/` | le modèle d'origine et sa licence |
@@ -480,8 +489,9 @@ Une seule : le modèle 3D du dragon.
 
 > « Low Poly Dragon Model 3D » par bocdagla (https://bocdagla.itch.io/low-poly-dragon), sous licence
 > Creative Commons Attribution (CC BY ; l'auteur ne donne pas de version ; version actuelle CC BY 4.0 :
-> https://creativecommons.org/licenses/by/4.0/deed.fr). Modifications : repeint (corps rouge, ventre doré,
-> ailes rouge foncé, cornes et griffes ivoire), re-posé (ailes basses au repos, mouvements de queue et de
+> https://creativecommons.org/licenses/by/4.0/deed.fr). Modifications : nouvelle texture peinte par les
+> scripts du projet sur un nouveau dépliage UV (écailles rouille, ventre ocre, ailes veinées, cornes et griffes
+> couleur os, poussière et ombres cuites), normales lissées, re-posé (ailes basses au repos, mouvements de queue et de
 > cou ajoutés), selle ajoutée, chaque image des animations figée en modèle 3D immobile (.glb) et rendue en
 > images 2D, icône, affiche et aperçu.
 
