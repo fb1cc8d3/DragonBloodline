@@ -40,7 +40,7 @@
     "IGUI_DBL_StaminaBack": "Ton dragon a repris son souffle",
     "IGUI_DBL_NameBad": "Nom refusé : 1 à 30 caractères",
     "IGUI_DBL_Renamed": "Ton dragon a un nouveau nom",
-    "IGUI_DBL_LabelStamina": "endurance %1",
+    "IGUI_DBL_LabelStamina": "endurance %1 %%",
     "IGUI_DBL_LabelCharges": "feu %1/%2",
     "IGUI_DBL_LabelTired": "épuisé",
     "IGUI_DBL_DragonName1": "Vieille-Rouille",

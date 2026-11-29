@@ -40,7 +40,7 @@
     "IGUI_DBL_StaminaBack": "Your dragon has caught its breath",
     "IGUI_DBL_NameBad": "Name refused: 1 to 30 characters",
     "IGUI_DBL_Renamed": "Your dragon has a new name",
-    "IGUI_DBL_LabelStamina": "stamina %1",
+    "IGUI_DBL_LabelStamina": "stamina %1%%",
     "IGUI_DBL_LabelCharges": "fire %1/%2",
     "IGUI_DBL_LabelTired": "exhausted",
     "IGUI_DBL_DragonName1": "Old Rust",
