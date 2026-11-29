@@ -30,8 +30,15 @@ peut monter jusqu'à 7 étages (journal du test de la 0.3.1 : 20 s de vol à z =
 
 Tests :
 - ✅ bancs hors jeu solo (`real` et données d'essai), multijoueur (`--real`) et `--selftest` : OK
-- ⏳ en jeu : voler haut (5 à 7 étages) au-dessus d'un champ ou d'une rue, en zoom rapproché : le cavalier reste
-  visible ; idem pour le passager en multijoueur
+- Test en jeu du 2026-11-29 (42.22.2, solo, `-debug`, de jour ; `console.txt`) :
+  - ✅ aucune erreur ; dragon appelé de 70 cases, posé, monté ; 3 min de vol jusqu'à z = 5,42 ; montée
+    automatique au-dessus des toits (`feet must clear level 3`) ; posé et descendu sans dégâts
+  - ✅ cases créées autour du cavalier en vol (`air squares created …`) : 1 874 en 3 min de vol
+  - ✅ souffle : vrais feux sur l'herbe, des maisons (rez-de-chaussée et toits), 2 à 4 zombies enflammés par souffle
+  - ⏳ à confirmer par le joueur : le cavalier reste visible en vol haut (le journal ne peut pas le dire) ; le
+    passager en multijoueur
+  - Remarque : environ 600 cases créées par minute de vol ; coût en mémoire ⏳ à surveiller (on pourrait n'en
+    créer qu'au-dessus de 2 étages du sol, ou une seule case au lieu de 3 × 3)
 
 ## 0.3.1 — 2026-11-28
 
