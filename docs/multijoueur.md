@@ -312,21 +312,28 @@ joueur concerné, recherche 08 § 4). En solo, le même code tourne sur la machi
 
 | Sens | Message | Champs | Règle |
 |---|---|---|---|
-| S→C | `dst` | + `bd, hu, he, sr, nv, fl, pa, fu` | **au propriétaire seulement** : lien du propriétaire (0-100, entier), faim et santé (0-1, au centième), humeur (0-100), nerveux, enfui, heure de jeu de la dernière caresse, heure de jeu du retour d'un dragon enfui ; renvoyé à chaque changement (valeurs arrondies) |
+| S→C | `dst` | + `bd, hu, he, sr, nv, fl, pa, fu, sf` | **au propriétaire seulement** : lien du propriétaire (0-100, entier), faim et santé (0-1, au centième), humeur (0-100), nerveux, enfui, heure de jeu de la dernière caresse, heure de jeu du retour d'un dragon enfui ; `sf` = les états que le serveur a décidés (`hungry`, `starving`, `hurt`, `restless`, `canFly`, `canBreathe` ; relecture 0.5, point 7) : le joueur s'en sert au lieu de recalculer sur des valeurs arrondies (une faim de 0,802 arrive « 0,80 ») ; renvoyé à chaque changement (valeurs arrondies et états) |
 | C→S | `pet` | `{i}` | ton dragon (`d.owner`), posé, toi à pied à 3 cases au plus (+ 1 de marge), une fois par heure de jeu ; lien +2, humeur −10, XP +2 ; réponse `res` (`c = "pet"`) |
-| C→S | `feed` | `{i, it}` | `it` = numéro de l'objet (`getID`) ; mêmes conditions (option « Nourrir le dragon d'un autre » : n'importe quel joueur), objet trouvé par le serveur dans l'inventaire du joueur (`getItemWithIDRecursiv`), viande (`FoodType` Meat, Beef, Poultry, Game, Venison, Sausage, Bacon ; pas `base:hasmetal` ; `getHungerChange` < 0), pas pourrie (`isRotten`), dragon qui a faim (≥ 0,05) ; le serveur **retire l'objet** (`Remove`, puis `sendRemoveItemFromContainer`, comme `ClientCommands.lua`) ; faim − `|HungerChange|` / 10, lien +3 (de celui qui nourrit), humeur −5, XP +2 (dragonnier) |
-| S→C | `claw` | `{i, z}` | lien ≥ 80 : le dragon griffe un zombie collé à son cavalier posé, toutes les 3 s ; `z` = numéro en ligne du zombie : le jeu qui le contrôle le tue (`Kill`), comme les zombies du souffle ; son et animation par `ev` (`e = "attack"`, `k = "claw"`) |
+| C→S | `feed` | `{i, it}` | `it` = numéro de l'objet (`getID`), lu par `Net.itemId` (entier de 32 bits : le jeu les tire entre 1 233 423 et 2 147 483 645, au-delà du plafond 1e7 de `Net.num` ; relecture 0.5, point 1) ; au plus un repas toutes les 2,5 s par joueur (`IGUI_DBL_FeedTooSoon`) ; mêmes conditions (option « Nourrir le dragon d'un autre » : n'importe quel joueur), objet trouvé par le serveur dans l'inventaire du joueur (`getItemWithIDRecursiv`), viande (`FoodType` Meat, Beef, Poultry, Game, Venison, Sausage, Bacon ; pas `ItemTag.HAS_METAL` : `hasTag` ne prend pas de chaîne en 42.22 ; `getHungerChange` < 0), pas pourrie (`isRotten`), dragon qui a faim (≥ 0,05) ; le serveur **retire l'objet** (`Remove`, puis `sendRemoveItemFromContainer`, comme `ClientCommands.lua`) ; faim − `|HungerChange|` / 10 ; lien +3 (de celui qui nourrit), humeur −5, XP +2 (dragonnier) **au prorata** de la faim retirée (0,1 = gain plein ; point 3) |
+| S→C | `claw` | `{i, z}` | lien ≥ 80 : le dragon griffe un zombie collé à son cavalier en selle au sol, ou à son propriétaire à pied à 2 cases au plus de lui posé (point 8), toutes les 3 s ; `z` = numéro en ligne du zombie : le jeu qui le contrôle le tue (`Kill`), comme les zombies du souffle ; son et animation par `ev` (`e = "attack"`, `k = "claw"`) ; journal (point 15) : `claw: dragon #… asks the player who controls zombie …` sur le serveur, `claw: zombie … killed here` / `… controlled by another player` / `… not loaded here` chez les joueurs |
 | S→C | `res` | `c = "needs"` | à son propriétaire : « il s'enfuit au nid », « il est mort » (option), « il s'est remis » |
 | S→C | états `st`, `snap` | + `cr` (dragon monté, passager refusé) | la raison : `IGUI_DBL_NoPassengerYet` (palier 4) ou `IGUI_DBL_NoPassengerBond` (lien 60) |
 
 Le serveur :
 - une fois par **minute de jeu** (`Server.needsMinute`) : rattrape le temps depuis `d.needsAt` par tranches d'une heure
-  au plus (temps passé au nid, serveur vide ou personne connecté : la boucle ne tourne pas sans joueur), applique faim,
-  santé, lien, humeur (`Needs.pass`), puis les états (`Needs.updateFlags` : nerveux 10 minutes au-dessus de 80, fuite
-  au nid à 0 de santé, retour à 0,3 au bout de 12 heures) ; « vu » = son propriétaire en ligne à 30 cases ou sur lui ;
-- toutes les **0,5 s** (`Server.needsTick`), pour un dragon posé (ou monté au sol) : zombies collés (1,2 case,
-  −0,01 de santé par seconde chacun), feu sous lui (`IsoGridSquare:has(IsoFlagType.burning)`, −0,02 par seconde, lien
-  −2 par épisode), défense du cavalier (lien 80) ; santé à 0 : fuite tout de suite ;
+  au plus, les heures rattrapées au calme (contexte neutre, sans les zombies de maintenant ; point 11), la dernière
+  minute avec le contexte du moment ; applique faim, santé, lien, humeur (`Needs.pass` ; au nid, faim plafonnée à 0,5
+  et pas de famine), écrit `seenAt` après la boucle, puis les états (`Needs.updateFlags` : nerveux 10 minutes
+  au-dessus de 80, fuite au nid à 0 de santé, retour à 0,3 au bout de 12 heures) ; « vu » = son propriétaire en ligne
+  à 30 cases ou sur lui ;
+- **propriétaire déconnecté** (point 5) : rien ne change (`Needs.freezeFor` décale `needsAt`, `seenAt`, `fledUntil`,
+  `nervousUntil`) ; à son retour (nouvel objet joueur sur le serveur, ou `hello`), le temps sans tic (serveur resté
+  vide, sans pause) est figé aussi, même si la minute du serveur passe avant le `hello` ;
+- toutes les **0,5 s** (`Server.needsTick`), **en temps réel**, pour un dragon posé (ou monté au sol) : zombies collés
+  (1,2 case, −1/600 de santé par seconde chacun : 5 zombies, 2 minutes), zombies à moins de 6 cases (+0,04 de stress
+  par seconde chacun : 10 zombies, nerveux en 2 min 30 ; point 6), feu sous lui (`IsoGridSquare:has(IsoFlagType.burning)`,
+  −0,02 par seconde ; lien −2 par épisode seulement s'il a soufflé dans la minute, point 10), défense (lien 80) ;
+  santé à 0 : fuite, sauf en l'air avec quelqu'un sur lui : il se pose d'abord (point 9) ;
 - revérifie chaque effet là où il décide déjà : décollage (`Dragon.takeOffBlock` dans `Server.limitRide` : affamé),
   souffle (`H.breath` : affamé), vitesse permise (`Server.maxSpeed` : blessé × 0,8), monter (`Sim.canMount` : nerveux),
   passager (`Sim.passengerAllowed` : lien 60), appel (`H.call` : enfui, lien < 20 une fois sur deux), endurance
@@ -334,10 +341,16 @@ Le serveur :
 
 Chez le joueur, les actions « Caresser » et « Nourrir » sont des actions chronométrées sans `complete` : le jeu ne les
 rejoue pas sur le serveur (comme `ISPlantInfoAction`) ; à la fin, elles envoient `pet` / `feed`. Rien n'est appliqué
-chez le joueur : il attend `dst` et `res`.
+chez le joueur : il attend `dst` et `res`. La fiche, les moodles et la ligne au-dessus du cavalier lisent
+`Dragon.sheetData` sur la description reçue (`srv` = `sf`) ; le dragon d'un autre (option) n'a pas de `dst` chez ce
+joueur : sa fiche ne montre que sa robe et sa forme. « Renommer » est grisé au-delà de `Dragon.RENAME_DIST` (8 cases),
+la distance que le serveur accepte (+ 1 de marge).
 
-Banc (`tests/sim_mp.lua`) : scénario s (rattrapage d'un jour, `dst` au propriétaire seul et rien dans `st`, nourrir avec
-la viande retirée chez le serveur et chez le joueur, une seule fois, refus pour un autre joueur puis option, caresser,
-nerveux, affamé, blessé, lien 80 et 60, fuite au nid). Le harnais garde le même objet (même numéro) dans l'inventaire du
+Banc (`tests/sim_mp.lua`) : scénario s (rattrapage d'un jour, faim posé, `dst` au propriétaire seul et rien dans `st`,
+nourrir avec un numéro d'objet réaliste (> 1e7) et la viande retirée chez le serveur et chez le joueur, au prorata, un
+repas toutes les 2,5 s, une seule fois, refus pour un autre joueur puis option (sa fiche : robe et forme), caresser,
+nerveux, états du serveur (affamé à 0,802, blessé à 0,497), affamé, blessé, lien 80 et 60, fuite au nid, propriétaire
+déconnecté 30 heures puis de retour après 30 heures d'un serveur sans tic : rien n'a bougé). Le harnais n'accepte
+`hasTag` qu'avec un `ItemTag` et tronque un numéro d'objet à virgule comme le jeu. Le harnais garde le même objet (même numéro) dans l'inventaire du
 joueur et de sa copie du serveur ; `sendRemoveItemFromContainer` n'existe que sur le serveur et le retire chez le joueur ;
 un zombie n'est tué que par le jeu qui le contrôle.

@@ -10,12 +10,12 @@ oubliés racontent l'histoire des **Familles du Creux**, qui gardaient ces drago
 a sa **robe** (0.4.2) et sa **forme** (0.4.3) : Rouille des collines, Noir de gouffre massif, Gris de rivière élancé ou
 Pie calcaire au vieux bélier, chacune avec son avantage. Depuis la 0.5, **on s'occupe de son dragon** comme d'un
 animal du jeu : il a faim (de viande), il peut être blessé ou nerveux, et votre **lien** grandit à force de le
-caresser, de le nourrir et de voler ensemble.
+caresser, de le nourrir et de voler ensemble ; sa **fiche** et ses **moodles** te disent comment il va.
 
 Version **0.5.0** · jeu 42.22 et plus · solo et **multijoueur** (tous les joueurs voient les mêmes dragons ; un
 joueur peut monter derrière un Dragonnier). Le solo a été testé en jeu jusqu'à la 0.3.2 (42.22.2, mode debug).
 **Les 0.4 et 0.5 ne sont pas encore testées en jeu** ⏳ : elles passent les bancs d'essai hors jeu (solo, multijoueur,
-histoire, 182 mutations sur 182 attrapées, robes, formes et besoins compris). Le multijoueur n'est vérifié que par le banc hors jeu, pas encore en jeu ⏳.
+histoire, 243 mutations sur 243 attrapées, robes, formes, besoins et interface du dragon compris). Le multijoueur n'est vérifié que par le banc hors jeu, pas encore en jeu ⏳.
 Identifiants : Mod ID `DragonBloodline` · métier `dragonbloodline:dragonrider_job` · trait
 `dragonbloodline:dragonrider` · compétence `DBL_DragonHandling` · Workshop ID : pas encore publié.
 L'état des tests en jeu de chaque version est dans [CHANGELOG.md](CHANGELOG.md).
@@ -132,7 +132,8 @@ Chaque Dragonnier a **un dragon à lui**, qui ne disparaît jamais (nouveau en 0
 - En selle, un petit texte au-dessus de ton personnage donne son nom, sa robe, son endurance et ses souffles :
   « Vieille-Rouille (Rouille des collines)  -  endurance 73 %  -  feu 2/3 » (en rouge orangé sous 25 % ou épuisé,
   avec « épuisé »). Depuis la 0.5, il dit aussi ce qui ne va pas : « a faim » ou « affamé », « blessé », « nerveux »
-  (en rouge orangé). Les jauges dessinées et la fiche illustrée attendent que le joueur choisisse leur aspect.
+  (en rouge orangé seulement ce qui est grave), et une colonne de **moodles du dragon** s'ajoute à côté des tiens
+  (voir [S'occuper de ton dragon](#soccuper-de-ton-dragon-05)).
 
 <img src="docs/images/ou_ca_se_passe_appel.png" width="560" alt="Schéma vu de dessus : ton dragon arrive de son nid, à 100 cases au plus, et se pose devant le joueur, avec la distance pour monter">
 
@@ -202,46 +203,148 @@ Ton dragon se fatigue en vol (nouveau en 0.4). Durées réelles, réglages par d
 
 ## S'occuper de ton dragon (0.5)
 
-Ton dragon a des **besoins**, comme les animaux du jeu : un **lien** avec toi, la **faim**, la **santé** et l'**humeur**.
-C'est le serveur qui les tient (en solo, ton jeu), une fois par minute de jeu, y compris pour le temps où il est au
-nid ou où tu n'es pas connecté (rattrapé à ton retour). Les dragons sauvages n'en ont pas. Valeurs par défaut (options
-de partie « Faim », « Blessures », « Lien », « Humeur ») :
+<img src="docs/images/soins_fiche.png" width="600" alt="La fiche du dragon, fenêtre sombre du jeu : à gauche l'image du dragon noir massif ; à droite son nom, Suie, sa robe Noir de gouffre et sa forme Massif des gouffres, cinq barres (Lien Fidèle 62 en vert, Satiété A faim 38 % en orange, Santé En pleine forme 85 %, Calme Agité 55 %, Endurance Reposé 80 % en vert, avec de petits crans), trois cases de souffle dont deux pleines, le niveau de Dressage du cavalier et le caractère Ombrageux, et les boutons Renommer et Nourrir">
+
+*La fiche de ton dragon (Info), lue par un cavalier de niveau 5. Image dessinée par les scripts du dépôt avec les
+textes et les couleurs du mod, sur un fond neutre (`docs/outils/ui/`).*
+
+Ton dragon a des **besoins**, comme les animaux du jeu : un **lien** avec toi, la **faim**, la **santé** et
+l'**humeur**. C'est le serveur qui les tient (en solo, ton jeu) ; les dragons sauvages n'en ont pas. Tu les vois sur
+sa **fiche**, et en vol dans une colonne de **moodles** du dragon, à côté des tiens.
+
+### Ce qui monte, ce qui baisse
+
+Valeurs par défaut (options de partie « Faim », « Blessures », « Lien », « Humeur ») :
 
 | Besoin | Monte | Baisse | Ce que ça change |
 |---|---|---|---|
-| **Lien** (0-100 ; départ 30, dragon d'avant la 0.5 : 40) | le nourrir +3 ; le caresser +2 (une fois par heure de jeu) ; +1 toutes les 2 minutes de vol ensemble ; +1 par souffle qui brûle des zombies | affamé −1 par heure de jeu ; jamais vu depuis 3 jours de jeu −1 par jour ; blessé par ses propres feux −2 | **< 20** : il ne vient qu'une fois sur deux au sifflet (« Ton dragon ne répond pas au sifflet ») ; **≥ 40** : endurance qui baisse 10 % moins vite ; **≥ 60** : il accepte un passager (avec le niveau 4) ; **≥ 80** : il arrive deux fois plus vite à l'appel et **défend son cavalier posé** (il griffe un zombie collé à toi toutes les 3 s) |
-| **Faim** (0 repu - 1) | +0,33 par jour de jeu ; +0,02 par minute de vol ; +0,01 par souffle | le nourrir de viande | **> 0,5** : endurance au plus 75 % ; **> 0,8** (affamé) : il ne crache plus de feu, ne décolle plus, perd du lien et de la santé |
-| **Santé** (0-1) | repos (posé ou au nid) +0,1 par heure de jeu, × 1,5 s'il est repu | posé : −0,01 par seconde et par zombie collé à lui ; −0,02 par seconde sur un feu ; affamé −0,05 par heure | **< 0,5** (blessé) : vitesse et endurance −20 % ; **à 0** : il s'enfuit à son nid et ne vient plus pendant 12 heures de jeu, puis revient avec 0,3 de santé (option « Le dragon peut mourir », décochée par défaut : il meurt, et ton prochain appel en fait venir un nouveau) |
-| **Humeur** (stress 0-100) | posé : +2 par minute de jeu et par zombie à moins de 6 cases ; faim > 0,5 +1 par heure ; blessé (+5 pour 0,05 de santé perdue) ; toi absent depuis plus d'un jour +1 par heure | repos −5 par heure ; caresse −10 ; nourriture −5 | **> 60** : il vient deux fois moins vite ; **> 80** : « Ton dragon est trop nerveux pour être monté », pendant 10 minutes de jeu |
+| **Lien** (0-100 ; départ 30 ; dragon d'une partie d'avant la 0.5 : 60) | le nourrir : jusqu'à +3, au prorata de la faim retirée (+3 pour 0,1 de faim ou plus, un poulet entier ; +1,2 pour un steak ; presque rien pour un lardon) ; le caresser +2 (une fois par heure de jeu) ; +1 toutes les 2 minutes de vol ensemble ; +1 par souffle qui brûle des zombies | affamé −1 par heure de jeu (pas au nid) ; jamais vu depuis 3 jours de jeu −1 par jour ; blessé par **ses propres** flammes −2 (un feu de camp ou le Molotov d'un autre : il est blessé, mais ne t'en veut pas) | **< 20** : il ne vient qu'une fois sur deux au sifflet (« Ton dragon ne répond pas au sifflet ») ; **≥ 40** : endurance qui baisse 10 % moins vite ; **≥ 60** : il accepte un passager (avec le niveau 4) ; **≥ 80** : il arrive deux fois plus vite à l'appel et **te défend** : il griffe un zombie collé à toi toutes les 3 s, quand tu es en selle au sol, ou à pied à 2 cases au plus de lui posé |
+| **Faim** (0 repu - 1) | +0,33 par jour de jeu ; +0,02 par minute de vol ; +0,01 par souffle ; **au nid, il chasse un peu seul** : sa faim n'y dépasse jamais 0,5 (revenu affamé, il redescend à 0,5) | le nourrir de viande | **> 0,5** : endurance au plus 75 % ; **> 0,8** (affamé) : il ne crache plus de feu, ne décolle plus, perd du lien et de la santé (pas au nid) |
+| **Santé** (0-1) | repos (posé sans zombie autour, ou au nid) +0,1 par heure de jeu, × 1,5 s'il est repu | posé, **en temps réel** : −1/600 par seconde et par zombie collé à lui (5 zombies : de pleine santé à 0 en 2 minutes réelles) ; −0,02 par seconde sur un feu ; affamé −0,05 par heure de jeu | **< 0,5** (blessé) : vitesse et endurance −20 % ; **à 0** : il s'enfuit à son nid (s'il porte quelqu'un en l'air, il se pose d'abord) et ne vient plus pendant 12 heures de jeu, puis revient avec 0,3 de santé (option « Le dragon peut mourir », décochée par défaut : il meurt, et ton prochain appel en fait venir un nouveau) |
+| **Humeur** (stress 0-100) | posé, **en temps réel** : +0,04 par seconde et par zombie à moins de 6 cases (10 zombies : nerveux, au-dessus de 60, en 2 min 30 réelles) ; chaque blessure (+2 pour 0,05 de santé perdue) ; faim > 0,5 +1 par heure de jeu ; toi absent depuis plus d'un jour +1 par heure | repos −5 par heure de jeu ; caresse −10 ; nourriture jusqu'à −5 (au prorata, comme le lien) | **> 60** : il vient deux fois moins vite ; **> 80** : « Ton dragon est trop nerveux pour être monté », pendant 10 minutes de jeu |
+
+**Deux horloges.** Ce qui dure (faim, lien, absence, repos, la nervosité de 10 minutes) suit le **temps de jeu**,
+une fois par minute de jeu : le temps passé au nid est rattrapé à ton retour, par heures, au calme (les zombies
+présents à ce moment-là ne comptent pas pour les heures d'avant). Ce qui se passe sous tes yeux quand il est posé
+(zombies collés, zombies autour, feux sous lui) suit le **temps réel**, deux fois par seconde : un combat dure le
+même temps quelle que soit la durée des journées de ta partie.
+
+**Quand tu n'es pas là (multijoueur).** Déconnecté, ton dragon est **figé** : pas de faim, pas de blessure, pas
+d'absence ; s'il s'était enfui au nid, ses 12 heures attendent ton retour. Le temps d'un serveur resté vide ne compte
+pas non plus. En solo, le temps ne passe que quand tu joues.
 
 **Le caractère de sa robe** : Rouille des collines *calme* (son stress monte 30 % moins vite), Noir de gouffre
 *ombrageux* (× 1,5, mais × 0,8 la nuit, de 21 h à 6 h), Gris de rivière *docile* (lien gagné × 1,5), Pie calcaire
 *robuste* (santé regagnée × 2). Option « Robes » décochée : aucun caractère.
 
-**Le menu** : clic droit près de ton dragon (à 12 cases au plus, posé ou en train d'arriver) > un sous-menu à son nom :
+### Le menu
+
+Clic droit près de ton dragon (à 12 cases au plus, posé ou en train d'arriver) > un sous-menu à son nom :
 
 | Entrée | Ce qu'elle fait | Grisée si (raison dans l'info-bulle) |
 |---|---|---|
 | Info | ouvre la **fiche du dragon** | — |
 | Caresser | une action d'environ 3 s : lien +2, humeur −10, +2 XP de Dressage ; une fois par heure de jeu | il vole (« Ton dragon doit être posé »), tu es à plus de 3 cases, déjà caressé (« reviens dans une heure ») |
-| Nourrir > *les viandes de ton inventaire* | une action d'environ 3 s : le serveur retire la viande, faim − sa valeur, lien +3, humeur −5, +2 XP | il vole, trop loin, pas de viande (crue ou cuite, pas pourrie), il n'a pas faim (moins de 5 %) |
-| Renommer ton dragon (*robe*) | comme en 0.4 | il vole |
+| Nourrir > *les viandes de ton inventaire* | une action d'environ 3 s : le serveur retire la viande ; faim − sa valeur ; lien, humeur et XP au prorata (gain plein pour 0,1 de faim : lien +3, humeur −5, +2 XP) ; un repas toutes les 2,5 s au plus (« Laisse-le avaler ! ») | il vole, trop loin, pas de viande (crue ou cuite, pas pourrie), il n'a pas faim (moins de 5 %) |
+| Renommer ton dragon (*robe*) | comme en 0.4 | il vole ; tu es à plus de 8 cases (« Approche-toi du dragon » : au-delà, le serveur refuserait le nom) |
+
+**Le dragon d'un autre** (option « Nourrir le dragon d'un autre », multijoueur, décochée par défaut) : clic droit
+près du dragon posé d'un autre dragonnier > *Dragon d'un autre (sa robe)* > **Info** (seulement sa robe et sa forme :
+ses besoins ne vont qu'à son dragonnier) et **Nourrir**. Tu gagnes ton propre lien avec lui (en partant de 0), sans
+XP de Dressage ; seul son dragonnier peut le caresser, le monter et le renommer.
 
 **Quelles viandes** : tout objet du jeu de type viande (`FoodType` Meat, Beef, Poultry, Game, Venison, Sausage, Bacon :
 steak, bœuf, porc, poulet, dinde, lapin, gibier, saucisses, bacon…), cru ou cuit, **pas pourri**, pas en boîte. Sa
 valeur est celle du jeu (ce qu'elle nourrit un survivant, qui suit ce qu'il reste d'un morceau entamé), divisée par
 10 : un steak −0,04, un morceau de bœuf (0,5 kg) −0,08, un poulet entier −0,16, une dinde entière −0,22. Il lui faut
 donc environ 0,33 par jour (≈ 1,5 à 2,5 kg de viande), plus s'il vole beaucoup : l'option « Faim de ton dragon » règle
-ce rythme (0 = jamais faim).
+ce rythme (0 = jamais faim). Les grosses pièces rapportent donc plus de lien que les petites.
 
-**La fiche du dragon** (Info, aussi en selle dans le menu) : une simple fenêtre de texte, lignes « nom : valeur »,
-comme la fiche des animaux du jeu : nom, robe, forme, lien, faim, santé, humeur, endurance, souffles, ton niveau de
-Dressage. Comme pour les animaux, le détail dépend de ton niveau : sous le niveau 3, des mots (« familier »,
-« a faim », « blessé », « nerveux »), à partir du niveau 3 des chiffres, à partir du niveau 5 le caractère de la
-robe. Son aspect définitif (et celui des jauges au-dessus du cavalier) sera choisi par le joueur sur une page de
-variantes ⏳.
+### La fiche du dragon
 
-Une partie d'avant la 0.5 : ton dragon commence à 40 de lien, repu, en forme et calme (le temps d'avant ne compte pas).
+Clic droit > *son nom* > **Info** (aussi en selle). Comme la fiche des animaux du jeu, avec des barres (celles de la
+fenêtre des clapiers) :
+
+- **à gauche**, son image ; **à droite**, son nom souligné, sa robe et sa forme, puis cinq barres : **Lien**,
+  **Satiété**, **Santé**, **Calme** (pas avec l'option « Humeur » décochée) et **Endurance**. Vert quand tout va bien,
+  orange quand ça commence à poser problème (lien sous 40, faim, blessé, agité, endurance sous 50 %), rouge quand
+  c'est grave (lien sous 20, affamé, santé sous 0,2, plus de 80 de stress ou trop nerveux, à bout de souffle) ;
+- **Souffle** : une case orange par charge (grisées quand il ne peut pas cracher de feu) ; **Cavalier** : ton niveau
+  de Dressage ; **État** en rouge s'il s'est enfui ou s'il est trop nerveux ;
+- **ce que tu en sais dépend de ton niveau**, comme pour les animaux : sous le niveau 3, un mot (« Familier »,
+  « A faim », « Blessé », « Agité ») et des barres par quarts ; à partir du niveau 3, les chiffres ; à partir du
+  niveau 5, de petits crans aux paliers (lien 20, 40, 60, 80 ; faim 0,5 et 0,8…) et le **caractère** de sa robe ;
+  les cases du souffle à partir du niveau 2 ;
+- boutons **Renommer** et **Nourrir** (un petit menu de tes viandes), grisés avec la même raison que le menu ; la
+  fenêtre se ferme quand tu t'éloignes à plus de 5 cases (30 en selle) ; à la manette, B la ferme.
+
+### En vol : ses moodles et la ligne au-dessus de toi
+
+<img src="docs/images/soins_moodles.png" width="760" alt="Les huit icônes des moodles du dragon en forme d'écaille : tête (souffle), aile essoufflée orange, viande sur fond rouge sombre (affamé), cœur brisé orange (blessé), œil jaune (nerveux), selle barrée rouge (trop nerveux), cœur vert (fidèle), nid rouge sombre (au nid). Dessous, la colonne en vol à taille réelle avec le nom Suie, la tête avec l'onglet 0/3 grisé, l'aile, la viande avec une flèche rouge et sa bulle d'aide « Affamé : Il ne crache plus de feu et refuse de décoller. Pose-toi et nourris-le. », et le cœur vert ; à droite, la ligne au-dessus du cavalier : Suie (Noir de gouffre), puis endurance 18 %, pas de feu, affamé en rouge orangé">
+
+*Les moodles du dragon (style « Écailles ») et la ligne au-dessus du cavalier. Mêmes scripts, fond neutre.*
+
+- **Une colonne de moodles du dragon**, à gauche de ceux de ton personnage, son nom au-dessus. Toujours en premier,
+  **sa tête** (couleur de sa robe), avec un onglet « 2/3 » pour ses souffles (gris quand il ne peut pas cracher de
+  feu). Puis, **seulement ce qui pose problème**, toujours dans le même ordre : endurance (essoufflé, très essoufflé,
+  à bout de souffle), faim (a faim, affamé), blessure (trois degrés), nervosité (agité, trop nerveux), et son lien
+  (fidèle ou inséparable en vert, méfiant en jaune). Les fonds suivent les couleurs des moodles du jeu, du jaune au
+  rouge sombre. S'il s'est enfui au nid, un seul moodle : **Au nid**, avec les heures avant son retour.
+- Un moodle qui **apparaît ou empire** tremble une seconde, a une flèche rouge 3 s et montre sa **bulle d'aide**
+  4 s (pratique à la manette) ; à la souris, la bulle s'ouvre au survol. La colonne laisse passer les clics.
+- **Quand** : toujours en selle ; à pied, seulement si quelque chose est grave (rouge) ou s'il s'est enfui ; jamais
+  pour un passager. Elle suit l'option du jeu « Taille des moodles » (32 à 128 px ; « selon la police » : 48 px en
+  1x, 64 px en 2x).
+- **La ligne au-dessus du cavalier** : « Suie (Noir de gouffre)  -  endurance 80 %  -  feu 2/3 », puis ce qui ne va
+  pas (« a faim », « blessé », « nerveux »…) ; en **rouge orangé** seulement ce qui est grave : endurance basse ou
+  épuisé, « pas de feu », affamé, blessé, très nerveux. Chaque morceau a sa couleur et une ombre, lisible sur la neige
+  comme la nuit.
+
+### Options
+
+« Faim de ton dragon », « Blessures de ton dragon », « Lien avec ton dragon » (0 à 10, défaut 1), « Le dragon peut
+mourir » (non), « Humeur de ton dragon » (oui), « Nourrir le dragon d'un autre » (non) : détail dans
+[Options de partie](#options-de-partie-page--lignée-du-dragon-). La fiche et les moodles n'ont pas d'option : ils
+suivent la « Taille des moodles » et la police du jeu.
+
+### Comment ça marche (fiche, moodles, soins)
+
+- **Une seule source** : `Dragon.sheetData(info, niveau)` (`DBL_Dragon.lua`) calcule tout ce que montrent la fiche
+  (`bars`, `breath`), les moodles (`moodles`, dans l'ordre) et la ligne (`label`, morceaux et alertes), avec les seuils
+  de `DBL_Needs.lua` ; l'interface ne calcule rien, et les bancs d'essai vérifient ces listes à chaque seuil.
+- **La fiche** (`DBL_Care.lua`) est une `ISCollapsableWindowJoypad` qui reprend les mesures d'`ISAnimalUI` (avatar
+  220 × 140, nom souligné, libellés alignés à droite) et les barres d'`ISHutchUI` (`drawProgressBar`, 200 px, vert,
+  orange, rouge à 0,7).
+- **Les moodles** (`DBL_Moodles.lua`) : les moodles du jeu sont dessinés en Java (`MoodlesUI`) et le Lua ne peut pas en
+  ajouter ; le mod pose donc un élément d'interface sans fond sur l'écran de chaque joueur local, qui se place à
+  gauche de la colonne du jeu (`UIManager.getMoodleUI`) et dessine chaque icône en trois couches comme le jeu : un fond
+  blanc teinté par l'état, un cadre, un motif (`media/ui/DragonBloodline/Moodles/<32|48|64|96|128>/`).
+- **Les états viennent du serveur** (multijoueur) : il envoie à ton jeu, avec les valeurs, ce qu'il a décidé (a faim,
+  affamé, blessé, agité, peut voler, peut cracher du feu) ; ton jeu s'en sert pour la fiche, les moodles, la ligne, le
+  décollage et le souffle (les valeurs arrondies au centième ne décident plus de rien).
+- **Nourrir** : le serveur retrouve la viande par son numéro (un entier du jeu jusqu'à 2 147 483 647, vérifié comme
+  tel), refuse une boîte de conserve par l'étiquette du jeu `ItemTag.HAS_METAL`, et applique les gains au prorata de la
+  faim retirée.
+- Le reste (temps, rattrapage, défense, fuite) est décrit dans [Comment ça marche](#comment-ça-marche).
+
+### Limites
+
+- **Pas encore testé en jeu** ⏳ : position de la colonne de moodles en écran partagé et avec beaucoup de moodles du
+  jeu, taille avec « selon la police », couleurs réelles des fonds (approchées d'après le jeu), netteté des icônes,
+  clics qui traversent la colonne, fiche à la manette, griffe en multijoueur (le journal le dira : lignes `claw:`).
+- Un seul cavalier par ordinateur : en écran partagé, la colonne et la ligne ne sont là que pour le premier joueur
+  en selle.
+- La fiche d'un dragon qui n'est pas le tien ne montre que sa robe et sa forme.
+- Le rythme de la faim (≈ 1,5 à 2,5 kg de viande par jour de jeu) est à juger en jeu : l'option « Faim » le règle.
+
+### Sources
+
+Code du jeu 42.22 lu pour cette partie : `ISAnimalUI` et `ISHutchUI` (fiche et barres), `ISCollapsableWindowJoypad`,
+`ISAnimalContextMenu` (menu), `MoodlesUI` et `UIManager.getMoodleUI` (colonne des moodles), `ISUIElement.drawProgressBar`,
+`InventoryItem.hasTag(ItemTag)` et `ItemTag.HAS_METAL`, `InventoryItemFactory.CreateItem` (numéros d'objets),
+`IsoAnimal.updateStatsAway` (rattrapage). Icônes, fiche et images : dessinées par les scripts du dépôt
+(`docs/outils/ui/`), aucune texture du jeu copiée ; police Noto Sans (licence OFL) pour les images du README
+seulement, pas incluse. Détail dans [Sources et outils](#sources-et-outils).
 
 ## La compétence « Dressage de dragon »
 
@@ -432,8 +535,8 @@ Rien ne se fabrique : le mod n'a pas de recette.
    7 min 30, puis rentre à son nid.
 7. **Renommer** : à pied, près de ton dragon posé, clic droit > *son nom* > *Renommer ton dragon*.
 8. **S'occuper de lui** (0.5) : à pied, à 3 cases au plus de ton dragon posé, clic droit > *son nom* > *Caresser*
-   ou *Nourrir* > une viande de ton inventaire ; *Info* ouvre sa fiche (voir [S'occuper de ton
-   dragon](#soccuper-de-ton-dragon-05)).
+   ou *Nourrir* > une viande de ton inventaire ; *Info* ouvre sa fiche ; en vol, ses moodles s'affichent à côté des
+   tiens quand quelque chose ne va pas (voir [S'occuper de ton dragon](#soccuper-de-ton-dragon-05)).
 
 Un personnage **sans le métier** voit passer les dragons sauvages, et doit courir se mettre à l'abri quand
 l'un d'eux pique sur lui. En multijoueur, il peut aussi **monter derrière un Dragonnier** :
@@ -491,12 +594,12 @@ ne se changent que par le mode debug ; une partie d'avant la 0.4 prend la valeur
 | **Zombies enflammés par souffle** (0.4) | 6 | 0 à 50 | les plus proches devant le dragon, petites flammes au sol comprises ; 0 = le souffle n'enflamme aucun zombie |
 | **Objets de l'histoire dans le butin** (0.4) | 1 | 0 à 10 | multiplie la chance de trouver les objets de l'histoire (0 = jamais) ; meubles pas encore remplis seulement ⏳ |
 | **Robes des dragons** (0.4.2) | oui | — | chaque dragon (le tien comme les sauvages) reçoit à sa création une robe tirée au hasard, qui change ses couleurs, sa forme (0.4.3) et ses caractéristiques (voir [Sa robe et sa forme](#sa-robe-et-sa-forme-042-043)) ; décochée : tous Rouille, forme habituelle, sans aucun effet de robe (comme en 0.4.1) |
-| **Faim de ton dragon** (0.5) | 1 | 0 à 10 | multiplie la vitesse à laquelle ton dragon a faim (le temps, le vol, le souffle) ; 0 = jamais faim |
-| **Blessures de ton dragon** (0.5) | 1 | 0 à 10 | multiplie ce qui le blesse (zombies collés à lui posé, feux sous lui, famine) ; 0 = invulnérable |
+| **Faim de ton dragon** (0.5) | 1 | 0 à 10 | multiplie la vitesse à laquelle ton dragon a faim (le temps, le vol, le souffle) ; 0 = jamais faim. Au nid, il chasse un peu seul (sa faim n'y dépasse pas 0,5) ; en multijoueur, ses besoins ne bougent pas quand son dragonnier n'est pas connecté |
+| **Blessures de ton dragon** (0.5) | 1 | 0 à 10 | multiplie ce qui le blesse (zombies collés à lui posé, en temps réel ; feux sous lui ; famine) ; 0 = invulnérable |
 | **Lien avec ton dragon** (0.5) | 1 | 0 à 10 | multiplie la vitesse à laquelle le lien monte et baisse ; 0 = le lien ne bouge plus |
 | **Le dragon peut mourir** (0.5) | non | — | cochée : à 0 de santé il meurt (ton prochain appel en fait venir un nouveau, lien 30) ; décochée : il s'enfuit à son nid pour 12 heures de jeu |
 | **Humeur de ton dragon** (0.5) | oui | — | décochée : il reste toujours calme (jamais plus lent à l'appel, jamais trop nerveux pour être monté) |
-| **Nourrir le dragon d'un autre** (0.5) | non | — | multijoueur ; cochée : un joueur peut nourrir le dragon d'un autre (il gagne son propre lien avec lui) ; seul son dragonnier peut le caresser, le monter et le renommer |
+| **Nourrir le dragon d'un autre** (0.5) | non | — | multijoueur ; cochée : clic droit sur le dragon posé d'un autre > *Dragon d'un autre* > *Nourrir* (ou *Info* : sa robe et sa forme) ; on gagne son propre lien avec lui ; seul son dragonnier peut le caresser, le monter et le renommer |
 
 ### Options du jeu
 
@@ -643,10 +746,27 @@ Vérifications faites dans le code du jeu 42.22.2 (classes et fichiers dans [Sou
 **Les besoins de ton dragon (0.5)**
 
 - **Où** : toutes les règles et valeurs sont dans `DBL_Needs.lua` (partagé) ; le serveur (en solo, ton jeu) les
-  applique dans `Server.needsMinute`, une fois par minute de jeu, en rattrapant le temps écoulé depuis `d.needsAt` par
-  tranches d'une heure de jeu au plus (au nid, serveur sans joueur, joueur déconnecté), comme le jeu rattrape le temps
-  de ses animaux loin du joueur (`IsoAnimal.updateStatsAway`, recherche 08) ; et toutes les 0,5 s ce qui blesse un
-  dragon posé (zombies collés, `IsoGridSquare:has(IsoFlagType.burning)` sous lui, comme `FireFighting.lua`).
+  applique de deux façons :
+  - `Server.needsMinute`, une fois par minute de jeu (faim, lien, absence, repos, nervosité) : il rattrape le temps
+    écoulé depuis `d.needsAt` par tranches d'une heure de jeu au plus, comme le jeu rattrape le temps de ses animaux
+    loin du joueur (`IsoAnimal.updateStatsAway`, recherche 08). Les heures rattrapées prennent un contexte neutre
+    (au calme, sans les zombies de maintenant) ; la dernière minute, celle du moment (un tic ordinaire, une ou deux
+    minutes si le serveur a pris du retard, est tout entier « du moment ») ; `seenAt` est écrit après la boucle ;
+  - `Server.needsTick`, toutes les 0,5 s, **en temps réel**, ce qui arrive à un dragon posé : zombies collés
+    (`ZOMBIE_HIT_S` = 1/600 de santé par seconde et par zombie), zombies à moins de 6 cases (`STRESS_ZOMBIE_S` = 0,04
+    de stress par seconde et par zombie), feu sous lui (`IsoGridSquare:has(IsoFlagType.burning)`, comme
+    `FireFighting.lua`), défense, fuite.
+- **Pourquoi ces chiffres** (relecture 0.5, point 6) : 10 zombies × 0,04 = 0,4 par seconde, donc 60 (nerveux) en
+  150 s, 2 min 30 réelles (Rouille × 0,7 : 3 min 34 ; Noir × 1,5 : 1 min 40) ; 5 zombies collés × 1/600 = 1/120 par
+  seconde, donc de 1 à 0 en 120 s ; chaque blessure ajoute du stress (`STRESS_PER_HURT` = 40 : +2 pour 0,05), et les
+  zombies collés comptent aussi parmi ceux d'autour : avec 5 collés, nerveux en 1 min 50 environ. Le temps réel ne
+  dépend pas de la durée des journées (une minute de jeu dure 2,5 s réelles avec la journée d'une heure, 3,75 s avec
+  celle par défaut) ; la faim et le rattrapage restent en temps de jeu. « Trop nerveux » dure 10 minutes de jeu.
+- **Propriétaire déconnecté** (multijoueur, point 5) : `frozen(d)` ; `Needs.freezeFor` avance `needsAt`, `seenAt`,
+  `fledUntil` et `nervousUntil` du temps passé, donc rien ne bouge. À son retour (nouvel objet joueur sur le serveur,
+  ou son `hello`), le temps où aucun tic n'a tourné (serveur resté vide sans pause) est figé lui aussi, même si la
+  minute du serveur passe avant le `hello`. Au nid (`ctx.atNest`), la faim est plafonnée à 0,5 et il n'y a pas de
+  famine.
 - **Lien par compte** : `d.bond[nom du compte]`, jamais le numéro en ligne (le jeu range la confiance de ses animaux
   par numéro en ligne, qui change à chaque connexion : piège évité, recherche 08 § 4).
 - **Effets** : là où le mod décide déjà, chez le joueur et revérifiés par le serveur (`Dragon.drain`, `Dragon.rest`,
@@ -656,14 +776,27 @@ Vérifications faites dans le code du jeu 42.22.2 (classes et fichiers dans [Sou
   `option.notAvailable` et une info-bulle pour la raison). Les actions sont des actions chronométrées de 150 (comme
   `ISFeedAnimalFromHand`, environ 3 s) **sans `complete`** : le jeu ne les rejoue pas sur le serveur (comme
   `ISPlantInfoAction`) ; à la fin, elles envoient `pet` ou `feed`. Le serveur retrouve la viande par son numéro
-  (`getItemWithIDRecursiv`), la vérifie (`FoodType`, `isRotten`, `hasTag("base:hasmetal")`, `getHungerChange`) et la
+  (`getItemWithIDRecursiv`), la vérifie (`FoodType`, `isRotten`, `hasTag(ItemTag.HAS_METAL)`, `getHungerChange`) et la
   retire comme le font les commandes du jeu (`Remove`, puis `sendRemoveItemFromContainer`, `ClientCommands.lua`).
-- **Défense** (lien 80) : le serveur choisit le zombie collé au cavalier ; le jeu qui le contrôle le tue (`Kill`),
-  comme pour les zombies du souffle (un zombie tué par un autre jeu reviendrait au paquet suivant de son
-  propriétaire).
-- **Fiche et texte au-dessus du cavalier** : une seule fonction, `Dragon.sheetData(info, niveau)`, donne tout ce qu'ils
-  montrent (valeurs, mots selon le niveau, alertes) ; la fenêtre (`DBL_Care.lua`) n'est qu'un `ISCollapsableWindow`
-  qui écrit ses lignes comme `ISAnimalUI`.
+  Le numéro d'objet passe par `Net.itemId` (un entier de 32 bits : le jeu les tire entre 1 233 423 et 2 147 483 645,
+  `InventoryItemFactory.CreateItem`, bien au-delà du plafond de `Net.num`) ; `hasTag` ne prend qu'un `ItemTag` en 42.22
+  (une chaîne ferait une erreur). Lien, humeur et XP sont au prorata de la faim retirée (`FEED_FULL` = 0,1 : gain
+  plein) et un joueur ne nourrit qu'une fois toutes les 2,5 s (`FEED_EVERY_MS`).
+- **Défense** (lien 80) : le serveur choisit le zombie collé au cavalier en selle au sol, ou à son propriétaire à pied
+  à 2 cases au plus de lui posé, au même étage (`DEFEND_OWNER_DIST`) ; le jeu qui le contrôle le tue (`Kill`), comme
+  pour les zombies du souffle (un zombie tué par un autre jeu reviendrait au paquet suivant de son propriétaire).
+  Journal : `claw: dragon #… asks the player who controls zombie … to kill it` (serveur), puis chez les joueurs
+  `claw: zombie … killed here` ou `… is controlled by another player` (point 15, à vérifier en jeu).
+- **Feu sous lui** : tout feu le blesse ; le lien ne baisse que si ce dragon a soufflé dans la minute (`r.breathMs`).
+- **Fuite** : en l'air avec un cavalier ou un passager, il ne s'enfuit pas (il les lâcherait) : il se pose d'abord,
+  puis le serveur libère le passager au sol (`canFleeNow`).
+- **Partie d'avant la 0.5** : un dragon déjà connu commence au lien 60, pour qu'un cavalier de niveau 4 garde son
+  passager ; un dragon neuf commence à 30.
+- **Fiche, moodles et ligne au-dessus du cavalier** : une seule fonction, `Dragon.sheetData(info, niveau)`, donne
+  tout ce qu'ils montrent (`bars`, `breath`, `moodles`, `label`) ; voir [S'occuper de ton dragon](#comment-ça-marche-fiche-moodles-soins).
+  En multijoueur, la description reçue porte les états décidés par le serveur (`srv` : a faim, affamé, blessé, agité,
+  peut voler, peut cracher du feu) : `Needs.isHungry`, `isStarving`, `isHurt`, `isRestless`, `canBreathe` et
+  `Dragon.takeOffBlock` les prennent d'abord (point 7 : une faim de 0,802 arrive arrondie à « 0,80 »).
 
 **L'histoire (0.4)**
 
@@ -843,9 +976,10 @@ Qui fait quoi (détail dans [docs/multijoueur.md](docs/multijoueur.md), § 11 po
 | Vrais incendies du souffle | le **serveur** (un joueur ne peut pas allumer de feu) |
 | Zombies enflammés par le souffle | le **serveur** les choisit (0.4) ; l'ordinateur de chaque joueur enflamme ceux qu'il gère |
 | Lettre de Mémé, butin de l'histoire (0.4) | le **serveur** |
-| Besoins de ton dragon : lien, faim, santé, humeur (0.5) | le **serveur**, une fois par minute de jeu avec le rattrapage du temps ; il les envoie à son propriétaire seulement (`dst`) |
+| Besoins de ton dragon : lien, faim, santé, humeur (0.5) | le **serveur**, une fois par minute de jeu avec le rattrapage du temps, et toutes les 0,5 s pour ce qui arrive à un dragon posé ; il les envoie à son propriétaire seulement (`dst`), avec les états qu'il a décidés (`sf`) ; figés quand son propriétaire n'est pas connecté |
 | Caresser, nourrir (0.5) | l'**ordinateur du joueur** fait l'action (environ 3 s), le **serveur** vérifie, retire la viande de l'inventaire et applique |
-| Défense du cavalier posé (lien 80, 0.5) | le **serveur** choisit le zombie ; l'ordinateur qui le gère le tue |
+| Défense (lien 80, 0.5) : cavalier en selle au sol, ou propriétaire à pied près de son dragon posé | le **serveur** choisit le zombie ; l'ordinateur qui le gère le tue |
+| Fiche, moodles et ligne au-dessus du cavalier (0.5) | l'ordinateur de chaque joueur, d'après la description de son dragon et les états du serveur |
 | Lecture des papiers et des Manuels (0.4) | chaque ordinateur affiche les textes dans sa langue ; le bonus d'XP du livre est posé par le serveur (`ISReadABook.checkMultiplier` ne tourne pas chez un joueur en multijoueur) ⏳ |
 | Dessin du dragon, flammes, lumières, sons, texte au-dessus du cavalier | chaque ordinateur, d'après les messages reçus |
 | Petites flammes au sol (cosmétiques) | **solo seulement** : le jeu ne les montrerait qu'à celui qui les crée |
@@ -869,12 +1003,15 @@ serveur ; pour voir le passager et ce que voient les autres, il faut un **deuxi�
 qui rejoint la partie. Les lignes `[DragonBloodline]` (mode debug) disent ce qui se passe : `hello from … dragon
 rider = …, own dragon #…`, `new dragon #… for …, nest at …`, `skill XP +…`, `ride relay …` (avec `limited … speed /
 … altitude / … tired`), `breath #… from …` (zombies, charges, endurance) et `lore: letter given to …` côté serveur ;
-`snap received`, `own dragon #…: stamina …`, `remote rider … pinned …` côté joueurs.
+`snap received`, `own dragon #…: stamina …`, `remote rider … pinned …` côté joueurs. 0.5 : `dragon #… fed by … rewards
+x…`, `needs of dragon #… frozen for … game hour(s) (owner away)` ou `(owner back)`, `claw: …` (serveur et joueurs).
 
 **État des tests** : multijoueur ⏳ pas encore essayé en jeu. Banc hors jeu (`tests/sim_mp.lua`, 0.4 :
 scénarios j à p pour le dragon à soi, la compétence, l'XP, l'endurance, les charges, le nom, le nid et une partie
 0.3 sur un serveur ; le serveur y suit la règle du jeu « hors du monde sans case » ; 0.4.2 et 0.4.3 : q et r pour les
-robes et les formes ; 0.5 : s pour les besoins et les soins) : OK le 2026-11-29.
+robes et les formes ; 0.5 : s pour les besoins et les soins, dont les numéros d'objets réalistes, le prorata et la
+limite de fréquence des repas, les états du serveur, le dragon figé de son propriétaire déconnecté et le retour après
+un serveur resté vide) : OK le 2026-11-29.
 
 ## Limites connues
 
@@ -882,14 +1019,15 @@ robes et les formes ; 0.5 : s pour les besoins et les soins) : OK le 2026-11-29.
   compétences, paliers, XP, endurance, charges, nom du dragon, lettre et imprimés, Manuels, butin, conseils de
   chargement. Seuls les bancs hors jeu la vérifient.
 - **La 0.5 n'est pas encore testée en jeu** ⏳ : animation des actions Caresser et Nourrir (celle de « fouiller », le
-  jeu n'en a pas pour un dragon), retrait de la viande de l'inventaire en multijoueur, sous-menu et info-bulles, fiche,
-  rythme de la faim (≈ 1,5 à 2,5 kg de viande par jour de jeu : à ajuster avec l'option « Faim » si c'est trop).
+  jeu n'en a pas pour un dragon), retrait de la viande de l'inventaire en multijoueur, sous-menu et info-bulles, fiche
+  (et à la manette), colonne de moodles (place à côté de ceux du jeu, en écran partagé, taille « selon la police »,
+  couleurs réelles des fonds, clics qui la traversent), griffe en multijoueur, rythme de la faim (≈ 1,5 à 2,5 kg de
+  viande par jour de jeu : à ajuster avec l'option « Faim » si c'est trop).
 - Pas d'option pour couper l'endurance ou les charges : la « Progression du dragonnier » décochée ne les retire
   pas (mettre « Minutes pour regagner un souffle » à 1 rend les charges presque illimitées).
 - Le texte « +1 Dressage de dragon » quand on gagne un niveau ne s'affiche peut-être pas chez le joueur en
   multijoueur (`HaloTextHelper` est local) ⏳.
-- Le nid n'est qu'un point : rien n'est dessiné. La fiche du dragon est une simple fenêtre de texte et les besoins
-  sont dits par le texte au-dessus du cavalier : leur aspect définitif attend le choix du joueur (page de variantes).
+- Le nid n'est qu'un point : rien n'est dessiné.
 - Multijoueur pas encore essayé en jeu (vérifié seulement par le banc d'essai hors jeu, `tests/sim_mp.lua`).
 - Un seul passager ; il ne pilote pas, ne crache pas de feu et ne gagne pas d'XP.
 - Multijoueur en écran partagé : seul le premier joueur de chaque ordinateur est géré (renversement, textes).
@@ -906,7 +1044,7 @@ robes et les formes ; 0.5 : s pour les besoins et les soins) : OK le 2026-11-29.
   dans les flancs ; sur l'élancé et le bélier, un peu moins qu'aujourd'hui.
 - Le mod pèse environ 62 Mo depuis la 0.4.3 (18 Mo en 0.4.2) : les trois formes ajoutent 3 × 75 maillages (40 Mo)
   et 3 × 72 images 2D (5 Mo).
-- Seuls les zombies collés à ton dragon posé, ses propres feux et la famine le blessent (pas les armes des joueurs) ;
+- Seuls les zombies collés à ton dragon posé, les feux sous lui et la famine le blessent (pas les armes des joueurs) ;
   il ne meurt que si l'option « Le dragon peut mourir » est cochée. Pas de soin par objet (bandage) : seulement le
   repos.
 - L'animation de marche du dragon est préparée mais jamais affichée.
@@ -980,7 +1118,9 @@ d'abord avec ce mod seul.
 | `.../media/lua/client/DragonBloodline/DBL_Render.lua` | dessin du dragon en 3D (ou en 2D), ombre au sol |
 | `.../media/lua/client/DragonBloodline/DBL_Fire.lua` | le souffle : flammes, braises, fumée, lumières, petites flammes au sol |
 | `.../media/lua/client/DragonBloodline/DBL_Client.lua` | touches, menu clic droit (dont « Renommer »), messages |
-| `.../media/lua/client/DragonBloodline/DBL_Care.lua` | s'occuper de son dragon (0.5) : sous-menu, actions Caresser et Nourrir, fiche du dragon |
+| `.../media/lua/client/DragonBloodline/DBL_Care.lua` | s'occuper de son dragon (0.5) : sous-menu (et celui du dragon d'un autre), actions Caresser et Nourrir, fiche du dragon (B, avec des barres) |
+| `.../media/lua/client/DragonBloodline/DBL_Moodles.lua` | les moodles du dragon (0.5) : colonne d'icônes à côté de celles du joueur, bulle d'aide |
+| `.../media/ui/DragonBloodline/Moodles/<32\|48\|64\|96\|128>/` | les icônes des moodles du dragon (style « Écailles ») : fond, cadre et 11 motifs, dont la tête de chaque robe |
 | `.../media/lua/client/DragonBloodline/DBL_LoreClient.lua` | affichage des papiers de l'histoire (0.4) |
 | `make_dragon3d.py` (+ `dragon_peinture.py`, `robes_def.py`) | prend le dragon de bocdagla (`sources/`), lui donne un dépliage UV et une texture peinte (écailles, ventre, ailes veinées, poussière, ombres cuites) pour chaque robe (palettes et motifs de `robes_def.py` ; la Rouille est la peinture de la 0.3.1), lisse les normales, ajoute la selle et les mouvements de queue, fige chaque image des animations en `.glb`, écrit les scripts de modèle (un par image et par robe), les données Lua et les images 2D de secours (Rouille) |
 | `make_fire.py` | textures du feu |
@@ -988,11 +1128,12 @@ d'abord avec ce mod seul.
 | `docs/outils/formes_dragon.py` | les formes des robes (0.4.3) : massif, élancé, vieux bélier (maillages, selle refaite, données, images 2D), preuve que la forme actuelle reste identique, contrôle, rendus du README |
 | `docs/outils/robes/` | étude des robes (0.4.2, [recherche 13](docs/recherche/13_robes.md)) : les 12 versions (`robes_versions.py`), peinture et contrôle (`robes.py`), rendus sur fond neutre (`rendu.py`, `robes_planches.py`), démonstration de forme (`forme.py`), image du README (`image_readme.py`, `planche.swift`) ; fichiers écrits dans `$DBL_ROBES_WORK` (sinon un dossier temporaire) |
 | `docs/outils/icones/` | icônes de la 0.4 : `style_c.py` (objets, style « Marque du Creux »), `style_a.py` (métier, tête grise) et les deux autres styles proposés |
+| `docs/outils/ui/` | interface de la 0.5 (Swift) : maquettes de la fiche et des jauges (`main.swift`), icônes des moodles dans les trois styles proposés (`icones_main/`), images du README sur fond neutre (`readme_main/`) |
 | `sources/bocdagla_low_poly_dragon/` | le modèle d'origine et sa licence |
 | `tests/sim_dbl.lua` | banc d'essai hors jeu (solo) : simule le jeu et déroule les scénarios |
 | `tests/sim_mp.lua` (+ `tests/mp/`) | banc d'essai hors jeu multijoueur : un serveur et plusieurs joueurs, chacun dans son propre Lua, reliés par un faux réseau qui suit les règles du jeu (voir `tests/mp/LISEZMOI.md`) |
 | `tests/sim_lore.lua` | banc d'essai de l'histoire (0.4) : scripts des objets, traductions FR/EN, listes de butin vraiment tirées, lettre donnée une fois par le serveur, livres |
-| `tests/mutations_04.py` | casse une à une 182 règles des 0.4 et 0.5 (dont les corrections de la relecture, les robes, les formes et les besoins) dans une copie du Lua et des scripts, et vérifie que le banc échoue sur une vérification (les formes avec les données du mod : bancs `solo-real` et `mp-real`) |
+| `tests/mutations_04.py` | casse une à une 243 règles des 0.4 et 0.5 (dont les corrections des relectures, les robes, les formes, les besoins et l'interface du dragon) dans une copie du Lua et des scripts, et vérifie que le banc échoue sur une vérification (les formes avec les données du mod : bancs `solo-real` et `mp-real`) |
 | `docs/` | plan de la 0.4 ([docs/plan_0.4.md](docs/plan_0.4.md)), recherches ([docs/recherche/](docs/recherche/README.md)), conventions du modèle 3D ([docs/modele3d.md](docs/modele3d.md)), images du README (`docs/images/`) et leurs outils (`docs/outils/`) |
 
 Installation pour le développement : `ln -s "$PWD/mod" ~/Zomboid/Workshop/DragonBloodline`.
@@ -1012,6 +1153,22 @@ lua tests/sim_mp.lua $L --real
 lua tests/sim_lore.lua $L
 python3 -I tests/mutations_04.py "$PWD" <dossier de sortie hors du dépôt>   # chemin absolu du dépôt
 ```
+
+L'interface du dragon (0.5) : icônes des moodles et images du README, avec les scripts Swift de `docs/outils/ui/`
+(macOS ; police Noto Sans, licence OFL, à mettre dans `$DBL_UI_DIR/fonts/`, pas dans le dépôt) :
+
+```sh
+cd docs/outils/ui
+export DBL_UI_DIR=<dossier de travail hors du dépôt>
+swiftc -O base.swift ui.swift fiche.swift jauges.swift icones.swift icones_main/main.swift -o /tmp/dbl_icones && /tmp/dbl_icones
+#   puis copier $DBL_UI_DIR/icones/ecaille/<taille>/ dans media/ui/DragonBloodline/Moodles/<taille>/
+swiftc -O base.swift ui.swift fiche.swift jauges.swift icones.swift readme_main/main.swift -o /tmp/dbl_readme && /tmp/dbl_readme
+#   docs/images/soins_fiche.png et soins_moodles.png (textes et icônes lus dans le mod)
+```
+
+Les maquettes (`main.swift`) se dessinent sur un fond neutre, ou sur `DBL_UI_FOND` (une image 1920 × 1080 à soi) : une
+capture d'écran de joueur reste privée, jamais dans le dépôt ni dans le README ; `mesure_ui.py` mesure des copies
+locales de textures du jeu, qui ne vont jamais dans le dépôt non plus.
 
 Les robes (0.4.2) : une robe = une palette (et un motif) dans `robes_def.py`, une ligne de `ROBES_JEU` (lettre, palette,
 nom de texture) et une ligne de `Robes.LIST` dans `DBL_Robes.lua` (chance et caractéristiques) ; `make_dragon3d.py`
@@ -1197,8 +1354,11 @@ les fonds de papier et les polices des imprimés (`paper_wrinkles_1.png`, `paper
 | Robes : même maillage, texture du script de modèle, modèle choisi par exemplaire (0.4.2) | `ItemModelRenderer.renderMain` (modèle = `ScriptManager.getModelScript(item.getWorldStaticItem())`, texture = `ModelScript.getTextureName`) ; `InventoryItem.getWorldStaticItem` (lit d'abord `modData.worldStaticModel`), `setWorldStaticModel`, `setWorldScale` ; `media/lua/client/ServerCommands.lua` (`setWorldStaticModel` appelé par le jeu) ; `ModelManager`, `Model`, `AssetManager.load` (un maillage chargé une fois pour toutes les textures) ; `LuaManager$GlobalObject.Render3DItem` (rien pendant le chargement, l'icône si le modèle n'existe pas) (recherche 13) |
 | Formes : un sous-dossier de maillages par forme, modèle choisi par exemplaire (0.4.3) | chemins `mesh = DragonBloodline/<forme>/<image>` comme ceux du jeu (`WorldItems/Clothing/…` dans `media/scripts/generated/models_items.txt`) ; `InventoryItem.setWorldStaticModel` ; `ModelManager` (un maillage par chemin : les formes ne partagent pas leurs maillages, d'où leur préchargement) |
 | Besoins et soins du dragon (0.5) : comme les animaux du jeu | `media/lua/client/ISUI/Animal/ISAnimalContextMenu.lua` (sous-menu au nom de l'animal, `ISContextMenu:getNew`, `addSubMenu`, viandes filtrées par `getHungerChange() < 0` et `isRotten`, `ISTimedActionQueue.add`) ; `media/lua/shared/TimedActions/Animals/ISFeedAnimalFromHand.lua` (150), `ISPetAnimal.lua` ; `ISAnimalUI.lua` (lignes « nom : valeur », détail selon le niveau) ; `IsoAnimal.petAnimal`, `feedFromHand`, `updateStatsAway` (recherche 08) ; actions sans `complete` : `media/lua/client/Farming/TimedActions/ISPlantInfoAction.lua` (40 actions du jeu) ; `ISBaseTimedAction.lua` |
-| Viandes et retrait d'objet par le serveur (0.5) | `media/scripts/generated/items` (`FoodType` Meat, Beef, Poultry, Game, Venison, Sausage, Bacon ; poids, `HungerChange`, étiquette `base:hasmetal` des boîtes ouvertes) ; `Food.getFoodType`, `getHungerChange`, `isRotten` ; `ItemContainer.getItemWithIDRecursiv`, `getAllEvalRecurse`, `Remove` ; `media/lua/server/ClientCommands.lua` (`getItemWithID`, `Remove`, `sendRemoveItemFromContainer`) |
+| Viandes et retrait d'objet par le serveur (0.5) | `media/scripts/generated/items` (`FoodType` Meat, Beef, Poultry, Game, Venison, Sausage, Bacon ; poids, `HungerChange`, étiquette `base:hasmetal` des boîtes ouvertes, lue par `ItemTag.HAS_METAL`) ; `Food.getFoodType`, `getHungerChange`, `isRotten` ; `ItemContainer.getItemWithIDRecursiv`, `getAllEvalRecurse`, `Remove` ; `media/lua/server/ClientCommands.lua` (`getItemWithID`, `Remove`, `sendRemoveItemFromContainer`) |
 | Feu sous le dragon, zombie griffé (0.5) | `IsoGridSquare.has(IsoFlagType.burning)` (`media/lua/server/FireFighting/FireFighting.lua`) ; `IsoGameCharacter.Kill` (Umbrella 42.22) |
+| Numéros d'objets, étiquette des boîtes (relecture 0.5) | `InventoryItemFactory.CreateItem` (numéros tirés entre 1 233 423 et 2 147 483 645) ; `InventoryItem.hasTag(ItemTag)` et `hasTag(ItemTag[])`, pas de chaîne ; `ItemTag.HAS_METAL` (`base:hasmetal`) |
+| Fiche du dragon (0.5) : fiche des animaux, barres des clapiers | `media/lua/client/ISUI/Animal/ISAnimalUI.lua` (avatar 220 × 140, nom souligné, libellés alignés à droite, valeurs à 50 %) ; `ISHutchUI.lua` (`PROGRESS_WIDTH` 200, vert, orange, rouge à 0,7) ; `ISUIElement:drawProgressBar` ; `ISCollapsableWindowJoypad` (manette, `insertNewLineOfButtons`) ; `getPlayerScreenLeft` / `Top` |
+| Moodles du dragon (0.5) | `MoodlesUI` (dessinés en Java, trois couches : fond teinté, cadre, motif ; aucune fonction Lua pour en ajouter) ; `UIManager.getMoodleUI` ; `media/ui/Moodles/<taille>/` (tailles 32 à 128, mesurées seulement) ; option « Taille des moodles » (`Core.getOptionMoodleSize`) ; `ISUIElement` (`setConsumeMouseEvents`) |
 | Lua du jeu (Kahlua) | `se/krka/kahlua/j2se/MathLib` (`atan2` oui, `random` non) ; `BaseLib` (pas de `next`) ; `stdlib.lua` (`math.min`, `math.max`, `table.sort`) |
 | Tags Workshop | `media/WorkshopTags.txt` |
 
@@ -1235,7 +1395,8 @@ les fonds de papier et les polices des imprimés (`paper_wrinkles_1.png`, `paper
 | `tests/sim_dbl.lua` (+ `tests/fixtures/`) | banc d'essai hors jeu, solo (Lua 5.5) |
 | `tests/sim_mp.lua` (+ `tests/mp/`) | banc d'essai hors jeu, multijoueur : `lua tests/sim_mp.lua mod/Contents/mods/DragonBloodline/42/media/lua` (options `--seed`, `--latency`, `--jitter`, `--real`, `--only`) ; `--selftest` vérifie le faux réseau lui-même (mod minimal, mod de référence, 20 mutations) ; scénarios j à p pour la 0.4, q pour les robes (0.4.2), r pour les formes (0.4.3 ; `--real`), s pour les besoins (0.5) |
 | `tests/sim_lore.lua` | banc d'essai de l'histoire (0.4) : scripts, traductions, icônes et listes du jeu, lettre en solo et en multijoueur, livres avec et sans la compétence |
-| `tests/mutations_04.py` | mutations des 0.4 et 0.5 : 182 règles cassées une à une dans une copie (Lua et scripts), 182 attrapées, aucune par une erreur Lua (relancé le 2026-11-29 avec les robes, les formes et les besoins ; l'outil prend lui-même le chemin absolu du dépôt) |
+| `tests/mutations_04.py` | mutations des 0.4 et 0.5 : 243 règles cassées une à une dans une copie (Lua et scripts), 243 attrapées, aucune par une erreur Lua (relancé le 2026-11-29 avec les robes, les formes, les besoins, la relecture de la 0.5 et l'interface du dragon ; l'outil prend lui-même le chemin absolu du dépôt) |
+| `docs/outils/ui/` : `base.swift`, `ui.swift`, `fiche.swift`, `jauges.swift`, `icones.swift`, `main.swift`, `icones_main/main.swift`, `readme_main/main.swift`, `crop.swift`, `fond.swift`, `orient.swift`, `testfont.swift`, `mesure_ui.py`, `planche_sprites.py` | interface de la 0.5 : éléments du jeu redessinés d'après les valeurs lues dans son code (aucune texture copiée), maquettes des fiches et des jauges, icônes des moodles en couches séparées (3 styles ; choisi : « Écailles »), images du README ; police Noto Sans (licence OFL, Google Fonts), pas incluse |
 | `docs/outils/formes_dragon.py` | formes des robes (0.4.3) : `generer`, `verifier` (la forme actuelle redonne les 75 `.glb` du mod octet pour octet), `controle`, `rendus` (recherche 13 § 9) |
 | `robes_def.py` ; `docs/outils/robes/` : `robes.py`, `robes_versions.py`, `rendu.py`, `robes_planches.py`, `forme.py`, `stats_tex.py`, `img.py`, `planche.swift`, `image_readme.py`, `chemins.py` | les quatre robes du jeu (palettes) ; étude des robes : 12 versions peintes, rendus avec la caméra et la lumière du jeu sur fond neutre, mesures des textures, démonstration de forme, image des robes du README (recherche 13) ; `ajuste_photo.py` et la capture d'écran du joueur, qui servaient aux incrustations, ne sont pas dans le dépôt |
 | `docs/recherche/outils/` : `disasm.py`, `jd.py`, `xref.py`, `find_ref.py`, `lvt.py` | lire le code du jeu (`projectzomboid.jar`) ; seuls des noms de classes et de méthodes sont cités ici, aucun code du jeu n'est recopié |
@@ -1271,8 +1432,8 @@ joueur (cavalier visible en vol haut, souffle, incendies). Le multijoueur (0.3.0
 (`--real`, scénarios a à p), le banc de l'histoire et les mutations ; la 0.4.2 (robes) passe les cinq bancs
 (solo avec et sans les vraies données, multijoueur `--real` avec le scénario q, `--selftest`, histoire) et 81
 mutations sur 81 ; la 0.4.3 (formes) les passe aussi (scénario multijoueur r ; formes vérifiées avec les données du
-mod), avec 95 mutations sur 95 ; la 0.5 (besoins) aussi (scénario solo 11, scénario multijoueur s), avec 182
-mutations sur 182. **La 0.5 n'est pas encore testée en jeu** ⏳. Détail dans [CHANGELOG.md](CHANGELOG.md).
+mod), avec 95 mutations sur 95 ; la 0.5 (besoins, relecture, interface du dragon) aussi (scénarios solo 11 et 12,
+scénario multijoueur s), avec 243 mutations sur 243. **La 0.5 n'est pas encore testée en jeu** ⏳. Détail dans [CHANGELOG.md](CHANGELOG.md).
 
 ### Droits
 

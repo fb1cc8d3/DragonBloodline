@@ -15,6 +15,14 @@ une page de variantes montrée au joueur avant d'être intégrée.
 Toutes les valeurs ci-dessous sont des valeurs de départ, réglables par options de partie ; l'agent qui implémente
 peut les ajuster s'il le justifie dans son rapport.
 
+> **Après la relecture de la 0.5** (2026-11-29) : ce qui arrive à un dragon posé passe en **temps réel** (zombies
+> collés −1/600 de santé par seconde chacun, zombies autour +0,04 de stress par seconde chacun), les récompenses du
+> repas vont au prorata de la faim retirée (0,1 = gain plein) avec un repas toutes les 2,5 s au plus, le dragon d'un
+> joueur déconnecté est figé, au nid sa faim ne dépasse pas 0,5, un dragon d'une partie d'avant la 0.5 commence au
+> lien 60, et la griffe défend aussi le propriétaire à pied à 2 cases. Interface choisie par le joueur : fiche B,
+> moodles C et ligne A, icônes « Écailles ». Les valeurs à jour sont dans le [README](../README.md#soccuper-de-ton-dragon-05)
+> et `DBL_Needs.lua` ; ce plan garde les valeurs de départ.
+
 ## Les quatre besoins
 
 Données de chaque dragon à soi (ModData du serveur, mises à jour une fois par minute de jeu dans `step`, avec
