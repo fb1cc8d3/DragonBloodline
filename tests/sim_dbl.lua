@@ -752,12 +752,21 @@ local function newPlayer(rider)
         self.tdir = { x, y }
     end
     function p:isSitOnGround() return self.sit end
+    -- règles du jeu : sitonground -> getup si forceGetUp ou isMoving (actiongroups/player/sitonground/to_getup.xml) ;
+    -- isMoving mis par la marche automatique (PathFindBehavior2.update) et pas remis à faux quand on l'annule
     function p:reportEvent(e)
         if e == "EventSitOnGround" then
             assert(self.vars.DBL_Riding == true, "assis sans la pose de cavalier (DBL_Riding)")
-            self.sit = true
+            if not self.moving and not self.vars.forceGetUp then self.sit = true end
         end
     end
+    function p:isMoving() return self.moving == true end
+    function p:setMoving(v) self.moving = v == true end
+    function p:getPathFindBehavior2() local me = self; return { cancel = function() me.path = nil end } end
+    function p:setPath2(v) if v == nil then self.path = nil end end
+    function p:setAutoWalk(v) self.autoWalk = v end
+    function p:getCurrentActionContextStateName() return self.sit and "sitonground" or (self.moving and "movement" or "idle") end
+    function p:getVariableBoolean(k) local v = self.vars[k]; return v == true or v == "true" end
     function p:setVariable(k, v)
         self.vars[k] = v
         if k == "forceGetUp" and v then self.sit = false end
@@ -867,6 +876,8 @@ local function step(dt)
     fire("OnPlayerUpdate", player)
     -- règle du jeu (PlayerSitOnGroundState.execute) : assis + touche de déplacement → il se relève,
     -- sauf si les déplacements sont bloqués (IsoPlayer.pressedMovement renvoie false)
+    if player.path then player.moving = true end                       -- marche automatique en cours
+    if player.sit and player.moving then player.sit = false; player.stoodUp = (player.stoodUp or 0) + 1 end
     if player.sit and not player.block and (keys[17] or keys[31] or keys[30] or keys[32]) then
         player.sit = false
         player.stoodUp = (player.stoodUp or 0) + 1
@@ -2707,6 +2718,24 @@ fr = frame()
 assert(texOf(fr, "DBL_Moodle_blesse.png"), "moodles : à pied, colonne cachée alors qu'il est très blessé")
 mine.health, mine.hunger = 1, 0
 moodleSizeOpt = nil
+-- ---------------------------------------------------------------- remonter pendant une marche automatique (0.5.2)
+-- Test en jeu de la 0.5.1 : descendu puis remonté une seconde plus tard, le cavalier se relevait sans fin et
+-- « marchait » sur le dragon. Le jeu le fait marcher tout seul (chemin en cours, isMoving vrai) : il doit être assis.
+do
+    player.path, player.moving = {}, true
+    local stood0 = player.stoodUp or 0
+    press(Keyboard.KEY_LEFT)
+    assert(DBL.Ride.isMounted(), "remonter pendant une marche : pas monté")
+    run(3)
+    assert(player.sit and not player.moving and player.path == nil and player.autoWalk == false, string.format(
+        "remonter pendant une marche : cavalier pas assis (assis %s, moving %s, chemin %s)",
+        tostring(player.sit), tostring(player.moving), tostring(player.path ~= nil)))
+    assert((player.stoodUp or 0) - stood0 <= 1, "remonter pendant une marche : le cavalier se relève sans fin ("
+        .. ((player.stoodUp or 0) - stood0) .. " fois)")
+    landDismount()
+    keepLanded(mine)
+end
+print("   remonter pendant une marche automatique : chemin annulé, isMoving remis à faux, cavalier assis")
 -- ---------------------------------------------------------------- Renommer : grisé au-delà de ce que le serveur accepte
 player.x, player.y = mine.x + Dragon.RENAME_DIST + 1.5, mine.y
 local menu = newMenu()

@@ -244,7 +244,16 @@ function Player.m:setTargetAndCurrentDirection(x, y)
 end
 
 function Player.m:isSitOnGround() return self._sit end
+-- marche automatique du jeu (recherche de chemin) : isMoving vrai, pas remis à faux quand on l'annule ; un personnage
+-- qui « bouge » ne reste pas assis (actiongroups/player/sitonground/to_getup.xml)
+function Player.m:isMoving() return self._moving == true end
+function Player.m:setMoving(v) self._moving = v == true end
+function Player.m:getPathFindBehavior2() local me = self; return { cancel = function() me._path = nil end } end
+function Player.m:setPath2(v) if v == nil then self._path = nil end end
+function Player.m:setAutoWalk(v) self._autoWalk = v == true end
+function Player.m:getCurrentActionContextStateName() return self._sit and "sitonground" or "idle" end
 function Player.m:reportEvent(e)
+    if e == "EventSitOnGround" and self._moving then return end
     if e == "EventSitOnGround" and not self._sit then
         self._sit = true
         self._proc.H:playerStateChanged(self)

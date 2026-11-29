@@ -2,6 +2,34 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.5.2 — 2026-11-29
+
+Après le test en jeu de la 0.5.1 : « le personnage s'est remis à marcher sur le dragon ».
+
+- **Le cavalier reste assis** : descendu puis remonté une seconde plus tard, il se relevait sans fin (journal : `rider
+  was standing: sat down again` 40 fois en 40 s) et « marchait » sur le dragon. Le jeu relève un personnage assis
+  dès que `forceGetUp` **ou** `isMoving` est vrai (`media/actiongroups/player/sitonground/to_getup.xml`, vérifié), et
+  `isMoving` est mis par la marche automatique du jeu (`PathFindBehavior2.update`, `IsoGameCharacter.pathToAux`) sans
+  être remis à faux quand on l'annule. Avant de faire asseoir le cavalier (ou le passager), le mod annule maintenant le
+  chemin en cours, coupe la marche automatique et remet `isMoving` et `forceGetUp` à faux, comme le jeu dans
+  `ISSitOnGround` (`setAutoWalk(false)`).
+- Journal : la ligne `rider was standing` dit maintenant l'état du personnage (`state`, `moving`, `forceGetUp`), pour
+  comprendre tout de suite s'il se relève encore.
+- Bancs : le faux jeu suit ces règles (un personnage qui « bouge » ne s'assoit pas et se relève) ; nouveau cas
+  « remonter pendant une marche automatique » (la 0.5.1 y échoue : « assis false, moving true »).
+
+**Test en jeu de la 0.5.1, suite** (2026-11-29, solo, `-debug` ; `console.txt`) :
+- ✅ **Nourrir** : viande de lapin donnée, retirée par le serveur, faim −0,03, récompenses au prorata (× 0,30), lien
+  34,4 ; +0,6 XP
+- ✅ souffle : 6 zombies enflammés au plus (5 et 6), un zombie de trop éteint par les petites flammes ; vols, montée
+  au-dessus d'un toit, atterrissages doux, un dragon sauvage posé non loin puis reparti
+- ❌ cavalier qui se relève après une remontée rapide (corrigé ici)
+
+Tests :
+- ✅ bancs hors jeu solo (`real` et données d'essai), multijoueur (`--real`), `--selftest`, histoire : OK
+- ⏳ en jeu : descendre et remonter tout de suite (et après « Aller ici ») : le cavalier reste assis ; la fiche (Info) ;
+  la faim, les blessures, la nervosité
+
 ## 0.5.1 — 2026-11-29
 
 Après le premier test en jeu de la 0.5.0 : « j'ai l'impression que le clic gauche ne fonctionne plus ; je ne vois pas

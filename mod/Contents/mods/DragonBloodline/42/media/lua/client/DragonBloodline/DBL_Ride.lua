@@ -139,11 +139,35 @@ local function setRidingPose(player, on)
     end
 end
 
+-- Ce qui empêche un personnage de rester assis (jeu 42.22.2) : la transition sitonground -> getup part si
+-- forceGetUp OU isMoving est vrai (media/actiongroups/player/sitonground/to_getup.xml), et le jeu n'assoit qu'un
+-- personnage à l'état « idle » (ISSitOnGround.waitToStart). isMoving est mis par la marche automatique du jeu
+-- (recherche de chemin : PathFindBehavior2.update, IsoGameCharacter.pathToAux) et n'est pas remis à faux quand on
+-- l'annule. Test en jeu de la 0.5.1 : descendu puis remonté une seconde plus tard, le cavalier se relevait sans fin
+-- (« rider was standing » x40) et « marchait » sur le dragon. Avant de faire asseoir : chemin annulé, marche
+-- automatique coupée (comme ISSitOnGround : setAutoWalk(false)), isMoving et forceGetUp remis à faux.
+local function stopMoving(player)
+    local pf = player:getPathFindBehavior2()
+    if pf then pf:cancel() end
+    player:setPath2(nil)
+    player:setAutoWalk(false)
+    player:setMoving(false)
+    player:setVariable("forceGetUp", false)
+end
+
 local function sit(player)
     if not player:isSitOnGround() then
+        stopMoving(player)
         setRidingPose(player, true)
         player:reportEvent("EventSitOnGround")
     end
+end
+
+-- Pour le journal : où en est le personnage quand il ne s'assoit pas.
+local function standingInfo(player)
+    local ok, st = pcall(function() return player:getCurrentActionContextStateName() end)
+    return string.format("state %s, moving %s, forceGetUp %s", tostring(ok and st or "?"), tostring(player:isMoving()),
+        tostring(player:getVariableBoolean("forceGetUp")))
 end
 
 -- Commandes du personnage coupées pendant le vol. Les touches de déplacement dirigent le dragon (lues par
@@ -853,7 +877,7 @@ function Ride.update(player)
         if not player:isSitOnGround() then
             Ride.stoodUp = (Ride.stoodUp or 0) + 1
             if Ride.stoodUp == 1 or Ride.stoodUp % 20 == 0 then
-                DBL.log(string.format("rider was standing: sat down again (x%d)", Ride.stoodUp))
+                DBL.log(string.format("rider was standing: sat down again (x%d ; %s)", Ride.stoodUp, standingInfo(player)))
             end
         end
         lockControls(player, true)

@@ -12,7 +12,7 @@ Pie calcaire au vieux bélier, chacune avec son avantage. Depuis la 0.5, **on s'
 animal du jeu : il a faim (de viande), il peut être blessé ou nerveux, et votre **lien** grandit à force de le
 caresser, de le nourrir et de voler ensemble ; sa **fiche** et ses **moodles** te disent comment il va.
 
-Version **0.5.1** · jeu 42.22 et plus · solo et **multijoueur** (tous les joueurs voient les mêmes dragons ; un
+Version **0.5.2** · jeu 42.22 et plus · solo et **multijoueur** (tous les joueurs voient les mêmes dragons ; un
 joueur peut monter derrière un Dragonnier). Le solo a été testé en jeu jusqu'à la 0.3.2 (42.22.2, mode debug).
 **Les 0.4 et 0.5 ne sont pas encore testées en jeu** ⏳ : elles passent les bancs d'essai hors jeu (solo, multijoueur,
 histoire, 243 mutations sur 243 attrapées, robes, formes, besoins et interface du dragon compris). Le multijoueur n'est vérifié que par le banc hors jeu, pas encore en jeu ⏳.
@@ -887,7 +887,11 @@ Vérifications faites dans le code du jeu 42.22.2 (classes et fichiers dans [Sou
   `IsoPlayer.pressedMovement` → `forceGetUp`) ; or ces touches dirigent le dragon. Le mod bloque donc les
   déplacements du personnage (`setBlockMovement(true)` : `pressedMovement` répond alors « non ») et le
   refait asseoir toutes les demi-secondes s'il s'est quand même relevé (en 0.2.1, sans ce blocage, il se
-  mettait debout sur le dragon par moments).
+  mettait debout sur le dragon par moments). Le jeu relève aussi un personnage assis qui « bouge »
+  (`media/actiongroups/player/sitonground/to_getup.xml` : `forceGetUp` **ou** `isMoving`), et `isMoving` reste vrai
+  après une marche automatique annulée (recherche de chemin : `PathFindBehavior2.update`) : avant de le faire asseoir,
+  le mod annule le chemin, coupe la marche automatique et remet `isMoving` et `forceGetUp` à faux, comme
+  `ISSitOnGround` (0.5.2 : en 0.5.1, remonté une seconde après être descendu, il « marchait » sur le dragon).
 - **Attaques** : blessures avec `setCut(true, true)` / `setScratched(true, true)`, dont le second argument
   empêche l'infection zombie ; chute comme dans le menu debug du jeu (`setBumpType("stagger")`).
 - **Au-dessus des toits** : à chaque image, le mod cherche le plus haut étage occupé (un toit, un étage de
