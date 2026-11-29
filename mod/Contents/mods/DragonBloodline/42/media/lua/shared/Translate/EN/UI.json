@@ -9,7 +9,7 @@
     "UI_DBL_KeyFire": "Dragon: fire breath",
     "UI_DBL_KeyFire_tooltip": "Riding a dragon: it breathes fire ahead and sets zombies ablaze.",
     "UI_DBL_KeyAction": "Dragon: call / mount / dismount",
-    "UI_DBL_KeyAction_tooltip": "Dragon Rider Bloodline: call a dragon, mount the dragon landed next to you, or get off once landed.",
+    "UI_DBL_KeyAction_tooltip": "Dragon Rider: whistle for your dragon, mount it when it has landed next to you, or get off once landed.",
     "UI_prof_DBL_DragonRider": "Dragon Rider",
     "UI_profdesc_DBL_DragonRider": "Your family has kept dragons in the county's sinkholes for over two centuries.<br>You were Shown at the Hollow at seven: you know the whistle, the saddle and the fire.<br>You start with a letter from your grandmother.",
     "UI_quick_tip_DBL_1": "A wild dragon never follows you under a roof or into a car.",

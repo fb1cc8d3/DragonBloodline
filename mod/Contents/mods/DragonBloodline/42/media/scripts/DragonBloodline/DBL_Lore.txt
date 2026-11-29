@@ -15,9 +15,8 @@
     trois premiers volumes des livres du jeu (table SkillBook : lua/server/DragonBloodline/DBL_LoreLoot.lua).
     Où les trouver : lua/server/DragonBloodline/DBL_LoreLoot.lua.
 
-    ICÔNES PROVISOIRES : ce sont des icônes du jeu (champs Icon ci-dessous). Elles seront remplacées par celles
-    que le joueur choisira sur la page de variantes : il suffit de changer la valeur de Icon (Icon = X affiche
-    media/textures/Item_X.png).
+    ICÔNES : style « Marque du Creux » choisi par le joueur sur une page de variantes (0.4) ; Icon = X affiche
+    media/textures/Item_X.png (32 × 32). Dessinées par docs/outils/icones/style_c.py.
 */
 module DragonBloodline
 {
@@ -32,7 +31,7 @@ module DragonBloodline
         DisplayCategory = Memento,
         ItemType = base:literature,
         Weight = 0.1,
-        Icon = LetterHandwritten1,
+        Icon = DBL_LettreMeme,
         ReadType = newspaper,
         StaticModel = LetterHandwritten1,
         WorldStaticModel = LetterHandwritten1,
@@ -47,7 +46,7 @@ module DragonBloodline
         DisplayCategory = Memento,
         ItemType = base:literature,
         Weight = 0.1,
-        Icon = Paper,
+        Icon = DBL_PageBible,
         ReadType = newspaper,
         StaticModel = SheetOfPaper,
         WorldStaticModel = SheetOfPaper,
@@ -62,7 +61,7 @@ module DragonBloodline
         DisplayCategory = Literature,
         ItemType = base:literature,
         Weight = 0.3,
-        Icon = Diary2,
+        Icon = DBL_CarnetNid,
         ReadType = book,
         StaticModel = Diary1_Open,
         WorldStaticModel = Diary2,
@@ -76,7 +75,7 @@ module DragonBloodline
         DisplayCategory = Literature,
         ItemType = base:literature,
         Weight = 0.1,
-        Icon = Paperwork1,
+        Icon = DBL_NoteBraise,
         ReadType = newspaper,
         StaticModel = Paperwork1,
         WorldStaticModel = Paperwork1,
@@ -92,7 +91,7 @@ module DragonBloodline
         DisplayCategory = SkillBook,
         ItemType = base:literature,
         Weight = 1.0,
-        Icon = Book_OldFancy,
+        Icon = DBL_Manuel1,
         LvlSkillTrained = 1,
         NumLevelsTrained = 2,
         NumberOfPages = 220,
@@ -107,7 +106,7 @@ module DragonBloodline
         DisplayCategory = SkillBook,
         ItemType = base:literature,
         Weight = 1.0,
-        Icon = Book_OldFancy,
+        Icon = DBL_Manuel2,
         LvlSkillTrained = 3,
         NumLevelsTrained = 2,
         NumberOfPages = 260,
@@ -122,7 +121,7 @@ module DragonBloodline
         DisplayCategory = SkillBook,
         ItemType = base:literature,
         Weight = 1.0,
-        Icon = Book_OldFancy,
+        Icon = DBL_Manuel3,
         LvlSkillTrained = 5,
         NumLevelsTrained = 2,
         NumberOfPages = 300,

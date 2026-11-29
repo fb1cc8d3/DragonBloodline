@@ -1,6 +1,6 @@
 {
     "IGUI_DBL_NotLanded": "The dragon must be on the ground",
-    "IGUI_DBL_NotBloodline": "Only a dragon rider family can ride a dragon",
+    "IGUI_DBL_NotBloodline": "Only Dragon Riders, shown at the Hollow, can ride a dragon",
     "IGUI_DBL_InVehicle": "Get out of the vehicle",
     "IGUI_DBL_TooFar": "Get closer to the dragon",
     "IGUI_DBL_LandFirst": "Land first (fly down to the ground)",
@@ -12,7 +12,7 @@
     "IGUI_DBL_Clawed": "Clawed by a dragon!",
     "IGUI_DBL_Burned": "Burned by a dragon!",
     "IGUI_DBL_DragonDives": "A dragon is diving at you!",
-    "IGUI_DBL_Hint": "Dragon Rider Bloodline: left arrow or right-click to call a dragon",
+    "IGUI_DBL_Hint": "Dragon Rider: left arrow or right-click to whistle for your dragon",
     "IGUI_DBL_Boarded": "You climb on behind the dragon rider",
     "IGUI_DBL_SeatTaken": "The seat behind the dragon rider is taken",
     "IGUI_DBL_NoRider": "Nobody is riding this dragon",

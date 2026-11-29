@@ -6,7 +6,9 @@
     évite aussi que le jeu ne donne que 25 % de l'XP de la compétence (recherche 09 § A.7).
     Nom et description : UI_prof_DBL_DragonRider et UI_profdesc_DBL_DragonRider (Translate/*/UI.json) ; le jeu
     ajoute lui-même les bonus et le trait à la description (MainCreationMethods.SetProfessionDescription).
-    Icône provisoire : celle de l'éleveur (profession_rancher), en attendant la page de variantes.
+    Icône : media/textures/profession_dbl_dragonnier.png (64 × 64, les 4 gris des métiers du jeu), choisie par le
+    joueur sur une page de variantes (style A) ; le jeu trouve ses icônes de métier par leur nom, aussi en fichier
+    libre de media/textures (comme son profession_tailor.png).
     L'identifiant est déclaré dans media/registries.lua.
 */
 module DragonBloodline
@@ -22,7 +24,7 @@ module DragonBloodline
         Cost = -8,
         UIName = UI_prof_DBL_DragonRider,
         UIDescription = UI_profdesc_DBL_DragonRider,
-        IconPathName = profession_rancher,
+        IconPathName = profession_dbl_dragonnier,
         GrantedTraits = dragonbloodline:dragonrider,
         XPBoosts = DBL_DragonHandling=2;Husbandry=1,
     }

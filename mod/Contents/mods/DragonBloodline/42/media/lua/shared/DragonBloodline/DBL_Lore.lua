@@ -83,6 +83,16 @@ end
 -- (« Vieille-Rouille » / "Old Rust", clé IGUI_DBL_DefaultDragonName). Une erreur dans cette fonction ne doit
 -- pas empêcher de donner ou de lire la lettre : appel protégé. Si le nom rendu est une clé de texte
 -- (IGUI_…), il est traduit.
+-- Le nom d'un dragon à noter sur la lettre, sans le traduire : le nom donné par le joueur, sinon la clé du nom tiré
+-- au hasard (Dragon.displayName fait la même chose en le traduisant). nil sans dragon.
+function Lore.storedName(d)
+    if type(d) ~= "table" then return nil end
+    if type(d.name) == "string" and d.name ~= "" then return d.name end
+    local k = tonumber(d.nameId)
+    if k == nil then return nil end
+    return "IGUI_DBL_DragonName" .. tostring(math.floor(k))
+end
+
 function Lore.familyName(player)
     if player == nil then return nil end
     local ok, name = pcall(function()
@@ -105,7 +115,9 @@ end
 -- sinon celui que connaît le jeu du lecteur, sinon le nom par défaut.
 function Lore.letterName(item, player)
     local md = item and item:hasModData() and item:getModData() or nil
-    local name = md and Lore.cleanName(md.DBL_dragon)
+    local raw = md and md.DBL_dragon
+    if type(raw) == "string" and string.sub(raw, 1, 5) == "IGUI_" then raw = getText(raw) end
+    local name = Lore.cleanName(raw)
     if not name then name = Lore.familyName(player) end
     if not name then name = Lore.defaultName() end
     return name

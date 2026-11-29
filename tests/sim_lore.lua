@@ -98,7 +98,7 @@ for i, n in ipairs(BOOK_ITEMS) do
     check(f.DisplayCategory == "SkillBook", n .. " : DisplayCategory = SkillBook")
     check(f.OnCreate == nil, n .. " : un livre de compétence n'a pas d'OnCreate")
 end
-say("%d objets, champs connus du jeu ; icônes provisoires : %s", nItems, (function()
+say("%d objets, champs connus du jeu ; icônes : %s", nItems, (function()
     local t = {}
     for _, n in ipairs(MEDIA_ITEMS) do table.insert(t, n .. "=" .. tostring(ITEMS[n] and ITEMS[n].Icon)) end
     table.insert(t, "manuels=" .. tostring(ITEMS.DBL_RiderManual1 and ITEMS.DBL_RiderManual1.Icon))
@@ -265,7 +265,15 @@ else
     for line in p:lines() do models[line:match("model%s+([%w_]+)")] = true end
     p:close()
     for name, f in pairs(ITEMS) do
-        check(icons[f.Icon], name .. " : l'icône " .. tostring(f.Icon) .. " n'est celle d'aucun objet de littérature du jeu")
+        -- icône du mod (media/textures/Item_<Icon>.png, 32 × 32 : choisie par le joueur en 0.4) ou d'un objet du jeu
+        local png = readFile(MEDIA .. "/textures/Item_" .. tostring(f.Icon) .. ".png")
+        local w, h
+        if png and #png > 24 and png:sub(2, 4) == "PNG" then
+            w = ((png:byte(17) * 256 + png:byte(18)) * 256 + png:byte(19)) * 256 + png:byte(20)
+            h = ((png:byte(21) * 256 + png:byte(22)) * 256 + png:byte(23)) * 256 + png:byte(24)
+        end
+        check(icons[f.Icon] or (w == 32 and h == 32), name .. " : l'icône " .. tostring(f.Icon)
+            .. " n'est ni une image 32 × 32 du mod (media/textures/Item_" .. tostring(f.Icon) .. ".png) ni celle d'un objet du jeu")
         check(models[f.StaticModel], name .. " : modèle " .. tostring(f.StaticModel) .. " absent des scripts du jeu")
         check(models[f.WorldStaticModel], name .. " : modèle " .. tostring(f.WorldStaticModel) .. " absent des scripts du jeu")
     end
@@ -503,6 +511,23 @@ env.DragonBloodline.familyDragonName = function(p) error("panne volontaire") end
 s = show(W, L[1], job)
 check(s and s.text:find("Vieille-Rouille viendra", 1, true), "DBL.familyDragonName en erreur : nom par défaut, pas de plantage")
 env.DragonBloodline.familyDragonName = nil
+-- fusion de la 0.4 : le serveur crée d'abord le dragon du compte (DBL.Server.ensureDragon) ; la lettre note le nom
+-- donné par le joueur tel quel, ou la CLÉ du nom tiré au hasard, que le jeu du lecteur traduit dans sa langue
+local ensured = 0
+env.DragonBloodline.Server = { ensureDragon = function(p) ensured = ensured + 1; return { nameId = 7 } end }
+local job3 = W.newPlayer({ profession = "dragonbloodline:dragonrider_job", name = "Earl Pruitt" })
+W.fire("OnNewGame", job3, nil)
+local L3 = job3:letters()[1]
+check(ensured == 1, "le dragon du compte est créé avant la lettre (ensureDragon appelé une fois)")
+check(L3 and L3:getModData().DBL_dragon == "IGUI_DBL_DragonName7", "nom tiré au hasard : la clé est notée, pas un texte traduit")
+s = show(W, L3, job3)
+local name7 = realGetText("IGUI_DBL_DragonName7")
+check(s and name7 ~= "IGUI_DBL_DragonName7" and s.text:find(name7 .. " viendra", 1, true), "clé du nom traduite à la lecture : " .. tostring(name7))
+env.DragonBloodline.Server = { ensureDragon = function(p) return { name = "Rhubarbe", nameId = 3 } end }
+local job4 = W.newPlayer({ profession = "dragonbloodline:dragonrider_job", name = "Ada Pruitt" })
+W.fire("OnNewGame", job4, nil)
+check(job4:letters()[1] and job4:letters()[1]:getModData().DBL_dragon == "Rhubarbe", "nom donné par le joueur : noté tel quel")
+env.DragonBloodline.Server = nil
 -- un imprimé du jeu ne passe pas par notre remplissage
 local flier = W.newItem("Base.Flier")
 flier:getModData().printMedia = { id = "KnoxKnews_July1", title = "T", info = "I", text = "X" }

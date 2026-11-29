@@ -56,8 +56,11 @@ function Lore.giveLetter(player, lateDelivery)
         DBL.log("lore: could not create " .. Lore.LETTER)
         return nil
     end
-    -- le nom du dragon de la famille, s'il est déjà connu : la lettre le garde (elle a été écrite avant)
-    local name = Lore.familyName(player)
+    -- le dragon du compte d'abord (créé à son nid s'il n'existe pas encore, DBL_Server.lua) : la lettre le nomme.
+    -- On garde son nom tel quel : un nom donné par le joueur, ou la clé de traduction d'un nom tiré au hasard
+    -- (IGUI_DBL_DragonName…), que le jeu du lecteur traduit dans sa langue (Lore.letterName) ; sinon le nom connu.
+    local d = DBL.Server and DBL.Server.ensureDragon and DBL.Server.ensureDragon(player) or nil
+    local name = Lore.storedName(d) or Lore.familyName(player)
     if name then item:getModData().DBL_dragon = name end
     player:getModData().DBL_letter = true
     store().letters[Lore.characterKey(player)] = true
