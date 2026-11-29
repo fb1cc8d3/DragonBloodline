@@ -2,6 +2,30 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.5.1 — 2026-11-29
+
+Après le premier test en jeu de la 0.5.0 : « j'ai l'impression que le clic gauche ne fonctionne plus ; je ne vois pas
+l'affichage habituel du clic gauche ».
+
+- **Clic gauche rendu au monde** : la colonne des moodles du dragon (0.5.0) était un élément d'interface invisible de
+  la taille de tout l'écran du joueur. Le jeu donne un clic d'abord à l'élément d'interface sous la souris
+  (`UIManager.updateMouseButtons` → `isOverElement` → `onConsumeMouseButtonDown`, vérifié dans le code du jeu 42.22.2) :
+  le clic gauche dans le monde ne marchait plus, même colonne cachée. L'élément se place maintenant autour de ses seules
+  icônes à chaque image (comme les moodles du jeu, un clic sur une icône reste à elle), et se range hors de l'écran
+  (1 × 1) quand la colonne n'a rien à montrer ; la bulle d'aide et le nom sont dessinés autour, le survol est calculé à
+  la main.
+- Banc solo : le cadre de l'élément doit rester petit quand la colonne se montre, et hors de l'écran quand elle est
+  cachée (la version 0.5.0 y échoue : « 1920x1080 en 0,0 »). Les autres mods relus : aucun élément d'interface de ce
+  genre.
+
+**Test en jeu de la 0.5.0** (2026-11-29, solo, `-debug`, nouveau personnage Dragonnier ; `console.txt`) :
+- ✅ aucune erreur ; dragon du personnage créé à son nid, robe Noir de gouffre ; 300 modèles préchargés en 4 s
+- ❌ clic gauche dans le monde bloqué (corrigé ici)
+
+Tests :
+- ✅ bancs hors jeu solo (`real` et données d'essai), multijoueur (`--real`), `--selftest`, histoire : OK
+- ⏳ en jeu : le clic gauche dans le monde ; puis toute la 0.5 (voir 0.5.0)
+
 ## 0.5.0 — 2026-11-29
 
 **Ton dragon comme un animal** : la partie « dragon » de la progression (choix 2C) et ses besoins (choix 3B), suite du

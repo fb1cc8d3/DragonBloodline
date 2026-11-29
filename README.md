@@ -12,7 +12,7 @@ Pie calcaire au vieux bélier, chacune avec son avantage. Depuis la 0.5, **on s'
 animal du jeu : il a faim (de viande), il peut être blessé ou nerveux, et votre **lien** grandit à force de le
 caresser, de le nourrir et de voler ensemble ; sa **fiche** et ses **moodles** te disent comment il va.
 
-Version **0.5.0** · jeu 42.22 et plus · solo et **multijoueur** (tous les joueurs voient les mêmes dragons ; un
+Version **0.5.1** · jeu 42.22 et plus · solo et **multijoueur** (tous les joueurs voient les mêmes dragons ; un
 joueur peut monter derrière un Dragonnier). Le solo a été testé en jeu jusqu'à la 0.3.2 (42.22.2, mode debug).
 **Les 0.4 et 0.5 ne sont pas encore testées en jeu** ⏳ : elles passent les bancs d'essai hors jeu (solo, multijoueur,
 histoire, 243 mutations sur 243 attrapées, robes, formes, besoins et interface du dragon compris). Le multijoueur n'est vérifié que par le banc hors jeu, pas encore en jeu ⏳.
@@ -291,7 +291,10 @@ fenêtre des clapiers) :
   (fidèle ou inséparable en vert, méfiant en jaune). Les fonds suivent les couleurs des moodles du jeu, du jaune au
   rouge sombre. S'il s'est enfui au nid, un seul moodle : **Au nid**, avec les heures avant son retour.
 - Un moodle qui **apparaît ou empire** tremble une seconde, a une flèche rouge 3 s et montre sa **bulle d'aide**
-  4 s (pratique à la manette) ; à la souris, la bulle s'ouvre au survol. La colonne laisse passer les clics.
+  4 s (pratique à la manette) ; à la souris, la bulle s'ouvre au survol. La colonne n'occupe que la place de ses
+  icônes (0.5.1) : ailleurs, les clics vont au monde comme d'habitude. En 0.5.0, son cadre invisible couvrait tout
+  l'écran et prenait les clics gauches (le jeu donne d'abord un clic à l'élément d'interface sous la souris :
+  `UIManager.updateMouseButtons` → `onConsumeMouseButtonDown`).
 - **Quand** : toujours en selle ; à pied, seulement si quelque chose est grave (rouge) ou s'il s'est enfui ; jamais
   pour un passager. Elle suit l'option du jeu « Taille des moodles » (32 à 128 px ; « selon la police » : 48 px en
   1x, 64 px en 2x).
@@ -331,7 +334,7 @@ suivent la « Taille des moodles » et la police du jeu.
 
 - **Pas encore testé en jeu** ⏳ : position de la colonne de moodles en écran partagé et avec beaucoup de moodles du
   jeu, taille avec « selon la police », couleurs réelles des fonds (approchées d'après le jeu), netteté des icônes,
-  clics qui traversent la colonne, fiche à la manette, griffe en multijoueur (le journal le dira : lignes `claw:`).
+  fiche à la manette, griffe en multijoueur (le journal le dira : lignes `claw:`).
 - Un seul cavalier par ordinateur : en écran partagé, la colonne et la ligne ne sont là que pour le premier joueur
   en selle.
 - La fiche d'un dragon qui n'est pas le tien ne montre que sa robe et sa forme.
@@ -1021,7 +1024,7 @@ un serveur resté vide) : OK le 2026-11-29.
 - **La 0.5 n'est pas encore testée en jeu** ⏳ : animation des actions Caresser et Nourrir (celle de « fouiller », le
   jeu n'en a pas pour un dragon), retrait de la viande de l'inventaire en multijoueur, sous-menu et info-bulles, fiche
   (et à la manette), colonne de moodles (place à côté de ceux du jeu, en écran partagé, taille « selon la police »,
-  couleurs réelles des fonds, clics qui la traversent), griffe en multijoueur, rythme de la faim (≈ 1,5 à 2,5 kg de
+  couleurs réelles des fonds), griffe en multijoueur, rythme de la faim (≈ 1,5 à 2,5 kg de
   viande par jour de jeu : à ajuster avec l'option « Faim » si c'est trop).
 - Pas d'option pour couper l'endurance ou les charges : la « Progression du dragonnier » décochée ne les retire
   pas (mettre « Minutes pour regagner un souffle » à 1 rend les charges presque illimitées).

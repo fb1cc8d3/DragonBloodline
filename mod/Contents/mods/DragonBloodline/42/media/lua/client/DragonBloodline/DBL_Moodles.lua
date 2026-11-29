@@ -5,7 +5,12 @@
 -- teinté par l'état, un cadre, un motif).
 --
 -- Les moodles du jeu sont dessinés en Java (MoodlesUI) et rien en Lua ne règle le niveau d'un moodle : d'où cet
--- élément d'interface, sans fond, qui couvre l'écran du joueur et laisse passer les clics. Quand il se montre : en
+-- élément d'interface, sans fond, **de la taille de la colonne seulement** : il se place autour de ses icônes à chaque
+-- image, et se range hors de l'écran (1 × 1) quand il n'a rien à montrer. En 0.5.0 il couvrait tout l'écran du joueur :
+-- le jeu donne un clic d'abord à l'élément sous la souris (UIManager.updateMouseButtons → isOverElement →
+-- onConsumeMouseButtonDown), si bien que le clic gauche dans le monde ne marchait plus (test en jeu du 2026-11-29). La
+-- bulle d'aide et le nom sont dessinés hors de ce cadre (rien ne coupe le dessin), le survol est calculé à la main
+-- (getMouseX / getMouseY). Quand il se montre : en
 -- selle (cavalier) ; à pied, seulement si un moodle est grave (rouge) ou si le dragon s'est enfui au nid ; jamais pour
 -- un passager. Les données viennent de Dragon.sheetData (moodles, dans un ordre fixe : on apprend leur place).
 
@@ -33,6 +38,8 @@ M.TEX = { head = "tete", stamina = "endurance", hunger = "faim", hurt = "blesse"
           too_nervous = "trop_nerveux", fled = "nid", bond = "lien" }
 M.SHAKE_MS, M.ARROW_MS, M.BUBBLE_MS = 1000, 3000, 4000
 M.TIP_CHARS = 28                            -- bulle : lignes de 28 caractères environ
+M.PAD_LEFT, M.PAD_RIGHT = 16, 44            -- cadre de l'élément : flèche à gauche, onglet des charges à droite
+M.HIDDEN_X, M.HIDDEN_Y = -10, -10           -- cadre rangé hors de l'écran quand la colonne est cachée
 
 -- ---------------------------------------------------------------- logique (testée par les bancs)
 -- Taille des moodles du jeu : l'option 1 à 6, ou selon la police (7 ; hypothèse à vérifier en jeu).
@@ -156,11 +163,24 @@ local function elementClass()
         if not ok then DBL.logEvery("moodleserr", 10000, "dragon moodles: " .. tostring(err)) end
     end
 
+    -- Cadre de l'élément : autour de la colonne (x, y, largeur, hauteur, en coordonnées de l'écran), ou rangé hors de
+    -- l'écran. Les dessins se font ensuite par rapport à ce cadre (ox, oy).
+    function E:place(x, y, w, h)
+        x, y, w, h = math.floor(x), math.floor(y), math.max(1, math.floor(w)), math.max(1, math.floor(h))
+        if self.x ~= x then self:setX(x) end
+        if self.y ~= y then self:setY(y) end
+        if self.width ~= w then self:setWidth(w) end
+        if self.height ~= h then self:setHeight(h) end
+        return self:getAbsoluteX(), self:getAbsoluteY()
+    end
+    function E:hide() self:place(M.HIDDEN_X, M.HIDDEN_Y, 1, 1) end
+
     function E:draw()
         local data, list, info = self:current()
         local now = getTimestampMs()
         if not list then
             if self.state then self.state.prev = {} end
+            self:hide()
             return
         end
         self.state = self.state or {}
@@ -179,6 +199,8 @@ local function elementClass()
             topY = getPlayerScreenTop(self.pn) + 100
         end
         local step = ms + math.floor(ms / 8)
+        -- le cadre : la colonne, sa flèche à gauche, l'onglet des charges à droite, le nom au-dessus
+        local ox, oy = self:place(colX - M.PAD_LEFT, topY - fh - 3, ms + M.PAD_LEFT + M.PAD_RIGHT, #list * step + fh + 3)
         -- le nom du dragon au-dessus, parchemin avec une ombre
         if data.name then
             local tm = getTextManager()
@@ -201,23 +223,23 @@ local function elementClass()
             if m.id == "head" then col = M.HEAD[DBL.Robes.of(info)] or col end
             local fond, cadre = getTexture(M.layerPath(dir, "Fond")), getTexture(M.layerPath(dir, "Cadre"))
             local motif = getTexture(M.texPath(dir, m.id, DBL.Robes.of(info)))
-            if fond then self:drawTextureScaled(fond, x, y, ms, ms, a, col[1], col[2], col[3]) end
-            if cadre then self:drawTextureScaled(cadre, x, y, ms, ms, a, 1, 1, 1) end
-            if motif then self:drawTextureScaled(motif, x, y, ms, ms, a, 1, 1, 1) end
+            if fond then self:drawTextureScaled(fond, x - ox, y - oy, ms, ms, a, col[1], col[2], col[3]) end
+            if cadre then self:drawTextureScaled(cadre, x - ox, y - oy, ms, ms, a, 1, 1, 1) end
+            if motif then self:drawTextureScaled(motif, x - ox, y - oy, ms, ms, a, 1, 1, 1) end
             -- onglet des charges sur la tête
             if m.id == "head" and data.breath then
                 local br = data.breath
                 local txt = tostring(br.n or 0) .. "/" .. tostring(br.max or 0)
                 local tw = getTextManager():MeasureStringX(UIFont.Small, txt) + 8
                 local tx, ty = colX + ms - tw + 10, y + ms - 14
-                self:drawRect(tx, ty, tw, fh, 0.8, 0, 0, 0)
-                self:drawRectBorder(tx, ty, tw, fh, 1, 0.4, 0.4, 0.4)
+                self:drawRect(tx - ox, ty - oy, tw, fh, 0.8, 0, 0, 0)
+                self:drawRectBorder(tx - ox, ty - oy, tw, fh, 1, 0.4, 0.4, 0.4)
                 local grey = br.blocked or not br.on
-                self:drawText(txt, tx + 4, ty, grey and 0.6 or 1, grey and 0.6 or 1, grey and 0.6 or 1, 1, UIFont.Small)
+                self:drawText(txt, tx + 4 - ox, ty - oy, grey and 0.6 or 1, grey and 0.6 or 1, grey and 0.6 or 1, 1, UIFont.Small)
             end
             -- flèche rouge : il vient d'apparaître ou d'empirer
             if fx and now < fx.arrowUntil then
-                self:drawRect(colX - 14, y + ms / 2 - 2, 10, 5, 1, 0.9, 0.24, 0.16)
+                self:drawRect(colX - 14 - ox, y + ms / 2 - 2 - oy, 10, 5, 1, 0.9, 0.24, 0.16)
             end
             if mx >= colX and mx < colX + ms and my >= y and my < y + ms then hover = m end
             if fx and now < fx.bubbleUntil and not tip then tip = { m = m, y = y } end
@@ -225,10 +247,10 @@ local function elementClass()
         if hover then
             for k, m in ipairs(list) do if m == hover then tip = { m = m, y = topY + (k - 1) * step } end end
         end
-        if tip then self:bubble(tip.m, colX, tip.y, fh) end
+        if tip then self:bubble(tip.m, colX - ox, tip.y - oy, fh) end
     end
 
-    -- La bulle : titre blanc, description grise ; bord droit 24 px à gauche de la colonne.
+    -- La bulle : titre blanc, description grise ; bord droit 24 px à gauche de la colonne (colX, y : dans le cadre).
     function E:bubble(m, colX, y, fh)
         local title, lines = M.splitTip(M.tipText(m))
         local tm = getTextManager()
@@ -243,8 +265,7 @@ local function elementClass()
     end
 
     function E:new(pn)
-        local x, y = getPlayerScreenLeft(pn), getPlayerScreenTop(pn)
-        local o = ISUIElement.new(self, x, y, getPlayerScreenWidth(pn), getPlayerScreenHeight(pn))
+        local o = ISUIElement.new(self, M.HIDDEN_X, M.HIDDEN_Y, 1, 1)       -- rangé hors de l'écran (voir l'en-tête)
         o.pn = pn
         o.anchorLeft, o.anchorTop = true, true
         return o

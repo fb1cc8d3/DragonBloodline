@@ -163,15 +163,23 @@ end
 function ISUIElement:addToUIManager() assert(self.javaObject, "addToUIManager avant instantiate"); self.shown = true end
 function ISUIElement:removeFromUIManager() self.shown = false end
 function ISUIElement:setAlwaysOnTop(v) self.onTop = v end
+-- cadre de l'élément (comme ISUIElement du jeu : sans parent, x et y sont ceux de l'écran ; on dessine par rapport à lui)
+function ISUIElement:setX(v) assert(type(v) == "number", "setX"); self.x = v end
+function ISUIElement:setY(v) assert(type(v) == "number", "setY"); self.y = v end
+function ISUIElement:setWidth(v) assert(type(v) == "number", "setWidth"); self.width = v end
+function ISUIElement:setHeight(v) assert(type(v) == "number", "setHeight"); self.height = v end
+function ISUIElement:getAbsoluteX() return self.x end
+function ISUIElement:getAbsoluteY() return self.y end
 local function uiFrame(e) e.frame = e.frame or { tex = {}, rects = {}, texts = {} }; return e.frame end
+-- les dessins sont notés en coordonnées de l'écran (cadre de l'élément + position dans le cadre)
 function ISUIElement:drawTextureScaled(t, x, y, w, h, a, r, g, b)
     assert(t ~= nil, "drawTextureScaled sans texture")
     for _, v in ipairs({ x, y, w, h, a, r, g, b }) do assert(type(v) == "number", "drawTextureScaled(t, x, y, w, h, a, r, g, b)") end
-    table.insert(uiFrame(self).tex, { path = t.path, x = x, y = y, w = w, h = h, a = a, r = r, g = g, b = b })
+    table.insert(uiFrame(self).tex, { path = t.path, x = self.x + x, y = self.y + y, w = w, h = h, a = a, r = r, g = g, b = b })
 end
 function ISUIElement:drawRect(x, y, w, h, a, r, g, b)
     for _, v in ipairs({ x, y, w, h, a, r, g, b }) do assert(type(v) == "number", "drawRect(x, y, w, h, a, r, g, b)") end
-    table.insert(uiFrame(self).rects, { x = x, y = y, w = w, h = h, r = r, g = g, b = b })
+    table.insert(uiFrame(self).rects, { x = self.x + x, y = self.y + y, w = w, h = h, r = r, g = g, b = b })
 end
 function ISUIElement:drawRectBorder(x, y, w, h, a, r, g, b)
     for _, v in ipairs({ x, y, w, h, a, r, g, b }) do assert(type(v) == "number", "drawRectBorder(x, y, w, h, a, r, g, b)") end
@@ -2638,8 +2646,16 @@ assert(e and e.shown and e.javaObject.consume == false, "moodles : élément pas
 local function frame() e.frame = { tex = {}, rects = {}, texts = {} }; e:draw(); return e.frame end
 local function texOf(fr, part) for _, t in ipairs(fr.tex) do if t.path:find(part, 1, true) then return t end end end
 moodleSizeOpt = 2                                  -- option du jeu : moodles de 48 px
+-- le cadre de l'élément ne couvre que la colonne (en 0.5.0 il couvrait l'écran et prenait les clics gauches du monde)
+local function smallBox(what)
+    assert(e.width <= 48 + Mo.PAD_LEFT + Mo.PAD_RIGHT and e.height <= 8 * 54 + 40 and e.x > 1000,
+        string.format("moodles : le cadre de l'élément couvre %dx%d en %d,%d (%s) : il prendrait les clics du monde",
+            e.width, e.height, e.x, e.y, what))
+end
 local fr = frame()
 assert(#fr.tex == 0, "moodles : colonne montrée, dragon au nid et sans problème")
+assert(e.x < 0 and e.y < 0 and e.width <= 1 and e.height <= 1,
+    string.format("moodles : colonne cachée, mais l'élément reste sur l'écran (%dx%d en %d,%d) : il prendrait les clics", e.width, e.height, e.x, e.y))
 callMount()
 keepLanded(mine)
 mine.hunger, mine.health = 0.9, 1
@@ -2650,6 +2666,7 @@ local fonds = {}
 for _, t in ipairs(fr.tex) do if t.path:find("DBL_MoodleFond", 1, true) then table.insert(fonds, t) end end
 assert(hungerTex and texOf(fr, "/48/DBL_Moodle_tete_R.png") and #fonds == 2 and hungerTex.w == 48 and hungerTex.x == 1860 - 12 - 48,
     "moodles : en selle, tête et faim (48 px, à gauche de la colonne du cavalier)")
+smallBox("en selle, tête et faim")
 local bad4 = Mo.TONES.bad4
 assert(near(fonds[2].r, bad4[1]) and near(fonds[2].g, bad4[2]) and near(fonds[1].r, Mo.HEAD.R[1]),
     "moodles : fond teinté (rouge foncé pour affamé, couleur de la robe pour la tête)")
