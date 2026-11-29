@@ -24,7 +24,12 @@ l'affichage habituel du clic gauche ».
 
 Tests :
 - ✅ bancs hors jeu solo (`real` et données d'essai), multijoueur (`--real`), `--selftest`, histoire : OK
-- ⏳ en jeu : le clic gauche dans le monde ; puis toute la 0.5 (voir 0.5.0)
+- Test en jeu de la 0.5.1 (2026-11-29, solo, `-debug`, nouveau personnage Dragonnier ; `console.txt`) :
+  - ✅ aucune erreur ; dragon du personnage : Gris de rivière (forme Élancé) ; appel depuis le nid, posé, monté,
+    43 s de vol, 3 souffles (charges 2, 1, 0), atterrissage doux (+3 XP), descente
+  - ✅ **Caresser** : réponse du serveur « ok », lien 30 → 33, humeur 0, +2 XP de Dressage
+  - ⏳ à confirmer par le joueur : le clic gauche dans le monde, la colonne des moodles, la fiche (Info) ; pas encore
+    essayé : nourrir, faim, blessures, nervosité
 
 ## 0.5.0 — 2026-11-29
 
