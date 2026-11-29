@@ -24,8 +24,11 @@ Après le test en jeu de la 0.5.2 (journal du joueur).
 
 Tests :
 - ✅ bancs hors jeu solo (`real` et données d'essai), multijoueur (`--real`), `--selftest`, histoire : OK
-- ⏳ en jeu : plus d'erreur `LungeState` avec des zombies autour du dragon posé ; la fiche (Info) ; la faim ; le retour du
-  dragon 12 heures après sa fuite
+- Test en jeu de la 0.5.3 (2026-11-29, solo, `-debug`, nouveau personnage Dragonnier, robe Rouille ; `console.txt`) :
+  - ✅ appel depuis le nid, monté, souffle (1 zombie enflammé), vol, posé environ 75 s au milieu des zombies, descendu
+  - ✅ erreurs `LungeState` : **1** seule (contre 27 en 0.5.2), sans ligne de décalage au même moment : le zombie
+    n'était déjà plus collé quand le mod regarde (juste après la mise à jour du zombie) ; cas d'une image, sans effet
+  - ⏳ la fiche (Info) ; la faim ; le retour du dragon 12 heures après une fuite
 
 ## 0.5.2 — 2026-11-29
 
