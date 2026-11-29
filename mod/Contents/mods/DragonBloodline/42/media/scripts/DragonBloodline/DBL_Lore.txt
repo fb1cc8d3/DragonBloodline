@@ -11,8 +11,9 @@
       - DBL_BiblePage     Page de Bible de famille : butin des vieilles maisons
       - DBL_NestNotebook  Carnet du nid : butin des granges et des affaires de chasse
       - DBL_EmberNote     Note du dossier BRAISE : butin des bureaux et du bunker de l'armée
-    Trois livres de compétence « Dressage de dragon » (DBL_DragonHandling) : niveaux 1-2, 3-4 et 5-6, comme les
-    trois premiers volumes des livres du jeu (table SkillBook : lua/server/DragonBloodline/DBL_LoreLoot.lua).
+    Trois livres de compétence « Dressage de dragon » (DBL_DragonHandling) : niveaux 3-4, 5-6 et 7-8, comme les
+    volumes 2 à 4 des livres du jeu (un Dragonnier commence au niveau 2 : un livre des niveaux 1-2 ne lui servirait
+    à rien) ; table SkillBook : lua/server/DragonBloodline/DBL_LoreLoot.lua.
     Où les trouver : lua/server/DragonBloodline/DBL_LoreLoot.lua.
 
     ICÔNES : style « Marque du Creux » choisi par le joueur sur une page de variantes (0.4) ; Icon = X affiche
@@ -84,17 +85,18 @@ module DragonBloodline
         OnCreate = DragonBloodline.Lore.onCreate,
     }
 
-    /* Manuel du dragonnier : calqués sur les livres d'élevage du jeu (BookHusbandry1 à 3 : pages, poids).
-       LvlSkillTrained doit valoir 1, 3, 5, 7 ou 9 (ISReadABook:new choisit le multiplicateur d'après lui). */
+    /* Manuel du dragonnier : calqués sur les livres d'élevage du jeu (BookHusbandry2 à 4 : niveaux, pages, poids).
+       LvlSkillTrained doit valoir 1, 3, 5, 7 ou 9 (ISReadABook:new choisit le multiplicateur d'après lui :
+       3 → maxMultiplier2, 5 → maxMultiplier3, 7 → maxMultiplier4, soit × 5, 8 et 12). */
     item DBL_RiderManual1
     {
         DisplayCategory = SkillBook,
         ItemType = base:literature,
         Weight = 1.0,
         Icon = DBL_Manuel1,
-        LvlSkillTrained = 1,
+        LvlSkillTrained = 3,
         NumLevelsTrained = 2,
-        NumberOfPages = 220,
+        NumberOfPages = 260,
         SkillTrained = DBL_DragonHandling,
         StaticModel = BookFancy_Hand,
         WorldStaticModel = BookFancyClosed,
@@ -107,9 +109,9 @@ module DragonBloodline
         ItemType = base:literature,
         Weight = 1.0,
         Icon = DBL_Manuel2,
-        LvlSkillTrained = 3,
+        LvlSkillTrained = 5,
         NumLevelsTrained = 2,
-        NumberOfPages = 260,
+        NumberOfPages = 300,
         SkillTrained = DBL_DragonHandling,
         StaticModel = BookFancy_Hand,
         WorldStaticModel = BookFancyClosed,
@@ -122,9 +124,9 @@ module DragonBloodline
         ItemType = base:literature,
         Weight = 1.0,
         Icon = DBL_Manuel3,
-        LvlSkillTrained = 5,
+        LvlSkillTrained = 7,
         NumLevelsTrained = 2,
-        NumberOfPages = 300,
+        NumberOfPages = 340,
         SkillTrained = DBL_DragonHandling,
         StaticModel = BookFancy_Hand,
         WorldStaticModel = BookFancyClosed,

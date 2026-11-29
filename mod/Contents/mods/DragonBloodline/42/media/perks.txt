@@ -3,7 +3,8 @@
     Le jeu lit ce fichier au démarrage, chez le joueur et sur le serveur (CustomPerks.init, recherche 09 § A.1),
     AVANT les scripts : le métier « Dragonnier » peut donc écrire XPBoosts = DBL_DragonHandling=2.
     Rangée dans « Activités agricoles », à côté de l'Élevage. Le jeu multiplie chaque palier par 1,5 :
-    niveau 10 ≈ 3 750 XP, environ 10 heures de vol (docs/plan_0.4.md). Nom et descriptions par niveau :
+    niveau 10 ≈ 3 750 XP : environ 7 h 30 de vol du niveau 2 (départ du Dragonnier, XP × 1,33) au niveau 10
+    (docs/plan_0.4.md). Nom et descriptions par niveau :
     IGUI_perks_DBL_DragonHandling, IGUI_perks_DBL_DragonHandling_Description et _Description1 à 10
     (Translate/*/IG_UI.json, lus par ISSkillProgressBar.updateTooltip).
     Ce que chaque niveau débloque : lua/shared/DragonBloodline/DBL_Skill.lua.

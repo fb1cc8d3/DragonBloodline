@@ -141,8 +141,10 @@ end
 
 -- ---------------------------------------------------------------- livres de compétence
 -- La lecture d'un livre cherche SkillBook[nom de la compétence du livre] (ISReadABook.lua, l. 38, 105, 337) ;
--- maxMultiplier1 sert au livre qui commence au niveau 1, maxMultiplier2 au niveau 3, maxMultiplier3 au niveau 5
--- (ISReadABook:new, l. 491-503). Multiplicateurs de l'Élevage du jeu (XPSystem_SkillBook.lua : 3, 5, 8, 12, 16).
+-- maxMultiplier1 sert au livre qui commence au niveau 1, maxMultiplier2 au niveau 3, maxMultiplier3 au niveau 5,
+-- maxMultiplier4 au niveau 7 (ISReadABook:new, l. 491-503). Multiplicateurs de l'Élevage du jeu
+-- (XPSystem_SkillBook.lua : 3, 5, 8, 12, 16) ; les Manuels commencent aux niveaux 3, 5 et 7 (un Dragonnier
+-- commence au niveau 2) : × 5, × 8 et × 12, comme les volumes 2 à 4 du jeu.
 -- Le multiplicateur s'applique à l'XP donnée avec addXp (par le serveur, partie « compétence » de la 0.4).
 --
 -- Si la compétence DBL_DragonHandling n'existe pas (media/perks.txt absent ou pas encore fusionné), les livres

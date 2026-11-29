@@ -78,11 +78,10 @@ function Lore.cleanName(s)
 end
 
 -- Le nom du dragon de la famille de ce personnage, ou nil s'il n'est pas (encore) connu.
--- DBL.familyDragonName(player) est écrite par la partie « ton dragon » de la 0.4 (autre branche, fichier
--- DBL_Core.lua ou DBL_Sim.lua) : tant qu'elle n'existe pas, la lettre prend le nom par défaut
--- (« Vieille-Rouille » / "Old Rust", clé IGUI_DBL_DefaultDragonName). Une erreur dans cette fonction ne doit
--- pas empêcher de donner ou de lire la lettre : appel protégé. Si le nom rendu est une clé de texte
--- (IGUI_…), il est traduit.
+-- DBL.familyDragonName(player) (shared/DragonBloodline/DBL_Dragon.lua) rend le nom du dragon du compte ; sans
+-- dragon (ou si la fonction manque), la lettre prend le nom par défaut (« Vieille-Rouille » / "Old Rust", clé
+-- IGUI_DBL_DefaultDragonName). Une erreur dans cette fonction ne doit pas empêcher de donner ou de lire la
+-- lettre : appel protégé. Si le nom rendu est une clé de texte (IGUI_…), il est traduit.
 -- Le nom d'un dragon à noter sur la lettre, sans le traduire : le nom donné par le joueur, sinon la clé du nom tiré
 -- au hasard (Dragon.displayName fait la même chose en le traduisant). nil sans dragon.
 function Lore.storedName(d)

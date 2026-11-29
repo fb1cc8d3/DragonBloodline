@@ -54,7 +54,8 @@ option DragonBloodline.GroundFires {
 
 /* Progression du dragonnier : la compétence « Dressage de dragon » débloque le vol (altitude, vitesse, course),
    le souffle et son délai, les vrais incendies et le passager, niveau par niveau (lua/shared/DragonBloodline/
-   DBL_Skill.lua). Désactivée : tout est permis dès le départ, comme en 0.3. */
+   DBL_Skill.lua). Désactivée : tout est débloqué dès le départ, comme au niveau 10 (l'endurance du dragon et les
+   charges du souffle s'appliquent toujours). */
 option DragonBloodline.Progression {
     page = DragonBloodline, translation = DragonBloodline_Progression,
     type = boolean, default = true,

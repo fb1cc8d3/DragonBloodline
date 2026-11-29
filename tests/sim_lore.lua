@@ -88,7 +88,7 @@ for _, n in ipairs(MEDIA_ITEMS) do
     check(f.OnCreate == "DragonBloodline.Lore.onCreate", n .. " : OnCreate = DragonBloodline.Lore.onCreate attendu")
     check(f.ReadType == "newspaper" or f.ReadType == "book", n .. " : ReadType")
 end
-local BOOK_LEVELS = { 1, 3, 5 }
+local BOOK_LEVELS = { 3, 5, 7 }          -- un Dragonnier commence au niveau 2 : volumes 2 à 4 des livres du jeu
 for i, n in ipairs(BOOK_ITEMS) do
     local f = ITEMS[n] or {}
     check(f.SkillTrained == "DBL_DragonHandling", n .. " : SkillTrained = DBL_DragonHandling")
@@ -611,7 +611,7 @@ local function bookChecks(world, wantPerk, what)
     check(sb.perk == wantPerk, what .. " : compétence des livres")
     -- comme ISReadABook:new (l. 491-503) : multiplicateur choisi d'après le niveau du livre
     local mult = { [1] = sb.maxMultiplier1, [3] = sb.maxMultiplier2, [5] = sb.maxMultiplier3, [7] = sb.maxMultiplier4, [9] = sb.maxMultiplier5 }
-    local want = { 3, 5, 8 }
+    local want = { 5, 8, 12 }
     for i, n in ipairs(BOOK_ITEMS) do
         local lvl = tonumber(ITEMS[n].LvlSkillTrained)
         check(mult[lvl] == want[i], what .. " : " .. n .. " multiplicateur " .. want[i] .. " (comme les livres d'élevage du jeu)")
@@ -627,7 +627,7 @@ local WS = newWorld({ perk = "fromString" })
 bookChecks(WS, WS.HANDLING, "avec Perks.FromString seulement")
 check(WS.env.DragonBloodline.Lore.handlingPerk() == WS.HANDLING and W.env.DragonBloodline.Lore.handlingPerk() == nil,
       "Perks.FromString rend Perks.MAX pour un nom inconnu : reconnu comme absent")
-say("livres : niveaux 1-2, 3-4, 5-6 ; multiplicateurs 3, 5, 8 ; Élevage si la compétence manque, jamais de plantage")
+say("livres : niveaux 3-4, 5-6, 7-8 ; multiplicateurs 5, 8, 12 ; Élevage si la compétence manque, jamais de plantage")
 
 -- ================================================================== 5. multijoueur (banc tests/mp)
 print("== 5. multijoueur : la lettre vient du serveur, une fois")
