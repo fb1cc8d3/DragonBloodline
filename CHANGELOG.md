@@ -2,6 +2,37 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.3.2 — 2026-11-29
+
+**Le joueur monté reste visible en plein ciel.** Trouvé avec Knox Parachute (test en jeu du 2026-11-29 : au-dessus
+de la rue, on ne voyait que la voile, pas le parachutiste) ; même règle du jeu pour le cavalier, que le dragon
+peut monter jusqu'à 7 étages (journal du test de la 0.3.1 : 20 s de vol à z = 5,28).
+
+- Cause (code du jeu 42.22.2) : le jeu ne dessine un personnage que si **sa case** est à l'écran, et il place
+  cette case à l'écran à l'étage de la case (`FBORenderCell.renderPlayer` → `IsoObject.isOnScreen` →
+  `IsoGridSquare.IsOnScreen`). Au-dessus d'un champ ou d'une rue, il n'y a pas de case à l'étage du cavalier : sa
+  case est celle du sol (`IsoMovingObject.setCurrentSquareFromPosition` descend jusqu'à la première case qui
+  existe), plusieurs étages plus bas à l'écran. La caméra suit le cavalier : haut dans le ciel, en zoom rapproché,
+  cette case sort de l'image et le cavalier n'est plus dessiné. Probablement une partie du « personnage qui
+  disparaît de temps en temps » du test de la 0.2.2 (l'autre partie, le toit, est corrigée en 0.2.3). Près d'un
+  toit, la case descendue pouvait aussi être celle d'une pièce sous le toit.
+- Correction (`Ride.keepVisible`, à chaque image) : des cases vides sont créées autour du siège du joueur monté
+  de ce jeu (cavalier ou passager), à son étage et là où il sera dans 0,25 s, avec le même `ensureSquares` que
+  pour les joueurs montés des autres (0.3.0). Le vol ne change pas (le cavalier est tenu sur la selle).
+- `DBL.VERSION` (envoyée au serveur dans « hello ») était restée à 0.3.0 en 0.3.1 : maintenant 0.3.2.
+- Journal : `air squares created around this player in flight: N (z=…)`, toutes les 10 s au plus.
+- Bancs : le banc solo crée maintenant des cases (`createNewGridSquare`) et prend la case du joueur comme le jeu
+  (la première qui existe en dessous) ; nouvelle vérification « cavalier dessiné chez lui » : sans la
+  correction, sa case est jusqu'à 6,3 étages sous lui (620 images). Banc multijoueur : même vérification pour le
+  cavalier et le passager (vol) et pour le passager resté seul (déconnexion du cavalier) ; mod de référence mis à
+  jour. Pas de version cassée de plus dans l'autotest : chaque client y crée déjà des cases autour de l'autre
+  joueur monté, à 0,6 case, ce qui couvre aussi le sien ; c'est le banc solo qui attrape ce défaut.
+
+Tests :
+- ✅ bancs hors jeu solo (`real` et données d'essai), multijoueur (`--real`) et `--selftest` : OK
+- ⏳ en jeu : voler haut (5 à 7 étages) au-dessus d'un champ ou d'une rue, en zoom rapproché : le cavalier reste
+  visible ; idem pour le passager en multijoueur
+
 ## 0.3.1 — 2026-11-28
 
 Demande du joueur : « la qualité du dragon n'est pas top, il dénote beaucoup dans le décor de Project Zomboid »

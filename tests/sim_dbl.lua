@@ -109,7 +109,8 @@ CharacterTrait = { get = function(rl) assert(rl == "dragonbloodline:dragonrider"
 -- toit en pente à l'étage 2 : un objet, pas un sol), un arbre en 130,102. Les cases sont gardées (objets
 -- posés, drapeaux) ; une case de « unloaded » n'est pas chargée (getGridSquare renvoie nil).
 IsoFlagType = { burning = "burning", smoke = "smoke", water = "water" }
-local squares, unloaded = {}, {}
+local squares, unloaded, created = {}, {}, {}
+local airCount = 0                       -- cases d'air créées par le mod (createNewGridSquare)
 local function sqKey(x, y, z) return x .. "," .. y .. "," .. z end
 local function square(x, y, z)
     x, y, z = math.floor(x), math.floor(y), math.floor(z)
@@ -118,7 +119,8 @@ local function square(x, y, z)
     local sq = squares[key]
     if sq ~= nil then return sq or nil end
     local inBuilding = x >= 120 and x <= 125 and y >= 100 and y <= 105
-    if z > 0 and not (inBuilding and z <= 2) then squares[key] = false; return nil end
+    local air = created[key] == true and not (inBuilding and z <= 2)     -- case vide créée par le mod (sans sol)
+    if z > 0 and not (inBuilding and z <= 2) and not air then squares[key] = false; return nil end
     local roof = inBuilding and z == 2
     local tree = x == 130 and y == 102 and z == 0
     local objs, flags = {}, {}
@@ -127,7 +129,8 @@ local function square(x, y, z)
     if tree then table.insert(objs, { _class = "IsoTree" }) end
     sq = {
         objs = objs, flags = flags,
-        TreatAsSolidFloor = function() return not roof end, getFloor = function() return (not roof) and {} or nil end,
+        TreatAsSolidFloor = function() return not roof and not air end,
+        getFloor = function() return (not roof and not air) and {} or nil end,
         getRoom = function() return (inBuilding and z <= 1) and {} or nil end,
         getTree = function() return tree and {} or nil end, getWall = function() return nil end,
         isOutside = function() return not inBuilding end, getBuilding = function() return inBuilding and {} or nil end,
@@ -217,6 +220,18 @@ for i = 1, 6 do
 end
 getCell = function() return {
     getGridSquare = function(self, x, y, z) return square(x, y, z) end,
+    -- IsoCell.createNewGridSquare : une case vide (sans sol) si elle n'existe pas ; nil hors de la carte chargée
+    createNewGridSquare = function(self, x, y, z, recalc)
+        x, y, z = math.floor(x), math.floor(y), math.floor(z)
+        local key = sqKey(x, y, z)
+        if unloaded[key] then return nil end
+        local sq = square(x, y, z)
+        if sq then return sq end
+        created[key] = true
+        squares[key] = nil
+        airCount = airCount + 1
+        return square(x, y, z)
+    end,
     getZombieList = function() return { size = function() return #zombies end, get = function(_, i) return zombies[i + 1] end } end,
     getLamppostPositions = function() return lamppostStack end,
 } end
@@ -336,7 +351,14 @@ local function newPlayer(rider)
     function p:setbFalling() end
     function p:isDead() return self.dead end
     function p:getVehicle() return nil end
-    function p:getCurrentSquare() return square(math.floor(self.x), math.floor(self.y), math.floor(self.z)) end
+    function p:getCurrentSquare()
+        -- IsoMovingObject.setCurrentSquareFromPosition : la case de son étage, sinon la première qui existe en dessous
+        for lz = math.floor(self.z), 0, -1 do
+            local sq = square(math.floor(self.x), math.floor(self.y), lz)
+            if sq then return sq end
+        end
+        return nil
+    end
     function p:getForwardDirection() return { getX = function() return 1 end, getY = function() return 0 end } end
     function p:setDirectionAngle(a) self.dir = a end
     function p:setTargetAndCurrentDirection(x, y)
@@ -473,6 +495,15 @@ local function step(dt)
         if ok3D then stats.rider3D = stats.rider3D + 1 end
         if ok2D then stats.rider2D = stats.rider2D + 1 end
         if not ok3D and not ok2D then stats.unseen = stats.unseen + 1 end
+        -- le jeu ne dessine le cavalier que si sa case courante est à l'écran, à l'étage de la CASE
+        -- (FBORenderCell.renderPlayer → IsoGridSquare.IsOnScreen) : en l'air, elle doit être à son étage, sinon
+        -- c'est la case du sol, loin sous lui (Knox Parachute, test en jeu du 2026-11-29)
+        if player.z >= 1 then
+            local cur = player:getCurrentSquare()
+            local gap = cur and (player.z - cur:getZ()) or 99
+            stats.ownGap = math.max(stats.ownGap or 0, gap)
+            if gap >= 1 then stats.ownHidden = (stats.ownHidden or 0) + 1 end
+        end
         if ok3D and ok2D then error("dragon monté dessiné en 3D et en 2D à la fois") end
         if ok3D and not DBL.Ride.isGrounded(d) then
             stats.bobMin = math.min(stats.bobMin, player.z - d.z)
@@ -614,6 +645,10 @@ print("animations 3D dessinées : " .. setKeys(stats.anims3D))
 print(string.format("cavalier tourné entre deux des 8 directions : %d images", stats.between))
 assert(stats.between > 10, "le cavalier ne suit pas le cap continu du dragon")
 assert(stats.unseen == 0, "dragon monté ni en 3D ni en 2D")
+print(string.format("cavalier dessiné chez lui (case à son étage) : caché %d images, écart max %.2f étage, %d cases d'air créées",
+    stats.ownHidden or 0, stats.ownGap or 0, airCount))
+assert((stats.ownHidden or 0) == 0, string.format("cavalier pas dessiné chez lui sur %d images : sa case est jusqu'à %.2f étage(s) "
+    .. "sous lui (Ride.keepVisible)", stats.ownHidden or 0, stats.ownGap or 0))
 assert(stats.rider3D > 200, "trop peu d'images 3D avec le cavalier sur la selle")
 assert(stats.bobMax - stats.bobMin > 0.01, "le cavalier ne suit pas le mouvement de la selle")
 for _, a in ipairs({ "idle", "takeoff", "fly", "glide" }) do

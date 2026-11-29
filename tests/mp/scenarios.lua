@@ -462,8 +462,19 @@ return function(opts)
     SC[#SC + 1] = { id = "e", deps = { "d" }, title = "vol : A et B épinglés, visibles et à la bonne hauteur chez C", fn = function()
         for _, c in ipairs({ A, B }) do sp(c)._maxFallSpeed = 0 end
         local fall0 = #H.fallDamage
-        local st = { A = { n = 0, bad = 0, worst = 0 }, B = { n = 0, bad = 0, worst = 0, dz = 0 },
+        local st = { A = { n = 0, bad = 0, worst = 0, hid = 0, gap = 0 }, B = { n = 0, bad = 0, worst = 0, dz = 0, hid = 0, gap = 0 },
                      C = {} }
+        -- chez lui, un joueur monté n'est dessiné que si sa case courante est à son étage (FBORenderCell.renderPlayer
+        -- → IsoGridSquare.IsOnScreen, calculé à l'étage de la case ; Knox Parachute, test en jeu du 2026-11-29)
+        local function ownGap(who)
+            local q = lp(who)
+            if q._z < 1 then return end
+            local sq = q:getCurrentSquare()
+            local gap = sq and (q._z - sq._z) or 99
+            local s = st[who.name]
+            s.gap = math.max(s.gap, gap)
+            if gap >= 1 then s.hid = s.hid + 1 end
+        end
         for _, who in ipairs({ A, B }) do
             st.C[who.name] = { frames = 0, vis = 0, measured = 0, hOk = 0, worstDz = 0, ride = 0, run = 0, maxRun = 0,
                                lastVisible = nil }
@@ -472,6 +483,7 @@ return function(opts)
         local probe = H:onFrame(function(p, f)
             if f.t - tStart < 1000 then return end            -- 1 s de grâce au décollage
             if p == A and seated(A) then
+                ownGap(A)
                 local e = nearest(f.dragons, lp(A)._x, lp(A)._y)
                 if e then
                     st.A.n = st.A.n + 1
@@ -480,6 +492,7 @@ return function(opts)
                     if dd > TOL.riderPin then st.A.bad = st.A.bad + 1 end
                 end
             elseif p == B then
+                ownGap(B)
                 local e = nearest(f.dragons, lp(B)._x, lp(B)._y)
                 if e then
                     st.B.n = st.B.n + 1
@@ -555,6 +568,11 @@ return function(opts)
         H:check(st.B.n > 100 and st.B.bad == 0, string.format("B pas épinglé sur le siège arrière de son image pendant le vol "
             .. "(%d images sur %d ; distance max %.2f, dz max %.2f)", st.B.bad, st.B.n, st.B.worst, st.B.dz))
         H:check(lp(B)._stoodUp == stood0, "B s'est relevé en plein vol")
+        for _, who in ipairs({ A, B }) do
+            local s = st[who.name]
+            H:check(s.hid == 0, string.format("%s pas dessiné chez lui sur %d images : sa case est jusqu'à %.2f étage(s) sous lui "
+                .. "(créer les cases autour de son siège, Ride.keepVisible)", who.name, s.hid, s.gap))
+        end
         for _, who in ipairs({ A, B }) do
             local s = st.C[who.name]
             if s.lastInvisible then s.maxRun = math.max(s.maxRun, (H.now - s.lastInvisible) / 1000) end
@@ -862,9 +880,18 @@ return function(opts)
         say("A se déconnecte à %.1f s, B à z %.2f", t0 / 1000, z0)
         H:disconnect(A)
         local zmin, zprev, maxDrop = z0, z0, 0
+        local hidB, gapB = 0, 0
         local pr = H:onFrame(function(p, f)
             if p ~= B then return end
             local z = lp(B)._z
+            -- B, seul sur le dragon : plus personne ne crée de cases autour de lui ; chez lui, il n'est dessiné que
+            -- si sa case courante est à son étage (FBORenderCell.renderPlayer, Knox Parachute 0.1.4)
+            if lp(B)._sit and z >= 1 then
+                local sq = lp(B):getCurrentSquare()
+                local gap = sq and (z - sq._z) or 99
+                gapB = math.max(gapB, gap)
+                if gap >= 1 then hidB = hidB + 1 end
+            end
             if lp(B)._sit then maxDrop = math.max(maxDrop, zprev - z) end
             zprev = z
             zmin = math.min(zmin, z)
@@ -879,6 +906,8 @@ return function(opts)
         local tRel = (H.now - t0) / 1000
         say("B libéré au sol %.1f s après la déconnexion ; descente au plus %.2f étage par image", tRel, maxDrop)
         H:check(maxDrop < 0.5, string.format("B descend de %.2f étage en une image : chute au lieu d'une descente avec le dragon", maxDrop))
+        H:check(hidB == 0, string.format("B, seul sur le dragon, pas dessiné chez lui sur %d images : sa case est jusqu'à %.2f "
+            .. "étage(s) sous lui (créer les cases autour de son siège, Ride.keepVisible)", hidB, gapB))
         H:run(1.0)
         for i = falls0 + 1, #lp(B)._falls do
             H:check(lp(B)._falls[i].height <= TOL.fall, string.format("B est tombé de %.1f étage(s) (libéré en l'air ?)", lp(B)._falls[i].height))

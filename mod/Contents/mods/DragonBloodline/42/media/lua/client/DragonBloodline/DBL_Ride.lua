@@ -910,6 +910,34 @@ function Ride.pinRemotes()
     end
 end
 
+-- ---------------------------------------------------------------- le joueur de CE jeu, visible en vol
+-- Le jeu ne dessine un personnage que si SA CASE est à l'écran (FBORenderCell.renderPlayer, jeu 42.22.2 :
+-- getCurrentSquare() non nil, isOnScreen() → IsoGridSquare.IsOnScreen, calculé à l'étage de la CASE et pas à
+-- celui du personnage, puis getLightInfo non nil). Au-dessus d'un champ ou d'une rue, il n'y a pas de case à
+-- l'étage du cavalier : sa case est celle du sol (IsoMovingObject.setCurrentSquareFromPosition descend jusqu'à
+-- la première case qui existe), placée à l'écran autant d'étages plus bas. La caméra suit le cavalier : haut
+-- dans le ciel (4 étages environ, selon le zoom), la case du sol sort de l'écran et le jeu ne dessine plus le
+-- cavalier, seulement le dragon (trouvé avec Knox Parachute, test en jeu du 2026-11-29 : parachutiste invisible
+-- au-dessus de la rue de z = 8,6 à 4 environ). Et près d'un toit, la case descendue peut être celle d'une
+-- pièce sous le toit : le jeu croit alors le cavalier dans le bâtiment (0.2.3).
+-- On crée donc les cases vides autour du siège, à son étage et sur sa route, comme pour les montés des autres
+-- joueurs (ensureSquares) ; une case sans sol ne change rien au vol (le cavalier est tenu sur la selle).
+function Ride.keepVisible(player)
+    if not player or player:isDead() then return end
+    local d
+    if Ride.dragonId then d = Ride.getDragon() elseif Ride.passengerOf then d = Ride.getPassengerDragon() end
+    if not d then return end
+    local s = { x = player:getX(), y = player:getY(), z = player:getZ() }
+    if s.z < 1 then return end
+    local vx, vy, vz, lifting = velocityOf(d)
+    local made = ensureSquares(s, vx, vy, vz, lifting)
+    if made > 0 then
+        Ride.ownSquares = (Ride.ownSquares or 0) + made
+        DBL.logEvery("ownsquares", 10000, string.format("air squares created around this player in flight: %d (z=%.2f)",
+            Ride.ownSquares, s.z))
+    end
+end
+
 -- ---------------------------------------------------------------- chargement, retour en jeu
 -- Solo : après le chargement d'une partie sauvegardée en plein vol, on remonte en selle.
 -- Multijoueur : on ne remonte pas (le serveur a posé le dragon et libéré le siège) ; si le personnage
@@ -997,8 +1025,10 @@ local function onTick()
     local player = getSpecificPlayer(0)
     if Ride.dragonId then
         Ride.update(player)
+        Ride.keepVisible(player)
     elseif Ride.passengerOf then
         Ride.updatePassenger(player)
+        Ride.keepVisible(player)
     elseif Ride.poseClearAt and getTimestampMs() >= Ride.poseClearAt then
         Ride.poseClearAt = nil
         if player then setRidingPose(player, false) end

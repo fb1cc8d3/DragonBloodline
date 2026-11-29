@@ -24,6 +24,9 @@ return {
         "    startFx()\n    local gsq = getCell():getGridSquare(math.floor(d.x + d.hx * 4), math.floor(d.y + d.hy * 4), 0)\n"
             .. "    if gsq then gsq:AddTileObject(IsoFire.new(getCell(), gsq)) end\n    play(\"DBL_Fire\", d.x, d.y, d.z)\n    igniteMine(d, reach)" } } } },
     { "aucune case créée pour les montés distants", "e", 1, { [CLI] = { { "    if z >= 1 then ensureSquares(x, y, z, d) end\n", "" } } } },
+    -- (pas de mutation « aucune case créée pour le joueur monté lui-même » : dans ces scénarios, chaque client crée
+    -- déjà des cases autour de l'autre monté, à 0,6 case, et elles restent ; c'est le banc solo, tests/sim_dbl.lua,
+    -- qui l'attrape : cavalier seul, case courante jusqu'à 6 étages sous lui sans Ride.keepVisible)
     { "cases 3 × 3 à floor(z) seulement (règle du plan § 6)", "e", 5, { [CLI] = {
         { "    local steps = math.ceil(v * 0.6)\n", "    local steps = 0\n" },
         { "for lz = math.max(1, math.floor(z) - 1), math.floor(z) + 1 do", "for lz = math.floor(z), math.floor(z) do" } } } },

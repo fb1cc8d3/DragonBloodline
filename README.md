@@ -6,7 +6,7 @@ Des dragons survolent le Kentucky. S'ils te croisent quand tu es dehors, ils peu
 griffes ou feu. Les personnages nés dans une **famille de dragonniers** sont épargnés, et eux seuls
 peuvent appeler un dragon, s'asseoir dans sa selle, voler et cracher du feu sur les zombies.
 
-Version **0.3.1** · jeu 42.22 et plus · solo et **multijoueur** (nouveau en 0.3.0 : tous les joueurs voient les
+Version **0.3.2** · jeu 42.22 et plus · solo et **multijoueur** (nouveau en 0.3.0 : tous les joueurs voient les
 mêmes dragons, et n'importe quel joueur peut monter derrière un dragonnier). Le solo a été testé en jeu
 jusqu'à la 0.3.1 (42.22.2, mode debug) ; le multijoueur n'est vérifié que par le banc d'essai hors jeu, **pas
 encore en jeu**.
@@ -258,7 +258,15 @@ Vérifications faites dans le code du jeu 42.22.2 (classes et fichiers dans [Sou
   niveau du toit. Raison, vue en jeu en 0.2.2 : à hauteur d'un toit en pente (un toit n'est pas un sol pour
   `TreatAsSolidFloor`, le dragon descendait donc jusqu'à l'étage sous le toit), le jeu croit le cavalier
   dans le bâtiment : il retire le toit autour de lui (comme quand on entre dans une maison) ou le dessine
-  par-dessus le cavalier, qui disparaît. ⏳ à vérifier en jeu.
+  par-dessus le cavalier, qui disparaît. ✅ vu en jeu en 0.3.1 (jamais « dans un bâtiment »).
+- **Cavalier visible en plein ciel** (0.3.2) : le jeu ne dessine un personnage que si **sa case** est à l'écran,
+  et il place cette case à l'écran à l'étage de la case (vérifié : `FBORenderCell.renderPlayer`,
+  `IsoGridSquare.IsOnScreen`). Au-dessus d'un champ ou d'une rue, il n'y a pas de case à l'étage du cavalier : sa
+  case est celle du sol (`IsoMovingObject.setCurrentSquareFromPosition` descend jusqu'à la première case qui
+  existe), plusieurs étages plus bas ; haut dans le ciel et en zoom rapproché, elle sort de l'écran et le cavalier
+  disparaît (trouvé avec Knox Parachute, test en jeu du 2026-11-29). Le mod crée donc des cases vides autour du
+  siège du joueur monté (cavalier ou passager), à son étage et sur sa route, comme il le fait pour les joueurs
+  montés des autres (`getCell():createNewGridSquare`). ⏳ à vérifier en jeu.
 - **Vrais incendies** : le souffle du cavalier cherche, dans son cône, ce que le jet touche en premier dans
   chaque colonne de cases (`getObjects()`, du haut vers le bas) : bâtiment (le toit, pour que le feu se
   voie, et l'étage sous le toit, `getRoom()`, pour qu'il brûle l'intérieur), arbre (`getTree()`), mur
@@ -339,9 +347,10 @@ rider = …` et `ride relay …` côté serveur, `snap received`, `remote rider 
 - Multijoueur pas encore essayé en jeu (vérifié seulement par le banc d'essai hors jeu, `tests/sim_mp.lua`).
 - Un seul passager ; il ne pilote pas et ne crache pas de feu.
 - Multijoueur en écran partagé : seul le premier joueur de chaque ordinateur est géré (renversement, textes).
-- En multijoueur, pour que les autres voient un joueur monté en plein ciel, chaque ordinateur crée des cases
-  vides en l'air sur son passage (le jeu efface un joueur distant qui est sur une case inexistante,
-  `PlayerPacket.processClient`) : coût en mémoire ⏳ à mesurer en jeu.
+- Pour qu'un joueur monté reste dessiné en plein ciel, chaque ordinateur crée des cases vides en l'air sur son
+  passage : autour de son propre personnage (sinon le jeu ne le dessine plus, 0.3.2) et, en multijoueur, autour
+  des autres (le jeu efface un joueur distant qui est sur une case inexistante, `PlayerPacket.processClient`) :
+  coût en mémoire ⏳ à mesurer en jeu.
 - Aucune animation du jeu n'est à califourchon : le cavalier a la pose du conducteur de voiture.
 - Sans l'option « Affichage des objets 3D », le dragon est en images 2D et cache le cavalier en vol.
 - On ne peut pas blesser ni tuer un dragon.
@@ -521,6 +530,7 @@ les sons `CampfireLight`, `FlameTrapExplode`, `MolotovCocktailExplode`, l'animat
 | No-clip forcé, et seulement en debug ou multijoueur | `IsoPlayer.setNoClip(noClip, isForced)` ; `PlayerCheats.isSet` / `isCheatAllowed` |
 | Multijoueur : quel code tourne où | `GameServer.doMinimumInit`, `GameLoadingState.enter` (dossiers `server/` lus partout), `CoopMaster.launchServer` (« Héberger » = autre processus), `IngameState.updateInternal` sur le serveur (`OnTick` à 10 Hz) |
 | Multijoueur : messages | `sendClientCommand`, `sendServerCommand`, `OnClientCommand`, `OnServerCommand` (`LuaManager$GlobalObject`, `GameClient`, `GameServer`), `TableNetworkUtils` (ce qui passe dans un message), `ServerOptions.MaxPacketsPerSecond`, `ClientCommandFilter` |
+| Personnage dessiné seulement si sa case est à l'écran (calculé à l'étage de la case) ; sa case : celle de son étage, sinon la première qui existe en dessous | `FBORenderCell.renderPlayer`, `IsoObject.isOnScreen`, `IsoGridSquare.IsOnScreen`, `IsoMovingObject.setCurrentSquareFromPosition`, `IsoCell.createNewGridSquare` |
 | Multijoueur : position des joueurs | `PlayerPacket.processClient` (joueur distant retiré du monde si sa case n'existe pas, vérifié), `NetworkPlayerAI.set` / `setStatic` (z envoyé arrondi à l'étage), `IsoCell.createNewGridSquare` (`server/BuildingObjects/ISBuildingObject.lua`) |
 | Multijoueur : anti-triche | `AntiCheatSpeed.validate` (20 cases/s à l'horizontale), `AntiCheatNoClip` (désactivé par défaut), `AntiCheatPower`, `ExtraInfoPacket` (jamais `sendPlayerExtraInfo`) |
 | Multijoueur : blessures, feu, sons | `NetworkPlayerManager.update` / `NetworkPlayerAI.syncDamage` (le serveur renvoie les blessures toutes les 2 s), `sendDamage` ; `IsoFireManager.StartFire` (rien sur un client) ; `IsoZombie.isRemoteZombie` ; `FMODSoundEmitter.playSound` (relayé aux voisins) / `playSoundImpl` (local) ; `VariableSyncPacket` (variables d'animation non synchronisées sauf `addVariableToSyncList`) |

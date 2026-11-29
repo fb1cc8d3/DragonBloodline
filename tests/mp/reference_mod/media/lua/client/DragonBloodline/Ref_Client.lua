@@ -339,6 +339,9 @@ local function update()
     for id, m in pairs(mounted) do
         local x, y, z = D.seat(m.v, m.back)
         if id == myI then
+            -- le jeu ne dessine un joueur que si sa case est à l'écran, à l'étage de la case : sans case à son
+            -- étage, c'est celle du sol, loin sous lui (FBORenderCell.renderPlayer, Knox Parachute 0.1.4)
+            if z >= 1 then ensureSquares(x, y, z, m.v) end
             hold(p, x, y, z, m.v)
             if me.ride then p:setNoClip(true, true) end
             p:setBlockMovement(true)
