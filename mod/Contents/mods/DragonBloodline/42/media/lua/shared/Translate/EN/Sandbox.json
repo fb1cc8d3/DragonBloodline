@@ -15,5 +15,7 @@
     "Sandbox_DragonBloodline_BreathBurns": "Fire breath burns buildings and trees",
     "Sandbox_DragonBloodline_BreathBurns_tooltip": "Your dragon's fire breath starts real game fires on what it hits: roofs and floors of houses and buildings, trees, walls, grass (at most 4 per breath). These fires spread and destroy like any fire in the game (game option \"Fire Spread\"): mind your base. Wild dragons never start them. Unchecked: only zombies catch fire.",
     "Sandbox_DragonBloodline_GroundFires": "Short flames on the ground",
-    "Sandbox_DragonBloodline_GroundFires_tooltip": "The fire breath of a ridden dragon leaves a few small flames burning for a few seconds where it hits. They never spread and do not burn the ground (anything walking into them catches fire). Safe for the map, unlike the option above."
+    "Sandbox_DragonBloodline_GroundFires_tooltip": "The fire breath of a ridden dragon leaves a few small flames burning for a few seconds where it hits. They never spread and do not burn the ground (anything walking into them catches fire). Safe for the map, unlike the option above.",
+    "Sandbox_DragonBloodline_LoreLoot": "Story items in loot",
+    "Sandbox_DragonBloodline_LoreLoot_tooltip": "Multiplies the chance to find the Family Bible Page, the Nest Book, the EMBER File Memo and the Dragon Rider's Manual in country houses, barns, Army buildings, bookstores and libraries. 0 = never, 1 = rare (normal), 10 = common. Mamaw's Letter is always given to a new Dragon Rider."
 }

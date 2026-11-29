@@ -15,5 +15,7 @@
     "Sandbox_DragonBloodline_BreathBurns": "Le souffle brûle bâtiments et arbres",
     "Sandbox_DragonBloodline_BreathBurns_tooltip": "Le souffle de feu de votre dragon allume de vrais feux du jeu sur ce qu'il touche : toits et étages des maisons et bâtiments, arbres, murs, herbe (4 au plus par souffle). Ces feux se propagent et détruisent comme n'importe quel incendie (option du jeu « Propagation du feu ») : attention à votre base. Les dragons sauvages n'en allument pas. Décoché : seuls les zombies prennent feu.",
     "Sandbox_DragonBloodline_GroundFires": "Petites flammes au sol",
-    "Sandbox_DragonBloodline_GroundFires_tooltip": "Le souffle de feu d'un dragon monté laisse quelques petites flammes brûler quelques secondes à l'impact. Elles ne se propagent jamais et ne brûlent pas le sol (ce qui marche dedans prend feu). Sans danger pour la carte, contrairement à l'option précédente."
+    "Sandbox_DragonBloodline_GroundFires_tooltip": "Le souffle de feu d'un dragon monté laisse quelques petites flammes brûler quelques secondes à l'impact. Elles ne se propagent jamais et ne brûlent pas le sol (ce qui marche dedans prend feu). Sans danger pour la carte, contrairement à l'option précédente.",
+    "Sandbox_DragonBloodline_LoreLoot": "Objets de l'histoire dans le butin",
+    "Sandbox_DragonBloodline_LoreLoot_tooltip": "Multiplie la chance de trouver la Page de Bible de famille, le Carnet du nid, la Note du dossier BRAISE et le Manuel du dragonnier dans les maisons de campagne, les granges, l'armée, les librairies et les bibliothèques. 0 = jamais, 1 = rare (normal), 10 = fréquent. La Lettre de Mémé est toujours donnée au Dragonnier à sa création."
 }

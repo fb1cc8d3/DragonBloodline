@@ -16,5 +16,6 @@
     "IGUI_DBL_Boarded": "Tu montes derrière le dragonnier",
     "IGUI_DBL_SeatTaken": "La place derrière le dragonnier est prise",
     "IGUI_DBL_NoRider": "Personne n'est en selle sur ce dragon",
-    "IGUI_DBL_RiderGone": "Le dragonnier est parti : le dragon se pose"
+    "IGUI_DBL_RiderGone": "Le dragonnier est parti : le dragon se pose",
+    "IGUI_DBL_DefaultDragonName": "Vieille-Rouille"
 }

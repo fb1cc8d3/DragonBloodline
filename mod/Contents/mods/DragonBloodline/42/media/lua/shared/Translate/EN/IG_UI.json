@@ -16,5 +16,6 @@
     "IGUI_DBL_Boarded": "You climb on behind the dragon rider",
     "IGUI_DBL_SeatTaken": "The seat behind the dragon rider is taken",
     "IGUI_DBL_NoRider": "Nobody is riding this dragon",
-    "IGUI_DBL_RiderGone": "The dragon rider is gone: the dragon lands"
+    "IGUI_DBL_RiderGone": "The dragon rider is gone: the dragon lands",
+    "IGUI_DBL_DefaultDragonName": "Old Rust"
 }
