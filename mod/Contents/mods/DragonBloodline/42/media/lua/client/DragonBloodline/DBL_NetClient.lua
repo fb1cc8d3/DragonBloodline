@@ -39,7 +39,7 @@ NC.gone = NC.gone or {}     -- dragons retirés par le serveur (« gone »)
 local SNAP_DIST = 8         -- au-delà, recalage d'un coup
 local PREDICT_MAX = 0.5     -- secondes de prolongation au plus sans nouvel état
 local INTERP_DELAY = 150    -- ms de retard pour un dragon monté par un autre joueur
-local FORGET_MS = 5000      -- une copie sans nouvelles depuis 5 s et loin de nous est retirée
+local FORGET_MS = 5000      -- une copie sans nouvelles depuis 5 s est retirée (sauf celle du dragon où l'on est assis)
 local HELLO_EVERY = 5000    -- « hello » renvoyé toutes les 5 s tant que le serveur n'a rien envoyé...
 local HELLO_TRIES = 6       -- ... 6 fois au plus
 
@@ -393,6 +393,7 @@ function H.dst(args)
         NC.mine = m
     end
     m.q = q
+    if ride() then ride().predicted = nil end   -- le vrai nombre de charges est arrivé
     m.nameId = Net.num(args.nk)
     m.name = type(args.nm) == "string" and args.nm or nil
     m.stamina = Net.num(args.st) or m.stamina or 1
@@ -463,9 +464,12 @@ function NC.onTick()
                 predict(rp, dt)
             end
         end
-        -- sans nouvelles depuis 5 s et loin : retiré (après la boucle : on ne retire rien pendant un parcours)
-        if player and not isMine(rp) and now - rp.seenMs > FORGET_MS
-            and DBL.dist2(rp.x, rp.y, player:getX(), player:getY()) > Net.NEAR then
+        -- sans nouvelles depuis 5 s : retiré (après la boucle : on ne retire rien pendant un parcours). Le serveur
+        -- envoie 4 fois par seconde l'état des dragons à moins de 200 cases de nous : une copie sans nouvelles est
+        -- celle d'un dragon parti loin (par exemple rentré à un nid lointain : sinon elle resterait figée en l'air,
+        -- relecture 0.4, point 2). Jamais celle du dragon où ce joueur est assis (cavalier ou passager).
+        local seated = isMine(rp) or (ride() ~= nil and ride().passengerOf == rp.id)
+        if player and not seated and now - rp.seenMs > FORGET_MS then
             table.insert(forget, rp.id)
         end
     end

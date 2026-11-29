@@ -623,7 +623,11 @@ function Stubs.install(proc)
             proc.stats.clientAddXp = (proc.stats.clientAddXp or 0) + 1
             return
         end
-        if not player._inWorld then return end
+        if not player._inWorld then
+            -- isExistInTheWorld faux : le jeu ne fait rien (XP perdue), noté pour les scénarios
+            table.insert(H.xpLost, { t = H.now, user = player._user, n = n, noMult = noMult == true })
+            return
+        end
         local final = noMult and n or n * (BOOST_MULT[math.min(3, player._boost)] or 0.25)
         player._xp = math.min(PERK_TOTAL[10], player._xp + final)
         table.insert(H.xpLog, { t = H.now, user = player._user, n = n, final = final, noMult = noMult == true })

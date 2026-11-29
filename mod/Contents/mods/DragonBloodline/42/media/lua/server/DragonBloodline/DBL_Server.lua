@@ -162,19 +162,34 @@ function Server.ensureDragon(player)
         Dragon.defaults(d)
         return d
     end
-    local seated = Sim.seatedOn(player)
-    if seated and seated.owner == nil then
-        d = seated
+    if DBL.mode() == "sp" then
+        -- solo : le dragon sur lequel il est assis (Ride.resume vient de le remettre en selle), ou celui de la
+        -- famille qu'il avait appelé (en solo, le seul joueur a toujours le numéro 0)
+        local seated = Sim.seatedOn(player)
+        if seated and seated.owner == nil then
+            d = seated
+        else
+            local me = DBL.netId(player)
+            for _, o in ipairs(DBL.dragons()) do
+                if not o.wild and o.owner == nil and o.caller ~= nil and o.caller == me and o.state ~= "away" then
+                    d = o
+                    break
+                end
+            end
+        end
     else
-        local me = DBL.netId(player)
+        -- multijoueur : les sièges sont effacés au démarrage et les numéros en ligne redonnés à chaque connexion
+        -- (un autre joueur peut avoir l'ancien numéro) : seulement le dragon de la famille que CE compte montait
+        -- à l'arrêt du serveur (d.legacyRider, noté par Server.startCleanup) ; sinon un dragon neuf
         for _, o in ipairs(DBL.dragons()) do
-            if not o.wild and o.owner == nil and o.caller ~= nil and o.caller == me and o.state ~= "away" then
+            if not o.wild and o.owner == nil and o.legacyRider ~= nil and o.legacyRider == account then
                 d = o
                 break
             end
         end
     end
     if d then
+        d.legacyRider = nil
         Dragon.adopt(d, account, player)
         DBL.log(string.format("dragon #%d (from an older save) given to %s", d.id, who(player)))
     else
@@ -324,6 +339,8 @@ function Server.startCleanup()
     for _, d in ipairs(DBL.dragons()) do
         if d.r ~= nil or d.p ~= nil or d.state == "mounted" then
             n = n + 1
+            -- partie d'avant la 0.4 : le compte qui montait ce dragon de la famille le recevra (Server.ensureDragon)
+            if not d.wild and d.owner == nil and d.rn ~= nil then d.legacyRider = d.rn end
             d.r, d.rn, d.p, d.pn = nil, nil, nil, nil
             d.soft = nil
             if d.state == "mounted" then
@@ -362,7 +379,9 @@ function Server.sendStates(dt)
         local px, py = p:getX(), p:getY()
         for _, d in ipairs(all) do
             local wanted = dirty[d] or (periodic and d.state ~= "away")
-            if wanted and DBL.dist2(px, py, d.x, d.y) <= Net.NEAR then
+            -- un dragon qui rentre au nid y est téléporté, loin de ceux qui le voyaient : « away » part à tous
+            local everyone = dirty[d] and d.state == "away"
+            if wanted and (everyone or DBL.dist2(px, py, d.x, d.y) <= Net.NEAR) then
                 table.insert(list, Server.encode(d))
             end
         end
@@ -609,7 +628,12 @@ end
 --     son dragon : ses messages sont ignorés, puis il perd son siège, Server.checkSeats) ;
 --   - altitude : au plus le palier au-dessus du sol (ou ce qu'il faut pour passer les toits, sous lui et
 --     devant lui), + 0,3 étage ; au-dessus (le sol a baissé sous lui), il redescend d'au moins 0,9 étage/s ;
---   - endurance : pas de décollage sous 30 % (ni épuisé), et épuisé, il ne remonte plus (sauf pour un toit).
+--   - endurance : pas de décollage sous 30 % (ni épuisé) ; épuisé, il ne remonte plus (sauf pour un toit) et
+--     descend d'au moins 0,9 étage/s jusqu'au sol (le jeu du cavalier le fait descendre à 1,8 étage/s) ;
+--   - le sol sous le dragon est celui que le serveur calcule (groundAt : celui du joueur seulement quand le
+--     serveur n'a pas la carte à cet endroit, docs/multijoueur.md § 10) ; la vitesse annoncée (regard devant
+--     pour les toits, prolongation chez les autres) est bornée à celle du palier.
+-- Renvoie x, y, z, le sol et la vitesse (u, w) gardés.
 function Server.limitRide(d, player, x, y, z, args, elapsed, st)
     local t = Skill.tier(player)
     local saddle = DBL.saddleLevels()
@@ -626,10 +650,13 @@ function Server.limitRide(d, player, x, y, z, args, elapsed, st)
     local claimed = Net.num(args.g)
     if claimed then claimed = math.floor(claimed) end
     local ground = groundAt(x, y, z, claimed)
-    local feet = Sim.feetNeeded(x, y, Net.num(args.u) or 0, Net.num(args.w) or 0, ground)
+    local u, w = Net.num(args.u) or 0, Net.num(args.w) or 0
+    local v, vmax = math.sqrt(u * u + w * w), Server.maxSpeed(t)
+    if v > vmax then u, w = u * vmax / v, w * vmax / v end
+    local feet = Sim.feetNeeded(x, y, u, w, ground)
     local roofAlt = feet and (feet + saddle) or -1
     local maxAlt = Skill.maxAlt(t)
-    local ceil = math.max((maxAlt and (ground + maxAlt) or DBL.MAX_ALT) + saddle, roofAlt) + ALT_MARGIN
+    local ceil = math.max(ground + maxAlt + saddle, roofAlt) + ALT_MARGIN
     local cap = math.max(ceil, d.z - SINK_MIN * dt)
     if z > cap then
         DBL.logEvery("ridealt" .. d.id, 5000, string.format("ride #%d: z=%.2f above what level %s allows (%.2f)",
@@ -642,11 +669,14 @@ function Server.limitRide(d, player, x, y, z, args, elapsed, st)
     if wasDown and not Dragon.canTakeOff(d) and z > math.max(d.z, roofAlt) + 0.02 then
         z = math.max(d.z, roofAlt)
         st.tired = st.tired + 1
-    elseif d.tired and z > math.max(d.z, roofAlt) + 0.02 then
-        z = math.max(d.z, roofAlt)
-        st.tired = st.tired + 1
+    elseif d.tired then
+        local down = math.max(roofAlt, ground + saddle, d.z - SINK_MIN * dt)
+        if z > down + 0.02 then
+            z = down
+            st.tired = st.tired + 1
+        end
     end
-    return x, y, z
+    return x, y, z, ground, u, w
 end
 
 -- État du dragon monté, envoyé par son cavalier (10 fois par seconde en vol, 2 fois posé).
@@ -679,7 +709,8 @@ function H.ride(player, args)
     end
     if z < -0.5 or z > DBL.SCAN_TOP + 3 then st.bad = st.bad + 1; return end
     P.rideBudget = P.rideBudget - 1
-    x, y, z = Server.limitRide(d, player, x, y, z, args, (now - r.rideMs) / 1000, st)
+    local ground, u, w
+    x, y, z, ground, u, w = Server.limitRide(d, player, x, y, z, args, (now - r.rideMs) / 1000, st)
     r.rideQ, r.rideMs = q, now
     st.who = d.rn or d.r
     d.x, d.y, d.z = x, y, z
@@ -688,12 +719,10 @@ function H.ride(player, args)
         local l = math.sqrt(a * a + b * b)
         d.hx, d.hy = a / l, b / l
     end
-    local u, w = Net.num(args.u) or 0, Net.num(args.w) or 0
-    r.vx, r.vy, r.vz = math.max(-30, math.min(30, u)), math.max(-30, math.min(30, w)), 0
+    r.vx, r.vy, r.vz = u, w, 0                -- (bornée à la vitesse du palier, Server.limitRide)
     d.motion = (type(args.m) == "string" and MOTIONS[args.m]) and args.m or "fly"
     d.flap = math.max(0, math.min(3, Net.num(args.f) or 1))
-    local g = Net.num(args.g)
-    if g and g >= 0 and g <= DBL.SCAN_TOP then d.ground = math.floor(g) end
+    d.ground = ground                         -- le sol calculé par le serveur, pas celui annoncé (g)
     d.t = 0
     r.rq = r.rq + 1
     st.ok = st.ok + 1
@@ -782,12 +811,16 @@ function H.breath(player, args)
     end
     local x, y, z = Net.num(args.x), Net.num(args.y), Net.num(args.z)
     local reach = Net.num(args.r)
-    if not (x and y and z and reach) then return end
+    if not (x and y and z and reach) then
+        Server.sendStats(d, true)            -- le joueur a retiré une charge à l'avance : on lui redit le vrai nombre
+        return
+    end
     -- portée : celle que donne la hauteur du dragon (8 + 0,8 par étage au-dessus du sol), + 1 de marge
     local own = 8 + math.max(0, d.z - (d.ground or 0)) * 0.8
     reach = math.max(1, math.min(BREATH_REACH_MAX, reach, own + 1))
     if DBL.dist2(d.x, d.y, x, y) > reach + 2 + slack() then
         DBL.log(string.format("breath #%d ignored: aim point %.1f tiles away (reach %.1f)", d.id, DBL.dist2(d.x, d.y, x, y), reach))
+        Server.sendStats(d, true)
         return
     end
     r.breathMs = now
@@ -798,6 +831,12 @@ function H.breath(player, args)
     if not (hx and hy) or hx * hx + hy * hy < 0.25 then hx, hy = d.hx, d.hy end
     local l = math.sqrt(hx * hx + hy * hy)
     hx, hy = hx / l, hy / l
+    -- le jet part devant le dragon : à plus de 60° de son cap (connu du serveur), on prend son cap
+    if hx * d.hx + hy * d.hy < 0.5 then
+        DBL.log(string.format("breath #%d: direction %.2f,%.2f too far from the dragon's heading %.2f,%.2f: heading used",
+            d.id, hx, hy, d.hx, d.hy))
+        hx, hy = d.hx, d.hy
+    end
     -- origine du jet : celle du cavalier si elle est vraisemblable (le dragon du serveur a jusqu'à 100 ms de retard)
     local ox, oy = Net.num(args.ox), Net.num(args.oy)
     if not (ox and oy) or DBL.dist2(ox, oy, d.x, d.y) > 3 + slack() then ox, oy = d.x, d.y end
@@ -834,7 +873,10 @@ function H.breath(player, args)
             if tx and ty and tz then
                 tx, ty, tz = math.floor(tx), math.floor(ty), math.floor(tz)
                 local far = DBL.dist2(d.x, d.y, tx + 0.5, ty + 0.5)
-                if far <= reach * 1.15 + 3 and tz >= 0 and tz <= math.floor(d.z) + 1 then
+                -- dans le cône devant le dragon (28° chez le cavalier ; ici 40° et 2 cases de marge pour le réseau)
+                local fa = (tx + 0.5 - ox) * hx + (ty + 0.5 - oy) * hy
+                local fl = math.abs((ty + 0.5 - oy) * hx - (tx + 0.5 - ox) * hy)
+                if far <= reach * 1.15 + 3 and tz >= 0 and tz <= math.floor(d.z) + 1 and fa >= 0 and fl <= fa * 0.84 + 2 then
                     -- délai : distance le long du jet (donnée par le cavalier, sinon calculée ici)
                     local along = Net.num(tg.d)
                     if along == nil then along = (tx + 0.5 - d.x) * hx + (ty + 0.5 - d.y) * hy end
@@ -931,7 +973,7 @@ end
 function Server.mountedStep(d, dt)
     local r = rt(d)
     local rider = d.r ~= nil and DBL.playerByNetId(d.r) or nil
-    local lv, t = Skill.level(rider), Skill.tier(rider)
+    local t = Skill.tier(rider)
     if r.mx == nil then r.mx, r.my, r.mz = d.x, d.y, d.z end
     local hs = DBL.dist2(r.mx, r.my, d.x, d.y) / dt
     local vs = (d.z - r.mz) / dt
@@ -956,7 +998,7 @@ function Server.mountedStep(d, dt)
         r.airT = r.airT + dt
         local base = DBL.FLIGHT_SPEED * DBL.sandbox("FlightSpeed", 1.0) * Skill.speedMult(t)
         local hard = r.vs > 0.6 or r.hs > base * 1.15
-        Dragon.drain(d, dt, lv, t, hard)
+        Dragon.drain(d, dt, t, hard)
         r.flightAcc = r.flightAcc + dt
         while r.flightAcc >= Skill.XP_FLIGHT_EVERY do
             r.flightAcc = r.flightAcc - Skill.XP_FLIGHT_EVERY
@@ -964,6 +1006,18 @@ function Server.mountedStep(d, dt)
         end
     end
     Server.staminaEvents(d, before, rider)
+end
+
+-- Chaque seconde : l'XP gardée en réserve pendant le vol (le joueur n'était pas « dans le monde », DBL_Skill.lua)
+-- est versée dès qu'il y est de nouveau ; le niveau de départ d'un personnage d'une partie 0.3 est donné dès que
+-- c'est possible (Skill.grantStart).
+function Server.payXp()
+    for _, p in ipairs(DBL.onlinePlayers()) do
+        if DBL.isRider(p) then
+            Skill.payBank(p)
+            Skill.grantStart(p, DBL.account(p))
+        end
+    end
 end
 
 -- Tous les dragons de dragonnier, à chaque tic : charges qui reviennent, endurance (vol monté, repos posé ou au
@@ -990,6 +1044,7 @@ end
 -- ---------------------------------------------------------------- boucle principale
 local lastMs = nil
 local lastCheck = -1
+local xpAcc = 0
 local started = false
 local seatAcc = 0
 
@@ -1023,6 +1078,11 @@ local function step(dt)
     end
     Server.releaseLanded()
     Server.careStep(dt)
+    xpAcc = xpAcc + dt
+    if xpAcc >= 1 then
+        xpAcc = 0
+        Server.payXp()
+    end
     if mp then
         Server.holdSeated()
         seatAcc = seatAcc + dt

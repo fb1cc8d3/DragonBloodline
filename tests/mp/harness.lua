@@ -36,6 +36,7 @@ function H.new(opts)
     self.violations, self.startFireCalls, self.serverFires, self.fireLog = {}, {}, {}, {}
     self.noises, self.fallDamage, self.speedViolations = {}, {}, {}
     self.xpLog = {}                      -- XP donnée par le serveur (addXp), dans l'ordre
+    self.xpLost = {}                     -- addXp appelé pour un joueur pas « dans le monde » (XP perdue)
     self.syntaxProblems = {}
     self.netKey = 0
     self.world = W.new(self)

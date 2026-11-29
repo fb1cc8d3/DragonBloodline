@@ -151,9 +151,9 @@ end
 
 -- ---------------------------------------------------------------- endurance
 -- Le vol vide l'endurance (plus vite en montée et en course) ; posé ou au nid, elle remonte.
--- lv : niveau du cavalier ; t : son palier (Skill.tier) ; hard : montée ou course.
-function Dragon.drain(d, dt, lv, t, hard)
-    local rate = Skill.staminaMult(lv, t) / Dragon.FLIGHT_S
+-- t : palier du cavalier (Skill.tier) ; hard : montée ou course.
+function Dragon.drain(d, dt, t, hard)
+    local rate = Skill.staminaMult(t) / Dragon.FLIGHT_S
     if hard then rate = rate * Dragon.HARD_MULT end
     d.stamina = math.max(0, (d.stamina or 1) - rate * dt)
 end

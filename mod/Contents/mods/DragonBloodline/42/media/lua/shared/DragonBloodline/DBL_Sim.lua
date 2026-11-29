@@ -121,9 +121,10 @@ end
 
 -- Part au loin et reviendra plus tard (option « heures entre deux passages »).
 -- Ton dragon (d.owner) rentre à son nid et y reste jusqu'au prochain appel ; un dragon de la famille sans
--- propriétaire (partie 0.3) repart chez lui et disparaît, comme en 0.3.
+-- propriétaire (partie 0.3) repart chez lui et disparaît, comme en 0.3, sauf s'il attend le compte qui le
+-- montait (d.legacyRider, multijoueur : DBL_Server.lua, Server.startCleanup) : il reste là où il est.
 local function goAway(d)
-    if d.owner ~= nil then
+    if d.owner ~= nil or d.legacyRider ~= nil then
         d.x, d.y = d.homeX or d.x, d.homeY or d.y
         d.z, d.ground = 0, 0
         d.called, d.caller, d.lx, d.ly = false, nil, nil, nil
@@ -395,7 +396,7 @@ function Sim.update(d, dt, player, now)
 
     if d.state == "away" then
         -- ton dragon reste au nid jusqu'au prochain appel ; un sauvage revient survoler la région
-        if d.owner == nil and now >= (d.returnAt or 0) then startPass(d, player) end
+        if d.owner == nil and d.legacyRider == nil and now >= (d.returnAt or 0) then startPass(d, player) end
         return
     end
 

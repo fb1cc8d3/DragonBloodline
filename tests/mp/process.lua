@@ -517,6 +517,10 @@ function Process:serverWorld(dt)
             p._x, p._y, p._z, p._lz = p._realx, p._realy, p._realz, p._realz
             local zi = floor(p._z)
             local sq = self.cell:getGridSquare(floor(p._x), floor(p._y), zi)
+            -- IsoPlayer.updateRemotePlayer (serveur) : removeFromSquare, puis ensureOnTile aux étages zi et zi+1 ;
+            -- sans case, le joueur n'est dans aucune liste getMovingObjects → isExistInTheWorld() faux, et addXp ne
+            -- fait rien (LuaManager$GlobalObject.addXp ; relecture 0.4, point 1)
+            p._inWorld = (sq or self.cell:getGridSquare(floor(p._x), floor(p._y), zi + 1)) ~= nil
             if sq and not (sq:TreatAsSolidFloor() and p._z <= zi + 1e-6) then
                 -- case sans sol : updateFalling sur le serveur, la vitesse s'accumule (R2 §3)
                 p._falling = true

@@ -60,6 +60,7 @@ local MP_SPEED_MAX = DBL.MP_SPEED_MAX   -- en multijoueur : l'anti-triche « Spe
 local CLIMB_RATE = 1.8      -- étages par seconde
 local TAKEOFF_ALT = 0.9     -- au décollage, le dragon monte au moins de 0,9 étage
 local HINT_MS = 2500        -- un même texte de refus (souffle, fatigue) au plus toutes les 2,5 s
+local PREDICT_MS = 2000     -- charge retirée à l'avance (multijoueur) : rendue sans réponse du serveur en 2 s
 local BREATH_REACH = 8.0    -- portée du souffle (cases)
 local POSE_CLEAR_DELAY = 1.0 -- après la descente, la pose de cavalier reste 1 s (le temps de se relever)
 local AUTO_CLIMB = 5.0      -- étages par seconde quand le dragon monte tout seul au-dessus d'un toit
@@ -498,14 +499,18 @@ function Ride.breathe(player)
         return
     end
     Ride.breathReady = now + Skill.breathCooldown(t)
-    -- multijoueur : la charge est retirée tout de suite à l'écran ; le serveur renvoie le vrai nombre
-    if info and DBL.mode() == "client" then info.charges = math.max(0, (info.charges or 1) - 1) end
+    -- multijoueur : la charge est retirée tout de suite à l'écran ; le serveur renvoie le vrai nombre (« bres »,
+    -- « dst ») ; sans réponse (message perdu, souffle ignoré), elle est rendue après 2 s (Ride.checkPrediction)
+    if info and DBL.mode() == "client" then
+        info.charges = math.max(0, (info.charges or 1) - 1)
+        Ride.predicted = { id = d.id, at = getTimestampMs() }
+    end
     local alt = d.z
     local reach = BREATH_REACH + math.max(0, alt - (d.ground or 0)) * 0.8
     local gx, gy = d.x + d.hx * reach * 0.75, d.y + d.hy * reach * 0.75
     local gz = DBL.floorZ(gx, gy, alt)
     -- flammes, lumières, sons, feux au sol (option) : DBL_Fire.lua ; le jet suit la gueule et le dragon
-    if DBL.Fire then DBL.Fire.breath(d, gx, gy, gz, 1.2, {}) end
+    local fx = DBL.Fire and DBL.Fire.breath(d, gx, gy, gz, 1.2, {}) or nil
     -- vrais feux du jeu sur les bâtiments, arbres, clôtures et herbes touchés (palier 5 et option) : ce jeu
     -- choisit les cases (il connaît la carte autour du cavalier), le serveur vérifie et les allume
     local targets = {}
@@ -514,9 +519,28 @@ function Ride.breathe(player)
             table.insert(targets, { x = tg.x, y = tg.y, z = tg.z, k = tg.kind, d = tg.dist })
         end
     end
+    Ride.lastBreathN = nil
     DBL.toServer("breath", { i = d.id, x = gx, y = gy, z = gz, a = d.hx, b = d.hy, r = reach, t = targets,
                              ox = d.x, oy = d.y })
+    -- solo : la réponse du serveur (même machine) est déjà là ; les petites flammes au sol de ce souffle comptent
+    -- dans la même limite de zombies que le souffle (DBL_Fire.lua, Fire.capGroundFires)
+    if fx then
+        fx.zombieBudget = math.max(0, Dragon.breathMaxZombies() - (Ride.lastBreathN or Dragon.breathMaxZombies()))
+    end
     DBL.log(string.format("fire breath: reach %.1f, level %s, %d real fire target(s)", reach, tostring(t), #targets))
+end
+
+-- Charge retirée à l'avance sans réponse du serveur depuis 2 s : rendue (le serveur a ignoré le souffle, ou le
+-- message s'est perdu ; sinon le joueur se verrait refuser sa dernière vraie charge).
+function Ride.checkPrediction()
+    local pr = Ride.predicted
+    if not pr or getTimestampMs() - pr.at < PREDICT_MS then return end
+    Ride.predicted = nil
+    local info = DBL.NetClient and DBL.NetClient.mine
+    if info and info.id == pr.id then
+        info.charges = math.min(info.chargesMax or Dragon.chargesMax(), (info.charges or 0) + 1)
+        DBL.log("fire breath: no answer from the server, predicted charge given back")
+    end
 end
 
 -- Réponse du serveur au souffle de ce cavalier : les zombies qu'il a choisis (multijoueur : ce jeu enflamme ceux
@@ -526,6 +550,8 @@ function Ride.onBreathResult(args)
     local info = d and Dragon.info(d)
     local ch = DBL.Net.num(args.ch)
     if info and ch and DBL.mode() == "client" then info.charges = ch end
+    Ride.predicted = nil
+    Ride.lastBreathN = DBL.Net.num(args.n)
     local burned = 0
     if DBL.NetClient and DBL.NetClient.igniteIds then burned = DBL.NetClient.igniteIds(args.zs) end
     DBL.log(string.format("fire breath accepted: %s zombie(s) chosen by the server, %d set on fire here, %s charge(s) left",
@@ -713,7 +739,7 @@ function Ride.update(player)
     local ground = DBL.floorZ(d.x, d.y, d.z)
     d.ground = ground
     local minAlt = ground + saddle
-    local t = Skill.tier(player)                    -- palier de la compétence (nil : progression désactivée)
+    local t = Skill.tier(player)                    -- palier de la compétence (10 : progression désactivée)
 
     -- toits sous le dragon et sur son chemin : il passe au-dessus (voir Ride.clearance)
     local hardFeet, aheadFeet = Ride.clearance(d, ground)
@@ -739,10 +765,10 @@ function Ride.update(player)
     elseif down then
         alt = alt - CLIMB_RATE * dt
     end
-    -- plafond : le palier au-dessus du sol (0.3 : DBL.MAX_ALT depuis l'étage 0), ou ce qu'il faut pour les toits ;
+    -- plafond : le palier au-dessus du sol, ou ce qu'il faut pour les toits ;
     -- au-dessus (le sol vient de baisser, ou le palier est plus bas), il redescend doucement
     local maxAlt = Skill.maxAlt(t)
-    local cap = math.max((maxAlt and (ground + maxAlt) or DBL.MAX_ALT) + saddle, roofAlt)
+    local cap = math.max(ground + maxAlt + saddle, roofAlt)
     if alt > cap then alt = math.max(cap, math.min(alt, d.z) - CLIMB_RATE * dt) end
     alt = math.max(minAlt, alt)
     -- montée automatique (plus rapide que la descente : on ne peut pas descendre dans un toit)
@@ -1062,6 +1088,7 @@ end
 
 -- Après la mise à jour de tous les personnages, juste avant l'affichage : vol, puis position finale.
 local function onTick()
+    if Ride.predicted then Ride.checkPrediction() end
     if Ride.pending and getTimestampMs() - Ride.pending.at > PENDING_MS then
         DBL.log("no answer from the server to " .. Ride.pending.c)
         Ride.pending = nil

@@ -32,7 +32,12 @@
 --     (transmitRemoveItemFromSquare + unset(IsoFlagType.burning)), et à chaque sauvegarde
 --     (Events.OnSave, déclenché avant l'écriture du monde : GameWindow.save) ;
 --   - un personnage en feu peut allumer un vrai feu sous lui (IsoGameCharacter.SpreadFire, si l'option
---     « le feu se propage » est active) : setFireSpreadProbability(0) l'en empêche.
+--     « le feu se propage » est active) : setFireSpreadProbability(0) l'en empêche ;
+--   - un zombie qui marche dans un de ces feux prend feu (IsoGameCharacter.FireCheck : case marquée « burning »,
+--     marque que IsoFire.update remet à chaque tic : on ne peut pas l'empêcher). 0.4 : ces zombies comptent dans la
+--     limite du souffle (option « Zombies enflammés par souffle ») : ce qui reste après les zombies choisis par le
+--     serveur (b.zombieBudget, posé par DBL_Ride.lua) ; la limite atteinte, les petites flammes de ce souffle
+--     s'éteignent, et un zombie de trop qui vient d'y prendre feu est éteint (Fire.capGroundFires).
 --
 -- Multijoueur : chaque joueur dessine les souffles qu'il voit (le sien tout de suite, ceux des autres à la
 -- réception de « breathFx », DBL_NetClient.lua) ; les lumières sont locales, comme celles des feux du jeu.
@@ -243,8 +248,8 @@ local function isLive(x, y, z)
     return false
 end
 
--- Allume un feu « permanent » (qui ne se propage pas) sur la case, si elle s'y prête.
-local function startGroundFire(fx, fy, z)
+-- Allume un feu « permanent » (qui ne se propage pas) sur la case, si elle s'y prête. b : le souffle.
+local function startGroundFire(fx, fy, z, b)
     if #Fire.groundFires >= GROUND_FIRES_MAX or isLive(fx, fy, z) then return false end
     local cell = getCell()
     local sq = cell and cell:getGridSquare(fx, fy, z)
@@ -263,7 +268,7 @@ local function startGroundFire(fx, fy, z)
     f:setLifeStage(2)                       -- grand feu (Fire_03 + Smoke_03)
     f:setLightRadius(6)
     sq:AddTileObject(f)
-    table.insert(Fire.groundFires, { x = fx, y = fy, z = z, obj = f, t = 0, life = rr(4, 8), stage = 2 })
+    table.insert(Fire.groundFires, { x = fx, y = fy, z = z, obj = f, t = 0, life = rr(4, 8), stage = 2, breath = b })
     table.insert(fireStore(), { x = fx, y = fy, z = z })
     Fire.stats.fires = Fire.stats.fires + 1
     return true
@@ -314,6 +319,75 @@ local function cleanPending()
             DBL.log(string.format("ground fire left from a save removed at %d,%d,%d", e.x, e.y, e.z))
         end
     end
+end
+
+-- ---------------------------------------------------------------- limite de zombies (0.4)
+-- Zombies en feu près de l'impact au moment où le souffle pose ses petites flammes.
+function Fire.snapshotBurning(b)
+    b.preBurning = {}
+    local cell = getCell()
+    if not cell then return end
+    local zl = cell:getZombieList()
+    for i = 0, zl:size() - 1 do
+        local z = zl:get(i)
+        if z and z:isOnFire() and abs(z:getX() - b.ix) < 12 and abs(z:getY() - b.iy) < 12 then b.preBurning[z] = true end
+    end
+end
+
+-- Éteint (et oublie) toutes les petites flammes de ce souffle.
+local function putOut(b)
+    local list = Fire.groundFires
+    for i = #list, 1, -1 do
+        local g = list[i]
+        if g.breath == b then
+            if clearSquare(g.x, g.y, g.z, g.obj) then forget(g.x, g.y, g.z) end
+            table.remove(list, i)
+        end
+    end
+end
+
+-- Un zombie qui vient de prendre feu sur une de nos petites flammes compte dans la limite de son souffle ; au-delà,
+-- il est éteint, et les flammes de ce souffle aussi. Renvoie le nombre de zombies éteints.
+function Fire.capGroundFires()
+    local list = Fire.groundFires
+    if #list == 0 then return 0 end
+    local at, n = {}, 0
+    for _, g in ipairs(list) do
+        if g.breath and g.breath.zombieBudget ~= nil then
+            at[g.x .. "," .. g.y .. "," .. g.z] = g
+            n = n + 1
+        end
+    end
+    local cell = getCell()
+    if not cell or n == 0 then return 0 end
+    local zl = cell:getZombieList()
+    local stopped, full = 0, {}
+    for i = 0, zl:size() - 1 do
+        local z = zl:get(i)
+        if z and z:isOnFire() then
+            local g = at[floor(z:getX()) .. "," .. floor(z:getY()) .. "," .. floor(z:getZ())]
+            local b = g and g.breath
+            if b and not (b.preBurning and b.preBurning[z]) then
+                b.counted = b.counted or {}
+                if not b.counted[z] then
+                    b.counted[z] = true
+                    if b.zombieBudget > 0 then
+                        b.zombieBudget = b.zombieBudget - 1
+                        if b.zombieBudget == 0 then full[b] = true end
+                    else
+                        z:StopBurning()
+                        stopped = stopped + 1
+                        full[b] = true
+                    end
+                end
+            end
+        end
+    end
+    for b in pairs(full) do putOut(b) end
+    if stopped > 0 then
+        DBL.log(string.format("ground fires: %d zombie(s) put out (over the limit per breath)", stopped))
+    end
+    return stopped
 end
 
 -- Les zombies (et le joueur) qui prennent feu dans nos feux ne doivent pas allumer de vrais feux.
@@ -717,11 +791,13 @@ local function emitBreath(b, dt, mpl)
         -- feux au sol, une fois, juste après l'impact
         if b.firesAt and b.t >= b.firesAt then
             b.firesAt = nil
+            -- les zombies déjà en feu à ce moment (choisis par le serveur, ou d'avant) ne comptent pas
+            if b.zombieBudget ~= nil then Fire.snapshotBurning(b) end
             local n, tries = 1 + floor(rnd() * 3), 0
             while n > 0 and tries < 10 do
                 tries = tries + 1
                 local ang, r = TWO_PI * rnd(), 1.6 * sqrt(rnd())
-                local ok, res = pcall(startGroundFire, floor(b.ix + cos(ang) * r), floor(b.iy + sin(ang) * r), b.tz)
+                local ok, res = pcall(startGroundFire, floor(b.ix + cos(ang) * r), floor(b.iy + sin(ang) * r), b.tz, b)
                 if not ok then
                     logError("ground fire", res)
                     break
@@ -825,6 +901,10 @@ function Fire.update()
         if not ok then logError("update", err) end
     else
         Fire.clock = Fire.clock + dt
+    end
+    if #Fire.groundFires > 0 then
+        local ok, err = pcall(Fire.capGroundFires)
+        if not ok then logError("ground fire limit", err) end
     end
     if Fire.clock >= guardAt and (#Fire.groundFires > 0 or Fire.playerSpread ~= nil) then
         guardAt = Fire.clock + 0.25

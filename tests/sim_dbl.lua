@@ -65,7 +65,8 @@ local clockMs = 0
 local worldHours = 100
 getTimestampMs = function() return clockMs end
 getGameTime = function() return { getWorldAgeHours = function() return worldHours end } end
--- Progression = false : les scénarios 1 à 5 vérifient le comportement de la 0.3 (option désactivée = tout permis)
+-- Progression = false : les scénarios 1 à 5 vérifient le vol et le souffle de la 0.3 (option désactivée = tout
+-- débloqué comme au niveau 10)
 SandboxVars = { DragonBloodline = { WildDragons = 1, PassHours = 4.0, AttackChance = 100, AttackDamage = 1.0,
                                     RidersAreSafe = true, FlightSpeed = 1.0, BreathBurns = true,
                                     GroundFires = true, Progression = false, SkillXP = 1.0, BreathCharges = 3,
@@ -268,6 +269,7 @@ local function newZombie(x, y, z)
     function zz:isOnFire() return self.fire end
     function zz:getFireSpreadProbability() return self.spread end
     function zz:setFireSpreadProbability(v) self.spread = v end
+    function zz:StopBurning() self.fire = false end
     table.insert(zombies, zz)
     return zz
 end
@@ -451,7 +453,9 @@ local function newPlayer(rider)
     function p:isOnFire() return self.onFire == true end
     function p:getFireSpreadProbability() return self.spread or 6 end
     function p:setFireSpreadProbability(v) self.spread = v end
-    function p:isExistInTheWorld() return true end
+    -- « dans le monde » (IsoMovingObject.isExistInTheWorld : une case, et le personnage dans sa liste) : addXp
+    -- ne fait rien sinon (LuaManager$GlobalObject.addXp) ; le banc peut le couper (p.inWorld = false)
+    function p:isExistInTheWorld() return self.inWorld ~= false end
     -- XP de la compétence du mod : total, bonus de départ (XPBoosts du métier : 2 ; trait d'une partie 0.3 : 0)
     p.xp, p.boost = 0, 2
     function p:getPerkLevel(perk)
@@ -1138,7 +1142,7 @@ climb(4)
 z6 = DBL.Ride.getDragon().z
 local v0 = speedOver(3, true)
 print(string.format("progression désactivée, niveau 0 : z=%.2f, vitesse %.2f", z6, v0))
-assert(z6 > 2 + saddle6 + 1.0 and math.abs(v0 - 7 * 1.8) < 0.1, "progression désactivée : altitude et course de la 0.3")
+assert(z6 > 2 + saddle6 + 1.0 and math.abs(v0 - 7 * 1.1 * 1.8) < 0.1, "progression désactivée : tout débloqué comme au niveau 10")
 SandboxVars.DragonBloodline.Progression = true
 local xpL = #xpCalls
 local flights = xpSince(xp0, "addXp", 1)
@@ -1226,6 +1230,15 @@ for _, z in ipairs(zombies) do if z.y > 85 and z.y < 95 and z.x > 104 and z.fire
 print(string.format("souffle sur 9 zombies : %d en feu (les plus loin en feu : %d)", litCount(), far))
 assert(litCount() == 6, "6 zombies au plus par souffle")
 assert(not zombies[6].fire, "les plus proches d'abord (celui à 10 cases n'est pas touché)")
+-- petites flammes au sol (solo) : un zombie qui y prend feu compte dans la limite du souffle (ici déjà atteinte)
+assert(#DBL.Fire.groundFires >= 1, "pas de petites flammes au sol après le souffle")
+local gf = DBL.Fire.groundFires[1]
+local walker8 = newZombie(gf.x + 0.5, gf.y + 0.5, gf.z)
+walker8.fire = true                                 -- le jeu l'enflamme (IsoGameCharacter.FireCheck)
+run(0.1)
+print(string.format("zombie entré dans une petite flamme après un souffle à 6 zombies : %s ; flammes restantes %d",
+    walker8.fire and "en feu" or "éteint", #DBL.Fire.groundFires))
+assert(not walker8.fire and #DBL.Fire.groundFires == 0, "petites flammes : un 7e zombie enflammé par le souffle")
 local under = newZombie(121.5, 102.5, 0)            -- dans le bâtiment (sous le toit)
 local outside = newZombie(118.5, 102.5, 0)
 run(2.0)
@@ -1236,6 +1249,16 @@ assert(mine.charges == 1, "deux souffles, deux charges")
 run(2.0); place(60, 60, nil, 1, 0)
 press(Keyboard.KEY_RIGHT); run(1.5)
 assert(mine.charges == 0, "trois souffles : plus de charge")
+-- souffle sans zombie : un zombie qui entre dans ses petites flammes y brûle (il reste de la place dans la limite)
+assert(#DBL.Fire.groundFires >= 1, "pas de petites flammes au sol après le souffle sans zombie")
+do
+    local g2 = DBL.Fire.groundFires[1]
+    local walker9 = newZombie(g2.x + 0.5, g2.y + 0.5, g2.z)
+    walker9.fire = true
+    run(0.1)
+    print(string.format("zombie entré dans une petite flamme d'un souffle sans zombie : %s", walker9.fire and "en feu" or "éteint"))
+    assert(walker9.fire and #DBL.Fire.groundFires >= 1, "petites flammes : un zombie dans la limite éteint à tort")
+end
 run(2.0)
 local rb8, h8 = riderBreaths, #halos
 press(Keyboard.KEY_RIGHT); run(0.3)
@@ -1320,8 +1343,13 @@ setLevel(player, 0)
 player.md.DBL_mounted = 1
 DBL.Ride.dragonId = nil
 local xpM = #xpCalls
+player.inWorld = false                              -- pas encore « dans le monde » au bonjour : rien n'est donné…
 fire("OnCreatePlayer", 0, player)
 run(0.5)
+assert(xpSince(xpM, "noMult") == 0 and player:getPerkLevel(PERK) == 0
+    and not (DBL.store().skillGranted or {}).sp, "niveau de départ marqué « donné » sans l'avoir donné")
+player.inWorld = true                               -- … puis il est donné dès que possible (chaque seconde)
+run(1.5)
 local d1, d2 = DBL.getDragon(1), DBL.getDragon(2)
 print(string.format("partie 0.3 : #1 propriétaire %s, nom %s ; #2 sauvage %s ; niveau %d", tostring(d1.owner),
     tostring(d1.nameId), tostring(d2 and d2.wild), player:getPerkLevel(PERK)))
@@ -1337,6 +1365,16 @@ local xpZ = #xpCalls
 local xpBefore = player.xp
 DBL.Skill.addXp(player, 1, "test")
 assert(math.abs(player.xp - xpBefore - 1.0) < 1e-9, "sans bonus de départ : XP × 4 pour compenser le × 0,25 du jeu")
+-- hors du monde (copie du serveur en plein air, en multijoueur) : l'XP est gardée, puis versée
+player.inWorld = false
+xpBefore = player.xp
+DBL.Skill.addXp(player, 1, "test")
+run(1.5)
+assert(player.xp == xpBefore and (DBL.store().xpBank or {}).sp == 4, "hors du monde : XP gardée en réserve")
+player.inWorld = true
+run(1.5)
+print(string.format("XP gardée hors du monde puis versée : +%.2f", player.xp - xpBefore))
+assert(math.abs(player.xp - xpBefore - 1.0) < 1e-9 and (DBL.store().xpBank or {}).sp == nil, "réserve d'XP versée une fois")
 landDismount()
 
 local s = {}; for k, v in pairs(sounds) do table.insert(s, k .. "=" .. v) end
