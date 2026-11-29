@@ -540,6 +540,9 @@ local function newZombie(x, y, z)
     function zz:getX() return self.x end
     function zz:getY() return self.y end
     function zz:getZ() return self.z end
+    function zz:setX(v) assert(type(v) == "number", "setX"); self.x = v end
+    function zz:setY(v) assert(type(v) == "number", "setY"); self.y = v end
+    function zz:isRemoteZombie() return self.remote == true end
     function zz:isDead() return self.dead == true end
     function zz:Kill(killer) self.dead = true end                         -- 0.5 : griffé par le dragon (lien 80)
     function zz:SetOnFire() self.fire = true end
@@ -2736,6 +2739,30 @@ do
     keepLanded(mine)
 end
 print("   remonter pendant une marche automatique : chemin annulé, isMoving remis à faux, cavalier assis")
+-- ---------------------------------------------------------------- zombie collé au cavalier posé (0.5.3)
+-- Test en jeu de la 0.5.2 : un zombie arrivé exactement sur la position du cavalier (no-clip) faisait lever une
+-- erreur au jeu à chaque image (LungeState, vecteur nul). Il doit être décalé sur le côté.
+do
+    press(Keyboard.KEY_LEFT)
+    assert(DBL.Ride.isMounted(), "zombie collé : pas monté")
+    run(1)
+    local zc = zombies[1]
+    zc.x, zc.y, zc.z, zc.remote = player.x, player.y, 0, false
+    fire("OnZombieUpdate", zc)
+    local dd = math.sqrt((zc.x - player.x) ^ 2 + (zc.y - player.y) ^ 2)
+    assert(dd >= 0.1, string.format("zombie collé au cavalier pas décalé (%.3f case)", dd))
+    zc.x, zc.y, zc.remote = player.x, player.y, true
+    fire("OnZombieUpdate", zc)
+    assert(zc.x == player.x and zc.y == player.y, "zombie collé : une copie distante ne doit pas être déplacée par ce jeu")
+    zc.remote = false
+    landDismount()
+    keepLanded(mine)
+    zc.x, zc.y = player.x, player.y
+    fire("OnZombieUpdate", zc)
+    assert(zc.x == player.x and zc.y == player.y, "zombie collé : déplacé alors que le joueur est à pied")
+    zc.x, zc.y, zc.z = 101, 90, 0
+end
+print("   zombie collé au cavalier posé : décalé sur le côté (seulement les siens, seulement monté)")
 -- ---------------------------------------------------------------- Renommer : grisé au-delà de ce que le serveur accepte
 player.x, player.y = mine.x + Dragon.RENAME_DIST + 1.5, mine.y
 local menu = newMenu()

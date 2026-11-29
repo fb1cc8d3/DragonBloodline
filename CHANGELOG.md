@@ -2,6 +2,31 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.5.3 — 2026-11-29
+
+Après le test en jeu de la 0.5.2 (journal du joueur).
+
+- **Plus d'erreur du jeu avec les zombies collés au cavalier** : posé au milieu des zombies, 54 lignes d'erreur
+  `Forward Direction cannot be zero length vector` (`LungeState.execute` → `setForwardDirection`, 27 fois). Le cavalier
+  n'a pas de collision (no-clip, pour voler) : un zombie qui l'attaque peut arriver exactement sur sa position, et son
+  état « lunge » se tourne alors vers un vecteur nul. Un zombie contrôlé par ce jeu, à moins de 5 cm du cavalier ou du
+  passager, est maintenant décalé de 15 cm sur le côté du dragon (`Events.OnZombieUpdate`, qui part après la mise à
+  jour du zombie : corrigé pour l'image suivante). Une copie distante (multijoueur) n'est pas touchée.
+- Banc solo : zombie posé sur le cavalier décalé ; copie distante et joueur à pied non touchés (la version sans le
+  décalage y échoue).
+
+**Test en jeu de la 0.5.2** (2026-11-29, solo, `-debug` ; `console.txt`) :
+- ✅ partie sauvegardée en selle : la monture reprend au chargement (`ride resumed`)
+- ✅ descendu puis remonté : plus de cavalier qui se relève (aucune ligne `rider was standing`)
+- ✅ dragon posé au milieu des zombies : blessé jusqu'à 0 en environ 2 minutes, puis enfui à son nid pour 12 heures de
+  jeu (« Il s'est enfui »), le cavalier posé au sol sans dégâts — comme prévu
+- ❌ erreurs du jeu avec les zombies collés au cavalier (corrigé ici)
+
+Tests :
+- ✅ bancs hors jeu solo (`real` et données d'essai), multijoueur (`--real`), `--selftest`, histoire : OK
+- ⏳ en jeu : plus d'erreur `LungeState` avec des zombies autour du dragon posé ; la fiche (Info) ; la faim ; le retour du
+  dragon 12 heures après sa fuite
+
 ## 0.5.2 — 2026-11-29
 
 Après le test en jeu de la 0.5.1 : « le personnage s'est remis à marcher sur le dragon ».

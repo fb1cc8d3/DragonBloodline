@@ -1205,8 +1205,37 @@ function Ride.drawLabel()
     end
 end
 
+-- Zombies collés au cavalier (0.5.3). Le cavalier n'a pas de collision (no-clip, pour voler à travers tout) : posé, un
+-- zombie qui l'attaque peut arriver exactement sur sa position (x, y). L'état « lunge » du jeu le tourne alors vers un
+-- vecteur nul et le jeu lève une erreur à chaque image (LungeState.execute -> setForwardDirection : « Forward Direction
+-- cannot be zero length vector » ; test en jeu de la 0.5.2 : 27 fois). Un zombie de ce jeu (pas une copie distante :
+-- seul le jeu qui le contrôle fait son état) à moins de 5 cm du cavalier ou du passager est décalé de 15 cm sur le
+-- côté du dragon. OnZombieUpdate part après la mise à jour du zombie (IsoZombie.update) : corrigé pour l'image suivante.
+local NUDGE_D2, NUDGE_STEP = 0.05 * 0.05, 0.15
+function Ride.nudgeZombie(z)
+    if not (Ride.dragonId or Ride.passengerOf) or z == nil or z:isRemoteZombie() then return false end
+    local p = getSpecificPlayer(0)
+    if not p or p:isDead() then return false end
+    local px, py = p:getX(), p:getY()
+    local dx, dy = z:getX() - px, z:getY() - py
+    if dx * dx + dy * dy > NUDGE_D2 or math.abs(z:getZ() - p:getZ()) > 1.5 then return false end
+    local d = Ride.getDragon() or Ride.getPassengerDragon()
+    local sx, sy = 0, 1
+    if d and d.hx and d.hy and d.hx * d.hx + d.hy * d.hy > 1e-6 then sx, sy = -d.hy, d.hx end
+    z:setX(px + sx * NUDGE_STEP)
+    z:setY(py + sy * NUDGE_STEP)
+    Ride.nudged = (Ride.nudged or 0) + 1
+    DBL.logEvery("nudge", 10000, string.format("zombie stuck on the rider moved aside (x%d)", Ride.nudged))
+    return true
+end
+
 Events.OnPlayerUpdate.Add(pin)
 Events.OnTick.Add(onTick)
+Events.OnZombieUpdate.Add(function(z)
+    if not (Ride.dragonId or Ride.passengerOf) then return end
+    local ok, err = pcall(Ride.nudgeZombie, z)
+    if not ok then DBL.logEvery("nudgeerr", 10000, "zombie nudge: " .. tostring(err)) end
+end)
 Events.OnPreUIDraw.Add(function()
     local ok, err = pcall(Ride.drawLabel)
     if not ok then DBL.logEvery("labelerr", 10000, "ride label error: " .. tostring(err)) end
