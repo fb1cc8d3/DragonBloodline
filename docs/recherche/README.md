@@ -19,7 +19,7 @@ outils utiles ont été copiés dans `outils/`, les images dans `images/`.
 | [10_dragon_actuel_equilibrage.md](10_dragon_actuel_equilibrage.md) | 2026-11-29 : tout ce que le dragon de la 0.3.2 donne, avec les chiffres, pourquoi c'est trop fort, 13 leviers d'équilibrage (0.4–0.5) |
 | [11_univers_histoire.md](11_univers_histoire.md) | 2026-11-29 : l'univers du jeu (événement de Knox), les moyens de raconter une histoire en jeu pour un mod, trois directions pour les dragons, noms (0.4) |
 | [12_icones.md](12_icones.md) | 2026-11-29 : icônes du jeu mesurées (32 × 32 pour les objets, 64 × 64 et 4 gris pour les métiers), trois styles proposés au joueur ; scripts dans `../outils/icones/` (0.4) |
-| [13_robes.md](13_robes.md) | 2026-11-29 : robes du dragon : 12 versions peintes (3 par robe), rendus comparables, faisabilité (même maillage, une texture et un script de modèle par robe), démonstration de forme ; R1, N3, G1, P3 retenues ; outils dans `../outils/robes/` (0.4.2) |
+| [13_robes.md](13_robes.md) | 2026-11-29 : robes du dragon : 12 versions peintes (3 par robe), rendus comparables, faisabilité (même maillage, une texture et un script de modèle par robe), démonstration de forme ; R1, N3, G1, P3 retenues ; outils dans `../outils/robes/` (0.4.2) ; § 9 : les trois formes de la 0.4.3 (massif, élancé, vieux bélier : méthode, preuve, contrôle, mesures, intégration ; `../outils/formes_dragon.py`) |
 
 Outils (`outils/`, Python standard, lancés avec `python3 -I`) :
 - `disasm.py`, `jd.py`, `xref.py`, `find_ref.py`, `lvt.py` : lire le code compilé du jeu (`projectzomboid.jar`) ;

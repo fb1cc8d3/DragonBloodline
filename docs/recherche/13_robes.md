@@ -252,3 +252,69 @@ pondéré, Pie rare) dans `DBL_Sim`/`DBL_Server`, `DBL_Render` (exemplaires et p
 - Dépôt : `make_dragon3d.py`, `dragon_peinture.py`, `DBL_Render.lua`, `docs/modele3d.md`, `docs/recherche/11_univers_histoire.md`
   (§ 4 B, § 6), CHANGELOG 0.3.1 ; mesures de style A1 de la 0.3.1 (notes de travail, hors dépôt).
 - Capture d'écran du joueur (privée, hors dépôt), convertie en BMP par `sips`.
+
+## 9. Les formes de la 0.4.3 (Massif, Élancé, Vieux bélier)
+
+Rapport de l'agent des formes (2026-11-29), résumé sans les chemins de travail. Le joueur a choisi, après la
+démonstration du § 6 et des essais : **Noir de gouffre = « Massif des gouffres »** (corps épais, cou court, cornes de
+buffle, 12 % plus grand), **Gris de rivière = « Élancé »** (cou et queue de héron, ailes longues), **Pie calcaire =
+« Vieux bélier »** (cornes enroulées, collerette) ; la Rouille des collines garde la forme actuelle. Outil :
+`docs/outils/formes_dragon.py` (un seul fichier, Python standard, n'utilise que `make_dragon3d.py`,
+`dragon_peinture.py` et le modèle de `sources/`).
+
+**Méthode.**
+- Déformation **par os** : chaque os a une échelle (épaisseur, longueur, épaisseur) dans son propre repère ; matrice
+  de peau = W'_j · S_j · IBM_j ; la translation locale de chaque os enfant est multipliée par l'échelle de son parent,
+  au repos et dans chaque clé d'animation. Le squelette s'allonge, les animations restent les mêmes rotations ; mêmes
+  poids, mêmes faces : pas de trou.
+- **Cornes** (une grande et une collerette de 4 pointes de chaque côté) recoupées deux fois pour pouvoir les courber
+  (longueur, épaisseur, visée, arc, spirale ; la base ne bouge pas) ; **crête** du dos poussée hors de la selle ;
+  **échelle générale** (massif × 1,12).
+- **Selle refaite** sur chaque corps par `Saddle.build` de `make_dragon3d.py` (rayons lancés sur la peau du corps
+  déformé, à la taille d'un personnage du jeu) : plus étirée de 40 % sur le massif comme dans la démonstration. Même
+  nombre de sommets et de faces que la selle actuelle (vérifié à chaque génération) : chaque coin de face garde les UV
+  de la selle actuelle, les textures N3, G1 et P3 restent justes. Point de selle (hanches du cavalier) recalculé sur
+  le nouveau siège ; point **passager** par image (0,6 case derrière la selle, à la hauteur du dos ou de la
+  couverture à cet endroit).
+- **Preuve** : la forme actuelle, passée par exactement le même chemin (squelette mis à l'échelle × 1, selle refaite,
+  UV transférées), redonne les **75 `.glb` du mod octet pour octet** et ses **75 points** de selle et de gueule
+  (`formes_dragon.py <dépôt> <sortie> verifier`, 6,5 s). Refait depuis le dépôt à l'intégration : 75/75 identiques ; et
+  `generer` redonne les 450 fichiers des trois formes intégrés au mod octet pour octet.
+
+**Contrôle des 3 × 75 images** (`controle`) : aucun trou (écart nul à toutes les coutures) ; 5 à 23 triangles
+retournés sur 3 682 au plus par image, presque tous de petites faces de sangles et d'étriers dont le sens suit le
+nouveau corps ; croisements autour de la selle du même ordre que sur la forme actuelle (qui en a déjà, cachés) ;
+aucun croisement visible en gros plan sur 4 images et 2 côtés.
+
+**Mesures.**
+
+| | Actuelle (R) | massif (N) | elance (G) | belier (P) |
+|---|---|---|---|---|
+| Échelle générale | 1 | 1,12 | 1 | 1 |
+| Envergure en vol plané (cases) | 8,0 | 8,8 | 9,0 | 8,0 |
+| Selle au repos / en vol (étage) | 0,800 / 0,818 | 0,957 / 0,993 | 0,841 / 0,850 | 0,779 / 0,793 |
+| Passager, z moyen au repos / en vol (étage) | = selle | 0,908 / 0,893 | 0,777 / 0,755 | 0,755 / 0,729 |
+| Gueule au repos (cases devant ; étage) | 2,46 ; 0,73 | 2,49 ; 0,73 | 2,85 ; 0,92 | 2,53 ; 0,68 |
+| Gueule en vol | 2,86 ; 0,49 | 2,79 ; 0,53 | 3,50 ; 0,55 | 2,89 ; 0,44 |
+| Tronc sous les jambes du cavalier (demi-largeur, case) | 0,43 | 0,53 | 0,35 | 0,39 |
+| 75 `.glb` | 12,3 Mo | 13,3 Mo | 13,5 Mo | 13,5 Mo |
+| Sommets / triangles | 4 478 / 3 292 | 4 816 / 3 682 | 4 898 / 3 682 | 4 914 / 3 682 |
+| 72 images 2D | 1,6 Mo | 1,4 Mo | 2,0 Mo | 1,7 Mo |
+
+Les + 390 triangles viennent des cornes recoupées. Génération : environ 25 s par forme (75 images 3D en 2 à 5 s,
+images 2D en 20 s), 1 min 15 pour les trois sur 8 cœurs.
+
+**Intégration (0.4.3).** Fichiers du paquet copiés tels quels dans `media/` : `models_X/DragonBloodline/<forme>/`,
+`scripts/DragonBloodline/DBL_Models3D_<forme>.txt` (modèles `<image>_Nmassif`, `_Gelance`, `_Pbelier` : noms
+nouveaux, rien n'est remplacé), `lua/shared/DragonBloodline/DBL_ModelData_<forme>.lua` (`SHAPES_DATA.<forme>`, même
+contrat que `MODEL`, `scale = 1.0` : l'échelle est déjà dans les fichiers) et `DBL_SpriteData_<forme>.lua`
+(`SHAPES_SPRITES.<forme>`, `folder`), `textures/DragonBloodline/<forme>/`. Dans `DBL_Robes.lua` : trois entrées de
+`Robes.SHAPES` et le champ `shape` des robes N, G, P. Ce que la 0.4.3 ajoute au code de la 0.4.2 : images 2D lues
+dans le dossier de la forme, passager assis sur le point `passenger` de l'image (`Render.passengerWorld`), cône du
+souffle parti de la gueule de la forme (`Robes.mouthShift`, chez le joueur et sur le serveur), préchargement des
+modèles de chaque robe dans sa forme, forme actuelle si les fichiers d'une forme manquent (`Robes.shapeOfRobe`).
+Le cavalier garde la même pose de jeu : sur le massif, ses mollets entrent d'environ 0,1 case de plus dans les
+flancs ; aux genoux, l'écart est de 0,02 case au plus.
+
+**Images** : `docs/images/formes_vol.png`, `formes_sol.png` (rendus `formes_4_vol.png`, `formes_4_sol.png` de l'outil,
+cap 200° en vol et 120° posé, même échelle, alignés sur la selle, fond neutre ; aucune capture d'écran).
