@@ -15,5 +15,17 @@
     "Sandbox_DragonBloodline_BreathBurns": "Fire breath burns buildings and trees",
     "Sandbox_DragonBloodline_BreathBurns_tooltip": "Your dragon's fire breath starts real game fires on what it hits: roofs and floors of houses and buildings, trees, walls, grass (at most 4 per breath). These fires spread and destroy like any fire in the game (game option \"Fire Spread\"): mind your base. Wild dragons never start them. Unchecked: only zombies catch fire.",
     "Sandbox_DragonBloodline_GroundFires": "Short flames on the ground",
-    "Sandbox_DragonBloodline_GroundFires_tooltip": "The fire breath of a ridden dragon leaves a few small flames burning for a few seconds where it hits. They never spread and do not burn the ground (anything walking into them catches fire). Safe for the map, unlike the option above."
+    "Sandbox_DragonBloodline_GroundFires_tooltip": "The fire breath of a ridden dragon leaves a few small flames burning for a few seconds where it hits. They never spread and do not burn the ground (anything walking into them catches fire). Safe for the map, unlike the option above.",
+    "Sandbox_DragonBloodline_Progression": "Dragon rider progression",
+    "Sandbox_DragonBloodline_Progression_tooltip": "The Dragon Handling skill unlocks altitude, speed, running in flight, fire breath and its delay, real fires and the passenger step by step (see the skills window). Unchecked: everything is allowed from the start, as in 0.3.",
+    "Sandbox_DragonBloodline_SkillXP": "Dragon Handling XP",
+    "Sandbox_DragonBloodline_SkillXP_tooltip": "Multiplies the skill XP given by the mod: flying your dragon, zombies set on fire, soft landings, calls. 1 = normal (about 10 hours of flight for level 10).",
+    "Sandbox_DragonBloodline_DragonHandlingXP": "XP multiplier: Dragon Handling",
+    "Sandbox_DragonBloodline_DragonHandlingXP_tooltip": "Only used when the game option \"Use Global XP Multiplier\" is unchecked, like the game's per-skill multipliers.",
+    "Sandbox_DragonBloodline_BreathCharges": "Breaths in reserve",
+    "Sandbox_DragonBloodline_BreathCharges_tooltip": "How many fire breaths your dragon keeps in reserve. Each breath uses one; they come back over time (next option).",
+    "Sandbox_DragonBloodline_BreathRechargeMinutes": "Minutes to regain a breath",
+    "Sandbox_DragonBloodline_BreathRechargeMinutes_tooltip": "Game minutes for your dragon to regain one breath. 20 = about 1 minute 15 real time with the default day length.",
+    "Sandbox_DragonBloodline_BreathMaxZombies": "Zombies set on fire per breath",
+    "Sandbox_DragonBloodline_BreathMaxZombies_tooltip": "Most zombies a single breath sets on fire (the nearest in front of the dragon). The breath never hits a zombie under a roof or inside a building."
 }

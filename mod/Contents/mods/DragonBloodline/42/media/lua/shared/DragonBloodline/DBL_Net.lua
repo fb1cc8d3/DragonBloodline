@@ -38,6 +38,23 @@ function DBL.userName(player)
     return player:getUsername()
 end
 
+-- Le compte du joueur, à qui appartient son dragon (0.4) : le nom du compte en multijoueur (jamais le numéro
+-- en ligne, qui change à chaque connexion) ; "sp" en solo (un seul joueur, le dragon de la partie).
+function DBL.account(player)
+    if player == nil then return nil end
+    if DBL.mode() == "sp" then return "sp" end
+    return player:getUsername()
+end
+
+-- Le joueur en ligne de ce compte (serveur ou solo), ou nil.
+function DBL.playerByAccount(account)
+    if account == nil then return nil end
+    for _, p in ipairs(DBL.onlinePlayers()) do
+        if DBL.account(p) == account then return p end
+    end
+    return nil
+end
+
 -- Le joueur qui a ce numéro (sur le serveur : sa copie ; chez un joueur : lui-même ou la copie d'un autre).
 function DBL.playerByNetId(id)
     if id == nil then return nil end

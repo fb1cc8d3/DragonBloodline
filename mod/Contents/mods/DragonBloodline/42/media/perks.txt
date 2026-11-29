@@ -1,0 +1,28 @@
+/*
+    Dragon Bloodline : la compétence « Dressage de dragon » (DBL_DragonHandling), 0.4.
+    Le jeu lit ce fichier au démarrage, chez le joueur et sur le serveur (CustomPerks.init, recherche 09 § A.1),
+    AVANT les scripts : le métier « Dragonnier » peut donc écrire XPBoosts = DBL_DragonHandling=2.
+    Rangée dans « Activités agricoles », à côté de l'Élevage. Le jeu multiplie chaque palier par 1,5 :
+    niveau 10 ≈ 3 750 XP, environ 10 heures de vol (docs/plan_0.4.md). Nom et descriptions par niveau :
+    IGUI_perks_DBL_DragonHandling, IGUI_perks_DBL_DragonHandling_Description et _Description1 à 10
+    (Translate/*/IG_UI.json, lus par ISSkillProgressBar.updateTooltip).
+    Ce que chaque niveau débloque : lua/shared/DragonBloodline/DBL_Skill.lua.
+*/
+VERSION = 1,
+
+perk DBL_DragonHandling
+{
+    parent = FarmingCategory,
+    translation = DBL_DragonHandling,
+    passive = false,
+    xp1 = 40,
+    xp2 = 60,
+    xp3 = 90,
+    xp4 = 130,
+    xp5 = 180,
+    xp6 = 240,
+    xp7 = 310,
+    xp8 = 390,
+    xp9 = 480,
+    xp10 = 580,
+}

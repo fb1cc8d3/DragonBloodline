@@ -1,0 +1,29 @@
+/*
+    Dragon Bloodline : le métier « Dragonnier » (0.4, choix 1C du plan).
+    Comme les métiers du jeu (media/scripts/generated/characters/character_professions.txt) : −8 points comme
+    Vétéran, il donne le trait « Lignée de dragonniers » (trait de métier, DBL_Traits.txt), +2 en Dressage de
+    dragon (la compétence du mod, media/perks.txt, lue avant les scripts) et +1 en Élevage. Le bonus de départ
+    évite aussi que le jeu ne donne que 25 % de l'XP de la compétence (recherche 09 § A.7).
+    Nom et description : UI_prof_DBL_DragonRider et UI_profdesc_DBL_DragonRider (Translate/*/UI.json) ; le jeu
+    ajoute lui-même les bonus et le trait à la description (MainCreationMethods.SetProfessionDescription).
+    Icône provisoire : celle de l'éleveur (profession_rancher), en attendant la page de variantes.
+    L'identifiant est déclaré dans media/registries.lua.
+*/
+module DragonBloodline
+{
+    imports
+    {
+        Base
+    }
+
+    character_profession_definition dragonbloodline:dragonrider_job
+    {
+        CharacterProfession = dragonbloodline:dragonrider_job,
+        Cost = -8,
+        UIName = UI_prof_DBL_DragonRider,
+        UIDescription = UI_profdesc_DBL_DragonRider,
+        IconPathName = profession_rancher,
+        GrantedTraits = dragonbloodline:dragonrider,
+        XPBoosts = DBL_DragonHandling=2;Husbandry=1,
+    }
+}

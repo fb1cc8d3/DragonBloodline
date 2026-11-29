@@ -35,6 +35,7 @@ function H.new(opts)
     self.missSeen, self.writeSeen = 0, 0
     self.violations, self.startFireCalls, self.serverFires, self.fireLog = {}, {}, {}, {}
     self.noises, self.fallDamage, self.speedViolations = {}, {}, {}
+    self.xpLog = {}                      -- XP donnée par le serveur (addXp), dans l'ordre
     self.syntaxProblems = {}
     self.netKey = 0
     self.world = W.new(self)
@@ -150,6 +151,7 @@ function H:disconnect(p)
     p.connected = false
     self.net:dropFrom(p)
     p.inbox = {}
+    p.xpInbox = {}
     local id = p.localPlayer._id
     local sp = self.server.players[id]
     if sp then sp._gone = true; self.server.players[id] = nil end

@@ -247,6 +247,31 @@ return function(opts)
     H:teleport(A, 100.5, 100.5, 0)
     H:run(0.5)
 
+    section("compétence du mod et XP (0.4, recherche 09 § A)")
+    local pk = S.env.Perks.FromString("DBL_DragonHandling")
+    ok(pk ~= S.env.Perks.MAX and A.env.Perks.FromString("Inconnue") == A.env.Perks.MAX, "Perks.FromString : compétence du mod, sinon Perks.MAX")
+    local spA = S.players[3]
+    local xp0 = spA._xp
+    S.env.addXp(spA, pk, 3)
+    ok(math.abs(spA._xp - xp0 - 3 * 1.33) < 1e-9, "addXp sur le serveur : × 1,33 avec un bonus de départ de 2")
+    local xpB = S.players[7]._xp
+    S.env.addXp(S.players[7], pk, 4)
+    ok(math.abs(S.players[7]._xp - xpB - 1) < 1e-9, "sans bonus de départ : × 0,25")
+    local lpA = A.localPlayer
+    local before = lpA._xp
+    A.env.addXp(lpA, A.env.Perks.FromString("DBL_DragonHandling"), 100)
+    ok(lpA._xp == before and A.stats.clientAddXp == 1, "addXp chez un joueur en multijoueur : rien")
+    H:run(1.2)
+    ok(math.abs(lpA._xp - spA._xp) < 1e-9, "l'XP du serveur arrive chez le joueur en moins de 1,2 s (PlayerXpPacket)")
+    lpA:getXp():AddXP(A.env.Perks.FromString("DBL_DragonHandling"), 500)
+    ok(lpA._xp > spA._xp, "AddXP sur le joueur local : posée chez lui…")
+    H:run(1.2)
+    ok(math.abs(lpA._xp - spA._xp) < 1e-9, "… puis effacée par la synchro du serveur")
+    spA._xp = Stubs.PERK_TOTAL[4]
+    H:run(1.2)
+    ok(lpA:getPerkLevel(A.env.Perks.FromString("DBL_DragonHandling")) == 4 and lpA:getXp():getPerkBoost(A.env.Perks.FromString("DBL_DragonHandling")) == 2,
+        "getPerkLevel (paliers × 1,5) et getPerkBoost chez le joueur")
+
     section("ModData, déconnexion, outils")
     A.env.ModData.getOrCreate("STmd").v = 5
     A.env.ModData.transmit("STmd")

@@ -108,6 +108,15 @@ au serveur … il n'y a aucun fichier dans server/ ». Avec `--keep-going` : (a)
   serveur il ne fait rien ; `playSoundImpl(nom, false, nil)` et `playClip` sont locaux (R3 §4). Chaque client garde
   le journal de ses sons, pour repérer les doubles.
 
+**Compétence du mod et XP** (0.4, recherche 09 § A)
+- `Perks.FromString("DBL_DragonHandling")` (sinon `Perks.MAX`), paliers de `media/perks.txt` × 1,5 ; `getPerkLevel`,
+  `getXp():getXP / getPerkBoost / AddXP` (joueur local seulement) ; bonus de départ (`spec.boost`, 2 pour un
+  dragonnier, 0 sinon) : × 0,25 / 1 / 1,33 / 1,66 ; `spec.level` = niveau de départ.
+- `addXp` / `addXpNoMultiplier` : serveur → XP posée sur sa copie (journal `H.xpLog`) ; client → rien (compté).
+  Le serveur renvoie l'XP au joueur une fois par seconde (PlayerXpPacket), par une file à latence fixe qui ne tire
+  pas sur le hasard du réseau (l'ordre des autres paquets reste celui d'avant la 0.4).
+- `getTextManager():DrawStringCentre` et `UIFont` chez les clients (texte du dragon monté).
+
 **Dessin** (clients) : renderer à 10 ou 21 arguments et mode additif (repris de `sim_dbl.lua`), `Render3DItem`,
 `instanceItem`, `getTexture`, `isoToScreenX/Y` (zoom arrière fixe : 24 pixels par case, environ 50 cases visibles).
 
@@ -137,6 +146,18 @@ au serveur … il n'y a aucun fichier dans server/ ». Avec `--keep-going` : (a)
 | g | A se pose (dragon en `idle`) et descend 0,5 s après : A et B au sol, sans chute (> 0,5 étage) ni blessure, sans noclip ; `DBL_Riding` retiré partout (aussi sur les copies de C) |
 | i (au sol) | `mount` de C sans le trait, touche d'action de C, `board` de B sur un dragon sans cavalier : refusés |
 | h | A remonte, B derrière, décollage à z ≈ 5 ; A se déconnecte : B descend avec le dragon (pas plus de 0,5 étage par image) et est libéré au sol en moins de 30 s, sans chute ni blessure ; C ne voit plus A |
+
+Scénarios de la 0.4 (`docs/plan_0.4.md`, option « Progression » activée ; sautés pour le mod de référence) : un
+nouveau dragonnier D (et E pour le propriétaire) se connecte après (h).
+
+| | Vérifie |
+|---|---|
+| j | dragon créé au nid au bonjour, `dst` à D seulement ; niveau 0 : plafond de 2 étages chez D et sur le serveur (`ride` forgé à z 6,5 ramené), saut forgé limité à la vitesse du palier, souffle refusé (jeu et serveur), passager refusé ; niveau 4 : passager ; niveau 5 : vrai incendie |
+| k | XP donnée par le serveur seulement (vol, atterrissage doux une fois, appel au plus une fois par heure de jeu), arrivée chez D par la synchro |
+| l | endurance : avertissement à 25 %, épuisé → posé tout seul même en tenant « monter », montée et décollage refusés (jeu et serveur), reposé à 30 % |
+| m | 6 zombies sur 8 (les plus proches, enflammés chez leur propriétaire), 3 charges puis refus (jeu et serveur), recharge en 20 minutes de jeu, délai du palier |
+| n | E (autre dragonnier) ne monte pas le dragon de D, dragon sauvage refusé, « Renommer » par D seulement, 30 caractères |
+| o | le dragon repart, reste au nid (position gardée), revient à l'appel avec son nom ; celui de A (déconnecté) aussi au nid |
 
 Bilan : appels interdits, anti-triche de vitesse, commandes jetées, résumé des commandes (nombre et taille moyenne).
 Les tolérances sont dans la table `TOL` en tête de `mp/scenarios.lua`. Elles valent pour une latence normale : le mod

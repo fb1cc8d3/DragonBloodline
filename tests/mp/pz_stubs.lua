@@ -28,6 +28,43 @@ function Vehicle.m:getZ() return 0 end
 function Vehicle.m:getId() return self._id end
 Stubs.Vehicle = Vehicle
 
+-- ---------------------------------------------------------------- compétence du mod et XP (recherche 09 § A)
+-- media/perks.txt est lu au démarrage, chez chaque joueur et sur le serveur (CustomPerks.init) ; le jeu multiplie
+-- chaque palier par 1,5 (PerkFactory.AddPerk). Perks.FromString d'un nom inconnu → Perks.MAX.
+local PERK_XP = { 40, 60, 90, 130, 180, 240, 310, 390, 480, 580 }
+local PERK_TOTAL = {}
+do local t = 0; for i, v in ipairs(PERK_XP) do t = t + v * 1.5; PERK_TOTAL[i] = t end end
+Stubs.PERK_TOTAL = PERK_TOTAL
+local Perk = Strict.class("PerkFactory$Perk")
+function Perk.m:getId() return self._name end
+function Perk.m:getName() return self._name end
+function Perk.m:getTotalXpForLevel(n) return n <= 0 and 0 or PERK_TOTAL[math.min(10, n)] end
+-- bonus de départ (XPBoosts) : 0 → × 0,25 ; 1 → × 1 ; 2 → × 1,33 ; 3 et plus → × 1,66 (AddXP 490–509)
+local BOOST_MULT = { [0] = 0.25, [1] = 1.0, [2] = 1.33, [3] = 1.66 }
+local XPObj = Strict.class("IsoGameCharacter$XP")
+local function checkPerk(xp, perk, what)
+    if not (Strict.instanceof(perk, "PerkFactory$Perk") and perk._proc == xp._proc) then
+        error(what .. " : compétence d'un autre processus ou invalide", 3)
+    end
+end
+-- AddXP(perk, n [, sansMult [, halo]]) : seulement sur le joueur local (AddXP(Perk,F) 0–36) ; un client qui
+-- s'ajoute de l'XP la voit effacée par la synchro du serveur (une fois par seconde, PlayerXpPacket)
+function XPObj.m:AddXP(perk, n, noMult)
+    checkPerk(self, perk, "AddXP")
+    local p = self._player
+    if p._kind ~= "local" then return end
+    p._proc.stats.clientXp = (p._proc.stats.clientXp or 0) + 1
+    p._xp = math.min(PERK_TOTAL[10], p._xp + (noMult == true and n or n * (BOOST_MULT[math.min(3, p._boost)] or 0.25)))
+end
+function XPObj.m:getXP(perk) checkPerk(self, perk, "getXP"); return self._player._xp end
+function XPObj.m:getPerkBoost(perk) checkPerk(self, perk, "getPerkBoost"); return self._player._boost end
+function XPObj.m:getMultiplier() return 0 end
+Stubs.levelOf = function(xp)
+    local lv = 0
+    for i = 1, 10 do if xp >= PERK_TOTAL[i] - 1e-9 then lv = i end end
+    return lv
+end
+
 local Trait = Strict.class("CharacterTrait")
 function Trait.m:getName() return self._id end
 local ResLoc = Strict.class("ResourceLocation")
@@ -114,6 +151,9 @@ function Stubs.newPlayer(proc, spec, kind)
     })
     p._bd = BodyDamage.new({ _proc = proc, _parts = {} })
     if spec.trait then p._traits["dragonbloodline:dragonrider"] = true end
+    -- compétence du mod : XP totale et bonus de départ (métier Dragonnier : 2 ; sans métier : 0)
+    p._xp = spec.level and PERK_TOTAL[spec.level] or 0
+    p._boost = spec.boost or (spec.trait and 2 or 0)
     return p
 end
 
@@ -149,6 +189,13 @@ function Player.m:isExistInTheWorld() return self._inWorld end
 -- index du joueur local (0) ; les copies gardent la valeur par défaut 0 (⏳ non vérifié dans le jeu)
 function Player.m:getPlayerNum() return 0 end
 function Player.m:getModData() return self._md end
+function Player.m:getPerkLevel(perk)
+    if not (Strict.instanceof(perk, "PerkFactory$Perk") and perk._proc == self._proc) then
+        error("getPerkLevel : compétence d'un autre processus ou invalide", 2)
+    end
+    return Stubs.levelOf(self._xp)
+end
+function Player.m:getXp() return XPObj.new({ _proc = self._proc, _player = self }) end
 function Player.m:getBodyDamage() return self._bd end
 function Player.m:StopAllActionQueue() end
 function Player.m:isSneaking() return self._sneak == true end
@@ -485,6 +532,29 @@ function Stubs.install(proc)
     g.getCore = function() return Core.new({ _proc = proc }) end
     g.instanceof = function(o, c) return Strict.instanceof(o, c) end
     g.BodyPartType = BPT
+    local perk = Perk.new({ _proc = proc, _name = "DBL_DragonHandling" })
+    local perkMax = Perk.new({ _proc = proc, _name = "MAX" })
+    g.Perks = Strict.static("Perks", {
+        MAX = perkMax,
+        FromString = function(id) if id == "DBL_DragonHandling" then return perk end return perkMax end,
+    }, proc.name)
+    -- addXp / addXpNoMultiplier (LuaManager$GlobalObject) : serveur → GameServer.addXp (XP posée sur sa copie,
+    -- renvoyée au joueur chaque seconde) ; client en multijoueur → rien (recherche 09 § A.6)
+    local function serverXp(player, pk, n, noMult, what)
+        if not (Strict.instanceof(player, "IsoPlayer") and player._proc == proc) then error(what .. " : joueur invalide", 3) end
+        if pk ~= perk then error(what .. " : compétence inconnue", 3) end
+        if type(n) ~= "number" then error(what .. " : montant", 3) end
+        if isClientP then
+            proc.stats.clientAddXp = (proc.stats.clientAddXp or 0) + 1
+            return
+        end
+        if not player._inWorld then return end
+        local final = noMult and n or n * (BOOST_MULT[math.min(3, player._boost)] or 0.25)
+        player._xp = math.min(PERK_TOTAL[10], player._xp + final)
+        table.insert(H.xpLog, { t = H.now, user = player._user, n = n, final = final, noMult = noMult == true })
+    end
+    g.addXp = function(player, pk, n) serverXp(player, pk, n, false, "addXp") end
+    g.addXpNoMultiplier = function(player, pk, n) serverXp(player, pk, n, true, "addXpNoMultiplier") end
     g.Keyboard = { KEY_UP = 200, KEY_DOWN = 208, KEY_LEFT = 203, KEY_RIGHT = 205, KEY_SPACE = 57, KEY_E = 18,
                    KEY_F = 33, KEY_Q = 16, KEY_R = 19, KEY_ESCAPE = 1, KEY_RETURN = 28 }
     g.IsoFlagType = { burning = "burning", smoke = "smoke", water = "water", exterior = "exterior",
@@ -699,6 +769,19 @@ function Stubs.install(proc)
                 getValue = function() return v end }, proc.name) end,
         }, proc.name)
     end }, proc.name) }
+    g.UIFont = { Small = "Small", Medium = "Medium", Large = "Large" }
+    g.getTextManager = function()
+        return Strict.static("TextManager", {
+            DrawStringCentre = function(_, font, x, y, text, r, gg, b, a)
+                if font ~= "Small" or type(x) ~= "number" or type(y) ~= "number" or type(text) ~= "string" then
+                    anomaly(proc, "DrawStringCentre(police, x, y, texte, r, g, b, a)")
+                end
+                proc.frame.labels = proc.frame.labels or {}
+                table.insert(proc.frame.labels, text)
+            end,
+            MeasureStringX = function() return 100 end,
+        }, proc.name)
+    end
     g.HaloTextHelper = Strict.static("HaloTextHelper", {
         addText = function(p, t) H:halo(proc, p, t, "") end,
         addGoodText = function(p, t) H:halo(proc, p, t, "+") end,

@@ -90,7 +90,7 @@ function Process.new(H, name, kind, opts)
     p.period = p.isServer and 100 or 1000 / 30
     p.tickCount = 0
     p.nextPosAt, p.nextStateAt, p.nextZombieAt = 0, 0, 0
-    p.syncDamageAt, p.syncHealthAt = {}, {}
+    p.syncDamageAt, p.syncHealthAt, p.syncXpAt = {}, {}, {}
     p.cell = H.world:newCell(p)
     p.env = newEnv(p)
     Stubs.install(p)
@@ -246,6 +246,21 @@ end
 -- ---------------------------------------------------------------- paquets reçus
 function Process:receive()
     local H = self.H
+    -- PlayerXpPacket (une fois par seconde) : le joueur relit toute son XP (XP.load vide puis remplit sa table).
+    -- File à part, à latence fixe : elle ne tire pas sur le hasard du faux réseau (les autres paquets gardent
+    -- exactement le même ordre qu'avant la 0.4, et les mutations de l'autotest leur graine)
+    if self.xpInbox and #self.xpInbox > 0 then
+        local rest = {}
+        for _, m in ipairs(self.xpInbox) do
+            if m.at <= H.now then
+                local lp = self.localPlayer
+                if lp then lp._xp, lp._boost = m.xp, m.boost end
+            else
+                table.insert(rest, m)
+            end
+        end
+        self.xpInbox = rest
+    end
     for _, m in ipairs(H.net:due(self)) do
         local k, pl = m.kind, m.payload
         if k == "ccmd" then
@@ -534,6 +549,12 @@ function Process:serverWorld(dt)
                     local hl = {}
                     for t, d in pairs(p._bd._parts) do hl[t] = d.health end
                     H.net:post(self, c, "health", { health = hl })
+                end
+                -- l'XP (et les traits) : une fois par seconde (NetworkPlayerManager.update → syncXp, recherche 09 § A.9)
+                if now >= (self.syncXpAt[id] or (phase + 300)) then
+                    self.syncXpAt[id] = now + 1000
+                    c.xpInbox = c.xpInbox or {}
+                    table.insert(c.xpInbox, { at = now + H.net.latency + H.net.jitter / 2, xp = p._xp, boost = p._boost })
                 end
                 if now >= (self.syncDamageAt[id] or (phase + 1000)) then
                     self.syncDamageAt[id] = now + 2000
