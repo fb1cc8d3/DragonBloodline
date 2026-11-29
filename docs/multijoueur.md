@@ -303,3 +303,41 @@ Corrections après la relecture de la 0.4 (`R_revue_04`) :
 
 Banc (`tests/sim_mp.lua`) : la copie du serveur n'est « dans le monde » que si la case de son étage (ou de l'étage
 au-dessus) existe, comme dans le jeu ; scénarios j, k, l, m, o renforcés, p (partie 0.3 sur un serveur).
+
+## 12. Ajouts de la 0.5 (besoins de ton dragon : lien, faim, santé, humeur ; soins)
+
+Plan : [plan_0.5.md](plan_0.5.md). Règles et valeurs : `media/lua/shared/DragonBloodline/DBL_Needs.lua`. Le serveur
+décide tout ; le propriétaire seul est informé (comme la confiance des animaux du jeu, que le serveur n'envoie qu'au
+joueur concerné, recherche 08 § 4). En solo, le même code tourne sur la machine du joueur.
+
+| Sens | Message | Champs | Règle |
+|---|---|---|---|
+| S→C | `dst` | + `bd, hu, he, sr, nv, fl, pa, fu` | **au propriétaire seulement** : lien du propriétaire (0-100, entier), faim et santé (0-1, au centième), humeur (0-100), nerveux, enfui, heure de jeu de la dernière caresse, heure de jeu du retour d'un dragon enfui ; renvoyé à chaque changement (valeurs arrondies) |
+| C→S | `pet` | `{i}` | ton dragon (`d.owner`), posé, toi à pied à 3 cases au plus (+ 1 de marge), une fois par heure de jeu ; lien +2, humeur −10, XP +2 ; réponse `res` (`c = "pet"`) |
+| C→S | `feed` | `{i, it}` | `it` = numéro de l'objet (`getID`) ; mêmes conditions (option « Nourrir le dragon d'un autre » : n'importe quel joueur), objet trouvé par le serveur dans l'inventaire du joueur (`getItemWithIDRecursiv`), viande (`FoodType` Meat, Beef, Poultry, Game, Venison, Sausage, Bacon ; pas `base:hasmetal` ; `getHungerChange` < 0), pas pourrie (`isRotten`), dragon qui a faim (≥ 0,05) ; le serveur **retire l'objet** (`Remove`, puis `sendRemoveItemFromContainer`, comme `ClientCommands.lua`) ; faim − `|HungerChange|` / 10, lien +3 (de celui qui nourrit), humeur −5, XP +2 (dragonnier) |
+| S→C | `claw` | `{i, z}` | lien ≥ 80 : le dragon griffe un zombie collé à son cavalier posé, toutes les 3 s ; `z` = numéro en ligne du zombie : le jeu qui le contrôle le tue (`Kill`), comme les zombies du souffle ; son et animation par `ev` (`e = "attack"`, `k = "claw"`) |
+| S→C | `res` | `c = "needs"` | à son propriétaire : « il s'enfuit au nid », « il est mort » (option), « il s'est remis » |
+| S→C | états `st`, `snap` | + `cr` (dragon monté, passager refusé) | la raison : `IGUI_DBL_NoPassengerYet` (palier 4) ou `IGUI_DBL_NoPassengerBond` (lien 60) |
+
+Le serveur :
+- une fois par **minute de jeu** (`Server.needsMinute`) : rattrape le temps depuis `d.needsAt` par tranches d'une heure
+  au plus (temps passé au nid, serveur vide ou personne connecté : la boucle ne tourne pas sans joueur), applique faim,
+  santé, lien, humeur (`Needs.pass`), puis les états (`Needs.updateFlags` : nerveux 10 minutes au-dessus de 80, fuite
+  au nid à 0 de santé, retour à 0,3 au bout de 12 heures) ; « vu » = son propriétaire en ligne à 30 cases ou sur lui ;
+- toutes les **0,5 s** (`Server.needsTick`), pour un dragon posé (ou monté au sol) : zombies collés (1,2 case,
+  −0,01 de santé par seconde chacun), feu sous lui (`IsoGridSquare:has(IsoFlagType.burning)`, −0,02 par seconde, lien
+  −2 par épisode), défense du cavalier (lien 80) ; santé à 0 : fuite tout de suite ;
+- revérifie chaque effet là où il décide déjà : décollage (`Dragon.takeOffBlock` dans `Server.limitRide` : affamé),
+  souffle (`H.breath` : affamé), vitesse permise (`Server.maxSpeed` : blessé × 0,8), monter (`Sim.canMount` : nerveux),
+  passager (`Sim.passengerAllowed` : lien 60), appel (`H.call` : enfui, lien < 20 une fois sur deux), endurance
+  (`Dragon.drain` : lien 40, blessé ; `Dragon.rest` : 75 % au plus s'il a faim).
+
+Chez le joueur, les actions « Caresser » et « Nourrir » sont des actions chronométrées sans `complete` : le jeu ne les
+rejoue pas sur le serveur (comme `ISPlantInfoAction`) ; à la fin, elles envoient `pet` / `feed`. Rien n'est appliqué
+chez le joueur : il attend `dst` et `res`.
+
+Banc (`tests/sim_mp.lua`) : scénario s (rattrapage d'un jour, `dst` au propriétaire seul et rien dans `st`, nourrir avec
+la viande retirée chez le serveur et chez le joueur, une seule fois, refus pour un autre joueur puis option, caresser,
+nerveux, affamé, blessé, lien 80 et 60, fuite au nid). Le harnais garde le même objet (même numéro) dans l'inventaire du
+joueur et de sa copie du serveur ; `sendRemoveItemFromContainer` n'existe que sur le serveur et le retire chez le joueur ;
+un zombie n'est tué que par le jeu qui le contrôle.
