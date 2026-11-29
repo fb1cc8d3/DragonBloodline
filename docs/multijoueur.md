@@ -265,3 +265,25 @@ Pas envoyés : `ev wing` (chaque jeu joue le son des ailes depuis l'animation, c
 - Le solo ne passe jamais par `sendClientCommand` / `sendServerCommand` (le banc solo échoue s'ils sont
   appelés) ; les vrais feux gardent `StartFire(cellule, case, true, 100)` comme en 0.2 (`…, 100, 500` sur un
   serveur, comme le jeu).
+
+## 11. Ajouts de la 0.4 (ton dragon, compétence, endurance, souffle à charges)
+
+Plan : [plan_0.4.md](plan_0.4.md). Le serveur décide de tout ce qui est nouveau ; le jeu du joueur applique les
+mêmes règles tout de suite (ressenti) avec les fonctions partagées `shared/DragonBloodline/DBL_Skill.lua` (paliers)
+et `DBL_Dragon.lua` (propriétaire, nom, nid, endurance, charges). En solo, mêmes appels directs qu'en 0.3.
+
+| Sens | Commande | Contenu | Règles |
+|---|---|---|---|
+| C→S | `hello` | (inchangé) | aussi en solo, sans `snap` ni sièges : le serveur crée au besoin le dragon du dragonnier (`Server.ensureDragon`, à son nid) et donne une fois le niveau de départ à un personnage de la lignée sans le métier (partie 0.3) |
+| C→S | `breath` | + `ox, oy` = position du dragon chez le cavalier | palier 2, délai du palier − 0,5 s, une charge ; le serveur choisit les zombies (6 au plus, jamais à l'abri) ; vrais feux au palier 5 |
+| C→S | `name` | `{i, n}` | propriétaire, dragon posé (ou monté et posé), 8 cases au plus, 1 à 30 caractères (contrôle et `< >` retirés) ; réponse `res` |
+| S→C | `dst` | `{i, q, nk, nm, st, ti, ch, cx}` | **au propriétaire seulement** : numéro du nom, nom choisi, endurance, épuisé, charges, charges au plus ; au bonjour, à chaque changement, et au plus une fois par seconde quand l'endurance bouge |
+| S→C | `bres` | `{i, zs, ch, n}` | au cavalier : souffle accepté, numéros en ligne des zombies choisis (il enflamme ceux qu'il contrôle), charges restantes |
+| S→C | `breathFx` | + `zs` | numéros en ligne des zombies choisis : chaque joueur enflamme ceux qu'il contrôle (il ne cherche plus lui-même dans le cône) |
+| S→C | états `st`, `snap` | + `cp` (dragon monté) | le cavalier peut emmener un passager (palier 4) |
+| S→C | `res` | `c = "stamina"` | avertissement à 25 %, épuisé, reposé (textes chez le cavalier / propriétaire) |
+
+Le serveur limite aussi chaque `ride` (`Server.limitRide`) : vitesse du palier × 1,25 (+ 1,5 case), altitude du
+palier au-dessus du sol (ou des toits sous le dragon et devant lui) + 0,3 étage, pas de décollage sous 30 %
+d'endurance, pas de montée épuisé. Le dragon n'appartient qu'à un compte (`d.owner` = nom du compte) : seul ce
+compte le monte (`Sim.canMount`) ; chez un joueur, « mon dragon » est celui décrit par `dst`.
