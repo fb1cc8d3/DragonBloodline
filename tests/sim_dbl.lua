@@ -1147,6 +1147,16 @@ print(string.format("XP données par le serveur : %d de vol (1 toutes les 10 s),
     xpSince(xpL, "addXp", 3)))
 assert(flights >= 4, "XP de vol (1 toutes les 10 s)")
 assert(xpSince(xpL, "addXp", 3) == 1, "XP d'atterrissage doux (+3) une fois")
+-- un petit saut (décoller, se reposer tout de suite) ne rapporte pas d'XP d'atterrissage
+press(Keyboard.KEY_LEFT)
+assert(DBL.Ride.isMounted(), "remonté pour le petit saut")
+local xpH = #xpCalls
+climb(1.0)
+keys[208] = true; run(3); keys[208] = nil
+run(0.5)
+assert(DBL.Ride.isGrounded(DBL.Ride.getDragon()) and xpSince(xpH, "addXp", 3) == 0, "petit saut : pas d'XP d'atterrissage")
+press(Keyboard.KEY_LEFT)
+assert(not DBL.Ride.isMounted(), "redescendu après le petit saut")
 
 -- ------------------------------------------------------------------ scénario 7 : endurance
 print("== scénario 7 : endurance en vol — consommation, avertissement, atterrissage forcé, pas de décollage sous 30 %")

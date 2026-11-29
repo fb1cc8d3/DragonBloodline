@@ -1018,15 +1018,25 @@ return function(opts)
         local sd = ownDragon("joueurD")
         say("niveau 0 : D à z %.2f, son dragon sur le serveur à z %.2f (plafond %.2f)", lp(D)._z, sd.z, 2 + saddle())
         H:check(lp(D)._z <= 2 + saddle() + 0.15 and lp(D)._z >= 2 + saddle() - 0.3, "niveau 0 : D vole plus haut que 2 étages")
+        -- le message forgé n'est gardé que jusqu'au vrai message suivant (100 ms) : on regarde le dragon du serveur
+        -- à chaque tic
+        local zMax, xDev, x0 = 0, 0, nil
+        local probe = H:onServerTick(function()
+            local o = ownDragon("joueurD")
+            if o then
+                zMax = math.max(zMax, o.z)
+                if x0 then xDev = math.max(xDev, math.abs(o.x - x0)) end
+            end
+        end)
         forgeRide(D, id, sd.x, sd.y, 6.5)
-        H:run(0.15)
-        local zForged = ownDragon("joueurD").z
+        H:run(0.4)
+        local zForged = zMax
         H:check(zForged <= 2 + saddle() + 0.4, string.format("serveur : « ride » forgé à z 6,5 accepté au niveau 0 (z %.2f)", zForged))
-        local x0 = ownDragon("joueurD").x
+        x0 = ownDragon("joueurD").x
         forgeRide(D, id, x0 + 6, sd.y, sd.z)
-        H:run(0.15)
-        H:check(math.abs(ownDragon("joueurD").x - x0) < 3, string.format("serveur : saut de 6 cases en 0,1 s accepté (vitesse du niveau 0) : %.1f",
-            ownDragon("joueurD").x - x0))
+        H:run(0.4)
+        H:removeProbe(probe)
+        H:check(xDev < 3, string.format("serveur : saut de 6 cases en 0,1 s accepté (vitesse du niveau 0) : %.1f", xDev))
         H:run(1.0)
         H:check(seated(D), "D a perdu son dragon après les messages forgés")
         H:check(landNow(D), "D ne s'est pas posé")
@@ -1147,9 +1157,12 @@ return function(opts)
         H:check(ok and haloSince(D, t1, "IGUI_DBL_StaminaOut"), string.format("épuisé : pas de texte chez D (épuisé sur le "
             .. "serveur : %s, endurance %.3f)", tostring(srv().tired), srv().stamina or -1))
         local zAir = srv().z
+        local zHi = 0
+        local probeA = H:onServerTick(function() zHi = math.max(zHi, srv().z) end)
         forgeRide(D, id, srv().x, srv().y, zAir + 2)
-        H:run(0.15)
-        H:check(srv().z <= zAir + 0.05, string.format("serveur : dragon épuisé qui remonte (%.2f → %.2f)", zAir, srv().z))
+        H:run(0.4)
+        H:removeProbe(probeA)
+        H:check(zHi <= zAir + 0.05, string.format("serveur : dragon épuisé qui remonte (%.2f → %.2f)", zAir, zHi))
         local down = H:runUntil(function() return landed(D) end, 8, 0.1)
         H:stopPilot(D)
         H:check(down, string.format("épuisé : le dragon de D ne s'est pas posé tout seul (z %.2f)", lp(D)._z))
@@ -1160,9 +1173,19 @@ return function(opts)
         H:stopPilot(D)
         H:check(landed(D) and haloSince(D, t2, "IGUI_DBL_TooTired"), "sous 30 % : D décolle")
         local g = srv().z
+        local zTop = 0
+        local probe = H:onServerTick(function() zTop = math.max(zTop, srv().z) end)
         forgeRide(D, id, srv().x, srv().y, g + 1.5)
-        H:run(0.15)
-        H:check(srv().z <= g + 0.05, "serveur : décollage forgé accepté sous 30 %")
+        H:run(0.4)
+        H:check(zTop <= g + 0.05, "serveur : décollage forgé accepté (dragon épuisé)")
+        srv().tired, srv().stamina = false, 0.2     -- pas épuisé, mais sous 30 %
+        zTop = 0
+        forgeRide(D, id, srv().x, srv().y, g + 1.5)
+        H:run(0.4)
+        H:removeProbe(probe)
+        H:check(zTop <= g + 0.05, "serveur : décollage forgé accepté sous 30 %")
+        srv().stamina = 0.0
+        srv().tired = true
         local t3 = H.now
         H:check(H:runUntil(function() return srv().tired ~= true end, 50, 0.5), "le dragon ne se repose pas")
         say("reposé en %.0f s (endurance %.2f)", (H.now - t3) / 1000, srv().stamina)
@@ -1222,6 +1245,7 @@ return function(opts)
         H:press(D, KEY.fire)
         H:run(0.6)
         H:check(breathFxSince(t3) > 0, "souffle refusé avec une charge revenue")
+        srv().charges = 3                           -- (des charges : seul le délai peut refuser le suivant)
         D.env.sendClientCommand(lp(D), NET, "breath", { i = id, x = e.x + e.hx * 5, y = e.y + e.hy * 5, z = 0, a = e.hx, b = e.hy, r = 8 })
         H:run(0.5)
         H:check(breathFxSince(t3) == 1, "serveur : souffle forgé 0,6 s après le précédent accepté (délai de 3 s)")
