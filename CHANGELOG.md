@@ -2,6 +2,37 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.4.2 — 2026-11-29
+
+**Plusieurs types de dragons : les robes.** Demande du joueur : « vu qu'il peut y avoir plusieurs dragons dans le jeu,
+il faudrait plusieurs types de dragons ». Choix du joueur : les robes changent les couleurs **et** les
+caractéristiques ; la robe est tirée au hasard, la Pie calcaire est rare. Un agent a peint et rendu 3 versions de
+chaque robe, posées sur une capture du jeu (page de choix privée) : le joueur a choisi **R1, N3, G1, P3**
+([recherche 13](docs/recherche/13_robes.md)).
+
+- **Quatre robes**, tirées par le serveur à la naissance de chaque dragon (le sien comme les sauvages) :
+  - Rouille des collines (40 %, R1 : le dragon d'avant) : endurance qui baisse 20 % moins vite ;
+  - Noir de gouffre (30 %, N3 : noir brun, ventre ocre, marques de braise éteinte) : souffle avec 15 % de portée et
+    un zombie de plus, endurance 10 % plus courte ;
+  - Gris de rivière (25 %, G1 : gris ardoise, ventre clair) : 15 % plus rapide, endurance 10 % plus courte ;
+  - Pie calcaire (5 %, P3 : couverture blanche tachetée) : une charge de souffle de plus (4).
+  Chaque caractéristique est appliquée chez le joueur et vérifiée par le serveur.
+- Robe affichée dans le texte du dragon monté (« Suie (Noir de gouffre)  -  endurance … ») et dans « Renommer ».
+- Même modèle 3D pour toutes : une texture par robe (300 modèles de script, tous préchargés). Images 2D de secours
+  (option 3D du jeu coupée) : Rouille pour toutes.
+- Option « Robes des dragons » (cochée par défaut ; décochée : tous Rouille, sans différence, comme en 0.4.1).
+  Parties d'avant : un dragon sans robe devient Rouille (le joueur garde le dragon qu'il connaît).
+- Le code est prêt pour une **forme 3D par robe** (demandée ensuite par le joueur ; formes choisies sur une autre page :
+  Massif des gouffres, Élancé, Vieux bélier) : elles viendront en 0.4.3.
+- Corrigé en chemin : en solo, un zombie enflammé par le souffle et debout sur une petite flamme d'un souffle
+  précédent était éteint (présent depuis la 0.4.0) ; un angle de 360° renvoyé au dessin du dragon ramené à 0.
+
+Tests :
+- ✅ bancs hors jeu : solo (`real` et données d'essai, scénario 10), multijoueur (`--real`, scénario q), `--selftest`,
+  histoire : OK ; 81 versions cassées sur 81 attrapées ; 20 000 tirages : 40,3 / 30,2 / 24,8 / 4,8 %
+- ⏳ en jeu : les couleurs des robes (les Noirs la nuit), pas d'icône dans le ciel au préchargement, temps de
+  préchargement, le texte du dragon monté, l'option décochée, le multijoueur
+
 ## 0.4.1 — 2026-11-29
 
 Après le test en jeu de la 0.4.0 (capture d'écran du joueur) : le texte au-dessus du cavalier s'affichait
