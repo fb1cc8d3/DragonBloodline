@@ -290,6 +290,21 @@ function IsoZombie.m:SetOnFire()
     table.insert(self._proc.H.fireLog, { t = self._proc.H.now, proc = self._proc.name, zid = self._zid, on = true })
 end
 function IsoZombie.m:StopBurning() self._onFire = false end
+-- 0.5 : tué (griffé par un dragon). Seul le jeu qui contrôle le zombie le tue pour de bon (sa mort part aux autres) :
+-- ailleurs, il revivrait au paquet suivant de son propriétaire. Noté dans H.killLog.
+function IsoZombie.m:Kill(killer)
+    local p = self._proc
+    local H = p.H
+    H.killLog = H.killLog or {}
+    local owner = p.isClient and not self:isRemoteZombie()
+    table.insert(H.killLog, { t = H.now, proc = p.name, zid = self._zid, owner = owner })
+    if owner then
+        for _, q in ipairs(H.procs) do
+            local zc = q.zombieById[self._zid]
+            if zc then zc._dead = true end
+        end
+    end
+end
 function IsoZombie.m:isOnFire() return self._onFire == true end
 function IsoZombie.m:getFireSpreadProbability() return self._spread end
 function IsoZombie.m:setFireSpreadProbability(v) self._spread = v end

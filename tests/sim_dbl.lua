@@ -79,13 +79,16 @@ ZombRandFloat = function(a, b) return a + (b - a) * real_random() end
 local clockMs = 0
 local worldHours = 100
 getTimestampMs = function() return clockMs end
-getGameTime = function() return { getWorldAgeHours = function() return worldHours end } end
+getGameTime = function() return { getWorldAgeHours = function() return worldHours end,
+                                   getHour = function() return math.floor(worldHours % 24) end } end
 -- Progression = false : les scénarios 1 à 5 vérifient le vol et le souffle de la 0.3 (option désactivée = tout
 -- débloqué comme au niveau 10)
 SandboxVars = { DragonBloodline = { WildDragons = 1, PassHours = 4.0, AttackChance = 100, AttackDamage = 1.0,
                                     RidersAreSafe = true, FlightSpeed = 1.0, BreathBurns = true,
                                     GroundFires = true, Progression = false, SkillXP = 1.0, BreathCharges = 3,
-                                    BreathRechargeMinutes = 20, BreathMaxZombies = 6, Robes = false } }
+                                    BreathRechargeMinutes = 20, BreathMaxZombies = 6, Robes = false,
+                                    -- 0.5 : besoins neutres pour les scénarios d'avant (les scénarios des besoins les activent)
+                                    HungerRate = 0, DragonDamage = 0, BondRate = 1.0, Mood = false, DragonCanDie = false, FeedOthers = false } }
 local md = {}
 ModData = { getOrCreate = function(tag) md[tag] = md[tag] or {}; return md[tag] end }
 Keyboard = { KEY_UP = 200, KEY_DOWN = 208, KEY_LEFT = 203, KEY_RIGHT = 205 }
@@ -112,6 +115,25 @@ HaloTextHelper = {
     addText = function(p, t) say("HALO " .. t); table.insert(halos, t) end,
 }
 ISWorldObjectContextMenu = { addToolTip = function() return {} end, setTest = function() return true end }
+-- menus clic droit (ISContextMenu) : options gardées dans opts ; sous-menus (addSubMenu) dans option.sub
+local function newMenu()
+    local m = { opts = {} }
+    function m:addOption(t, a, f, b, c) local o = { text = t, f = f, a = a, b = b, c = c }; table.insert(self.opts, o); return o end
+    function m:addSubMenu(o, sub) o.sub = sub end
+    return m
+end
+ISContextMenu = { getNew = function(self, parent) return newMenu() end }
+-- l'option dont le texte commence par pattern (sous-menus compris), ou nil
+local function findOpt(menu, pattern)
+    for _, o in ipairs(menu.opts) do
+        if o.text:find(pattern) then return o end
+        if o.sub then
+            local r = findOpt(o.sub, pattern)
+            if r then return r end
+        end
+    end
+    return nil
+end
 BodyPartType = setmetatable({}, { __index = function(t, k) return "BPT_" .. k end })
 local fires = 0
 local realFires = {}              -- vrais feux du jeu allumés par le souffle (IsoFireManager.StartFire)
@@ -160,6 +182,7 @@ getTextManager = function() return {
         table.insert(labels, text)
     end,
     MeasureStringX = function() return 100 end,
+    getFontHeight = function() return 14 end,
 } end
 -- boîte de texte du jeu (ISTextBox), pour « Renommer » ; le banc appuie lui-même sur « OK »
 local textBoxes = {}
@@ -255,6 +278,107 @@ IsoFire.CanAddFire = function(sq, anywhere)
     return sq:getTree() ~= nil
 end
 instanceof = function(o, cls) return type(o) == "table" and o._class == cls end
+-- 0.5 : objets de nourriture (Food) : type d'aliment du script (FoodType), valeur nourrissante (HungerChange, négative),
+-- pourri, étiquettes ; et l'inventaire du joueur (ItemContainer : getAllEvalRecurse, getItemWithIDRecursiv, Remove)
+local itemUid = 1000
+local function newFood(ft, foodType, hunger, opts)
+    opts = opts or {}
+    itemUid = itemUid + 1
+    local it = { _class = opts.class or "Food", ft = ft, foodType = foodType, hunger = hunger, rotten = opts.rotten == true,
+                 tags = opts.tags or {}, uid = itemUid }
+    function it:getFoodType() return self.foodType end
+    function it:getHungerChange() return self.hunger end
+    function it:isRotten() return self.rotten end
+    function it:hasTag(t) return self.tags[t] == true end
+    function it:getID() return self.uid end
+    function it:getFullType() return self.ft end
+    function it:getDisplayName() return "DisplayName_" .. self.ft end
+    function it:getContainer() return self.container end
+    return it
+end
+local function newInventory()
+    local inv = { items = {} }
+    local function list(t) return { size = function() return #t end, get = function(_, i) return t[i + 1] end } end
+    function inv:AddItem(it) table.insert(self.items, it); it.container = self; return it end
+    function inv:contains(it, deep) for _, v in ipairs(self.items) do if v == it then return true end end return false end
+    function inv:getItemWithID(id) for _, v in ipairs(self.items) do if v.uid == id then return v end end return nil end
+    function inv:getItemWithIDRecursiv(id) return self:getItemWithID(id) end
+    function inv:getAllEvalRecurse(fn)
+        local out = {}
+        for _, v in ipairs(self.items) do if fn(v) then table.insert(out, v) end end
+        return list(out)
+    end
+    function inv:Remove(it)
+        for i, v in ipairs(self.items) do if v == it then table.remove(self.items, i); it.container = nil; return end end
+        error("Remove : objet absent de l'inventaire")
+    end
+    return inv
+end
+-- actions chronométrées du jeu (ISBaseTimedAction, ISTimedActionQueue) : le banc les fait avancer (doActions)
+local actionQueue = {}
+ISBaseTimedAction = { }
+ISBaseTimedAction.__index = ISBaseTimedAction
+function ISBaseTimedAction:derive(name)
+    local c = setmetatable({ Type = name }, { __index = self })
+    c.__index = c
+    return c
+end
+function ISBaseTimedAction.new(cls, character)
+    local o = setmetatable({}, cls)
+    o.character = character
+    o.maxTime = -1
+    return o
+end
+function ISBaseTimedAction:setActionAnim(a) self.anim = a end
+function ISBaseTimedAction:setOverrideHandModels(a, b) self.hand = a end
+function ISBaseTimedAction:stop() self.stopped = true end
+function ISBaseTimedAction:perform() self.done = true end
+ISTimedActionQueue = { add = function(a) table.insert(actionQueue, a); return a end }
+-- fait avancer les actions en attente : valide → début → (durée) → fin ; renvoie le nombre faites
+local function doActions()
+    local n = 0
+    while #actionQueue > 0 do
+        local a = table.remove(actionQueue, 1)
+        assert(a.maxTime and a.maxTime > 0, "action sans durée")
+        if a:isValid() then
+            a:start()
+            a:perform()
+            n = n + 1
+        else
+            a.invalid = true
+        end
+    end
+    return n
+end
+-- fenêtre du jeu (ISCollapsableWindow), pour la fiche du dragon : le banc lit ce qu'elle écrit
+local windows = {}
+ISCollapsableWindow = {}
+ISCollapsableWindow.__index = ISCollapsableWindow
+function ISCollapsableWindow:derive(name)
+    local c = setmetatable({ Type = name }, { __index = self })
+    c.__index = c
+    return c
+end
+function ISCollapsableWindow.new(cls, x, y, w, h)
+    local o = setmetatable({}, cls)
+    o.x, o.y, o.width, o.height, o.drawn, o.isCollapsed = x, y, w, h, {}, false
+    return o
+end
+function ISCollapsableWindow:initialise() end
+function ISCollapsableWindow:createChildren() end
+function ISCollapsableWindow:addToUIManager() table.insert(windows, self); self.shown = true end
+function ISCollapsableWindow:removeFromUIManager() self.shown = false end
+function ISCollapsableWindow:close() self.closed = true end
+function ISCollapsableWindow:setTitle(t) self.title = t end
+function ISCollapsableWindow:titleBarHeight() return 16 end
+function ISCollapsableWindow:prerender() end
+function ISCollapsableWindow:render() self.drawn = {} end
+function ISCollapsableWindow:getWidth() return self.width end
+function ISCollapsableWindow:getHeight() return self.height end
+function ISCollapsableWindow:setWidth(w) self.width = w end
+function ISCollapsableWindow:setHeight(h) self.height = h end
+function ISCollapsableWindow:drawText(t, x, y, r, g, b, a) table.insert(self.drawn, { t = t, r = r, g = g, b = b }) end
+function ISCollapsableWindow:drawTextRight(t, x, y) table.insert(self.drawn, { t = t, label = true }) end
 -- lumières temporaires : vivantes « vie » tics de 30 images/s (LightingJNI.checkLights)
 local lights = {}
 local lightsMaxAlive, lightsTotal = 0, 0
@@ -279,7 +403,8 @@ local function newZombie(x, y, z)
     function zz:getX() return self.x end
     function zz:getY() return self.y end
     function zz:getZ() return self.z end
-    function zz:isDead() return false end
+    function zz:isDead() return self.dead == true end
+    function zz:Kill(killer) self.dead = true end                         -- 0.5 : griffé par le dragon (lien 80)
     function zz:SetOnFire() self.fire = true end
     function zz:isOnFire() return self.fire end
     function zz:getFireSpreadProbability() return self.spread end
@@ -450,7 +575,11 @@ end
 -- joueur
 local function newPlayer(rider)
     local p = { x = 100.5, y = 100.5, z = 0, md = {}, dir = 0, sit = false, noclip = false, ign = false,
-                dead = false, fallTime = 0, wounds = {}, rider = rider, square = true, vars = {} }
+                dead = false, fallTime = 0, wounds = {}, rider = rider, square = true, vars = {}, inv = newInventory() }
+    function p:getInventory() return self.inv end
+    function p:removeFromHands(it) end
+    function p:faceLocation(x, y) self.faced = { x, y } end
+    function p:shouldBeTurning() return false end
     function p:getX() return self.x end
     function p:getY() return self.y end
     function p:getZ() return self.z end
@@ -730,8 +859,7 @@ print("après 25 s : " .. dragonsState())
 local d = DBL.Ride.nearestLanded(player, 6)
 assert(d, "aucun dragon posé près du joueur")
 assert(DBL.World.pose(d).anim == "idle", "dragon posé : animation " .. tostring(DBL.World.pose(d).anim))
-local menu = { opts = {} }
-function menu:addOption(t, a, f, b) local o = { text = t, f = f, a = a, b = b }; table.insert(self.opts, o); return o end
+local menu = newMenu()
 fire("OnFillWorldObjectContextMenu", 0, menu, {}, false)
 for _, o in ipairs(menu.opts) do print("menu : " .. o.text .. (o.notAvailable and " (grisé)" or "")) end
 press(Keyboard.KEY_LEFT)          -- monter
@@ -1374,13 +1502,9 @@ press(Keyboard.KEY_LEFT)
 assert(not DBL.Ride.isMounted(), "redescendu")
 DBL.removeDragon(wild)
 -- renommer (clic droit sur son dragon posé)
-local menu9 = { opts = {} }
-function menu9:addOption(t, a, f, b) local o = { text = t, f = f, a = a, b = b }; table.insert(self.opts, o); return o end
+local menu9 = newMenu()
 fire("OnFillWorldObjectContextMenu", 0, menu9, {}, false)
-local renameOpt
-for _, o in ipairs(menu9.opts) do
-    if o.text:find("^ContextMenu_DBL_RenameRobe%(IGUI_DBL_Robe_R%)") then renameOpt = o end   -- (option décochée : Rouille)
-end
+local renameOpt = findOpt(menu9, "^ContextMenu_DBL_RenameRobe%(IGUI_DBL_Robe_R%)")   -- (option décochée : Rouille)
 assert(renameOpt, "menu : « Renommer » sur son dragon posé")
 local function typeName(text)
     renameOpt.f(renameOpt.a, renameOpt.b)
@@ -1601,12 +1725,10 @@ run(0.5)
 assert(DBL.Dragon.chargesMax(mine) == 3 and mine.charges == 3, "Rouille : 3 charges (les 4 de la Pie ramenées à 3)")
 -- renommer : la robe dans le titre de la boîte
 landDismount()
-local menu10 = { opts = {} }
-function menu10:addOption(t, a, f, b) local o = { text = t, f = f, a = a, b = b }; table.insert(self.opts, o); return o end
+local menu10 = newMenu()
 setRobe("G")
 fire("OnFillWorldObjectContextMenu", 0, menu10, {}, false)
-local ren
-for _, o in ipairs(menu10.opts) do if o.text:find("^ContextMenu_DBL_RenameRobe") then ren = o end end
+local ren = findOpt(menu10, "^ContextMenu_DBL_RenameRobe")
 assert(ren and ren.text:find("IGUI_DBL_Robe_G"), "menu « Renommer » : la robe manque")
 ren.f(ren.a, ren.b)
 assert(textBoxes[#textBoxes].text == "IGUI_DBL_RenameRobe(IGUI_DBL_Robe_G)", "boîte « Renommer » : la robe manque")
@@ -1709,6 +1831,440 @@ assert(old.robe == "R", "dragon sauvage sans robe (partie d'avant) : pas devenu 
 DBL.removeDragon(old)
 SandboxVars.DragonBloodline.WildDragons = 0
 SandboxVars.DragonBloodline.Robes = false
+end)()
+
+-- ------------------------------------------------------------------ scénario 11 : besoins de ton dragon (0.5)
+;(function()
+print("== scénario 11 : besoins de ton dragon (0.5) — lien, faim, santé, humeur, soins, paliers, caractères, options")
+local Needs, Care, Sim, Server = DBL.Needs, DBL.Care, DBL.Sim, DBL.Server
+local SV = SandboxVars.DragonBloodline
+SV.Robes, SV.Progression, SV.WildDragons = false, true, 0
+SV.HungerRate, SV.DragonDamage, SV.BondRate, SV.Mood, SV.DragonCanDie, SV.FeedOthers = 1.0, 1.0, 1.0, true, false, false
+worldHours = 1000 + 12                              -- midi (le Noir de gouffre est à l'aise la nuit)
+local function near(a, b, tol) return math.abs(a - b) <= (tol or 1e-6) end
+-- la raison d'une entrée grisée (son info-bulle), ou nil
+local function tipOf(o) return o and o.notAvailable and o.toolTip and o.toolTip.description or nil end
+-- le temps de jeu passe (rattrapage par DBL_Server.needsMinute, au tic suivant)
+local function advance(h) worldHours = worldHours + h; run(0.034) end
+local function keepLanded(d) d.restUntil = worldHours + 1000; d.called = true end
+local function bond() return Needs.bondOf(mine) end
+local function setBond(v) mine.bond.sp = v end
+freshRider(60.5, 140.5, 8)
+mine = mineD()
+assert(mine and mine.state == "away", "pas de dragon au nid pour le dragonnier")
+assert(bond() == 30 and mine.hunger < 0.001 and mine.health == 1 and mine.stress == 0 and mine.needsAt ~= nil,
+    "nouveau dragon : lien 30, repu, en forme, calme")
+-- faim : +0,33 par jour de jeu, rattrapée d'un coup (dragon au nid, temps passé sans tic du serveur)
+advance(24)
+print(string.format("un jour de jeu au nid : faim %.3f, santé %.2f, humeur %.1f, lien %.1f", mine.hunger, mine.health, mine.stress, bond()))
+assert(near(mine.hunger, 0.33, 0.004) and mine.health == 1 and mine.stress < 1 and near(bond(), 30, 0.01), "faim d'un jour de jeu (rattrapage)")
+-- faim > 0,5 : endurance maximale 75 %
+mine.hunger, mine.stamina = 0.6, 1
+advance(1 / 60)
+assert(near(mine.stamina, 0.75, 1e-6), "faim > 0,5 : endurance maximale 75 % (" .. mine.stamina .. ")")
+mine.hunger = 0
+-- appelé, monté : affamé (> 0,8), il ne souffle plus et ne décolle plus (chez le joueur ; serveur : souffle)
+callMount()
+keepLanded(mine)
+mine.hunger = 0.9
+run(0.2)
+local h0, ch0, rb0 = #halos, mine.charges, riderBreaths
+DBL.Ride.breathReady = 0
+press(Keyboard.KEY_RIGHT)
+run(0.2)
+assert(mine.charges == ch0 and riderBreaths == rb0 and hasHalo(h0, "IGUI_DBL_TooHungryBreath"),
+    "affamé : souffle refusé chez le joueur (pas de flammes)")
+Server.handle("breath", player, { i = mine.id, x = mine.x + 5, y = mine.y, z = 0, a = 1, b = 0, r = 8 })
+assert(mine.charges == ch0, "affamé : souffle forgé accepté par le serveur")
+local z0 = mine.z
+keys[17] = true; run(1.5); keys[17] = nil
+assert(near(mine.z, z0, 0.02) and hasHalo(h0, "IGUI_DBL_TooHungryFly"), "affamé : il décolle")
+-- affamé : -1 de lien et -0,05 de santé par heure de jeu
+advance(2)
+print(string.format("affamé 2 h : lien %.2f, santé %.3f", bond(), mine.health))
+assert(near(bond(), 28, 0.05) and near(mine.health, 0.9, 0.006), "affamé : lien -1 et santé -0,05 par heure")
+mine.hunger, mine.health = 0, 1
+-- label au-dessus du cavalier : faim, blessure, nervosité
+mine.hunger, mine.health, mine.stress = 0.6, 0.4, 70
+local text = DBL.Ride.label(mine)
+assert(text:find("IGUI_DBL_LabelHungry") and text:find("IGUI_DBL_LabelHurt") and text:find("IGUI_DBL_LabelNervous"),
+    "texte du dragon monté : faim, blessure, nervosité (" .. tostring(text) .. ")")
+mine.hunger, mine.health, mine.stress = 0, 1, 0
+landDismount()
+keepLanded(mine)
+-- ---------------------------------------------------------------- nourrir (menu, action, serveur)
+local steak = player.inv:AddItem(newFood("Base.Steak", "Beef", -0.4))
+local rotten = player.inv:AddItem(newFood("Base.Chicken", "Poultry", -0.33, { rotten = true }))
+local can = player.inv:AddItem(newFood("Base.CannedChiliOpen", "Meat", -0.16, { tags = { ["base:hasmetal"] = true } }))
+local apple = player.inv:AddItem(newFood("Base.Apple", "Fruits", -0.15))
+mine.hunger = 0.5
+player.x, player.y = mine.x + 1.5, mine.y
+local menu = newMenu()
+fire("OnFillWorldObjectContextMenu", 0, menu, {}, false)
+local feedOpt = findOpt(menu, "^ContextMenu_DBL_Feed")
+assert(feedOpt and not feedOpt.notAvailable and feedOpt.sub and #feedOpt.sub.opts == 1
+    and feedOpt.sub.opts[1].text == "DisplayName_Base.Steak", "menu Nourrir : seulement la viande mangeable (pas pourrie, pas en boîte, pas de pomme)")
+assert(findOpt(menu, "^ContextMenu_DBL_Info") and findOpt(menu, "^ContextMenu_DBL_Pet") and findOpt(menu, "^ContextMenu_DBL_RenameRobe"),
+    "sous-menu du dragon : Info, Caresser, Nourrir, Renommer")
+local x0, b0, h1 = #xpCalls, bond(), #halos
+local o = feedOpt.sub.opts[1]
+o.f(o.a, o.b, o.c)
+assert(doActions() == 1, "action Nourrir pas faite")
+print(string.format("nourri d'un steak : faim %.3f, lien %.0f, inventaire %d objets", mine.hunger, bond(), #player.inv.items))
+assert(near(mine.hunger, 0.46, 1e-6) and bond() == b0 + 3 and not player.inv:contains(steak)
+    and hasHalo(h1, "IGUI_DBL_Fed") and xpSince(x0, "addXp") == 1, "nourrir : faim -0,04, lien +3, viande retirée par le serveur, XP")
+-- messages forgés : la même viande (déjà mangée), une pomme, de la viande pourrie, une boîte, rien à manger
+local function forgedFeed(it, key)
+    local h = #halos
+    local hu = mine.hunger
+    Server.handle("feed", player, { i = mine.id, it = it and it:getID() or 99999 })
+    assert(mine.hunger == hu and hasHalo(h, key), "nourrir : message forgé accepté (" .. key .. ")")
+end
+forgedFeed(steak, "IGUI_DBL_NoSuchMeat")
+forgedFeed(apple, "IGUI_DBL_NotMeat")
+forgedFeed(rotten, "IGUI_DBL_MeatRotten")
+forgedFeed(can, "IGUI_DBL_NotMeat")
+forgedFeed(nil, "IGUI_DBL_NoSuchMeat")
+local steak2 = player.inv:AddItem(newFood("Base.Steak", "Beef", -0.4))
+mine.hunger = 0.01
+forgedFeed(steak2, "IGUI_DBL_NotHungry")
+assert(player.inv:contains(steak2), "nourrir sans faim : la viande a été retirée")
+mine.hunger = 0.5
+player.x = mine.x + 6
+forgedFeed(steak2, "IGUI_DBL_TooFar")
+menu = newMenu()
+fire("OnFillWorldObjectContextMenu", 0, menu, {}, false)
+feedOpt = findOpt(menu, "^ContextMenu_DBL_Feed")
+assert(tipOf(feedOpt) == "IGUI_DBL_CareTooFar", "menu : Nourrir grisé, trop loin")
+-- action commencée puis le joueur s'éloigne : action annulée, rien envoyé
+player.x = mine.x + 1.5
+Care.feed(player, mine.id, steak2)
+player.x = mine.x + 6
+assert(doActions() == 0 and player.inv:contains(steak2) and mine.hunger == 0.5, "action Nourrir faite de trop loin")
+player.x = mine.x + 1.5
+-- pas de viande, pas faim : grisé avec la raison
+player.inv:Remove(steak2)
+menu = newMenu()
+fire("OnFillWorldObjectContextMenu", 0, menu, {}, false)
+assert(tipOf(findOpt(menu, "^ContextMenu_DBL_Feed")) == "IGUI_DBL_NoMeat", "menu : Nourrir grisé, pas de viande")
+player.inv:AddItem(steak2)
+mine.hunger = 0.01
+menu = newMenu()
+fire("OnFillWorldObjectContextMenu", 0, menu, {}, false)
+assert(tipOf(findOpt(menu, "^ContextMenu_DBL_Feed")) == "IGUI_DBL_NotHungry", "menu : Nourrir grisé, il n'a pas faim")
+mine.hunger = 0
+-- ---------------------------------------------------------------- caresser (une fois par heure de jeu)
+mine.stress = 30
+local petOpt = findOpt(menu, "^ContextMenu_DBL_Pet")
+assert(petOpt and not petOpt.notAvailable, "menu : Caresser grisé sans raison")
+x0, b0, h1 = #xpCalls, bond(), #halos
+petOpt.f(petOpt.a, petOpt.b)
+assert(doActions() == 1, "action Caresser pas faite")
+assert(bond() == b0 + 2 and mine.stress == 20 and hasHalo(h1, "IGUI_DBL_Petted") and xpSince(x0, "addXp") == 1 and mine.petAt ~= nil,
+    "caresser : lien +2, humeur -10, XP")
+menu = newMenu()
+fire("OnFillWorldObjectContextMenu", 0, menu, {}, false)
+assert(tipOf(findOpt(menu, "^ContextMenu_DBL_Pet")) == "IGUI_DBL_PetTooSoon", "menu : Caresser grisé, déjà caressé")
+h1 = #halos
+Server.handle("pet", player, { i = mine.id })
+assert(bond() == b0 + 2 and hasHalo(h1, "IGUI_DBL_PetTooSoon"), "caresser deux fois dans l'heure : accepté par le serveur")
+advance(1.01)
+keepLanded(mine)
+Server.handle("pet", player, { i = mine.id })
+assert(bond() == b0 + 4, "caresser une heure plus tard : refusé")
+-- dragon en vol : entrées grisées « il vole »
+mine.state = "called"
+menu = newMenu()
+fire("OnFillWorldObjectContextMenu", 0, menu, {}, false)
+assert(tipOf(findOpt(menu, "^ContextMenu_DBL_Pet")) == "IGUI_DBL_CareFlying", "menu : Caresser grisé, il vole")
+h1 = #halos
+Server.handle("pet", player, { i = mine.id })
+assert(hasHalo(h1, "IGUI_DBL_NotLanded"), "caresser un dragon en vol : accepté par le serveur")
+mine.state = "landed"
+-- ---------------------------------------------------------------- fiche du dragon
+setBond(35)
+local w = Care.openSheet(player, mine.id)
+w:prerender(); w:render()
+local seen = {}
+for _, dd in ipairs(w.drawn) do seen[dd.t] = true end
+assert(seen["IGUI_DBL_Sheet_Bond"] and seen["IGUI_DBL_SheetOutOf100(35)"] and seen["IGUI_DBL_Sheet_Hunger"] and seen["IGUI_DBL_Sheet_Health"]
+    and seen["IGUI_DBL_Sheet_Mood"] and seen["IGUI_DBL_Sheet_Stamina"] and seen["IGUI_DBL_Sheet_Skill"], "fiche : lignes du niveau 8 (chiffres)")
+local low = DBL.Dragon.sheetData(mine, 2)
+local function rowOf(data, key) for _, r in ipairs(data.rows) do if r.key == key then return r end end end
+assert(rowOf(low, "Bond").value == "IGUI_DBL_Bond_Familiar" and rowOf(low, "Hunger").value == "IGUI_DBL_Hunger_Full"
+    and not rowOf(low, "Temper"), "fiche au niveau 2 : des mots, pas le caractère")
+SV.Robes = true
+mine.robe = "N"
+assert(rowOf(DBL.Dragon.sheetData(mine, 5), "Temper").value == "IGUI_DBL_Temper_moody" and not rowOf(DBL.Dragon.sheetData(mine, 4), "Temper"),
+    "fiche : le caractère de la robe à partir du niveau 5")
+mine.robe = "R"
+SV.Robes = false
+Sim.sendHome(mine)
+w:prerender()
+assert(w.closed, "fiche restée ouverte, le dragon parti au nid")
+-- ---------------------------------------------------------------- paliers du lien
+-- < 20 : il ne vient qu'une fois sur deux au sifflet
+setBond(10)
+local came, ignored = 0, 0
+for _ = 1, 20 do
+    Sim.sendHome(mine)
+    local h = #halos
+    Server.handle("call", player, {})
+    if hasHalo(h, "IGUI_DBL_CallIgnored") then ignored = ignored + 1 elseif hasHalo(h, "IGUI_DBL_Calling") then came = came + 1 end
+    run(5.1)
+end
+print(string.format("lien 10 : %d venues, %d sifflets ignorés sur 20", came, ignored))
+assert(came + ignored == 20 and ignored >= 4 and ignored <= 16, "lien < 20 : il vient une fois sur deux")
+setBond(20)
+ignored = 0
+for _ = 1, 6 do
+    Sim.sendHome(mine)
+    local h = #halos
+    Server.handle("call", player, {})
+    if hasHalo(h, "IGUI_DBL_CallIgnored") then ignored = ignored + 1 end
+    run(5.1)
+end
+assert(ignored == 0, "lien 20 : sifflet ignoré")
+-- >= 40 : endurance 10 % plus lente à baisser ; santé < 0,5 : 20 % plus courte
+local function drainOf(b, he)
+    setBond(b); mine.health = he; mine.stamina = 1
+    DBL.Dragon.drain(mine, 10, 8, false)
+    return 1 - mine.stamina
+end
+local d39, d40, dHurt = drainOf(39, 1), drainOf(40, 1), drainOf(39, 0.4)
+assert(near(d40 / d39, 0.9, 1e-6) and near(dHurt / d39, 1.25, 1e-6), "lien 40 : endurance × 0,9 ; blessé : × 1,25")
+mine.health = 1
+-- >= 60 : passager (avec le palier 4) ; vu par le serveur
+mine.r = DBL.netId(player)
+setBond(59)
+local okP, whyP = Sim.passengerAllowed(mine)
+assert(okP == false and whyP == "IGUI_DBL_NoPassengerBond", "lien 59 : passager permis")
+setBond(60)
+assert(Sim.passengerAllowed(mine) == true, "lien 60 : passager refusé")
+mine.r = nil
+-- >= 80 : arrive deux fois plus vite ; stress > 60 : deux fois moins vite
+setBond(79); mine.stress = 0
+local v79 = Sim.callSpeed(mine)
+setBond(80)
+local v80 = Sim.callSpeed(mine)
+mine.stress = 70
+local v80s = Sim.callSpeed(mine)
+mine.stress = 0
+assert(near(v80, v79 * 2) and near(v80s, v79), "vitesse à l'appel : lien 80 × 2, stress > 60 × 0,5")
+-- lien 80 : il griffe un zombie collé à son cavalier posé, toutes les 3 s
+callMount()
+keepLanded(mine)
+local snd0 = sounds.DBL_Claw or 0
+local zc = newZombie(player.x + 0.6, player.y, 0)
+run(3.3)
+assert(zc.dead and (sounds.DBL_Claw or 0) > snd0, "lien 80 : le zombie collé au cavalier n'est pas griffé")
+setBond(79)
+local zc2 = newZombie(player.x + 0.6, player.y, 0)
+run(3.5)
+assert(not zc2.dead, "lien 79 : il griffe déjà")
+zc.x, zc2.x = 300, 300
+zc2.dead = true
+-- ---------------------------------------------------------------- santé
+-- blessé (< 0,5) : vitesse × 0,8 chez le joueur et sur le serveur
+mine.health = 0.4
+climb(1.5)
+local vHurt = speedOver(4, true)
+print(string.format("blessé, niveau 8, course : %.2f cases/s (en forme : 12,6)", vHurt))
+assert(near(vHurt, 7 * 1.8 * 0.8, 0.05) and near(Server.maxSpeed(8, mine), 7 * 1.8 * 0.8), "blessé : vitesse × 0,8")
+mine.health = 1
+-- vol ensemble : faim +0,02 par minute de vol (+ le temps qui passe), lien +1 toutes les 2 minutes
+setBond(50); mine.hunger = 0; mine.stamina = 1
+keys[17] = true; run(120.5); keys[17] = nil
+print(string.format("2 minutes de vol : faim %.4f (attendu 0,051), lien %.2f", mine.hunger, bond()))
+assert(near(mine.hunger, 0.04 + 120.5 / 150 * 0.33 / 24, 0.004) and near(bond(), 51, 0.01), "vol : faim et lien")
+-- souffle qui brûle un zombie : faim +0,01, lien +1
+local dB = place(200.5, 200.5, nil, 1, 0)
+local zB = newZombie(dB.x + 5, dB.y, 0)
+local hB, bB = mine.hunger, bond()
+DBL.Ride.breathReady = 0
+mine.charges = 3
+press(Keyboard.KEY_RIGHT); run(1.2)
+print(string.format("souffle sur un zombie : en feu %s, faim +%.4f, lien %.1f -> %.1f", tostring(zB.fire), mine.hunger - hB, bB, bond()))
+assert(zB.fire and near(mine.hunger - hB, 0.01, 0.001) and near(bond(), bB + 1), "souffle : faim +0,01, lien +1")
+zB.x, zB.fire = 300, false
+landDismount()
+keepLanded(mine)
+player.x, player.y = mine.x + 2.5, mine.y
+-- zombies collés au dragon posé : -0,01 par seconde chacun ; l'humeur monte
+mine.stress = 0
+local za, zb = newZombie(mine.x + 0.5, mine.y, 0), newZombie(mine.x - 0.5, mine.y, 0)
+run(5)
+print(string.format("deux zombies collés 5 s : santé %.3f, humeur %.1f", mine.health, mine.stress))
+assert(near(mine.health, 0.9, 0.02) and mine.stress > 5, "zombies collés : santé -0,01/s chacun, humeur en hausse")
+za.x, zb.x = 300, 300
+-- feux sous lui : -0,02 par seconde, lien -2 une fois par épisode
+local sq = getCell():getGridSquare(mine.x, mine.y, 0)
+sq:getProperties():set(IsoFlagType.burning)
+mine.health, b0 = 1, bond()
+run(2)
+local bAfter = bond()
+run(2)
+sq:getProperties():unset(IsoFlagType.burning)
+print(string.format("feu sous lui 4 s : santé %.3f, lien %.1f -> %.1f", mine.health, b0, bond()))
+assert(near(mine.health, 0.92, 0.02) and near(bAfter, b0 - 2) and near(bond(), b0 - 2), "feux sous lui : santé -0,02/s, lien -2 une fois")
+-- repos : +0,1 par heure de jeu, × 1,5 repu
+mine.health, mine.hunger = 0.5, 0
+advance(1)
+assert(near(mine.health, 0.65, 0.003), "repos : santé +0,15 en une heure (repu)")
+mine.health, mine.hunger = 0.5, 0.3
+advance(1)
+assert(near(mine.health, 0.6, 0.003), "repos : santé +0,1 en une heure")
+mine.hunger = 0
+-- à 0 : il s'enfuit au nid (sans cavalier), ne vient plus pendant 12 heures, puis revient à 0,3
+player.x, player.y = mine.x + 2, mine.y
+press(Keyboard.KEY_LEFT)                            -- (posé à côté : on monte)
+assert(DBL.Ride.isMounted(), "pas remonté sur son dragon")
+mine.health = 0.003
+local zf = newZombie(mine.x + 0.4, mine.y, 0)
+h1 = #halos
+run(1)
+zf.x = 300
+print(string.format("santé à 0 : état %s, enfui %s, monté %s", mine.state, tostring(mine.fled), tostring(DBL.Ride.isMounted())))
+assert(mine.state == "away" and mine.fled and not DBL.Ride.isMounted() and hasHalo(h1, "IGUI_DBL_DragonFled"),
+    "santé à 0 : il ne s'enfuit pas au nid (ou garde son cavalier)")
+h1 = #halos
+run(5.1)
+Server.handle("call", player, {})
+assert(mine.state == "away" and hasHalo(h1, "IGUI_DBL_FledAway"), "enfui : il vient au sifflet")
+advance(12.1)
+assert(not mine.fled and mine.health >= 0.3 and mine.health < 0.31, "12 heures plus tard : pas revenu à 0,3")
+h1 = #halos
+run(5.1)
+Server.handle("call", player, {})
+assert(hasHalo(h1, "IGUI_DBL_Calling"), "revenu : il ne vient pas au sifflet")
+local t = 0
+while not DBL.Ride.nearestLanded(player, 6) and t < 45 do run(0.5); t = t + 0.5 end
+keepLanded(mine)
+-- option « Le dragon peut mourir »
+SV.DragonCanDie = true
+mine.health = 0.003
+local zd = newZombie(mine.x + 0.4, mine.y, 0)
+h1 = #halos
+run(1)
+zd.x = 300
+assert(mineD() == nil and hasHalo(h1, "IGUI_DBL_DragonDied"), "option « peut mourir » : il ne meurt pas")
+SV.DragonCanDie = false
+run(5.1)
+Server.handle("call", player, {})
+mine = mineD()
+assert(mine and Needs.bondOf(mine) == 30, "après sa mort, pas de nouveau dragon (lien 30) au prochain appel")
+t = 0
+while not DBL.Ride.nearestLanded(player, 6) and t < 45 do run(0.5); t = t + 0.5 end
+keepLanded(mine)
+-- ---------------------------------------------------------------- humeur
+-- zombies près de lui posé : +2 par zombie par minute de jeu
+advance(1 / 60)                                     -- (mise à jour des besoins juste avant : needsAt = maintenant)
+mine.stress = 0
+local zs3 = { newZombie(mine.x + 4, mine.y, 0), newZombie(mine.x - 4, mine.y, 0), newZombie(mine.x, mine.y + 4, 0) }
+advance(10 / 60)
+print(string.format("trois zombies à 4 cases, 10 minutes : humeur %.1f", mine.stress))
+assert(near(mine.stress, 60, 1.5), "zombies près de lui : humeur +2 par zombie par minute")
+for _, z in ipairs(zs3) do z.x = 300 end
+-- repos : -5 par heure
+mine.stress = 50
+advance(2)
+assert(near(mine.stress, 40, 0.2), "repos : humeur -5 par heure")
+-- > 80 : nerveux, il refuse d'être monté pendant 10 minutes de jeu (chez le joueur et sur le serveur)
+mine.stress = 85
+advance(1 / 60)
+assert(mine.nervous, "humeur > 80 : pas nerveux")
+player.x, player.y = mine.x + 2, mine.y
+local okM, whyM = DBL.Ride.canMount(player, mine)
+assert(not okM and whyM == "IGUI_DBL_TooNervous", "nerveux : monté chez le joueur")
+Server.handle("mount", player, { i = mine.id })
+assert(mine.state == "landed" and mine.r == nil, "nerveux : monté par un message forgé")
+mine.stress = 10
+advance(1 / 60)
+assert(mine.nervous, "nerveux : calmé avant 10 minutes")
+advance(11 / 60)
+assert(not mine.nervous and DBL.Ride.canMount(player, mine), "10 minutes plus tard : toujours nerveux")
+-- option « Humeur » décochée : toujours calme
+SV.Mood = false
+mine.stress = 90
+advance(1 / 60)
+assert(mine.stress == 0 and not mine.nervous, "humeur décochée : stress gardé")
+SV.Mood = true
+-- ---------------------------------------------------------------- caractère des robes
+SV.Robes = true
+local function stressGain(robe, night)
+    mine.robe = robe; mine.stress = 0
+    Needs.addStress(mine, 10, night)
+    return mine.stress
+end
+assert(near(stressGain("R", false), 7) and near(stressGain("N", false), 15) and near(stressGain("N", true), 8)
+    and near(stressGain("G", false), 10), "caractère : Rouille calme × 0,7, Noir ombrageux × 1,5 (× 0,8 la nuit)")
+worldHours = math.floor(worldHours / 24) * 24 + 23
+assert(Needs.isNight(), "23 h : pas la nuit")
+worldHours = worldHours + 14
+assert(not Needs.isNight(), "13 h : la nuit")
+mine.robe = "G"; setBond(30)
+Needs.addBond(mine, "sp", 2)
+assert(near(bond(), 33), "caractère : Gris docile, lien gagné × 1,5")
+mine.robe = "P"; mine.health = 0.5
+Needs.heal(mine, 0.1)
+assert(near(mine.health, 0.7), "caractère : Pie robuste, santé regagnée × 2")
+SV.Robes = false
+mine.robe = "P"; mine.health = 0.5
+Needs.heal(mine, 0.1)
+assert(near(mine.health, 0.6), "robes décochées : caractère encore appliqué")
+mine.robe, mine.health, mine.stress = "R", 1, 0
+-- ---------------------------------------------------------------- options
+SV.HungerRate = 0
+mine.hunger = 0.3
+advance(1)
+assert(mine.hunger == 0, "faim à 0 : il a encore faim")
+SV.HungerRate = 2
+advance(12)
+assert(near(mine.hunger, 0.33, 0.004), "faim × 2 : pas 0,33 en 12 heures")
+SV.HungerRate = 1
+mine.hunger = 0
+SV.DragonDamage = 0
+local zi = newZombie(mine.x + 0.4, mine.y, 0)
+run(2)
+zi.x = 300
+assert(mine.health == 1, "blessures à 0 : il est blessé")
+SV.DragonDamage = 1
+SV.BondRate = 2
+setBond(40)
+advance(1.01)
+keepLanded(mine)
+player.x, player.y = mine.x + 1.5, mine.y
+Server.handle("pet", player, { i = mine.id })
+assert(near(bond(), 44), "lien × 2 : caresse pas à +4")
+SV.BondRate = 0
+advance(1.01)
+keepLanded(mine)
+Server.handle("pet", player, { i = mine.id })
+assert(near(bond(), 44), "lien à 0 : le lien bouge encore")
+SV.BondRate = 1
+-- ---------------------------------------------------------------- rattrapage : trois jours sans le voir
+SV.HungerRate = 0
+Sim.sendHome(mine)
+setBond(50); mine.stress = 0; mine.seenAt = worldHours
+advance(96)
+print(string.format("4 jours sans le voir (faim à 0) : lien %.2f, humeur %.1f", bond(), mine.stress))
+assert(near(bond(), 49, 0.05) and near(mine.stress, 72, 0.5), "absence : lien -1 par jour après 3 jours, humeur +1 par heure après un jour")
+SV.HungerRate = 1
+-- ---------------------------------------------------------------- partie d'avant la 0.5
+local old = DBL.newDragon(false)
+old.owner, old.state, old.homeX, old.homeY, old.x, old.y = "ancien", "away", 0, 0, 0, 0
+old.stamina, old.charges = 1, 3
+advance(1 / 60)
+print(string.format("dragon d'une partie 0.4 : lien %s, faim %.4f, santé %s", tostring(Needs.bondOf(old)), old.hunger or -1, tostring(old.health)))
+assert(Needs.bondOf(old) == 40 and old.hunger < 0.001 and old.health == 1 and old.stress == 0 and old.needsAt ~= nil,
+    "partie 0.4 : lien 40, repu (pas de rattrapage du temps d'avant)")
+DBL.removeDragon(old)
+-- sauvages : pas de besoins
+local wild = DBL.newDragon(true)
+advance(1 / 60)
+assert(wild.hunger == nil and wild.bond == nil, "un dragon sauvage a des besoins")
+DBL.removeDragon(wild)
+SV.HungerRate, SV.DragonDamage, SV.Mood = 0, 0, false
 end)()
 
 local s = {}; for k, v in pairs(sounds) do table.insert(s, k .. "=" .. v) end

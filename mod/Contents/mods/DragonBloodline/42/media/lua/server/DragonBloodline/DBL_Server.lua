@@ -16,7 +16,11 @@ if isClient() then return end
 --   - surveille les joueurs montés : chute remise à zéro, cavalier parti ou mort → le dragon se pose ;
 --   - 0.4 : tient « ton dragon » (un par compte, nom, nid), son endurance et ses charges de souffle, donne l'XP
 --     de la compétence « Dressage de dragon » et fait respecter ses paliers (altitude, vitesse, souffle,
---     passager) avec le niveau qu'il connaît ; il en informe le propriétaire (message « dst »).
+--     passager) avec le niveau qu'il connaît ; il en informe le propriétaire (message « dst ») ;
+--   - 0.5 : tient ses besoins (lien, faim, santé, humeur, DBL_Needs.lua) une fois par minute de jeu avec le
+--     rattrapage du temps passé au nid ou hors ligne, et chaque demi-seconde ce qui blesse un dragon posé
+--     (zombies collés, feux sous lui) ; caresser et nourrir (« pet », « feed » : il retire lui-même la viande de
+--     l'inventaire) ; la fuite au nid d'un dragon à bout de forces ; la défense du cavalier posé (lien 80).
 -- En solo, le même code tourne sur la machine du joueur : les « envois » sont des appels directs
 -- (DBL_Net.lua) et les vérifications donnent les mêmes réponses qu'en 0.2.
 
@@ -26,6 +30,7 @@ require "DragonBloodline/DBL_Sim"
 require "DragonBloodline/DBL_Skill"
 require "DragonBloodline/DBL_Dragon"
 require "DragonBloodline/DBL_Robes"
+require "DragonBloodline/DBL_Needs"
 
 local DBL = DragonBloodline
 DBL.Server = DBL.Server or {}
@@ -35,6 +40,7 @@ local Net = DBL.Net
 local Skill = DBL.Skill
 local Dragon = DBL.Dragon
 local Robes = DBL.Robes
+local Needs = DBL.Needs
 
 local ST_PERIOD = 0.25          -- état des dragons envoyé 4 fois par seconde
 local RIDE_MIN_MS = 80          -- en moyenne, au plus un message « ride » toutes les 80 ms par joueur...
@@ -51,6 +57,8 @@ local SPEED_MARGIN = 1.25       -- vitesse permise au palier × 1,25 (+ 1,5 case
 local ALT_MARGIN = 0.3          -- altitude permise au palier + 0,3 étage
 local SINK_MIN = 0.9            -- au-dessus de l'altitude permise (le sol a baissé), il redescend à 0,9 étage/s au moins
 local STATS_MS = 1000           -- description « dst » envoyée au propriétaire au plus une fois par seconde (sauf changement)
+local NEEDS_TICK = 0.5          -- 0.5 : blessures d'un dragon posé (zombies collés, feux sous lui), toutes les 0,5 s
+local SELF_FIRE_MS = 60000      -- un nouvel épisode « blessé par ses propres feux » (-2 de lien) après 60 s sans feu
 
 -- ---------------------------------------------------------------- état du serveur (non sauvegardé)
 -- Pour chaque dragon (clé : sa table) : vitesse, numéros de séquence, horloges des vérifications.
@@ -62,7 +70,9 @@ local function rt(d)
               stat = { ok = 0, stale = 0, jump = 0, rate = 0, bad = 0, sent = 0, fast = 0, alt = 0, tired = 0 },
               -- vol monté (Server.mountedStep) : vitesses mesurées, temps en l'air, XP de vol
               air = false, airT = 0, flightAcc = 0, hs = 0, vs = 0, forced = false,
-              statsMs = -1e12, statsQ = 0 }
+              statsMs = -1e12, statsQ = 0,
+              -- besoins (0.5) : vol ensemble (lien, faim), feux sous lui, défense du cavalier
+              bondAcc = 0, fireMs = -1e12, defendMs = -1e12 }
         RT[d] = r
     end
     return r
@@ -128,7 +138,11 @@ function Server.encode(d)
     local e = { i = d.id, s = d.state, x = d.x, y = d.y, z = d.z, a = d.hx, b = d.hy, u = r.vx, w = r.vy, v = r.vz,
                 m = d.motion, f = d.flap, g = d.ground or 0, wd = d.wild, r = d.r, p = d.p, n = r.n,
                 ro = d.robe or "R" }
-    if d.r ~= nil then e.cp = Sim.passengerAllowed(d) end
+    if d.r ~= nil then
+        local ok, why = Sim.passengerAllowed(d)
+        e.cp = ok
+        if not ok then e.cr = why end              -- 0.5 : la raison (palier 4, ou lien 60)
+    end
     return e
 end
 
@@ -136,21 +150,41 @@ end
 -- Description du dragon envoyée à son propriétaire (message « dst », multijoueur) : nom, endurance, épuisé,
 -- charges du souffle. Tout de suite si force (changement), sinon au plus une fois par seconde quand l'endurance
 -- bouge. En solo, le joueur lit le vrai dragon : rien à envoyer.
+-- 0.5 : et ses besoins (lien du propriétaire, faim, santé, humeur, nerveux, enfui, dernière caresse), arrondis ;
+-- envoyés seulement au propriétaire (comme la confiance des animaux du jeu, que le serveur n'envoie qu'au joueur
+-- concerné, recherche 08 § 4).
+local function needsKey(d)
+    return string.format("%d/%.2f/%.2f/%d/%s/%s/%s", math.floor(Needs.bondOf(d) + 0.5), d.hunger or 0, d.health or 1,
+        math.floor((d.stress or 0) + 0.5), tostring(d.nervous == true), tostring(d.fled == true), tostring(d.petAt))
+end
+
 function Server.sendStats(d, force)
     if DBL.mode() ~= "server" or not d or d.owner == nil then return end
     local r = rt(d)
     local now = getTimestampMs()
     local st = math.floor((d.stamina or 1) * 1000 + 0.5) / 1000
+    local nk = Needs.has(d) and needsKey(d) or ""
     if not force then
         if now - r.statsMs < STATS_MS then return end
-        if r.sentSt ~= nil and math.abs(st - r.sentSt) < 0.004 and r.sentCh == d.charges then return end
+        if r.sentSt ~= nil and math.abs(st - r.sentSt) < 0.004 and r.sentCh == d.charges and r.sentNeeds == nk then return end
     end
     local p = DBL.playerByAccount(d.owner)
     if not p then return end
-    r.statsMs, r.sentSt, r.sentCh = now, st, d.charges
+    r.statsMs, r.sentSt, r.sentCh, r.sentNeeds = now, st, d.charges, nk
     r.statsQ = r.statsQ + 1
-    DBL.toClients("dst", { i = d.id, q = r.statsQ, nk = d.nameId, nm = d.name, st = st, ti = d.tired == true,
-                           ch = d.charges, cx = Dragon.chargesMax(d), ro = d.robe or "R" }, p)
+    local args = { i = d.id, q = r.statsQ, nk = d.nameId, nm = d.name, st = st, ti = d.tired == true,
+                   ch = d.charges, cx = Dragon.chargesMax(d), ro = d.robe or "R" }
+    if Needs.has(d) then
+        args.bd = math.floor(Needs.bondOf(d) + 0.5)
+        args.hu = math.floor((d.hunger or 0) * 100 + 0.5) / 100
+        args.he = math.floor((d.health or 1) * 100 + 0.5) / 100
+        args.sr = math.floor((d.stress or 0) + 0.5)
+        args.nv = d.nervous == true
+        args.fl = d.fled == true
+        args.pa = d.petAt
+        args.fu = d.fledUntil
+    end
+    DBL.toClients("dst", args, p)
 end
 
 -- Le dragon du compte de ce dragonnier, créé s'il n'en a pas (à son nid). Parties d'avant la 0.4 : il reçoit
@@ -537,6 +571,18 @@ function H.call(player, args)
     DBL.toNear("ev", { i = 0, e = "call", x = player:getX(), y = player:getY(), z = player:getZ() },
         player:getX(), player:getY(), Net.NEAR, player)
     local d = Server.ensureDragon(player)          -- son dragon (le premier appel d'un compte le crée)
+    -- 0.5 : blessé, il s'est enfui au nid ; lien < 20 : il peut ne pas venir (1 fois sur 2)
+    if d and d.fled then
+        reply(player, "call", false, "IGUI_DBL_FledAway")
+        DBL.log("call by " .. who(player) .. ": dragon #" .. d.id .. " fled to its nest, does not come")
+        return
+    end
+    local coming = d and d.state ~= "mounted" and d.state ~= "landed" and d.state ~= "called" and d.state ~= "landing"
+    if coming and Needs.has(d) and Needs.bondOf(d) < Needs.BOND_FICKLE and ZombRand(2) == 0 then
+        reply(player, "call", false, "IGUI_DBL_CallIgnored", true)
+        DBL.log(string.format("call by %s: dragon #%d does not come (bond %.0f)", who(player), d.id, Needs.bondOf(d)))
+        return
+    end
     if Sim.call(player, d) then
         reply(player, "call", true, "IGUI_DBL_Calling")
         rt(d).dirty = true
@@ -620,6 +666,7 @@ end
 -- robe du dragon d (Gris de rivière + 15 %).
 function Server.maxSpeed(t, d)
     local v = DBL.FLIGHT_SPEED * DBL.sandbox("FlightSpeed", 1.0) * Skill.speedMult(t) * Robes.stats(d).speed
+        * Needs.speedMult(d)                         -- 0.5 : santé < 0,5 : × 0,8
     if Skill.canRun(t) then v = v * DBL.RUN_BOOST end
     if DBL.mode() ~= "sp" then v = math.min(v, DBL.MP_SPEED_MAX) end
     return v
@@ -805,6 +852,13 @@ function H.breath(player, args)
             (now - r.breathMs) / 1000, tostring(t), Skill.breathCooldown(t)))
         return
     end
+    local hungerOk, hungerWhy = Needs.canBreathe(d)
+    if not hungerOk then
+        reply(player, "breath", false, hungerWhy)
+        Server.sendStats(d, true)
+        DBL.log(string.format("breath #%d refused: starving (hunger %.2f)", d.id, d.hunger or 0))
+        return
+    end
     local nowH = DBL.hours()
     Dragon.recharge(d, nowH)
     if (d.charges or 0) < 1 then
@@ -899,6 +953,9 @@ function H.breath(player, args)
     if #zs > 0 then
         Skill.addXp(player, math.min(#zs, Skill.XP_ZOMBIE_MAX) * Skill.XP_ZOMBIE, "breath")
     end
+    -- besoins (0.5) : un souffle donne un peu faim ; des zombies brûlés ensemble : +1 de lien
+    Needs.addHunger(d, Needs.HUNGER_BREATH)
+    if #zs > 0 then Needs.addBond(d, d.owner, Needs.BOND_BREATH) end
     Server.staminaEvents(d, before, player)
     Server.sendStats(d, true)
     DBL.log(string.format("breath #%d from %s: %d zombie(s), relayed to %d player(s), %d real fire(s) queued, "
@@ -933,6 +990,89 @@ function H.name(player, args)
     Server.sendStats(d, true)
     reply(player, "name", true, "IGUI_DBL_Renamed")
     DBL.log(string.format("dragon #%d renamed by %s", d.id, who(player)))
+end
+
+-- ---------------------------------------------------------------- s'occuper de son dragon (0.5)
+-- Ton dragon posé, à côté de toi, à pied : ok, ou false et la clé du refus. others : un autre joueur peut-il
+-- (nourrir avec l'option « Nourrir le dragon d'un autre »).
+local function careCheck(player, d, others)
+    if not d or not Needs.has(d) then return false, "IGUI_DBL_NotYourDragon" end
+    if not Sim.isOwner(player, d) and not others then return false, "IGUI_DBL_NotYourDragon" end
+    if d.state ~= "landed" then return false, "IGUI_DBL_NotLanded" end
+    if Sim.seatedOn(player) or player:getVehicle() then return false, "IGUI_DBL_OnFoot" end
+    if DBL.dist2(player:getX(), player:getY(), d.x, d.y) > Needs.CARE_DIST + slack() then return false, "IGUI_DBL_TooFar" end
+    if math.abs(math.floor(player:getZ()) - (d.ground or 0)) > 0 then return false, "IGUI_DBL_TooFar" end
+    return true, nil
+end
+
+-- Caresser son dragon (action de 3 s chez le joueur) : lien +2, humeur -10, XP +2 ; une fois par heure de jeu.
+function H.pet(player, args)
+    local d = dragonOf(args)
+    local ok, why = careCheck(player, d, false)
+    local nowH = DBL.hours()
+    if ok and not Needs.petReady(d, nowH) then ok, why = false, "IGUI_DBL_PetTooSoon" end
+    if not ok then
+        reply(player, "pet", false, why)
+        DBL.log(string.format("pet by %s on dragon #%s refused (%s)", who(player), tostring(args.i), tostring(why)))
+        return
+    end
+    d.petAt = nowH
+    Needs.addBond(d, d.owner, Needs.BOND_PET)
+    Needs.addStress(d, -Needs.STRESS_PET)
+    Skill.addXp(player, Skill.XP_PET, "pet")
+    Server.sendStats(d, true)
+    reply(player, "pet", true, "IGUI_DBL_Petted")
+    DBL.log(string.format("dragon #%d petted by %s: bond %.0f, stress %.0f", d.id, who(player), Needs.bondOf(d), d.stress or 0))
+end
+
+-- La viande demandée, dans l'inventaire de ce joueur (sacs compris), par son numéro.
+local function itemOf(player, id)
+    if not id then return nil end
+    local inv = player:getInventory()
+    local ok, it = pcall(function() return inv:getItemWithIDRecursiv(id) end)
+    if ok and it then return it end
+    ok, it = pcall(function() return inv:getItemWithID(id) end)
+    if ok and it then return it end
+    return nil
+end
+
+-- Retire l'objet de l'inventaire du joueur (le serveur décide, comme les commandes du jeu : ClientCommands.lua,
+-- Remove puis sendRemoveItemFromContainer pour que le jeu du joueur le retire aussi).
+local function removeItem(player, item)
+    local c = item:getContainer() or player:getInventory()
+    pcall(function() player:removeFromHands(item) end)
+    c:Remove(item)
+    if DBL.mode() == "server" then
+        local ok, err = pcall(sendRemoveItemFromContainer, c, item)
+        if not ok then DBL.log("sendRemoveItemFromContainer error: " .. tostring(err)) end
+    end
+end
+
+-- Nourrir son dragon (action chez le joueur) d'une viande de son inventaire, crue ou cuite, pas pourrie : le serveur
+-- vérifie et retire l'objet ; faim - valeur de la viande, lien +3 (de celui qui nourrit), humeur -5, XP +2.
+function H.feed(player, args)
+    local d = dragonOf(args)
+    local ok, why = careCheck(player, d, Needs.feedOthers())
+    local item = ok and itemOf(player, Net.num(args.it)) or nil
+    if ok and not item then ok, why = false, "IGUI_DBL_NoSuchMeat" end
+    if ok then ok, why = Needs.isMeat(item) end
+    if ok and (d.hunger or 0) < Needs.HUNGER_MIN_FEED then ok, why = false, "IGUI_DBL_NotHungry" end
+    if not ok then
+        reply(player, "feed", false, why)
+        DBL.log(string.format("feed by %s on dragon #%s refused (%s)", who(player), tostring(args.i), tostring(why)))
+        return
+    end
+    local value = Needs.feedValue(item)
+    local name = item:getFullType()
+    removeItem(player, item)
+    d.hunger = math.max(0, (d.hunger or 0) - value)
+    Needs.addBond(d, DBL.account(player), Needs.BOND_FEED)
+    Needs.addStress(d, -Needs.STRESS_FEED)
+    if DBL.isRider(player) then Skill.addXp(player, Skill.XP_FEED, "feed") end
+    Server.sendStats(d, true)
+    reply(player, "feed", true, "IGUI_DBL_Fed")
+    DBL.log(string.format("dragon #%d fed by %s with %s: hunger -%.3f -> %.2f, bond %.0f", d.id, who(player), tostring(name),
+        value, d.hunger, Needs.bondOf(d, DBL.account(player))))
 end
 
 -- Point d'entrée de toutes les demandes (multijoueur : OnClientCommand ; solo : appel direct, DBL_Net.lua).
@@ -1004,8 +1144,18 @@ function Server.mountedStep(d, dt)
         if not r.air then r.air, r.airT = true, 0 end
         r.airT = r.airT + dt
         local base = DBL.FLIGHT_SPEED * DBL.sandbox("FlightSpeed", 1.0) * Skill.speedMult(t) * Robes.stats(d).speed
+            * Needs.speedMult(d)
         local hard = r.vs > 0.6 or r.hs > base * 1.15
         Dragon.drain(d, dt, t, hard)
+        -- besoins (0.5) : le vol donne faim (+0,02 par minute) ; 1 point de lien par 2 minutes de vol ensemble
+        if Needs.has(d) then
+            Needs.addHunger(d, Needs.HUNGER_FLIGHT_MIN / 60 * dt)
+            r.bondAcc = r.bondAcc + dt
+            while r.bondAcc >= Needs.BOND_FLIGHT_S do
+                r.bondAcc = r.bondAcc - Needs.BOND_FLIGHT_S
+                Needs.addBond(d, d.owner, 1)
+            end
+        end
         r.flightAcc = r.flightAcc + dt
         while r.flightAcc >= Skill.XP_FLIGHT_EVERY do
             r.flightAcc = r.flightAcc - Skill.XP_FLIGHT_EVERY
@@ -1029,10 +1179,24 @@ end
 
 -- Tous les dragons de dragonnier, à chaque tic : charges qui reviennent, endurance (vol monté, repos posé ou au
 -- nid), description envoyée au propriétaire.
+local needsAcc = 0
+local needsMinuteAt = nil
 function Server.careStep(dt)
     local nowH = DBL.hours()
+    needsAcc = needsAcc + dt
+    local tick = needsAcc >= NEEDS_TICK
+    local tickDt = needsAcc
+    if tick then needsAcc = 0 end
+    local minute = math.floor(nowH * 60)
+    local newMinute = minute ~= needsMinuteAt
+    needsMinuteAt = minute
+    local nowMs = getTimestampMs()
     for _, d in ipairs(DBL.dragons()) do
-        if d.owner ~= nil then
+        if d.owner ~= nil and DBL.getDragon(d.id) == d then
+            if tick then Server.needsTick(d, tickDt, nowMs) end
+            if newMinute and DBL.getDragon(d.id) == d then Server.needsMinute(d, nowH) end
+        end
+        if d.owner ~= nil and DBL.getDragon(d.id) == d then
             Dragon.defaults(d)
             local recharged = Dragon.recharge(d, nowH)
             if d.state == "mounted" then
@@ -1046,6 +1210,138 @@ function Server.careStep(dt)
             Server.sendStats(d, recharged)
         end
     end
+end
+
+-- ---------------------------------------------------------------- besoins (0.5)
+-- Zombies vivants à moins de dist cases de (x, y), au même étage (liste).
+local function zombiesNear(x, y, zi, dist)
+    local out = {}
+    local cell = getCell()
+    if not cell then return out end
+    local zl = cell:getZombieList()
+    for i = 0, zl:size() - 1 do
+        local z = zl:get(i)
+        if z and not z:isDead() and math.floor(z:getZ()) == zi and DBL.dist2(z:getX(), z:getY(), x, y) <= dist then
+            table.insert(out, z)
+        end
+    end
+    return out
+end
+
+-- La case sous le dragon brûle-t-elle ?
+local function burningUnder(d)
+    local cell = getCell()
+    local sq = cell and cell:getGridSquare(math.floor(d.x), math.floor(d.y), d.ground or 0)
+    if not sq then return false end
+    local ok, v = pcall(function() return sq:has(IsoFlagType.burning) end)
+    return ok and v == true
+end
+
+-- Posé (ou monté au sol) : ce qui le blesse.
+local function onGround(d)
+    return d.state == "landed" or (d.state == "mounted" and Sim.isGrounded(d, 0.05))
+end
+
+-- Blessé, il s'enfuit à son nid (ou meurt, option « Le dragon peut mourir »). Un cavalier assis sur lui au sol
+-- descend (riderLost) ; en vol, la fuite attend qu'il se soit posé (DBL_Needs.updateFlags n'est pas appelé).
+function Server.flee(d, nowH)
+    local owner = DBL.playerByAccount(d.owner)
+    if d.r ~= nil then Server.riderLost(d, "dragon fled") end
+    if d.p ~= nil then Server.releasePassenger(d, "dragon fled") end
+    if Needs.canDie() then
+        DBL.log(string.format("dragon #%d of %s died (health 0)", d.id, tostring(d.owner)))
+        if owner then reply(owner, "needs", false, "IGUI_DBL_DragonDied") end
+        Sim.removeDragon(d)
+        return
+    end
+    Sim.sendHome(d)
+    rt(d).dirty = true
+    if owner then reply(owner, "needs", false, "IGUI_DBL_DragonFled") end
+    DBL.log(string.format("dragon #%d fled to its nest (health 0), back in %.0f game hours", d.id, Needs.FLEE_H))
+end
+
+-- Lien >= 80 : il griffe un zombie collé à son cavalier posé, toutes les 3 s. Le serveur choisit le zombie ; le jeu
+-- qui le contrôle le tue (message « claw », comme les zombies du souffle, recherche 07 § 2) ; en solo, ici.
+function Server.defend(d, rider)
+    local zs = zombiesNear(rider:getX(), rider:getY(), math.floor(rider:getZ()), Needs.DEFEND_DIST)
+    local z = zs[1]
+    if not z then return false end
+    local zx, zy, zz = z:getX(), z:getY(), z:getZ()
+    if DBL.mode() == "server" then
+        DBL.toNear("claw", { i = d.id, z = z:getOnlineID() }, d.x, d.y, Net.NEAR, nil)
+    else
+        local ok = pcall(function() z:Kill(nil) end)
+        if not ok then pcall(function() z:setHealth(0) end) end
+    end
+    DBL.toNear("ev", { i = d.id, e = "attack", k = "claw", x = zx, y = zy, z = zz }, d.x, d.y, Net.NEAR, nil)
+    DBL.log(string.format("dragon #%d claws a zombie next to its rider %s", d.id, tostring(d.rn or d.r)))
+    return true
+end
+
+-- Toutes les 0,5 s, pour chaque dragon à soi : zombies collés et feux sous lui (dragon posé), défense du cavalier.
+function Server.needsTick(d, dt, nowMs)
+    if not Needs.has(d) or d.fled then return end
+    local r = rt(d)
+    if onGround(d) then
+        local gz = d.ground or 0
+        local close = zombiesNear(d.x, d.y, gz, Needs.ZOMBIE_DIST)
+        if #close > 0 then Needs.hurt(d, Needs.ZOMBIE_HIT_S * #close * dt) end
+        if burningUnder(d) then
+            if Needs.hurt(d, Needs.FIRE_HIT_S * dt) > 0 and nowMs - r.fireMs > SELF_FIRE_MS then
+                Needs.addBond(d, d.owner, -Needs.BOND_SELF_FIRE)
+                DBL.log(string.format("dragon #%d burned by fire under it: bond -%d", d.id, Needs.BOND_SELF_FIRE))
+            end
+            r.fireMs = nowMs
+        end
+        if d.state == "mounted" and d.r ~= nil and Needs.defends(d) and nowMs - r.defendMs >= Needs.DEFEND_EVERY_S * 1000 then
+            local rider = DBL.playerByNetId(d.r)
+            if rider and Server.defend(d, rider) then r.defendMs = nowMs end
+        end
+    end
+    if (d.health or 1) <= 0 and onGround(d) then
+        if Needs.updateFlags(d, DBL.hours()) == "fled" then Server.flee(d, DBL.hours()) end
+    end
+end
+
+-- Une fois par minute de jeu, pour chaque dragon à soi : le temps qui passe depuis d.needsAt (rattrapage du temps
+-- passé au nid ou hors ligne, par tranches d'une heure de jeu au plus), puis les états (nerveux, enfui, revenu).
+function Server.needsMinute(d, nowH)
+    Needs.ensure(d)
+    if not Needs.has(d) then return end
+    local owner = DBL.playerByAccount(d.owner)
+    if owner and not owner:isDead() and d.state ~= "away"
+        and (isRiderOf(d, owner) or DBL.dist2(owner:getX(), owner:getY(), d.x, d.y) <= Needs.SEEN_DIST) then
+        d.seenAt = nowH
+    end
+    local grounded = onGround(d) or d.state == "away"
+    local zombies = 0
+    if onGround(d) then zombies = #zombiesNear(d.x, d.y, d.ground or 0, Needs.STRESS_ZOMBIE_DIST) end
+    -- repos : posé (ou monté au sol) ou au nid, sans zombie autour ; enfui (blessé), il ne guérit pas : il revient
+    -- à 0,3 au bout de 12 heures (DBL_Needs.updateFlags)
+    local ctx = { resting = grounded and zombies == 0 and not d.fled, zombies = zombies, night = Needs.isNight() }
+    local elapsed = math.min(nowH - (d.needsAt or nowH), Needs.CATCHUP_MAX_H)
+    local t = nowH - elapsed
+    while elapsed > 1e-9 do
+        local chunk = math.min(1, elapsed)
+        t = t + chunk
+        Needs.pass(d, chunk, t, ctx)
+        elapsed = elapsed - chunk
+    end
+    d.needsAt = nowH
+    if (d.stamina or 1) > Needs.maxStamina(d) then d.stamina = Needs.maxStamina(d) end   -- faim > 0,5 : 75 % au plus
+    -- en vol, il ne s'enfuit pas (il tomberait avec son cavalier) : la fuite attend qu'il se pose
+    if not (d.state == "mounted" and not onGround(d)) then
+        local ev = Needs.updateFlags(d, nowH)
+        if ev == "fled" then
+            Server.flee(d, nowH)
+            return
+        elseif ev == "back" then
+            local p = DBL.playerByAccount(d.owner)
+            if p then reply(p, "needs", true, "IGUI_DBL_DragonBack") end
+            DBL.log(string.format("dragon #%d healed enough at its nest: it comes again (health %.2f)", d.id, d.health))
+        end
+    end
+    Server.sendStats(d, false)
 end
 
 -- ---------------------------------------------------------------- boucle principale

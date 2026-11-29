@@ -46,6 +46,7 @@ require "DragonBloodline/DBL_Render"
 require "DragonBloodline/DBL_Skill"
 require "DragonBloodline/DBL_Dragon"
 require "DragonBloodline/DBL_Robes"
+require "DragonBloodline/DBL_Needs"
 
 local DBL = DragonBloodline
 DBL.Ride = DBL.Ride or {}
@@ -53,6 +54,7 @@ local Ride = DBL.Ride
 local Skill = DBL.Skill
 local Dragon = DBL.Dragon
 local Robes = DBL.Robes
+local Needs = DBL.Needs
 
 local SPEED = DBL.FLIGHT_SPEED          -- 7 cases par seconde en vol (× palier de la compétence)
 local RUN_BOOST = DBL.RUN_BOOST         -- × 1,8 avec la touche de course (palier 3)
@@ -502,6 +504,11 @@ function Ride.breathe(player)
         hint(player, "IGUI_DBL_NoCharge")
         return
     end
+    local fed, why = Needs.canBreathe(info)                 -- 0.5 : affamé (faim > 0,8), il ne souffle plus
+    if not fed then
+        hint(player, why)
+        return
+    end
     Ride.breathReady = now + Skill.breathCooldown(t)
     -- multijoueur : la charge est retirée tout de suite à l'écran ; le serveur renvoie le vrai nombre (« bres »,
     -- « dst ») ; sans réponse (message perdu, souffle ignoré), elle est rendue après 2 s (Ride.checkPrediction)
@@ -756,12 +763,14 @@ function Ride.update(player)
     local overRoof = hardFeet ~= nil and hardFeet + saddle > minAlt + 0.01
     local roofAlt = math.max(minAlt, (hardFeet or 0) + saddle, (aheadFeet or 0) + saddle)
 
-    -- endurance (décidée par le serveur) : épuisé, il descend se poser tout seul ; sous 30 %, il ne décolle pas
+    -- endurance (décidée par le serveur) : épuisé, il descend se poser tout seul ; sous 30 %, il ne décolle pas ;
+    -- 0.5 : affamé (faim > 0,8, DBL_Needs.lua), il ne décolle pas non plus
     local info = Dragon.info(d)
     local tired = info ~= nil and info.tired == true
-    if not Dragon.canTakeOff(info) and not overRoof and d.z <= minAlt + 0.02 and (moving or up) then
+    local block = Dragon.takeOffBlock(info)
+    if block and not overRoof and d.z <= minAlt + 0.02 and (moving or up) then
         moving, up = false, false
-        hint(player, "IGUI_DBL_TooTired")
+        hint(player, block)
     end
     if tired then up, down = false, true end
 
@@ -796,6 +805,7 @@ function Ride.update(player)
 
     -- vitesse (avec inertie) : × palier ; la course en vol vient au palier 3
     local speed = SPEED * DBL.sandbox("FlightSpeed", 1.0) * Skill.speedMult(t) * Robes.stats(d).speed   -- Gris + 15 %
+        * Needs.speedMult(info)                                                          -- 0.5 : blessé × 0,8
     if Skill.canRun(t) and (isKeyDown(core:getKey("Run")) or isKeyDown(core:getKey("Sprint"))) then
         speed = speed * RUN_BOOST
     end
@@ -1122,8 +1132,9 @@ local function onTick()
 end
 
 -- ---------------------------------------------------------------- texte du dragon monté (0.4)
--- « Vieille-Rouille  -  endurance 73 %  -  feu 2/3 » au-dessus du cavalier, tant qu'il est en selle (la jauge
--- dessinée viendra avec la fiche du dragon, en 0.5). nil si ce jeu ne connaît pas encore son dragon.
+-- « Vieille-Rouille  -  endurance 73 %  -  feu 2/3 » au-dessus du cavalier, tant qu'il est en selle. nil si ce jeu ne
+-- connaît pas encore son dragon. 0.5 : et ce qui ne va pas (« a faim » / « affamé », « blessé », « nerveux »),
+-- d'après Dragon.sheetData (les jauges dessinées attendent le choix du joueur sur une page de variantes).
 -- Séparateur en ASCII : un caractère non ASCII écrit dans le code Lua (« · ») s'affichait « ? » en jeu (test de
 -- la 0.4.0) ; les textes avec accents passent par les traductions (JSON), qui, elles, s'affichent bien.
 function Ride.label(d)
@@ -1137,7 +1148,13 @@ function Ride.label(d)
     table.insert(parts, getText("IGUI_DBL_LabelCharges", tostring(info.charges or 0),
         tostring(info.chargesMax or Dragon.chargesMax(info))))
     if info.tired then table.insert(parts, getText("IGUI_DBL_LabelTired")) end
-    return table.concat(parts, "  -  "), info
+    local f = Dragon.sheetData(info, 0).flags
+    if f.starving then table.insert(parts, getText("IGUI_DBL_LabelStarving"))
+    elseif f.hungry then table.insert(parts, getText("IGUI_DBL_LabelHungry")) end
+    if f.hurt then table.insert(parts, getText("IGUI_DBL_LabelHurt")) end
+    if f.restless or f.nervous then table.insert(parts, getText("IGUI_DBL_LabelNervous")) end
+    local alert = f.starving or f.hungry or f.hurt or f.restless or f.nervous
+    return table.concat(parts, "  -  "), info, alert
 end
 
 function Ride.drawLabel()
@@ -1145,13 +1162,13 @@ function Ride.drawLabel()
     local player = getSpecificPlayer(0)
     local d = Ride.getDragon()
     if not player or not d or player:isDead() then return end
-    local text, info = Ride.label(d)
+    local text, info, alert = Ride.label(d)
     if not text then return end
     local x, y, z = player:getX(), player:getY(), player:getZ()
     local sx = isoToScreenX(0, x, y, z)
     local sy = isoToScreenY(0, x, y, z + 1.2)
     local r, g, b = 1.0, 0.92, 0.75                 -- couleur parchemin ; rouge orangé sous 25 % ou épuisé
-    if info.tired or (info.stamina or 1) <= Dragon.LOW then r, g, b = 1.0, 0.45, 0.3 end
+    if info.tired or (info.stamina or 1) <= Dragon.LOW or alert then r, g, b = 1.0, 0.45, 0.3 end
     getTextManager():DrawStringCentre(UIFont.Small, sx, sy - 20, text, r, g, b, 0.9)
 end
 

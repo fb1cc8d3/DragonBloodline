@@ -37,12 +37,14 @@ require "DragonBloodline/DBL_Core"
 require "DragonBloodline/DBL_Net"
 require "DragonBloodline/DBL_Skill"
 require "DragonBloodline/DBL_Dragon"
+require "DragonBloodline/DBL_Needs"
 
 local DBL = DragonBloodline
 DBL.Sim = DBL.Sim or {}
 local Sim = DBL.Sim
 local Skill = DBL.Skill
 local Dragon = DBL.Dragon
+local Needs = DBL.Needs
 
 local CRUISE = 6.5          -- vitesse de croisière (cases par seconde)
 local DIVE_SPEED = 11.0
@@ -125,10 +127,7 @@ end
 -- montait (d.legacyRider, multijoueur : DBL_Server.lua, Server.startCleanup) : il reste là où il est.
 local function goAway(d)
     if d.owner ~= nil or d.legacyRider ~= nil then
-        d.x, d.y = d.homeX or d.x, d.homeY or d.y
-        d.z, d.ground = 0, 0
-        d.called, d.caller, d.lx, d.ly = false, nil, nil, nil
-        setState(d, "away")
+        Sim.sendHome(d)
         return
     end
     if not d.wild then
@@ -137,6 +136,14 @@ local function goAway(d)
     end
     local h = DBL.sandbox("PassHours", 4.0)
     d.returnAt = DBL.hours() + h * ZombRandFloat(0.6, 1.4)
+    setState(d, "away")
+end
+
+-- Ton dragon rentre à son nid, tout de suite (il part, ou il s'enfuit blessé, 0.5 : DBL_Server.lua).
+function Sim.sendHome(d)
+    d.x, d.y = d.homeX or d.x, d.homeY or d.y
+    d.z, d.ground = 0, 0
+    d.called, d.caller, d.lx, d.ly = false, nil, nil, nil
     setState(d, "away")
 end
 
@@ -231,12 +238,23 @@ function Sim.isOwner(player, d)
     return d.owner ~= nil and d.owner == DBL.account(player)
 end
 
--- Le cavalier de ce dragon peut-il emmener un passager ? (palier 4 de sa compétence) Sur le serveur et en solo :
--- son vrai niveau ; chez un joueur : ce que le serveur envoie avec l'état du dragon (champ cp).
+-- Le cavalier de ce dragon peut-il emmener un passager ? (palier 4 de sa compétence ; 0.5 : et lien >= 60 avec
+-- son dragon) Sur le serveur et en solo : son vrai niveau et le vrai lien ; chez un joueur : ce que le serveur
+-- envoie avec l'état du dragon (champ cp ; cr : la raison d'un refus). Renvoie ok, clé du message d'un refus.
 function Sim.passengerAllowed(d)
-    if not d or d.r == nil then return false end
-    if DBL.mode() == "client" then return d.cp ~= false end
-    return Skill.canCarry(Skill.tier(DBL.playerByNetId(d.r)))
+    if not d or d.r == nil then return false, "IGUI_DBL_NoRider" end
+    if DBL.mode() == "client" then
+        if d.cp == false then return false, (type(d.cr) == "string" and d.cr) or "IGUI_DBL_NoPassengerYet" end
+        return true, nil
+    end
+    if not Skill.canCarry(Skill.tier(DBL.playerByNetId(d.r))) then return false, "IGUI_DBL_NoPassengerYet" end
+    if not Needs.passengerOK(d) then return false, "IGUI_DBL_NoPassengerBond" end
+    return true, nil
+end
+
+-- Vitesse d'un dragon qui répond à l'appel (0.5 : lien >= 80 × 2, stress > 60 × 0,5, DBL_Needs.lua).
+function Sim.callSpeed(d)
+    return CALL_SPEED * Needs.callSpeedMult(d)
 end
 
 -- Peut-on monter ce dragon (siège du dragonnier) ? Renvoie ok, clé du message d'erreur.
@@ -250,6 +268,8 @@ function Sim.canMount(player, d, slack)
     if player:getVehicle() then return false, "IGUI_DBL_InVehicle" end
     if DBL.dist2(player:getX(), player:getY(), d.x, d.y) > MOUNT_DIST + (slack or 0) then return false, "IGUI_DBL_TooFar" end
     if math.abs(math.floor(player:getZ()) - (d.ground or 0)) > 0 then return false, "IGUI_DBL_TooFar" end
+    -- 0.5 : trop nerveux (stress > 80), il ne se laisse pas monter pendant 10 minutes de jeu
+    if Needs.isNervous(Dragon.info(d) or d) then return false, "IGUI_DBL_TooNervous" end
     return true, nil
 end
 
@@ -258,7 +278,8 @@ function Sim.canBoard(player, d, slack)
     if not d or d.state ~= "mounted" or d.r == nil then return false, "IGUI_DBL_NoRider" end
     if d.r == DBL.netId(player) then return false, "IGUI_DBL_NoRider" end
     if d.p ~= nil then return false, "IGUI_DBL_SeatTaken" end
-    if not Sim.passengerAllowed(d) then return false, "IGUI_DBL_NoPassengerYet" end
+    local allowed, why = Sim.passengerAllowed(d)
+    if not allowed then return false, why end
     if not Sim.isGrounded(d, 0.05) then return false, "IGUI_DBL_NotLanded" end
     if player:getVehicle() then return false, "IGUI_DBL_InVehicle" end
     if DBL.dist2(player:getX(), player:getY(), d.x, d.y) > MOUNT_DIST + (slack or 0) then return false, "IGUI_DBL_TooFar" end
@@ -474,7 +495,7 @@ function Sim.update(d, dt, player, now)
             if not tx then tx, ty = px + fx * 3, py + fy * 3 end
             d.lx, d.ly, d.ground = tx, ty, tz
         end
-        local rest = steer(d, d.lx, d.ly, CALL_SPEED, 2.0, dt)
+        local rest = steer(d, d.lx, d.ly, Sim.callSpeed(d), 2.0, dt)
         if rest < 20 then
             setState(d, "landing")
             d.restUntil = now + CALLED_WAIT_H
@@ -486,7 +507,7 @@ function Sim.update(d, dt, player, now)
     end
 
     if d.state == "landing" then
-        local rest = steer(d, d.lx, d.ly, math.max(2.5, math.min(CALL_SPEED, DBL.dist2(d.x, d.y, d.lx, d.ly))), 3.0, dt)
+        local rest = steer(d, d.lx, d.ly, math.max(2.5, math.min(Sim.callSpeed(d), DBL.dist2(d.x, d.y, d.lx, d.ly))), 3.0, dt)
         local groundZ = (d.ground or 0) + DBL.saddleLevels(d)
         local eta = math.max(0.4, rest / 6)
         if d.soft then eta = math.max(eta, (d.z - groundZ) / SOFT_DESCENT) end   -- passager à bord : en douceur

@@ -21,12 +21,14 @@ require "DragonBloodline/DBL_Core"
 require "DragonBloodline/DBL_Net"
 require "DragonBloodline/DBL_Skill"
 require "DragonBloodline/DBL_Robes"
+require "DragonBloodline/DBL_Needs"
 
 local DBL = DragonBloodline
 DBL.Dragon = DBL.Dragon or {}
 local Dragon = DBL.Dragon
 local Skill = DBL.Skill
 local Robes = DBL.Robes
+local Needs = DBL.Needs
 
 Dragon.NAMES = 30               -- noms IGUI_DBL_DragonName1 à 30 (Translate/*/IG_UI.json), rapport 11 § 6
 Dragon.NAME_MAX = 30            -- caractères au plus pour un nom choisi
@@ -52,10 +54,12 @@ function Dragon.ofAccount(account)
     return nil
 end
 
--- Valeurs par défaut (dragons des parties d'avant la 0.4, ou option changée en cours de partie).
+-- Valeurs par défaut (dragons des parties d'avant la 0.4, ou option changée en cours de partie). 0.5 : besoins
+-- (lien 40 pour un dragon d'avant la 0.5, DBL_Needs.lua).
 function Dragon.defaults(d)
     if d.stamina == nil then d.stamina = 1 end
     Robes.ensure(d)
+    Needs.ensure(d)
     local max = Dragon.chargesMax(d)
     if d.charges == nil or d.charges > max then d.charges = max end
 end
@@ -75,9 +79,12 @@ function Dragon.adopt(d, account, player)
         tostring(d.name or d.nameId)))
 end
 
--- Un nouveau dragon pour ce compte, à son nid (état « away »).
+-- Un nouveau dragon pour ce compte, à son nid (état « away »). 0.5 : lien de départ 30 (il « t'a senti le soir de
+-- ta Présentation »), avant Dragon.adopt (qui donnerait 40, la valeur des dragons d'avant la 0.5).
 function Dragon.create(account, player)
     local d = DBL.newDragon(false)
+    d.owner = account
+    Needs.init(d, account, Needs.BOND_START)
     Dragon.adopt(d, account, player)
     d.x, d.y = d.homeX or d.x, d.homeY or d.y
     d.z = 0
@@ -156,20 +163,31 @@ end
 -- Le vol vide l'endurance (plus vite en montée et en course) ; posé ou au nid, elle remonte.
 -- t : palier du cavalier (Skill.tier) ; hard : montée ou course. La robe change la consommation (Rouille × 0,8,
 -- Noir et Gris : endurance 10 % plus courte).
+-- 0.5 : × besoins (lien >= 40 : × 0,9 ; santé < 0,5 : endurance 20 % plus courte, DBL_Needs.lua).
 function Dragon.drain(d, dt, t, hard)
-    local rate = Skill.staminaMult(t) * Robes.stats(d).stamina / Dragon.FLIGHT_S
+    local rate = Skill.staminaMult(t) * Robes.stats(d).stamina * Needs.staminaMult(d) / Dragon.FLIGHT_S
     if hard then rate = rate * Dragon.HARD_MULT end
     d.stamina = math.max(0, (d.stamina or 1) - rate * dt)
 end
 
+-- 0.5 : un dragon qui a faim (> 0,5) ne remonte qu'à 75 % (et redescend tout de suite à 75 % s'il était plus haut).
 function Dragon.rest(d, dt)
-    d.stamina = math.min(1, (d.stamina or 1) + dt / Dragon.REST_S)
+    local max = Needs.maxStamina(d)
+    d.stamina = math.min(max, (d.stamina or 1) + dt / Dragon.REST_S)
 end
 
--- Peut-il décoller ? (pas sous 30 %, ni épuisé tant qu'il n'est pas revenu à 30 %)
+-- Peut-il décoller ? (pas sous 30 %, ni épuisé tant qu'il n'est pas revenu à 30 % ; 0.5 : ni affamé, > 0,8)
 function Dragon.canTakeOff(info)
-    if not info then return true end
-    return not info.tired and (info.stamina or 1) >= Dragon.TAKEOFF_MIN
+    return Dragon.takeOffBlock(info) == nil
+end
+
+-- Pourquoi il ne décolle pas (clé du texte), ou nil.
+function Dragon.takeOffBlock(info)
+    if not info then return nil end
+    if info.tired or (info.stamina or 1) < Dragon.TAKEOFF_MIN then return "IGUI_DBL_TooTired" end
+    local ok, why = Needs.canTakeOff(info)
+    if not ok then return why end
+    return nil
 end
 
 -- ---------------------------------------------------------------- charges du souffle
@@ -271,4 +289,77 @@ function Dragon.ignite(z)
     z:SetOnFire()
     z:setFireSpreadProbability(0)
     Dragon.ignited[z] = getTimestampMs()
+end
+
+-- ---------------------------------------------------------------- fiche du dragon (0.5)
+-- Tout ce que la fiche du dragon et le texte au-dessus du cavalier montrent, calculé ici une seule fois (l'aspect
+-- de la fiche et des jauges sera choisi par le joueur sur une page de variantes : elles liront cette table).
+-- info : le dragon (solo, serveur) ou sa description « dst » (multijoueur) ; level : niveau de Dressage du lecteur
+-- (le palier : 10 si la progression est désactivée). Comme la fiche des animaux du jeu (ISAnimalUI), le détail
+-- dépend du niveau : < 3 des mots (« affamé », « nerveux »), >= 3 des chiffres, >= 5 le caractère de la robe.
+-- Renvoie une table :
+--   name, robe (nom traduit), shape (nom traduit de la forme), level ;
+--   values = { bond (0-100), hunger (0-1), health (0-1), stress (0-100), stamina (0-1), charges, chargesMax } ;
+--   flags = { hungry, starving, hurt, restless, nervous, fled, tired } ;
+--   rows = liste de { key, label, value, alert } dans l'ordre d'affichage (label et value déjà traduits).
+Dragon.SHEET_WORDS_LEVEL = 3
+Dragon.SHEET_TEMPER_LEVEL = 5
+
+local function word(v, steps)
+    for _, s in ipairs(steps) do
+        if v < s[1] then return getText(s[2]) end
+    end
+    return getText(steps[#steps][2])
+end
+
+local function pct(v) return tostring(math.floor(v * 100 + 0.5)) end
+
+function Dragon.sheetData(info, level)
+    if type(info) ~= "table" then return nil end
+    level = level or 0
+    local numbers = level >= Dragon.SHEET_WORDS_LEVEL
+    local bond = Needs.bondOf(info)
+    local hunger, health, stress = info.hunger or 0, info.health or 1, info.stress or 0
+    local out = {
+        name = Dragon.displayName(info), robe = Robes.displayName(info),
+        shape = getText("IGUI_DBL_Shape_" .. Robes.shapeName(info)), level = level,
+        values = { bond = bond, hunger = hunger, health = health, stress = stress, stamina = info.stamina or 1,
+                   charges = info.charges or 0, chargesMax = info.chargesMax or Dragon.chargesMax(info) },
+        flags = { hungry = Needs.isHungry(info), starving = Needs.isStarving(info), hurt = Needs.isHurt(info),
+                  restless = Needs.isRestless(info), nervous = Needs.isNervous(info), fled = info.fled == true,
+                  tired = info.tired == true },
+        rows = {},
+    }
+    local f = out.flags
+    local function row(key, value, alert)
+        table.insert(out.rows, { key = key, label = getText("IGUI_DBL_Sheet_" .. key), value = value, alert = alert == true })
+    end
+    row("Name", out.name or "")
+    row("Robe", out.robe)
+    row("Shape", out.shape)
+    if numbers then
+        row("Bond", getText("IGUI_DBL_SheetOutOf100", tostring(math.floor(bond + 0.5))), bond < Needs.BOND_FICKLE)
+        row("Hunger", getText("IGUI_DBL_SheetPercent", pct(hunger)), f.hungry)
+        row("Health", getText("IGUI_DBL_SheetPercent", pct(health)), f.hurt)
+        if Needs.moodOn() then row("Mood", getText("IGUI_DBL_SheetOutOf100", tostring(math.floor(stress + 0.5))), f.restless) end
+    else
+        row("Bond", word(bond, { { 20, "IGUI_DBL_Bond_Wary" }, { 40, "IGUI_DBL_Bond_Familiar" }, { 60, "IGUI_DBL_Bond_Attached" },
+            { 80, "IGUI_DBL_Bond_Loyal" }, { 101, "IGUI_DBL_Bond_Inseparable" } }), bond < Needs.BOND_FICKLE)
+        row("Hunger", word(hunger, { { Needs.HUNGER_FED, "IGUI_DBL_Hunger_Full" }, { Needs.HUNGER_LOW + 1e-9, "IGUI_DBL_Hunger_Peckish" },
+            { Needs.HUNGER_STARVING + 1e-9, "IGUI_DBL_Hunger_Hungry" }, { 2, "IGUI_DBL_Hunger_Starving" } }), f.hungry)
+        row("Health", word(health, { { 0.2, "IGUI_DBL_Health_Bad" }, { Needs.HEALTH_LOW, "IGUI_DBL_Health_Hurt" },
+            { 0.8, "IGUI_DBL_Health_Scratched" }, { 2, "IGUI_DBL_Health_Fine" } }), f.hurt)
+        if Needs.moodOn() then
+            row("Mood", word(stress, { { 30, "IGUI_DBL_Mood_Calm" }, { Needs.STRESS_SLOW + 1e-9, "IGUI_DBL_Mood_Uneasy" },
+                { Needs.STRESS_NERVOUS + 1e-9, "IGUI_DBL_Mood_Nervous" }, { 101, "IGUI_DBL_Mood_Frantic" } }), f.restless)
+        end
+    end
+    row("Stamina", getText("IGUI_DBL_SheetPercent", pct(out.values.stamina)), f.tired or out.values.stamina <= Dragon.LOW)
+    row("Charges", tostring(out.values.charges) .. " / " .. tostring(out.values.chargesMax))
+    row("Skill", tostring(level))
+    local temper = Robes.stats(info).temper
+    if level >= Dragon.SHEET_TEMPER_LEVEL and temper then row("Temper", getText("IGUI_DBL_Temper_" .. temper)) end
+    if f.fled then row("State", getText("IGUI_DBL_SheetFled"), true)
+    elseif f.nervous then row("State", getText("IGUI_DBL_SheetNervous"), true) end
+    return out
 end

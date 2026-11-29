@@ -100,6 +100,7 @@ local function applyState(e, q, now)
     local seatMoved = applySeat(rp, Net.num(e.r), Net.num(e.p), Net.num(e.n))
     -- passager permis par le palier du cavalier (0.4) : écrit aussi dans la copie que ce joueur monte
     if e.cp ~= nil then rp.cp = e.cp == true end
+    rp.cr = type(e.cr) == "string" and e.cr or nil      -- 0.5 : pourquoi pas de passager (palier 4, ou lien 60)
     -- robe (0.4.2) : aussi dans la copie que ce joueur monte (dessin, vitesse ressentie)
     if type(e.ro) == "string" then rp.robe = e.ro end
     if not isMine(rp) then
@@ -368,6 +369,25 @@ function NC.igniteIds(ids)
     return n
 end
 
+-- 0.5 : un dragon (lien >= 80) griffe un zombie collé à son cavalier posé ; le serveur l'a choisi, le jeu qui le
+-- contrôle le tue (comme les zombies du souffle). Le son et l'animation arrivent par « ev ».
+function H.claw(args)
+    if DBL.mode() ~= "client" then return end
+    local id = Net.num(args.z)
+    local cell = getCell()
+    if not id or not cell then return end
+    local list = cell:getZombieList()
+    for i = 0, list:size() - 1 do
+        local z = list:get(i)
+        if z and not z:isDead() and z:getOnlineID() == id and not z:isRemoteZombie() then
+            local ok = pcall(function() z:Kill(nil) end)
+            if not ok then pcall(function() z:setHealth(0) end) end
+            DBL.log("zombie " .. tostring(id) .. " clawed by dragon #" .. tostring(args.i))
+            return
+        end
+    end
+end
+
 -- Souffle d'un autre cavalier : flammes, lumières, sons, et les zombies choisis par le serveur que CE jeu contrôle.
 function H.breathFx(args)
     local d = DBL.viewDragon(Net.id(args.i))
@@ -404,6 +424,17 @@ function H.dst(args)
     m.charges = Net.num(args.ch) or m.charges or 0
     m.chargesMax = Net.num(args.cx) or m.chargesMax
     if type(args.ro) == "string" then m.robe = args.ro end
+    -- besoins (0.5, DBL_Needs.lua) : seulement pour le propriétaire ; bond est ici un nombre (le lien du propriétaire)
+    if args.bd ~= nil then
+        m.bond = Net.num(args.bd) or m.bond
+        m.hunger = Net.num(args.hu) or m.hunger
+        m.health = Net.num(args.he) or m.health
+        m.stress = Net.num(args.sr) or m.stress
+        m.nervous = args.nv == true
+        m.fled = args.fl == true
+        m.petAt = Net.num(args.pa)
+        m.fledUntil = Net.num(args.fu)
+    end
     DBL.logEvery("dst", 5000, string.format("own dragon #%d: stamina %.0f/100%s, %d/%d charge(s)", id, m.stamina * 100,
         m.tired and " (exhausted)" or "", m.charges, m.chargesMax or 0))
 end

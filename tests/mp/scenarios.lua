@@ -69,17 +69,30 @@ return function(opts)
         sandbox = { DragonBloodline = { WildDragons = 1, PassHours = 0.25, AttackChance = 0, AttackDamage = 1.0,
                                         RidersAreSafe = true, FlightSpeed = 1.0, BreathBurns = true, GroundFires = true,
                                         Progression = false, SkillXP = 1.0, BreathCharges = 3,
-                                        BreathRechargeMinutes = 20, BreathMaxZombies = 6, Robes = false } },
+                                        BreathRechargeMinutes = 20, BreathMaxZombies = 6, Robes = false,
+                                        -- 0.5 : besoins neutres pour les scénarios d'avant (les scénarios des besoins les activent)
+                                        HungerRate = 0, DragonDamage = 0, BondRate = 1.0, Mood = false, DragonCanDie = false, FeedOthers = false } },
     })
     local function sandbox(k, v)
         local t = U.deepcopy(H.sandbox.DragonBloodline)
         t[k] = v
         H:setSandbox("DragonBloodline", t)
     end
+
     print(string.format("== banc multijoueur : %s ; données %s ; graine %d ; latence %d+%d ms%s", opts.root,
         opts.real and "du mod" or "tests/fixtures", opts.seed, H.net.latency, H.net.jitter,
         H.net.shuffle and ", paquets mélangés" or ""))
     local S = H:startServer()
+    -- 0.5 : le lien du propriétaire avec son dragon (sur le serveur) ; un passager demande 60. Sans effet sur le mod
+    -- de référence de l'autotest (ses dragons n'ont pas de lien).
+    local function setBond(id, v)
+        local sd = S.modData.DragonBloodline and S.modData.DragonBloodline.dragons["d" .. tostring(id)]
+        if sd and type(sd.bond) == "table" and sd.owner ~= nil then
+            sd.bond[sd.owner] = v
+            return true
+        end
+        return false
+    end
     local A = H:connect("A", { id = 3, user = "joueurA", x = 100.5, y = 100.5, z = 0, trait = true, coopHost = true })
     local B = H:connect("B", { id = 7, user = "joueurB", x = 104.5, y = 100.5, z = 0 })
     local C = H:connect("C", { id = 12, user = "joueurC", x = 100.5, y = 106.5, z = 0 })
@@ -419,6 +432,7 @@ return function(opts)
     SC[#SC + 1] = { id = "d", deps = { "c" }, title = "B (sans le trait) monte derrière A ; refus pour C", fn = function()
         local d = drawnNear(B, ctx.landed.x, ctx.landed.y, 20)
         H:check(d, "B ne voit pas le dragon de A")
+        if setBond(dragonId(), 60) then H:run(0.5) end -- (0.5 : un passager demande un lien de 60)
         H:walkTo(B, d.x - d.hx * 2.5 + d.hy * 1.0, d.y - d.hy * 2.5 - d.hx * 1.0, 15)
         local t0 = H.now
         H:press(B, KEY.action)
@@ -1078,7 +1092,8 @@ return function(opts)
         D.env.sendClientCommand(lp(D), NET, "breath", { i = id, x = sd.x + 5, y = sd.y, z = 0, a = 1, b = 0, r = 8 })
         H:run(0.5)
         H:check(breathFxSince(t1) == 0 and ownDragon("joueurD").charges == ch, "serveur : souffle forgé accepté au niveau 0")
-        -- passager refusé au niveau 0, permis au niveau 4
+        -- passager refusé au niveau 0, permis au niveau 4 (lien de 60 dès le départ : seul le palier refuse)
+        setBond(id, 60)
         local e = drawnNear(B, lp(D)._x, lp(D)._y, 20)
         H:check(e, "B ne voit pas le dragon de D")
         H:walkTo(B, e.x - e.hx * 2.5 + e.hy * 1.0, e.y - e.hy * 2.5 - e.hx * 1.0, 20)
@@ -1752,6 +1767,8 @@ return function(opts)
         H:check(math.abs(lp(K)._z - ks.z) < 0.05, string.format("K pas sur la selle de l'élancé (z %.3f, selle %.3f)", lp(K)._z, ks.z))
         local e = drawnNear(B, lp(K)._x, lp(K)._y, 20)
         H:check(e, "B ne voit pas le dragon de K")
+        setBond(id, 60)                                -- (0.5 : un passager demande un lien de 60)
+        H:run(0.5)
         H:walkTo(B, e.x - e.hx * 2.5 + e.hy * 1.0, e.y - e.hy * 2.5 - e.hx * 1.0, 20)
         H:press(B, KEY.action)
         H:check(H:runUntil(function() return seated(B) end, 3), "B ne monte pas derrière K")
@@ -1810,6 +1827,149 @@ return function(opts)
         sandbox("Robes", false); sandbox("Progression", false)
         return opts.real and "chaque robe dans sa forme (serveur, C et B), cavalier et passager de l'élancé sur leurs points, souffle "
             .. "depuis la gueule (jeu et serveur)" or "données d'essai : robes dans la forme actuelle"
+    end }
+
+    SC[#SC + 1] = { id = "s", v04 = true, title = "0.5 — besoins : décidés par le serveur, propriétaire seul informé, soins vérifiés, effets", fn = function()
+        sandbox("Progression", true); sandbox("WildDragons", 0); sandbox("Robes", false)
+        sandbox("HungerRate", 1.0); sandbox("DragonDamage", 1.0); sandbox("Mood", true); sandbox("FeedOthers", false)
+        local Server, SNeeds = S.env.DragonBloodline.Server, S.env.DragonBloodline.Needs
+        local N = H:connect("N", { id = 43, user = "joueurN", x = 70.5, y = 140.5, z = 0, trait = true, level = 8 })
+        H:run(5)
+        local function srv() return ownDragon("joueurN") end
+        local function mine() return N.env.DragonBloodline.NetClient.mine end
+        local d0 = srv()
+        H:check(d0 and SNeeds.bondOf(d0) == 30 and d0.hunger < 0.001 and d0.health == 1 and d0.stress == 0,
+            "nouveau dragon de N : lien 30, repu, en forme, calme (serveur)")
+        H:check(mine() and mine().bond == 30 and mine().hunger ~= nil, "N n'a pas reçu les besoins de son dragon (dst)")
+        local id = d0.id
+        -- rattrapage : une journée de jeu passe (serveur sans tic pour ce temps-là)
+        H.worldHours0 = H.worldHours0 + 24
+        H:run(3)
+        say("un jour plus tard : faim %.3f sur le serveur, %.2f chez N", srv().hunger, mine().hunger)
+        H:check(math.abs(srv().hunger - 0.33) < 0.01 and math.abs(mine().hunger - srv().hunger) < 0.011, "faim d'un jour (rattrapage du serveur)")
+        -- appel : posé près de N
+        H:press(N, KEY.action)
+        H:check(H:runUntil(function() return ownLandedNear(N) end, 70, 0.2), "N : son dragon n'est pas posé près de lui")
+        srv().restUntil = H:worldHours() + 1000
+        local dd = srv()
+        -- N le nourrit (commande, comme l'action du menu) : le serveur retire la viande, chez lui et chez N
+        H:walkTo(N, dd.x + 1.5, dd.y, 10)
+        local steakN, steakNs, uidN = Stubs.giveItem(H, N, { ft = "Base.Steak", foodType = "Beef", hunger = -0.4 })
+        local x0, b0, hu0 = #H.xpLog, SNeeds.bondOf(dd), dd.hunger
+        local t1 = H.now
+        N.env.sendClientCommand(lp(N), NET, "feed", { i = id, it = uidN })
+        H:run(1.0)
+        say("nourri par N : faim %.3f -> %.3f, lien %.0f -> %.0f, viande chez N : %s, sur le serveur : %s", hu0, dd.hunger, b0,
+            SNeeds.bondOf(dd), tostring(lp(N):getInventory():contains(steakN)), tostring(S.players[43]:getInventory():contains(steakNs)))
+        H:check(math.abs(dd.hunger - (hu0 - 0.04)) < 0.002 and SNeeds.bondOf(dd) == b0 + 3, "nourrir : faim et lien (serveur)")
+        H:check(not lp(N):getInventory():contains(steakN) and not S.players[43]:getInventory():contains(steakNs),
+            "nourrir : la viande n'est pas retirée (serveur et jeu de N)")
+        H:check(haloSince(N, t1, "IGUI_DBL_Fed") and xpOf("joueurN", nil, t1) >= 1, "nourrir : pas de réponse ou pas d'XP")
+        H:check(math.abs(mine().hunger - dd.hunger) < 0.006, "nourrir : N n'a pas la nouvelle faim (dst)")
+        local t2 = H.now
+        N.env.sendClientCommand(lp(N), NET, "feed", { i = id, it = uidN })
+        H:run(0.6)
+        H:check(haloSince(N, t2, "IGUI_DBL_NoSuchMeat") and SNeeds.bondOf(dd) == b0 + 3, "la même viande donnée deux fois")
+        -- B (pas le dragonnier) : ni nourrir ni caresser le dragon de N (option décochée)
+        H:walkTo(B, dd.x - 1.5, dd.y, 30)
+        local steakB, steakBs, uidB = Stubs.giveItem(H, B, { ft = "Base.Steak", foodType = "Beef", hunger = -0.4 })
+        local t3, hu3 = H.now, dd.hunger
+        B.env.sendClientCommand(lp(B), NET, "feed", { i = id, it = uidB })
+        B.env.sendClientCommand(lp(B), NET, "pet", { i = id })
+        H:run(0.6)
+        H:check(haloSince(B, t3, "IGUI_DBL_NotYourDragon") and dd.hunger == hu3 and lp(B):getInventory():contains(steakB)
+            and S.players[B.spec.id]:getInventory():contains(steakBs), "B a nourri ou caressé le dragon de N")
+        -- option « Nourrir le dragon d'un autre » : B le nourrit (son propre lien, sans XP de Dressage)
+        sandbox("FeedOthers", true)
+        local t4 = H.now
+        B.env.sendClientCommand(lp(B), NET, "feed", { i = id, it = uidB })
+        H:run(0.6)
+        H:check(haloSince(B, t4, "IGUI_DBL_Fed") and not lp(B):getInventory():contains(steakB) and SNeeds.bondOf(dd, "joueurB") == 3
+            and SNeeds.bondOf(dd) == b0 + 3 and xpOf("joueurB", nil, t4) == 0, "option : B nourrit le dragon de N (lien de B 3, pas d'XP)")
+        sandbox("FeedOthers", false)
+        -- les besoins ne partent qu'au propriétaire : aucun « dst » de ce dragon chez un autre, rien dans « st »
+        for _, e in ipairs(H.net:find({ dir = "S>C", cmd = "dst" })) do
+            H:check(e.to == "N" or type(e.args) ~= "table" or e.args.i ~= id, "« dst » du dragon de N envoyé à " .. tostring(e.to))
+        end
+        local leaked = #H.net:find({ dir = "S>C", cmd = "st", where = function(m)
+            if type(m.args) ~= "table" or type(m.args.d) ~= "table" then return false end
+            for _, e in pairs(m.args.d) do if type(e) == "table" and (e.hu ~= nil or e.bd ~= nil or e.he ~= nil) then return true end end
+            return false
+        end })
+        H:check(leaked == 0, "besoins envoyés dans l'état des dragons (« st ») à tous")
+        -- caresser : N oui (lien +2, humeur -10, XP), une fois par heure de jeu
+        dd.stress = 30
+        local b5, t5 = SNeeds.bondOf(dd), H.now
+        N.env.sendClientCommand(lp(N), NET, "pet", { i = id })
+        H:run(0.6)
+        H:check(haloSince(N, t5, "IGUI_DBL_Petted") and SNeeds.bondOf(dd) == b5 + 2 and math.abs(dd.stress - 20) < 0.5
+            and xpOf("joueurN", nil, t5) >= 1, "caresser : lien +2, humeur -10, XP (serveur)")
+        local t6 = H.now
+        N.env.sendClientCommand(lp(N), NET, "pet", { i = id })
+        H:run(0.6)
+        H:check(haloSince(N, t6, "IGUI_DBL_PetTooSoon") and SNeeds.bondOf(dd) == b5 + 2, "caressé deux fois dans l'heure")
+        -- trop nerveux (> 80) : le serveur refuse de le laisser monter
+        dd.stress = 85
+        H:run(3)
+        H:check(dd.nervous == true and mine().nervous == true, "humeur > 80 : pas nerveux (serveur, ou N pas prévenu)")
+        local t7 = H.now
+        N.env.sendClientCommand(lp(N), NET, "mount", { i = id })
+        H:run(0.6)
+        H:check(dd.r == nil and haloSince(N, t7, "IGUI_DBL_TooNervous"), "nerveux : monté par un message forgé")
+        dd.stress, dd.nervousUntil, dd.nervous = 0, nil, false
+        H:run(3)
+        -- monté au sol : affamé, le serveur refuse le souffle et le décollage
+        H:press(N, KEY.action)
+        H:check(H:runUntil(function() return seated(N) end, 3), "N ne monte pas sur son dragon")
+        dd.hunger = 0.9
+        H:run(1.0)
+        local t8, ch8 = H.now, dd.charges
+        N.env.sendClientCommand(lp(N), NET, "breath", { i = id, x = dd.x + 5, y = dd.y, z = 0, a = dd.hx, b = dd.hy, r = 8 })
+        H:run(0.6)
+        H:check(dd.charges == ch8 and #H.net:find({ dir = "S>C", cmd = "bres", to = "N", since = t8 }) == 0, "affamé : souffle accepté par le serveur")
+        local zg = dd.z
+        local st = { fast = 0, alt = 0, tired = 0 }
+        local _, _, zz = Server.limitRide(dd, S.players[43], dd.x + 1, dd.y, zg + 2, { u = 0, w = 0, g = dd.ground }, 1.0, st)
+        H:check(zz <= zg + 0.02, string.format("affamé : le serveur le laisse décoller (z %.2f -> %.2f)", zg, zz))
+        dd.hunger = 0
+        -- blessé (< 0,5) : vitesse permise × 0,8 sur le serveur
+        dd.health = 0.4
+        H:check(math.abs(Server.maxSpeed(8, dd) - 7 * 1.8 * 0.8) < 1e-6, "blessé : vitesse permise par le serveur")
+        local x9, _, _, _, u9, w9 = Server.limitRide(dd, S.players[43], dd.x + 40, dd.y, dd.z, { u = 40, w = 0, g = dd.ground }, 1.0, st)
+        H:check(math.abs(math.sqrt(u9 * u9 + w9 * w9) - 7 * 1.8 * 0.8) < 0.01, "blessé : vitesse forgée gardée par le serveur")
+        dd.health = 1
+        -- lien 80 : il griffe un zombie collé à son cavalier posé (le jeu qui contrôle le zombie le tue)
+        dd.bond.joueurN = 80
+        local zt = H.world:addZombie(lp(N)._x + 0.6, lp(N)._y, 0, "C")
+        H:run(3.5)
+        local killed = false
+        for _, k in ipairs(H.killLog or {}) do if k.zid == zt.id and k.owner and k.proc == "C" then killed = true end end
+        H:check(killed and S.zombieById[zt.id]._dead and N.zombieById[zt.id]._dead, "lien 80 : le zombie collé au cavalier n'est pas tué par son propriétaire")
+        -- lien < 60 : pas de passager, et B sait pourquoi
+        dd.bond.joueurN = 59
+        H:run(1.0)
+        local cp = B.env.DragonBloodline.viewDragon(id)
+        H:check(cp and cp.cp == false and cp.cr == "IGUI_DBL_NoPassengerBond", "lien 59 : B ne sait pas pourquoi il ne peut pas monter derrière")
+        dd.bond.joueurN = 60
+        H:run(1.0)
+        H:check(B.env.DragonBloodline.viewDragon(id).cp == true, "lien 60 : passager toujours refusé")
+        -- santé à 0, posé : il s'enfuit au nid ; N descend ; l'appel est refusé
+        dd.health = 0.003
+        local zf = H.world:addZombie(dd.x + 0.4, dd.y, 0, "N")
+        local t10 = H.now
+        H:run(1.5)
+        H:check(dd.state == "away" and dd.fled and not seated(N) and haloSince(N, t10, "IGUI_DBL_DragonFled"),
+            "santé à 0 : pas enfui au nid (ou N encore assis)")
+        for _, P in ipairs(H.procs) do local q = P.zombieById[zf.id]; if q then q._dead = true end end
+        H:run(5.5)
+        local t11 = H.now
+        H:press(N, KEY.action)
+        H:run(1.0)
+        H:check(haloSince(N, t11, "IGUI_DBL_FledAway") and dd.state == "away", "enfui : il vient au sifflet")
+        H:disconnect(N)
+        sandbox("HungerRate", 0); sandbox("DragonDamage", 0); sandbox("Mood", false); sandbox("Progression", false)
+        return "besoins tenus par le serveur (rattrapage d'un jour), envoyés au propriétaire seul ; nourrir (viande retirée chez lui "
+            .. "et chez N, une seule fois), caresser, refus pour B (option : B nourrit) ; nerveux, affamé, blessé, lien 80 et 60, fuite au nid"
     end }
 
     -- ================================================================ déroulement

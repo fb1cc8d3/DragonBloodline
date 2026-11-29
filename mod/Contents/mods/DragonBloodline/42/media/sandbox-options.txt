@@ -107,3 +107,30 @@ option DragonBloodline.Robes {
     page = DragonBloodline, translation = DragonBloodline_Robes,
     type = boolean, default = true,
 }
+
+/* 0.5 : les besoins de ton dragon (lua/shared/DragonBloodline/DBL_Needs.lua, docs/plan_0.5.md). Une partie d'avant
+   la 0.5 prend les valeurs par défaut (le comportement prévu). */
+option DragonBloodline.HungerRate {
+    page = DragonBloodline, translation = DragonBloodline_HungerRate,
+    type = double, min = 0.0, max = 10.0, default = 1.0,
+}
+option DragonBloodline.DragonDamage {
+    page = DragonBloodline, translation = DragonBloodline_DragonDamage,
+    type = double, min = 0.0, max = 10.0, default = 1.0,
+}
+option DragonBloodline.BondRate {
+    page = DragonBloodline, translation = DragonBloodline_BondRate,
+    type = double, min = 0.0, max = 10.0, default = 1.0,
+}
+option DragonBloodline.DragonCanDie {
+    page = DragonBloodline, translation = DragonBloodline_DragonCanDie,
+    type = boolean, default = false,
+}
+option DragonBloodline.Mood {
+    page = DragonBloodline, translation = DragonBloodline_Mood,
+    type = boolean, default = true,
+}
+option DragonBloodline.FeedOthers {
+    page = DragonBloodline, translation = DragonBloodline_FeedOthers,
+    type = boolean, default = false,
+}

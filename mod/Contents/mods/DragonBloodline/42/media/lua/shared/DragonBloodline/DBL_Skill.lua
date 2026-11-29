@@ -50,6 +50,8 @@ Skill.XP_LANDING = 3            -- atterrissage doux (le cavalier s'est posé lu
 Skill.XP_LANDING_MIN_S = 15     -- ... après au moins 15 s en l'air (sinon décoller-se poser rapporterait trop)
 Skill.XP_CALL = 2               -- appel réussi...
 Skill.XP_CALL_EVERY_H = 1.0     -- ... au plus une fois par heure de jeu
+Skill.XP_PET = 2                -- 0.5 : caresser son dragon (une fois par heure de jeu, DBL_Needs.lua)
+Skill.XP_FEED = 2               -- 0.5 : le nourrir de viande
 
 -- ---------------------------------------------------------------- la compétence du jeu
 local perkCache = nil

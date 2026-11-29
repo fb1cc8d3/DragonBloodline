@@ -290,6 +290,7 @@ function Player.m:setBlockMovement(v) self._block = v == true end
 function Player.m:isBlockMovement() return self._block end
 
 -- inventaire, nom et métier (histoire de la 0.4) ; spec.name, spec.profession : facultatifs
+function Player.m:removeFromHands(it) end
 function Player.m:getInventory()
     self._inv = self._inv or Stubs.ItemContainer.new({ _proc = self._proc, _owner = self, _items = {} })
     return self._inv
@@ -442,6 +443,7 @@ function ItemContainer.m:AddItem(x)
         error("AddItem : nom ou objet attendu", 2)
     end
     table.insert(self._items, item)
+    item._container = self
     return item
 end
 function ItemContainer.m:getItems() return W.list(self._proc, self._items) end
@@ -450,7 +452,51 @@ function ItemContainer.m:getCountType(t)
     for _, it in ipairs(self._items) do if it._ft == t or it:getType() == t then n = n + 1 end end
     return n
 end
-function ItemContainer.m:contains(it) for _, v in ipairs(self._items) do if v == it then return true end end return false end
+function ItemContainer.m:contains(it, deep) for _, v in ipairs(self._items) do if v == it then return true end end return false end
+-- 0.5 : chercher par numéro (ClientCommands.lua : getItemWithID), parcourir (getAllEvalRecurse), retirer (Remove)
+function ItemContainer.m:getItemWithID(id)
+    for _, v in ipairs(self._items) do if v._uid == id then return v end end
+    return nil
+end
+function ItemContainer.m:getItemWithIDRecursiv(id) return self:getItemWithID(id) end
+function ItemContainer.m:getAllEvalRecurse(fn)
+    if type(fn) ~= "function" then error("getAllEvalRecurse : fonction attendue", 2) end
+    local out = {}
+    for _, v in ipairs(self._items) do if fn(v) then table.insert(out, v) end end
+    return W.list(self._proc, out)
+end
+function ItemContainer.m:Remove(it)
+    for i, v in ipairs(self._items) do
+        if v == it then table.remove(self._items, i); it._container = nil; return end
+    end
+    error("Remove : objet absent de ce conteneur", 2)
+end
+function InventoryItem.m:getContainer() return self._container end
+function InventoryItem.m:getFullType() return self._ft end
+function InventoryItem.m:getDisplayName() return "DisplayName_" .. self._ft end
+function InventoryItem.m:hasTag(t) return (self._tags or {})[t] == true end
+-- nourriture (Food) : type d'aliment du script (FoodType), valeur nourrissante (HungerChange), pourri
+local Food = Strict.class("Food", InventoryItem)
+Stubs.Food = Food
+function Food.m:getFoodType() return self._foodType end
+function Food.m:getHungerChange() return self._hunger end
+function Food.m:isRotten() return self._rotten == true end
+-- Le même objet (même numéro) dans l'inventaire du joueur chez lui et dans sa copie du serveur (le jeu garde les
+-- deux d'accord). spec : { ft, foodType, hunger, rotten, tags, class = "Food" ou "InventoryItem" }.
+function Stubs.giveItem(H, client, spec)
+    itemUid = itemUid + 1
+    local made = {}
+    for _, owner in ipairs({ client.localPlayer, H.server.players[client.spec.id] }) do
+        local cls = (spec.class == "InventoryItem") and InventoryItem or Food
+        local it = cls.new({ _proc = owner._proc, _ft = spec.ft, _uid = itemUid, _foodType = spec.foodType, _hunger = spec.hunger,
+                             _rotten = spec.rotten == true, _tags = spec.tags or {} })
+        local inv = owner:getInventory()
+        table.insert(inv._items, it)
+        it._container = inv
+        table.insert(made, it)
+    end
+    return made[1], made[2], itemUid
+end
 
 local Core = Strict.class("Core")
 local KEYMAP = { Forward = 17, Backward = 31, Left = 30, Right = 32, Run = 42, Sprint = 219 }
@@ -641,6 +687,25 @@ function Stubs.install(proc)
         table.insert(H.xpLog, { t = H.now, user = player._user, n = n, final = final, noMult = noMult == true })
     end
     g.addXp = function(player, pk, n) serverXp(player, pk, n, false, "addXp") end
+    -- 0.5 : sendRemoveItemFromContainer (serveur seulement, comme ClientCommands.lua) : le jeu du joueur retire aussi
+    -- l'objet (même numéro) de son inventaire ; noté dans H.itemRemovals
+    g.sendRemoveItemFromContainer = function(container, item)
+        if not isServer then error("sendRemoveItemFromContainer chez un joueur", 2) end
+        if not (Strict.instanceof(container, "ItemContainer") and Strict.instanceof(item, "InventoryItem")) then
+            error("sendRemoveItemFromContainer(conteneur, objet)", 2)
+        end
+        if container:contains(item) then error("sendRemoveItemFromContainer : objet encore dans le conteneur", 2) end
+        local owner = container._owner
+        H.itemRemovals = H.itemRemovals or {}
+        table.insert(H.itemRemovals, { t = H.now, uid = item._uid, user = owner and owner._user })
+        local c = owner and H.clientByUser[owner._user]
+        local inv = c and c.localPlayer and c.localPlayer:getInventory()
+        if inv then
+            for i, v in ipairs(inv._items) do
+                if v._uid == item._uid then table.remove(inv._items, i); v._container = nil; break end
+            end
+        end
+    end
     g.addXpNoMultiplier = function(player, pk, n) serverXp(player, pk, n, true, "addXpNoMultiplier") end
     g.Keyboard = { KEY_UP = 200, KEY_DOWN = 208, KEY_LEFT = 203, KEY_RIGHT = 205, KEY_SPACE = 57, KEY_E = 18,
                    KEY_F = 33, KEY_Q = 16, KEY_R = 19, KEY_ESCAPE = 1, KEY_RETURN = 28 }

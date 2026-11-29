@@ -5,6 +5,8 @@
 -- monter derrière le dragonnier, pour n'importe quel joueur, en multijoueur).
 -- 0.4 : chaque dragonnier a SON dragon (DBL_Dragon.lua) : la touche d'action monte sur le sien, sinon l'appelle ;
 -- clic droit sur son dragon posé > « Renommer ».
+-- 0.5 : clic droit près de son dragon > un sous-menu à son nom : Info (la fiche), Caresser, Nourrir, Renommer
+-- (DBL_Care.lua) ; en selle : Info.
 
 require "PZAPI/ModOptions"
 require "DragonBloodline/DBL_Core"
@@ -14,10 +16,12 @@ require "DragonBloodline/DBL_Ride"
 require "DragonBloodline/DBL_Render"
 require "DragonBloodline/DBL_NetClient"
 require "DragonBloodline/DBL_Dragon"
+require "DragonBloodline/DBL_Care"
 
 local DBL = DragonBloodline
 local Ride = DBL.Ride
 local Dragon = DBL.Dragon
+local Care = DBL.Care
 
 local CALL_COOLDOWN = 10.0   -- secondes réelles entre deux appels
 
@@ -50,6 +54,17 @@ end
 -- Son propre dragon posé tout près (à moins de maxDist cases), ou nil.
 local function ownLanded(player, maxDist)
     return Ride.nearestLanded(player, maxDist, function(d) return DBL.Sim.isOwner(player, d) end)
+end
+
+-- Son propre dragon affiché à moins de maxDist cases, posé ou en vol (pas au nid), ou nil.
+local function ownNear(player, maxDist)
+    for _, d in ipairs(DBL.viewDragons()) do
+        if d.state ~= "away" and d.state ~= "mounted" and DBL.Sim.isOwner(player, d)
+            and DBL.dist2(player:getX(), player:getY(), d.x, d.y) <= maxDist then
+            return d
+        end
+    end
+    return nil
 end
 
 -- Touche « action » : descendre si on est monté (cavalier ou passager), sinon monter sur SON dragon posé tout
@@ -157,6 +172,7 @@ local function onFillWorldMenu(playerNum, context, worldobjects, test)
             tooltip(opt, "IGUI_DBL_LandFirst")
         end
         context:addOption(getText("ContextMenu_DBL_Breathe"), player, Ride.breathe)
+        context:addOption(getText("ContextMenu_DBL_Info"), player, Care.openSheet, Ride.dragonId)
         return
     end
     if Ride.isPassenger() then
@@ -171,6 +187,7 @@ local function onFillWorldMenu(playerNum, context, worldobjects, test)
     end
     local rider = DBL.isRider(player)
     local own = rider and ownLanded(player, 6) or nil
+    local mine = rider and ownNear(player, 12) or nil
     local d = own or Ride.nearestLanded(player, 6)
     local b = Ride.nearestBoardable(player, 6)
     if not d and not b and not rider then return end
@@ -183,10 +200,8 @@ local function onFillWorldMenu(playerNum, context, worldobjects, test)
             tooltip(opt, why)
         end
     end
-    if own then
-        context:addOption(getText("ContextMenu_DBL_RenameRobe", DBL.Robes.displayName(Dragon.info(own) or own)),
-            player, onRename, own.id)
-    end
+    -- son dragon : sous-menu à son nom (Info, Caresser, Nourrir, Renommer), entrées grisées avec la raison
+    if mine then Care.fillMenu(player, context, mine, onRename) end
     if b then
         -- n'importe quel joueur peut monter derrière le dragonnier (sans le trait)
         local opt = context:addOption(getText("ContextMenu_DBL_Board"), player, onBoard, b.id)

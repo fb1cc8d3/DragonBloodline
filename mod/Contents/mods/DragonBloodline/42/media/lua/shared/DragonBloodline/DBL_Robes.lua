@@ -42,15 +42,22 @@ Robes.ORDER = { "R", "N", "G", "P" }
 -- weight : chance au tirage (sur 100) ; stamina : multiplie la consommation d'endurance en vol ; speed : la
 -- vitesse de vol ; reach : la portée du souffle ; zombies : zombies en plus par souffle ; charges : charges de
 -- souffle en plus ; shape : forme (Robes.SHAPES).
+-- Caractère (0.5, DBL_Needs.lua) : temper (clé du mot affiché), stressMult (hausses du stress), stressNight (la
+-- nuit, à la place de stressMult), bondMult (lien gagné), healMult (santé regagnée).
 Robes.LIST = {
-    R = { id = "R", weight = 40, stamina = 0.8, speed = 1.0, reach = 1.0, zombies = 0, charges = 0, shape = "base" },
-    N = { id = "N", weight = 30, stamina = 1 / 0.9, speed = 1.0, reach = 1.15, zombies = 1, charges = 0, shape = "massif" },
-    G = { id = "G", weight = 25, stamina = 1 / 0.9, speed = 1.15, reach = 1.0, zombies = 0, charges = 0, shape = "elance" },
-    P = { id = "P", weight = 5, stamina = 1.0, speed = 1.0, reach = 1.0, zombies = 0, charges = 1, shape = "belier" },
+    R = { id = "R", weight = 40, stamina = 0.8, speed = 1.0, reach = 1.0, zombies = 0, charges = 0, shape = "base",
+          temper = "calm", stressMult = 0.7, bondMult = 1.0, healMult = 1.0 },
+    N = { id = "N", weight = 30, stamina = 1 / 0.9, speed = 1.0, reach = 1.15, zombies = 1, charges = 0, shape = "massif",
+          temper = "moody", stressMult = 1.5, stressNight = 0.8, bondMult = 1.0, healMult = 1.0 },
+    G = { id = "G", weight = 25, stamina = 1 / 0.9, speed = 1.15, reach = 1.0, zombies = 0, charges = 0, shape = "elance",
+          temper = "docile", stressMult = 1.0, bondMult = 1.5, healMult = 1.0 },
+    P = { id = "P", weight = 5, stamina = 1.0, speed = 1.0, reach = 1.0, zombies = 0, charges = 1, shape = "belier",
+          temper = "hardy", stressMult = 1.0, bondMult = 1.0, healMult = 2.0 },
 }
 
--- Option décochée : aucune caractéristique de robe (comme en 0.4.1).
-Robes.NEUTRAL = { id = "R", weight = 0, stamina = 1.0, speed = 1.0, reach = 1.0, zombies = 0, charges = 0, shape = "base" }
+-- Option décochée : aucune caractéristique ni aucun caractère de robe (comme en 0.4.1).
+Robes.NEUTRAL = { id = "R", weight = 0, stamina = 1.0, speed = 1.0, reach = 1.0, zombies = 0, charges = 0, shape = "base",
+                  temper = nil, stressMult = 1.0, bondMult = 1.0, healMult = 1.0 }
 
 -- Formes : model() = la table des images 3D (comme DragonBloodline.MODEL), sprites() = les images 2D de secours
 -- (folder : sous-dossier de media/textures/DragonBloodline/), scale = échelle du dessin (item:setWorldScale ;

@@ -6,5 +6,8 @@
     "ContextMenu_DBL_Board": "Monter derrière le dragonnier",
     "ContextMenu_DBL_Leave": "Descendre du dragon",
     "ContextMenu_DBL_Rename": "Renommer ton dragon",
-    "ContextMenu_DBL_RenameRobe": "Renommer ton dragon (%1)"
+    "ContextMenu_DBL_RenameRobe": "Renommer ton dragon (%1)",
+    "ContextMenu_DBL_Info": "Info",
+    "ContextMenu_DBL_Pet": "Caresser",
+    "ContextMenu_DBL_Feed": "Nourrir"
 }
