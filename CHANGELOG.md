@@ -2,6 +2,35 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.4.3 — 2026-11-29
+
+**Une forme 3D par robe.** Le joueur : « les modèles 3D devraient être différents aussi ». Un agent a fait 3 formes par
+robe en déformant le modèle du mod (proportions des os, cornes, crête, échelle ; mêmes UV), vérifiées sur les 75 images
+d'animation et rendues sur une capture du jeu (page de choix privée) ; choix du joueur : **Massif des gouffres** pour le
+Noir, **Élancé** pour le Gris, **Vieux bélier** pour la Pie ; la Rouille garde la forme actuelle
+([recherche 13](docs/recherche/13_robes.md) § 9).
+
+- Noir de gouffre, Massif des gouffres : tronc très épais, cou court, grosses cornes de buffle, 12 % plus grand.
+- Gris de rivière, Élancé : cou et queue de héron, ailes longues et étroites (9 cases d'envergure), tête fine.
+- Pie calcaire, Vieux bélier : cornes enroulées, collerette de pointes, crête usée.
+- La selle est refaite à taille humaine sur chaque corps (mêmes UV : les textures des robes restent justes) ; le
+  cavalier, le passager (assis sur un point du dos propre à chaque forme, il ne flotte plus au-dessus), la gueule (le
+  souffle part de la gueule de chaque forme) et les hauteurs du serveur (posé, plafond, descente, toits) suivent la forme.
+- Images 2D de secours par forme, avec la couleur de la robe.
+- 3 × 75 modèles 3D de plus, tous préchargés : le mod passe de 18 à 62 Mo. Option « Robes » décochée : tout comme avant.
+- Outil `docs/outils/formes_dragon.py` : refait les 450 fichiers des formes à l'identique et vérifie que la forme
+  actuelle ne change pas (75 .glb identiques octet pour octet).
+- À savoir : la portée du souffle compte maintenant depuis la gueule (l'Élancé crache un peu plus loin : +0,4 case posé,
+  +0,6 en vol) ; la selle plus haute du Massif lui donne +0,13 case de portée posé.
+
+Tests :
+- ✅ bancs hors jeu : solo (`real` et données d'essai, scénario 10 étendu aux formes), multijoueur (`--real`, nouveau
+  scénario r : chaque joueur voit la bonne forme, passager sur son point, souffle depuis la gueule), `--selftest`,
+  histoire : OK ; 95 versions cassées sur 95 attrapées
+- ⏳ en jeu : temps de préchargement et mémoire (225 modèles de plus), pas d'icône dans le ciel, les trois formes
+  affichées, jambes du cavalier sur le Massif, passager sur chaque dos, flammes depuis la gueule de l'Élancé, images 2D,
+  option décochée et partie 0.4.2 inchangées
+
 ## 0.4.2 — 2026-11-29
 
 **Plusieurs types de dragons : les robes.** Demande du joueur : « vu qu'il peut y avoir plusieurs dragons dans le jeu,
