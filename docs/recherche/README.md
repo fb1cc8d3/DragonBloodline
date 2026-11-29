@@ -14,6 +14,10 @@ outils utiles ont été copiés dans `outils/`, les images dans `images/`.
 | [05_mp_reseau.md](05_mp_reseau.md) | multijoueur : quel code tourne où, messages client ↔ serveur, ModData, joueurs en ligne, modèle d'autorité (0.3) |
 | [06_mp_vol_anticheat.md](06_mp_vol_anticheat.md) | multijoueur : position des joueurs envoyée, joueur en l'air chez les autres, anti-triche, noclip, animation, comment tester (0.3) |
 | [07_mp_effets.md](07_mp_effets.md) | multijoueur : vrais feux, zombies en feu, blessures d'un autre joueur, sons, objets créés par un client (0.3) |
+| [08_animaux_du_jeu.md](08_animaux_du_jeu.md) | 2026-11-29 : les animaux du jeu (caractéristiques, gènes, fiche `ISAnimalUI`, Élevage et XP, multijoueur) et ce qu'un dragon peut en reprendre (0.4–0.5) |
+| [09_competence_et_cout_du_trait.md](09_competence_et_cout_du_trait.md) | 2026-11-29 : une compétence de mod (`media/perks.txt`), l'XP en multijoueur, les livres ; le coût de tous les traits et métiers du jeu ; options de prix et de progression (0.4) |
+| [10_dragon_actuel_equilibrage.md](10_dragon_actuel_equilibrage.md) | 2026-11-29 : tout ce que le dragon de la 0.3.2 donne, avec les chiffres, pourquoi c'est trop fort, 13 leviers d'équilibrage (0.4–0.5) |
+| [11_univers_histoire.md](11_univers_histoire.md) | 2026-11-29 : l'univers du jeu (événement de Knox), les moyens de raconter une histoire en jeu pour un mod, trois directions pour les dragons, noms (0.4) |
 
 Outils (`outils/`, Python standard, lancés avec `python3 -I`) :
 - `disasm.py`, `jd.py`, `xref.py`, `find_ref.py`, `lvt.py` : lire le code compilé du jeu (`projectzomboid.jar`) ;
