@@ -572,29 +572,34 @@ function Ride.burnTargets(player, d, alt, reach)
         seen[key] = true
         table.insert(cands, { x = sq:getX(), y = sq:getY(), z = sq:getZ(), score = score, dist = dist, kind = kind })
     end
-    local tan = math.tan(math.rad(28))
-    local dist = 1.5
-    while dist <= reach do
-        local half = math.floor(dist * tan)
-        for lat = -half, half do
-            local x = math.floor(d.x + d.hx * dist - d.hy * lat)
-            local y = math.floor(d.y + d.hy * dist + d.hx * lat)
-            local top = columnTop(cell, x, y, maxZ)
-            if top then
-                local room = topRoom(cell, x, y, maxZ)
-                if room or top:getBuilding() ~= nil then
-                    add(top, 4, dist, "roof")
-                    if room and room ~= top then add(room, 4, dist, "building") end
-                elseif top:getTree() ~= nil then
-                    add(top, 3, dist, "tree")
-                elseif top:getWall() ~= nil then
-                    add(top, 2, dist, "wall")
-                elseif IsoFire.CanAddFire(top, false) then          -- ce qui brûle seul (herbe, bois…)
-                    add(top, 1, dist, "flammable")
+    -- chaque case dont le centre est dans le cône (±28°, de 1,5 case à la portée) ; dist = distance le long du
+    -- jet. (Jusqu'en 0.3, le cône était parcouru par pas d'une case le long du jet et en travers : avec un cap en
+    -- diagonale, des cases étaient sautées, par exemple un arbre droit devant ; banc multijoueur 0.4, graine 7.)
+    local cosA = math.cos(math.rad(28))
+    local r = math.ceil(reach)
+    local cx, cy = math.floor(d.x), math.floor(d.y)
+    for x = cx - r, cx + r do
+        for y = cy - r, cy + r do
+            local dx, dy = x + 0.5 - d.x, y + 0.5 - d.y
+            local l = math.sqrt(dx * dx + dy * dy)
+            local dist = dx * d.hx + dy * d.hy
+            if dist >= 1.5 and l <= reach and dist >= l * cosA then
+                local top = columnTop(cell, x, y, maxZ)
+                if top then
+                    local room = topRoom(cell, x, y, maxZ)
+                    if room or top:getBuilding() ~= nil then
+                        add(top, 4, dist, "roof")
+                        if room and room ~= top then add(room, 4, dist, "building") end
+                    elseif top:getTree() ~= nil then
+                        add(top, 3, dist, "tree")
+                    elseif top:getWall() ~= nil then
+                        add(top, 2, dist, "wall")
+                    elseif IsoFire.CanAddFire(top, false) then          -- ce qui brûle seul (herbe, bois…)
+                        add(top, 1, dist, "flammable")
+                    end
                 end
             end
         end
-        dist = dist + 1.0
     end
     local aim = reach * 0.75          -- le jet retombe là (même point que Ride.breathe)
     table.sort(cands, function(a, b)
@@ -718,11 +723,11 @@ function Ride.update(player)
     -- endurance (décidée par le serveur) : épuisé, il descend se poser tout seul ; sous 30 %, il ne décolle pas
     local info = Dragon.info(d)
     local tired = info ~= nil and info.tired == true
-    if tired then up, down = false, true end
     if not Dragon.canTakeOff(info) and not overRoof and d.z <= minAlt + 0.02 and (moving or up) then
         moving, up = false, false
         hint(player, "IGUI_DBL_TooTired")
     end
+    if tired then up, down = false, true end
 
     -- décollage automatique quand on avance au sol
     local alt = d.z

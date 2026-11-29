@@ -59,7 +59,8 @@ if opts.selftest then
     if not ok then report(err); os.exit(1) end
     print("== autotest 2/3 : scénarios sur le mod de référence (tests/mp/reference_mod)")
     local ref = HERE .. "/mp/reference_mod/media/lua"
-    local o2 = { root = ref, here = HERE, seed = opts.seed, latency = opts.latency, jitter = opts.jitter, shuffle = opts.shuffle }
+    local o2 = { root = ref, here = HERE, seed = opts.seed, latency = opts.latency, jitter = opts.jitter, shuffle = opts.shuffle,
+                 skip04 = true }
     local ok2, res2 = xpcall(require("scenarios"), trap, o2)
     if not ok2 then report(res2); os.exit(1) end
     if not res2 then print("ÉCHEC : le mod de référence ne passe pas les scénarios (banc ou mod de référence à corriger)"); os.exit(1) end
@@ -70,7 +71,7 @@ if opts.selftest then
         local name, only, seed, files = m[1], m[2], m[3], m[4]
         local lines = {}
         print = function(...) local t = {}; for i = 1, select("#", ...) do t[i] = tostring((select(i, ...))) end; table.insert(lines, table.concat(t, " ")) end
-        local o3 = { root = ref, here = HERE, seed = seed, only = only, patches = files }
+        local o3 = { root = ref, here = HERE, seed = seed, only = only, patches = files, skip04 = true }
         local ok3, res3 = xpcall(require("scenarios"), trap, o3)
         print = realPrint
         local why

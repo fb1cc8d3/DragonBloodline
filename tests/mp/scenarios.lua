@@ -60,8 +60,12 @@ return function(opts)
     local H = Harness.new({
         seed = opts.seed, verbose = opts.verbose, modRoot = opts.root, overrides = overrides, patches = opts.patches,
         latency = opts.latency, jitter = opts.jitter, shuffle = opts.shuffle,
+        -- Progression = false : les scénarios du plan multijoueur (0 à i2) vérifient le comportement de la 0.3
+        -- (option désactivée = tout permis) ; les scénarios de la 0.4 (j à o) l'activent
         sandbox = { DragonBloodline = { WildDragons = 1, PassHours = 0.25, AttackChance = 0, AttackDamage = 1.0,
-                                        RidersAreSafe = true, FlightSpeed = 1.0, BreathBurns = true, GroundFires = true } },
+                                        RidersAreSafe = true, FlightSpeed = 1.0, BreathBurns = true, GroundFires = true,
+                                        Progression = false, SkillXP = 1.0, BreathCharges = 3,
+                                        BreathRechargeMinutes = 20, BreathMaxZombies = 6 } },
     })
     local function sandbox(k, v)
         local t = U.deepcopy(H.sandbox.DragonBloodline)
@@ -921,6 +925,389 @@ return function(opts)
         return string.format("dragon posé avec B depuis z %.1f, B libéré au sol %.1f s après la déconnexion, sans chute ni blessure", z0, tRel)
     end }
 
+    -- ================================================================ scénarios de la 0.4 (docs/plan_0.4.md)
+    -- Un nouveau dragonnier D (métier : bonus 2, niveau choisi par le banc sur sa copie du serveur, renvoyée à son
+    -- jeu chaque seconde), puis E (dragonnier) pour le propriétaire. Progression activée. Le mod de référence ne
+    -- les connaît pas (autotest : sautés).
+    local function ownDragon(user)
+        for _, d in ipairs(H:serverDragons()) do if d.owner == user then return d end end
+        return nil
+    end
+    local function ownCount(user)
+        local n = 0
+        for _, d in ipairs(H:serverDragons()) do if d.owner == user then n = n + 1 end end
+        return n
+    end
+    local function setLevel(c, lv) sp(c)._xp = lv <= 0 and 0 or Stubs.PERK_TOTAL[lv] end
+    local function saddle() return S.env.DragonBloodline.saddleLevels() end
+    local function lastRideQ(c)
+        local l = H.net:find({ dir = "C>S", from = c.name, cmd = "ride" })
+        return (#l > 0 and type(l[#l].args) == "table" and l[#l].args.q) or 0
+    end
+    -- état « ride » forgé par le cavalier lui-même (numéro juste après son dernier : ses vrais messages suivants
+    -- restent acceptés)
+    local function forgeRide(c, id, x, y, z)
+        c.env.sendClientCommand(lp(c), NET, "ride", { i = id, q = lastRideQ(c) + 0.5, x = x, y = y, z = z, a = 1, b = 0,
+                                                       u = 0, w = 0, m = "fly", f = 1, g = 0 })
+    end
+    local function haloSince(c, t, text)
+        for _, h in ipairs(c.halos) do if h.t >= t and h.text == text then return true end end
+        return false
+    end
+    local function landed(c)
+        local e = drawnNear(c, lp(c)._x, lp(c)._y, 3)
+        return e and e.anim == "idle"
+    end
+    local function landNow(c)
+        H:pilot(c, { down = true })
+        local ok = H:runUntil(function() return landed(c) end, 15, 0.1)
+        H:stopPilot(c)
+        H:run(0.6)
+        return ok
+    end
+    -- son dragon (sur le serveur) posé près de lui : un autre dragon posé à côté ne compte pas
+    local function ownLandedNear(c)
+        local d = ownDragon(c.spec.user)
+        return d and d.state == "landed" and U.dist2(d.x, d.y, lp(c)._x, lp(c)._y) < 8
+    end
+    local function callAndMount(c)
+        local t0 = H.now
+        H:press(c, KEY.action)
+        local ok = H:runUntil(function() return ownLandedNear(c) end, 70, 0.2)
+        H:check(ok, c.name .. " : son dragon n'est pas posé près de lui 70 s après l'appel")
+        H:run(1.0)
+        H:press(c, KEY.action)
+        H:check(H:runUntil(function() return seated(c) end, 3), c.name .. " n'est pas monté sur son dragon")
+        H:run(0.5)
+        return t0
+    end
+    local function xpOf(user, n, since)
+        local k = 0
+        for _, e in ipairs(H.xpLog) do
+            if e.user == user and e.t >= (since or 0) and (n == nil or math.abs(e.n - n) < 1e-9) and not e.noMult then k = k + 1 end
+        end
+        return k
+    end
+    -- souffles acceptés par le serveur depuis t : sa réponse « bres » au cavalier D (une par souffle accepté ; les
+    -- « breathFx » partent, eux, à chaque joueur proche)
+    local function breathFxSince(t)
+        return #H.net:find({ dir = "S>C", cmd = "bres", to = "D", since = t })
+    end
+
+    SC[#SC + 1] = { id = "j", v04 = true, title = "0.4 — D (dragonnier, niveau 0) : paliers chez le joueur et refusés par le serveur", fn = function()
+        sandbox("Progression", true); sandbox("WildDragons", 0); sandbox("AttackChance", 0)
+        local D = H:connect("D", { id = 20, user = "joueurD", x = 96.5, y = 128.5, z = 0, trait = true, level = 0 })
+        ctx.D = D
+        H:run(2)
+        local d = ownDragon("joueurD")
+        H:check(d and d.state == "away" and d.wild == false and d.nameId, "pas de dragon créé au nid pour D à son bonjour")
+        H:check(U.dist2(d.x, d.y, lp(D)._x, lp(D)._y) > 90, "le nid de D n'est pas loin de lui")
+        for _, e in ipairs(H.net:find({ dir = "S>C", cmd = "dst" })) do
+            H:check(e.to == "D" or type(e.args) ~= "table" or e.args.i ~= d.id, "« dst » du dragon de D envoyé à " .. e.to)
+        end
+        H:check(#H.net:find({ dir = "S>C", cmd = "dst", to = "D", delivered = true,
+            where = function(e) return type(e.args) == "table" and e.args.i == d.id end }) > 0, "D n'a pas reçu la description de son dragon (dst)")
+        callAndMount(D)
+        local id = ownDragon("joueurD").id
+        H:check(ownCount("joueurD") == 1, "plusieurs dragons pour le compte de D")
+        -- altitude : 2 étages au-dessus du sol au niveau 0
+        H:pilot(D, { z = 7 })
+        H:run(5)
+        H:stopPilot(D)
+        H:run(0.5)
+        local sd = ownDragon("joueurD")
+        say("niveau 0 : D à z %.2f, son dragon sur le serveur à z %.2f (plafond %.2f)", lp(D)._z, sd.z, 2 + saddle())
+        H:check(lp(D)._z <= 2 + saddle() + 0.15 and lp(D)._z >= 2 + saddle() - 0.3, "niveau 0 : D vole plus haut que 2 étages")
+        forgeRide(D, id, sd.x, sd.y, 6.5)
+        H:run(0.15)
+        local zForged = ownDragon("joueurD").z
+        H:check(zForged <= 2 + saddle() + 0.4, string.format("serveur : « ride » forgé à z 6,5 accepté au niveau 0 (z %.2f)", zForged))
+        local x0 = ownDragon("joueurD").x
+        forgeRide(D, id, x0 + 6, sd.y, sd.z)
+        H:run(0.15)
+        H:check(math.abs(ownDragon("joueurD").x - x0) < 3, string.format("serveur : saut de 6 cases en 0,1 s accepté (vitesse du niveau 0) : %.1f",
+            ownDragon("joueurD").x - x0))
+        H:run(1.0)
+        H:check(seated(D), "D a perdu son dragon après les messages forgés")
+        H:check(landNow(D), "D ne s'est pas posé")
+        -- souffle refusé au niveau 0
+        local t1 = H.now
+        H:press(D, KEY.fire)
+        H:run(0.5)
+        H:check(#H.net:find({ dir = "C>S", from = "D", cmd = "breath", since = t1 }) == 0, "niveau 0 : le jeu de D envoie un souffle")
+        local ch = ownDragon("joueurD").charges
+        D.env.sendClientCommand(lp(D), NET, "breath", { i = id, x = sd.x + 5, y = sd.y, z = 0, a = 1, b = 0, r = 8 })
+        H:run(0.5)
+        H:check(breathFxSince(t1) == 0 and ownDragon("joueurD").charges == ch, "serveur : souffle forgé accepté au niveau 0")
+        -- passager refusé au niveau 0, permis au niveau 4
+        local e = drawnNear(B, lp(D)._x, lp(D)._y, 20)
+        H:check(e, "B ne voit pas le dragon de D")
+        H:walkTo(B, e.x - e.hx * 2.5 + e.hy * 1.0, e.y - e.hy * 2.5 - e.hx * 1.0, 20)
+        local t2 = H.now
+        H:press(B, KEY.action)
+        B.env.sendClientCommand(lp(B), NET, "board", { i = id })
+        H:run(1.5)
+        H:check(not lp(B)._sit and #seatMsgs(t2, function(a) return a.p == B.spec.id end) == 0, "passager accepté au niveau 0 (palier 4)")
+        setLevel(D, 4)
+        H:run(1.5)
+        H:press(B, KEY.action)
+        H:check(H:runUntil(function() return seated(B) end, 3), "niveau 4 : B ne monte pas derrière D")
+        H:run(0.5)
+        H:press(B, KEY.action)
+        H:check(H:runUntil(function() return not lp(B)._sit end, 3), "B ne redescend pas")
+        H:walk(B, lp(B)._x + 6, lp(B)._y)
+        -- niveau 4 : souffle sans vrai incendie ; niveau 5 : incendie
+        local hx, hy = e.hx, e.hy
+        local tx, ty = math.floor(e.x + hx * 5), math.floor(e.y + hy * 5)
+        H.world:addTree(tx, ty)
+        H:run(0.5)
+        local t3 = H.now
+        H:press(D, KEY.fire)
+        H:run(2.0)
+        H:check(breathFxSince(t3) > 0, "niveau 4 : souffle pas relayé")
+        H:check(#serverFiresSince(t3) == 0, "niveau 4 : vrai incendie allumé (palier 5)")
+        setLevel(D, 5)
+        H:run(5.0)
+        local t4 = H.now
+        H:press(D, KEY.fire)
+        H:run(2.0)
+        H:check(#serverFiresSince(t4) >= 1, "niveau 5 : le souffle n'allume pas l'arbre")
+        ctx.id = id
+        return string.format("plafond 2 étages (serveur : ride forgé à z 6,5 ramené à z %.2f), saut forgé limité, souffle et "
+            .. "passager refusés au niveau 0, passager au niveau 4, vrai incendie au niveau 5", zForged)
+    end }
+
+    SC[#SC + 1] = { id = "k", v04 = true, deps = { "j" }, title = "0.4 — XP de la compétence : donnée par le serveur, une seule fois", fn = function()
+        local D = ctx.D
+        local t0 = H.now
+        local xp0 = sp(D)._xp
+        H:pilot(D, { z = 2.6 })
+        H:run(22)
+        H:stopPilot(D)
+        H:check(landNow(D), "D ne s'est pas posé")
+        H:run(1.5)
+        local flights, lands = xpOf("joueurD", 1, t0), xpOf("joueurD", 3, t0)
+        say("XP du serveur pour D : %d de vol, %d d'atterrissage ; serveur %.1f → %.1f ; jeu de D %.1f", flights, lands, xp0,
+            sp(D)._xp, lp(D)._xp)
+        H:check(flights >= 2, "pas d'XP de vol (1 toutes les 10 s)")
+        H:check(lands == 1, "XP d'atterrissage doux : " .. lands .. " fois (attendu 1)")
+        H:check((D.stats.clientAddXp or 0) == 0 and (D.stats.clientXp or 0) == 0, "le jeu de D se donne de l'XP lui-même")
+        H:check(math.abs(lp(D)._xp - sp(D)._xp) < 1e-6, "l'XP du serveur n'est pas arrivée chez D")
+        -- appel : +2, au plus une fois par heure de jeu (1 h = 150 s ici)
+        H:press(D, KEY.action)
+        H:check(H:runUntil(function() return not lp(D)._sit end, 3), "D ne descend pas")
+        -- le dragon posé est emmené à 80 cases (les états périodiques du serveur le montrent là-bas chez D) :
+        -- l'appel suivant le fait revenir (appel réussi)
+        local function sendFar()
+            for _, d in pairs(S.modData.DragonBloodline.dragons) do
+                if d.owner == "joueurD" then d.x = d.x + 80 end
+            end
+            H:run(0.8)
+        end
+        local lastCall = nil
+        for _, e in ipairs(H.xpLog) do if e.user == "joueurD" and e.n == 2 then lastCall = e.t end end
+        sendFar()
+        local t1 = H.now
+        H:press(D, KEY.action)
+        H:run(1.0)
+        H:check(haloSince(D, t1, "IGUI_DBL_Calling"), "D n'a pas rappelé son dragon (posé à 80 cases)")
+        local want = (H.now - (lastCall or -1e12)) >= 150000 and 1 or 0
+        H:check(xpOf("joueurD", 2, t1) == want, string.format("XP d'appel : %d (attendu %d, %.0f s après la précédente)",
+            xpOf("joueurD", 2, t1), want, (H.now - (lastCall or 0)) / 1000))
+        H:check(H:runUntil(function() return ownLandedNear(D) end, 70, 0.2), "le dragon de D ne revient pas")
+        H:run(10.5)                                -- l'appel suivant (le jeu en impose 10 s)
+        sendFar()
+        local t2 = H.now
+        H:press(D, KEY.action)
+        H:run(1.0)
+        H:check(haloSince(D, t2, "IGUI_DBL_Calling"), "D n'a pas rappelé son dragon une deuxième fois")
+        H:check(xpOf("joueurD", 2, t2) == 0, "XP d'appel donnée deux fois dans la même heure de jeu")
+        H:check(H:runUntil(function() return ownLandedNear(D) end, 70, 0.2), "le dragon de D ne revient pas")
+        H:run(1.0)
+        H:press(D, KEY.action)
+        H:check(H:runUntil(function() return seated(D) end, 3), "D ne remonte pas")
+        return string.format("%d XP de vol, 1 d'atterrissage, appel une fois par heure, rien donné par le jeu de D", flights)
+    end }
+
+    SC[#SC + 1] = { id = "l", v04 = true, deps = { "k" }, title = "0.4 — endurance : avertissement, atterrissage forcé, pas de décollage sous 30 %", fn = function()
+        local D = ctx.D
+        local id = ctx.id
+        local function srv() for _, d in pairs(S.modData.DragonBloodline.dragons) do if d.owner == "joueurD" then return d end end end
+        H:pilot(D, { z = 2.6 })
+        H:run(3)
+        local t0 = H.now
+        srv().stamina = 0.2515
+        H:run(2)
+        H:check(haloSince(D, t0, "IGUI_DBL_StaminaLow"), "pas d'avertissement à 25 % chez D")
+        local t1 = H.now
+        srv().stamina = 0.004
+        H:pilot(D, { z = 7 })                       -- D continue de monter : le dragon doit se poser quand même
+        local ok = H:runUntil(function() return srv().tired == true end, 3)
+        H:run(0.3)
+        H:check(ok and haloSince(D, t1, "IGUI_DBL_StaminaOut"), string.format("épuisé : pas de texte chez D (épuisé sur le "
+            .. "serveur : %s, endurance %.3f)", tostring(srv().tired), srv().stamina or -1))
+        local zAir = srv().z
+        forgeRide(D, id, srv().x, srv().y, zAir + 2)
+        H:run(0.15)
+        H:check(srv().z <= zAir + 0.05, string.format("serveur : dragon épuisé qui remonte (%.2f → %.2f)", zAir, srv().z))
+        local down = H:runUntil(function() return landed(D) end, 8, 0.1)
+        H:stopPilot(D)
+        H:check(down, string.format("épuisé : le dragon de D ne s'est pas posé tout seul (z %.2f)", lp(D)._z))
+        H:run(3.0)                                  -- (un même texte de refus au plus toutes les 2,5 s)
+        local t2 = H.now
+        H:pilot(D, { z = 3 })
+        H:run(2)
+        H:stopPilot(D)
+        H:check(landed(D) and haloSince(D, t2, "IGUI_DBL_TooTired"), "sous 30 % : D décolle")
+        local g = srv().z
+        forgeRide(D, id, srv().x, srv().y, g + 1.5)
+        H:run(0.15)
+        H:check(srv().z <= g + 0.05, "serveur : décollage forgé accepté sous 30 %")
+        local t3 = H.now
+        H:check(H:runUntil(function() return srv().tired ~= true end, 50, 0.5), "le dragon ne se repose pas")
+        say("reposé en %.0f s (endurance %.2f)", (H.now - t3) / 1000, srv().stamina)
+        H:run(0.8)                                  -- le texte arrive avec la latence du réseau
+        H:check(haloSince(D, t3, "IGUI_DBL_StaminaBack"), "pas de texte quand le dragon a repris son souffle")
+        H:check(H:pilotTo(D, { z = 2.5 }, 6), "reposé : D ne redécolle pas")
+        H:check(landNow(D), "D ne se repose pas au sol")
+        return string.format("avertissement, atterrissage forcé, montée et décollage refusés (aussi sur le serveur), reposé en %.0f s",
+            (H.now - t3) / 1000)
+    end }
+
+    SC[#SC + 1] = { id = "m", v04 = true, deps = { "l" }, title = "0.4 — souffle à charges : 3 charges, délai, 6 zombies au plus", fn = function()
+        local D = ctx.D
+        local id = ctx.id
+        local function srv() for _, d in pairs(S.modData.DragonBloodline.dragons) do if d.owner == "joueurD" then return d end end end
+        setLevel(D, 8)
+        srv().charges, srv().chargeAt = 3, nil
+        H:run(1.5)
+        local e = drawnNear(D, lp(D)._x, lp(D)._y, 3)
+        H:check(e, "D ne dessine pas son dragon")
+        local function at(dist, lat) return e.x + e.hx * dist - e.hy * lat, e.y + e.hy * dist + e.hx * lat end
+        local zs = {}
+        local owners = { "C", "D", "B", "C", "D", "B", "C", "D" }
+        for k = 1, 8 do
+            local x, y = at(1.6 + k * 0.7, (k % 2 == 0) and 0.3 or -0.3)
+            table.insert(zs, H.world:addZombie(x, y, 0, owners[k]))
+        end
+        H:run(0.6)
+        local procs = { B = B, C = C, D = D }
+        local function lit(t) local c = procs[t.owner].zombieById[t.id]; return c and c._onFire end
+        local t0 = H.now
+        H:press(D, KEY.fire)
+        H:run(1.5)
+        local n = 0
+        for _, t in ipairs(zs) do if lit(t) then n = n + 1 end end
+        say("souffle sur 8 zombies : %d en feu chez leur propriétaire", n)
+        H:check(n == 6, "zombies enflammés par un souffle : " .. n .. " (6 au plus)")
+        H:check(not lit(zs[7]) and not lit(zs[8]), "les plus proches d'abord")
+        H:run(2.0); H:press(D, KEY.fire)
+        H:run(3.5); H:press(D, KEY.fire)
+        H:run(3.5)
+        H:check(srv().charges == 0, "3 souffles : charges sur le serveur " .. tostring(srv().charges))
+        local t1 = H.now
+        H:press(D, KEY.fire)
+        H:run(0.5)
+        H:check(#H.net:find({ dir = "C>S", from = "D", cmd = "breath", since = t1 }) == 0 and haloSince(D, t1, "IGUI_DBL_NoCharge"),
+            "4e souffle : le jeu de D l'envoie quand même (ou sans texte)")
+        D.env.sendClientCommand(lp(D), NET, "breath", { i = id, x = e.x + e.hx * 5, y = e.y + e.hy * 5, z = 0, a = e.hx, b = e.hy, r = 8 })
+        H:run(0.5)
+        H:check(breathFxSince(t1) == 0, "serveur : souffle forgé sans charge accepté")
+        local t2 = H.now
+        H:check(H:runUntil(function() return srv().charges >= 1 end, 60, 0.5), "aucune charge revenue en 60 s")
+        say("une charge revenue %.0f s après le premier souffle (20 minutes de jeu = 50 s)", (H.now - t0) / 1000)
+        H:check(H.now - t0 >= 45000, "charge revenue trop vite")
+        H:run(1.2)
+        local t3 = H.now
+        H:press(D, KEY.fire)
+        H:run(0.6)
+        H:check(breathFxSince(t3) > 0, "souffle refusé avec une charge revenue")
+        D.env.sendClientCommand(lp(D), NET, "breath", { i = id, x = e.x + e.hx * 5, y = e.y + e.hy * 5, z = 0, a = e.hx, b = e.hy, r = 8 })
+        H:run(0.5)
+        H:check(breathFxSince(t3) == 1, "serveur : souffle forgé 0,6 s après le précédent accepté (délai de 3 s)")
+        return string.format("6 zombies sur 8 (les plus proches), 3 charges puis refus (joueur et serveur), recharge en %.0f s, délai vérifié",
+            (H.now - t2) / 1000)
+    end }
+
+    SC[#SC + 1] = { id = "n", v04 = true, deps = { "m" }, title = "0.4 — ton dragon : propriétaire seul, sauvage non montable, renommer", fn = function()
+        local D = ctx.D
+        local id = ctx.id
+        local function srv() for _, d in pairs(S.modData.DragonBloodline.dragons) do if d.owner == "joueurD" then return d end end end
+        H:press(D, KEY.action)
+        H:check(H:runUntil(function() return not lp(D)._sit end, 3), "D ne descend pas")
+        H:run(1.0)
+        local sd = srv()
+        local E = H:connect("E", { id = 25, user = "joueurE", x = sd.x + 3, y = sd.y + 1, z = 0, trait = true, level = 10 })
+        ctx.E = E
+        H:run(2)
+        H:check(ownDragon("joueurE") and ownDragon("joueurE").id ~= id, "E n'a pas son propre dragon")
+        local t0 = H.now
+        E.env.sendClientCommand(lp(E), NET, "mount", { i = id })
+        H:run(1.0)
+        H:check(#seatMsgs(t0, function(a) return a.r == E.spec.id end) == 0 and srv().r == nil, "E (autre dragonnier) monte le dragon de D")
+        local t1 = H.now
+        H:press(E, KEY.action)
+        H:run(1.0)
+        H:check(#seatMsgs(t1, function(a) return a.r == E.spec.id end) == 0, "la touche d'action de E monte le dragon de D")
+        H:check(#H.net:find({ dir = "C>S", from = "E", cmd = "call", since = t1 }) == 1, "E n'appelle pas son propre dragon")
+        -- un dragon sauvage posé à côté de D
+        local md = S.modData.DragonBloodline
+        local wid = md.nextId
+        md.nextId = wid + 1
+        md.dragons["d" .. math.floor(wid)] = { id = wid, wild = true, state = "landed", x = lp(D)._x + 1.5, y = lp(D)._y - 1.5,
+            z = saddle(), ground = 0, hx = 1, hy = 0, t = 0, returnAt = 0, restUntil = S.env.DragonBloodline.hours() + 1, called = true }
+        H:run(1.0)
+        local t2 = H.now
+        D.env.sendClientCommand(lp(D), NET, "mount", { i = wid })
+        H:run(1.0)
+        H:check(#seatMsgs(t2, function(a) return a.i == wid and a.r ~= nil end) == 0, "serveur : D monte un dragon sauvage")
+        H:press(D, KEY.action)
+        H:check(H:runUntil(function() return seated(D) end, 3), "D ne monte pas sur son dragon (un sauvage est posé à côté)")
+        H:check(srv().r == D.spec.id, "D est monté sur un autre dragon que le sien")
+        H:press(D, KEY.action)
+        H:check(H:runUntil(function() return not lp(D)._sit end, 3), "D ne redescend pas")
+        md.dragons["d" .. math.floor(wid)] = nil
+        -- renommer
+        local t3 = H.now
+        D.env.sendClientCommand(lp(D), NET, "name", { i = id, n = "Braisette" })
+        H:run(1.0)
+        H:check(srv().name == "Braisette", "D n'a pas pu renommer son dragon")
+        H:check(#H.net:find({ dir = "S>C", cmd = "dst", to = "D", since = t3, delivered = true,
+            where = function(e) return type(e.args) == "table" and e.args.nm == "Braisette" end }) > 0, "le nouveau nom n'arrive pas chez D")
+        E.env.sendClientCommand(lp(E), NET, "name", { i = id, n = "Volé" })
+        D.env.sendClientCommand(lp(D), NET, "name", { i = id, n = string.rep("x", 31) })
+        D.env.sendClientCommand(lp(D), NET, "name", { i = id, n = 42 })
+        H:run(1.0)
+        H:check(srv().name == "Braisette", "nom changé par E, ou nom invalide accepté : " .. tostring(srv().name))
+        H:check(ownCount("joueurD") == 1 and ownCount("joueurE") == 1, "un dragon par compte")
+        return "E ne monte pas le dragon de D, sauvage refusé, renommé par D seulement (30 caractères au plus)"
+    end }
+
+    SC[#SC + 1] = { id = "o", v04 = true, deps = { "n" }, title = "0.4 — ton dragon rentre au nid, y reste, et revient à l'appel", fn = function()
+        local D = ctx.D
+        local id = ctx.id
+        local function srv() for _, d in pairs(S.modData.DragonBloodline.dragons) do if d.owner == "joueurD" then return d end end end
+        srv().restUntil = S.env.DragonBloodline.hours()
+        H:check(H:runUntil(function() return srv() and srv().state == "away" end, 90, 0.5), "le dragon de D ne repart pas")
+        H:run(20)
+        local d = srv()
+        H:check(d and d.id == id and d.state == "away", "le dragon de D a disparu du serveur")
+        H:check(math.abs(d.x - d.homeX) < 1e-6 and math.abs(d.y - d.homeY) < 1e-6, "le dragon de D n'est pas à son nid")
+        if not A.connected then
+            local a = ownDragon("joueurA")
+            H:check(a and a.state == "away", "le dragon de A (déconnecté) n'est plus au serveur, ou pas à son nid : "
+                .. tostring(a and a.state))
+        end
+        H:run(10.5)
+        callAndMount(D)
+        H:check(srv().id == id and srv().name == "Braisette", "un autre dragon que celui de D est venu")
+        H:check(landNow(D), "D ne se pose pas")
+        H:press(D, KEY.action)
+        H:run(1.0)
+        sandbox("Progression", false)
+        return "gardé au nid (position du nid), rappelé : le même dragon, avec son nom ; celui de A aussi au nid"
+    end }
+
     -- ================================================================ déroulement
     local only
     if opts.only then
@@ -939,6 +1326,7 @@ return function(opts)
     local status, failed = {}, 0
     for _, sc in ipairs(SC) do
         if only and not only[sc.id] then goto continue end
+        if opts.skip04 and sc.v04 then goto continue end       -- mod de référence (autotest) : pas de 0.4
         local skip
         for _, d in ipairs(sc.deps or {}) do if status[d] ~= "ok" then skip = d end end
         print(string.format("== (%s) %s", sc.id, sc.title))
