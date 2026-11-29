@@ -11,7 +11,7 @@ oubliés racontent l'histoire des **Familles du Creux**, qui gardaient ces drago
 Version **0.4.0** · jeu 42.22 et plus · solo et **multijoueur** (tous les joueurs voient les mêmes dragons ; un
 joueur peut monter derrière un Dragonnier). Le solo a été testé en jeu jusqu'à la 0.3.2 (42.22.2, mode debug).
 **La 0.4 n'est pas encore testée en jeu** ⏳ : elle passe les bancs d'essai hors jeu (solo, multijoueur, histoire,
-33 mutations sur 33 attrapées). Le multijoueur n'est vérifié que par le banc hors jeu, pas encore en jeu ⏳.
+51 mutations sur 51 attrapées). Le multijoueur n'est vérifié que par le banc hors jeu, pas encore en jeu ⏳.
 Identifiants : Mod ID `DragonBloodline` · métier `dragonbloodline:dragonrider_job` · trait
 `dragonbloodline:dragonrider` · compétence `DBL_DragonHandling` · Workshop ID : pas encore publié.
 L'état des tests en jeu de chaque version est dans [CHANGELOG.md](CHANGELOG.md).
@@ -178,8 +178,9 @@ commence au **niveau 2**.
 
 Les étages se comptent **au-dessus du sol** sous le dragon. Devant un bâtiment plus haut, le dragon monte quand même
 tout seul au-dessus du toit. En multijoueur, la vitesse reste plafonnée à 15 cases/s (anti-triche du jeu). Avec
-l'option de partie « Progression du dragonnier » décochée, tout est permis dès le départ, comme en 0.3 (7 étages,
-pleine vitesse, souffle toutes les 3 s, incendies, passager) ; l'endurance et les souffles d'avance restent.
+l'option de partie « Progression du dragonnier » décochée, tout est débloqué dès le départ, comme au niveau 10
+(7 étages au-dessus du sol, vitesse × 1,1 avec la course, souffle toutes les 3 s, incendies, passager, endurance
+qui baisse comme au niveau 10) ; l'endurance et les souffles d'avance s'appliquent toujours.
 
 **Gagner de l'XP** (seulement le Dragonnier en selle, jamais le passager) :
 
@@ -193,7 +194,9 @@ pleine vitesse, souffle toutes les 3 s, incendies, passager) ; l'endurance et le
 Le jeu multiplie ensuite comme pour ses compétences : × 1,33 pour le Dragonnier (bonus de départ de son métier),
 Surdoué × 1,3, Lent d'esprit × 0,7, le Manuel du dragonnier en cours de lecture, le multiplicateur d'XP de la partie,
 et l'option « XP du Dressage de dragon ». Un personnage d'avant la 0.4 (trait sans le métier) n'a pas de bonus de
-départ : le jeu ne lui donnerait que 25 % de l'XP, le mod compense (× 4).
+départ : le jeu ne lui donnerait que 25 % de l'XP, le mod compense (× 4). En multijoueur, l'XP gagnée en plein
+vol est gardée par le serveur et versée dès que tu es de nouveau « dans le monde » (au sol, ou près d'un
+bâtiment) : tu la vois arriver en te posant.
 
 XP pour atteindre chaque niveau (total) : 60, 150, 285, 480, 750, 1 110, 1 575, 2 160, 2 880, 3 750. Avec le vol
 seul et les réglages par défaut, un Dragonnier passe du niveau 2 au niveau 10 en **environ 7 h 30 de vol** (calcul
@@ -243,9 +246,9 @@ journaux. Les trois Manuels se lisent comme les livres de compétence du jeu (cl
 | <img src="docs/images/icone_page_bible.png" width="64" alt="Page déchirée et roussie, flamme dans la marge"> | **Page de Bible de famille** (`DragonBloodline.DBL_BiblePage`) | butin : vieilles maisons, églises, mobile homes | la liste des enfants d'une famille « présentés au Creux », et ses dragons |
 | <img src="docs/images/icone_carnet_nid.png" width="64" alt="Carnet de cuir noir marqué au fer d'une flamme"> | **Carnet du nid** (`DragonBloodline.DBL_NestNotebook`) | butin : remises de ferme, granges | le carnet de celui qui nourrissait « la bête du haut », jusqu'au 8 juillet 1993 |
 | <img src="docs/images/icone_note_braise.png" width="64" alt="Note de l'armée au coin roussi, tampon rouge à la flamme"> | **Note du dossier BRAISE** (`DragonBloodline.DBL_EmberNote`) | butin : réserves de l'armée, bunker de March Ridge | une note de l'armée du 14 novembre 1958, tamponnée « CLASSÉ » |
-| <img src="docs/images/icone_manuel_1.png" width="64" alt="Livre rouille, flamme sur le plat"> | **Manuel du dragonnier I - "Le sifflet et la selle"** (`DragonBloodline.DBL_RiderManual1`) | butin : librairies, bibliothèques, Coalfield | livre de Dressage de dragon, niveaux 1-2 (XP × 3 au plus) ; ⚠️ voir [Limites connues](#limites-connues) |
-| <img src="docs/images/icone_manuel_2.png" width="64" alt="Livre noir, flamme sur le plat"> | **Manuel du dragonnier II - "Vents, toits et atterrissages"** (`DragonBloodline.DBL_RiderManual2`) | idem, plus rare | niveaux 3-4 (XP × 5 au plus) |
-| <img src="docs/images/icone_manuel_3.png" width="64" alt="Livre gris-bleu, flamme sur le plat"> | **Manuel du dragonnier III - "Le feu qui cuit"** (`DragonBloodline.DBL_RiderManual3`) | idem, encore plus rare | niveaux 5-6 (XP × 8 au plus) |
+| <img src="docs/images/icone_manuel_1.png" width="64" alt="Livre rouille, flamme sur le plat"> | **Manuel du dragonnier I - "Le sifflet et la selle"** (`DragonBloodline.DBL_RiderManual1`) | butin : librairies, bibliothèques, Coalfield | livre de Dressage de dragon, niveaux 3-4 (XP × 5 au plus) |
+| <img src="docs/images/icone_manuel_2.png" width="64" alt="Livre noir, flamme sur le plat"> | **Manuel du dragonnier II - "Vents, toits et atterrissages"** (`DragonBloodline.DBL_RiderManual2`) | idem, plus rare | niveaux 5-6 (XP × 8 au plus) |
+| <img src="docs/images/icone_manuel_3.png" width="64" alt="Livre gris-bleu, flamme sur le plat"> | **Manuel du dragonnier III - "Le feu qui cuit"** (`DragonBloodline.DBL_RiderManual3`) | idem, encore plus rare | niveaux 7-8 (XP × 12 au plus) |
 
 Les Manuels marchent comme les livres du jeu : le bonus d'XP monte de 10 % de son maximum par dixième du livre lu,
 et ne sert que pour les niveaux du volume. Un livre trop avancé : « Je ne comprends pas ... » (ou une phrase
@@ -334,7 +337,7 @@ Rien ne se fabrique : le mod n'a pas de recette.
    au-dessus de toi.
 5. **Souffle de feu** (à partir du niveau 2) : flèche droite, ou clic droit > *Souffle de feu*. Les zombies devant
    le dragon prennent feu (6 au plus) ; le sol s'éclaire en orange ; de petites flammes restent quelques
-   secondes au sol. À partir du niveau 5, les **bâtiments, arbres, murs et herbes** touchés prennent vraiment feu
+   secondes au sol (en solo : un zombie qui y entre prend feu, dans la même limite de 6 par souffle). À partir du niveau 5, les **bâtiments, arbres, murs et herbes** touchés prennent vraiment feu
    (4 feux au plus par souffle) : ce sont des incendies du jeu, qui se propagent et détruisent (option de partie
    *Le souffle brûle bâtiments et arbres*, cochée par défaut). Chaque souffle use une charge (« feu 2/3 »).
 6. **Se poser** : flèche bas jusqu'au sol. **Descendre** : flèche gauche, ou clic droit > *Descendre du
@@ -387,13 +390,13 @@ ne se changent que par le mode debug ; une partie d'avant la 0.4 prend la valeur
 | Les dragonniers sont épargnés | oui | — | les dragons n'attaquent jamais un Dragonnier |
 | Vitesse de vol | 1 | 0,5 à 3 | multiplie la vitesse du dragon monté (1 = 7 cases/s à pleine vitesse, environ 12,6 avec la touche de course ; moins aux niveaux 0 à 5, voir la compétence) ; en multijoueur, 15 cases/s au plus (anti-triche du jeu) |
 | Le souffle brûle bâtiments et arbres | oui | — | le souffle du dragon monté allume de vrais feux du jeu (toits et étages des bâtiments, arbres, murs, herbe ; 4 au plus par souffle), à partir du niveau 5 de Dressage ; ils se propagent selon l'option du jeu « Propagation du feu » ; les dragons sauvages n'en allument pas. Remplace « Le souffle met le feu au sol » (0.2.2 et avant) |
-| Petites flammes au sol | oui | — | 1 à 3 petites flammes de 4 à 8 s qui ne s'étendent jamais |
-| **Progression du dragonnier** (0.4) | oui | — | la compétence débloque peu à peu altitude, vitesse, course, souffle, incendies et passager ; décochée : tout est permis dès le départ, comme en 0.3 (l'endurance et les charges restent) |
+| Petites flammes au sol | oui | — | 1 à 3 petites flammes de 4 à 8 s qui ne s'étendent jamais (solo) ; un zombie qui y prend feu compte dans la limite « Zombies enflammés par souffle » (limite atteinte : elles s'éteignent) |
+| **Progression du dragonnier** (0.4) | oui | — | la compétence débloque peu à peu altitude, vitesse, course, souffle, incendies et passager ; décochée : tout est débloqué dès le départ, comme au niveau 10 (l'endurance et les charges s'appliquent toujours) |
 | **XP du Dressage de dragon** (0.4) | 1 | 0 à 10 | multiplie l'XP que donne le mod (vol, zombies, atterrissages, appels) |
 | **Multiplicateur d'XP : Dressage de dragon** (0.4) | 1 | 0 à 1000 | utilisé seulement si l'option du jeu « Utiliser le multiplicateur global » est décochée, comme les multiplicateurs par compétence du jeu |
 | **Souffles d'avance** (0.4) | 3 | 1 à 10 | charges de souffle de ton dragon |
 | **Minutes pour regagner un souffle** (0.4) | 20 | 1 à 600 | minutes de jeu pour une charge (20 ≈ 1 min 15 réelle avec la journée par défaut) |
-| **Zombies enflammés par souffle** (0.4) | 6 | 0 à 50 | les plus proches devant le dragon ; 0 = le souffle n'enflamme aucun zombie |
+| **Zombies enflammés par souffle** (0.4) | 6 | 0 à 50 | les plus proches devant le dragon, petites flammes au sol comprises ; 0 = le souffle n'enflamme aucun zombie |
 | **Objets de l'histoire dans le butin** (0.4) | 1 | 0 à 10 | multiplie la chance de trouver les objets de l'histoire (0 = jamais) ; meubles pas encore remplis seulement ⏳ |
 
 ### Options du jeu
@@ -433,19 +436,31 @@ Vérifications faites dans le code du jeu 42.22.2 (classes et fichiers dans [Sou
   (`DBL_Server.lua`). Sur un serveur, c'est `GameServer.addXp` ; chez un joueur en multijoueur, `addXp` ne fait
   rien ; en solo, il donne l'XP sur place (`LuaManager$GlobalObject.addXp`). Le serveur renvoie toute l'XP au joueur
   une fois par seconde (`NetworkPlayerManager.update` → `NetworkPlayerAI.syncXp` → paquet `PlayerXp`) : une XP
-  donnée par le jeu du joueur serait effacée. Multiplicateurs appliqués par le jeu : `IsoGameCharacter$XP.AddXP`
+  donnée par le jeu du joueur serait effacée. Piège : `addXp` ne fait rien si le personnage n'est pas « dans le
+  monde » (`isExistInTheWorld`, testé en premier) ; sur le serveur, la copie d'un cavalier en plein air n'a pas de
+  case (`IsoPlayer.updateRemotePlayer` : `removeFromSquare`, puis `ensureOnTile` aux étages zi et zi+1 seulement).
+  Le mod garde donc l'XP gagnée hors du monde en réserve, par compte, dans les données de la partie, et la verse
+  chaque seconde dès que c'est possible (`Skill.addXp`, `Skill.payBank`, `Server.payXp`). Multiplicateurs appliqués
+  par le jeu : `IsoGameCharacter$XP.AddXP`
   (bonus de départ : 0 → × 0,25, 1 → × 1, 2 → × 1,33, sans bonus → × 0,25 ; Surdoué, Lent d'esprit, livre,
   multiplicateur de partie). Quand l'option du jeu « Utiliser le multiplicateur global » est décochée, le jeu lit
   `MultiplierConfig.<compétence>` sans vérifier qu'elle existe : sans l'option du mod
   `MultiplierConfig.DBL_DragonHandling`, chaque gain d'XP planterait (même parade que le mod Fletcher).
 - **Les paliers** (`DBL_Skill.lua`, partagé) : le jeu du joueur les applique tout de suite (altitude, vitesse,
   course, souffle, incendies), et le serveur les revérifie avec le niveau qu'il connaît : il ramène une altitude
-  ou une vitesse trop haute (`Server.limitRide`), refuse un souffle trop tôt ou un passager avant le niveau 4. Si
-  `media/perks.txt` n'est pas chargé (`Perks.FromString` rend `Perks.MAX`), le mod se comporte comme en 0.3.
+  ou une vitesse trop haute (`Server.limitRide`), refuse un souffle trop tôt ou un passager avant le niveau 4. Il
+  ne croit ni le sol annoncé par le joueur (il le calcule lui-même, sauf là où il n'a pas la carte), ni une vitesse
+  annoncée plus haute que celle du palier (elle sert à regarder les toits devant le dragon) ; épuisé, il fait
+  lui-même descendre le dragon d'au moins 0,9 étage/s ; un souffle à plus de 60° du cap du dragon suit ce cap, et
+  ses vrais feux doivent être dans le cône. Si `media/perks.txt` n'est pas chargé (`Perks.FromString` rend
+  `Perks.MAX`), tout est débloqué, comme avec la progression décochée.
 - **Personnages d'avant la 0.4** : au « bonjour » du joueur (aussi en solo), le serveur donne une fois le niveau 2
-  (150 XP, sans multiplicateur) à un personnage qui a le trait sans bonus de départ (`Skill.grantStart`), et lui
-  crée son dragon (`Server.ensureDragon`, qui reprend le dragon de la famille sur lequel il est assis ou qu'il
-  avait appelé ; aucun dragon sauvage n'est effacé).
+  (150 XP, sans multiplicateur) à un personnage qui a le trait sans bonus de départ (`Skill.grantStart`, marqué
+  « donné » seulement quand le niveau est vraiment monté ; sinon il réessaie chaque seconde), et lui crée son dragon
+  (`Server.ensureDragon`). En solo, il reprend le dragon de la famille sur lequel il est assis ou qu'il avait
+  appelé ; en multijoueur, seulement celui que **son compte** montait à l'arrêt du serveur (`d.legacyRider`, noté
+  au démarrage par `Server.startCleanup` ; ce dragon attend son cavalier au lieu de disparaître), jamais d'après le
+  numéro en ligne, redonné à chaque connexion. Aucun dragon sauvage n'est effacé.
 
 **Ton dragon, l'endurance, le souffle (0.4)**
 
@@ -455,14 +470,17 @@ Vérifications faites dans le code du jeu 42.22.2 (classes et fichiers dans [Sou
   endurance et des charges. Quand il repart, il ne disparaît plus : il se met à l'état « au loin » à la position
   de son nid et y reste (`DBL_Sim.lua`, `goAway`). L'appel le replace à 100 cases au plus du Dragonnier, dans la
   direction du nid. Le serveur n'envoie sa description (nom, endurance, charges) qu'à son propriétaire
-  (message `dst`).
+  (message `dst`). Le nid peut être loin de tous : le passage à « au loin » est envoyé à tous les joueurs, et une
+  copie dont le serveur ne donne plus de nouvelles depuis 5 s est oubliée (sinon elle resterait figée en l'air).
 - **Renommer** : boîte de texte du jeu (`ISTextBox`, comme `ISAnimalUI.renameAnimal` pour les animaux, 30
   caractères) ; le serveur revérifie : propriétaire, dragon posé, 8 cases au plus, 1 à 30 caractères, sans
   caractère de contrôle ni « < > » (balises du texte du jeu).
 - **Endurance et charges** sont décidées par le serveur à chaque tic (`Server.careStep`, `Server.mountedStep`) :
   il mesure la vitesse du dragon monté (montée au-dessus de 0,6 étage/s, ou vitesse au-dessus de celle du palier
-  sans course × 1,15 = consommation double). Épuisé, le jeu du cavalier fait descendre le dragon et le serveur ne
-  le laisse plus monter.
+  sans course × 1,15 = consommation double). Épuisé, le jeu du cavalier fait descendre le dragon ; le serveur ne
+  le laisse plus monter et le fait descendre lui-même (0,9 étage/s au moins). Une charge retirée à l'avance chez le
+  joueur lui est rendue après 2 s sans réponse du serveur, et le serveur redit le vrai nombre quand il ignore un
+  souffle.
 - **Les zombies du souffle** sont choisis par le serveur (`Dragon.breathZombies`) : les plus proches dans le cône,
   pas plus haut que le dragon, jamais à l'abri (case intérieure, bâtiment, pièce, ou quelque chose au-dessus :
   `isOutside`, `getBuilding`, `getRoom`, `DBL.occupiedTop`). Il envoie leurs numéros en ligne, et chaque joueur
@@ -593,7 +611,11 @@ Vérifications faites dans le code du jeu 42.22.2 (classes et fichiers dans [Sou
   6 à la fois). Les petites flammes au sol sont des feux « permanents » du jeu (comme un feu de camp) : ils
   ne s'étendent pas et ne brûlent pas le sol. Comme le jeu les sauvegarderait, le mod les éteint après 4 à
   8 s, avant chaque sauvegarde (`OnSave` passe avant l'écriture du monde) et au retour d'une case
-  déchargée. Les zombies enflammés ne propagent pas le feu (`setFireSpreadProbability(0)`).
+  déchargée. Les zombies enflammés ne propagent pas le feu (`setFireSpreadProbability(0)`). Un zombie qui marche
+  dedans prend feu (`IsoGameCharacter.FireCheck` : la case est marquée « burning », marque que `IsoFire.update`
+  remet à chaque tic, on ne peut pas l'éviter) : en 0.4 il compte dans la limite du souffle (`Fire.capGroundFires` :
+  ce qui reste après les zombies choisis par le serveur ; la limite atteinte, les flammes de ce souffle s'éteignent
+  et un zombie de trop est éteint, `StopBurning`).
 - **Reprise** : une partie sauvegardée en plein vol reprend en selle au chargement (`OnCreatePlayer`) ⏳.
 - **Lua du jeu (Kahlua)** : il n'a ni `next` ni `math.random` ; le mod utilise `ZombRand` /
   `ZombRandFloat`. (`table.sort` existe bien, dans `stdlib.lua` du jeu.)
@@ -605,7 +627,8 @@ Vérifications faites dans le code du jeu 42.22.2 (classes et fichiers dans [Sou
 - **Écran partagé** : seul le premier joueur de chaque ordinateur est géré.
 - **Partie existante** : le mod peut être ajouté en cours de partie (les dragons sauvages arrivent dans les
   minutes qui suivent) ; pour devenir Dragonnier, il faut un nouveau personnage. **Passer de la 0.3 à la 0.4** :
-  les personnages qui ont le trait le gardent et reçoivent niveau 2, lettre et dragon (voir
+  les personnages qui ont le trait le gardent et reçoivent niveau 2, lettre et dragon (en multijoueur, le dragon de
+  la famille qu'ils montaient à l'arrêt du serveur, sinon un dragon neuf ; voir
   [Devenir Dragonnier](#devenir-dragonnier-comment-lobtenir)) ⏳ à vérifier en jeu sur une sauvegarde 0.3.
 - **Retirer le mod** : ⚠️ ne pas le retirer d'une partie où un personnage a le trait. Au chargement, le jeu
   ne retrouverait pas le trait et planterait probablement en chargeant ce personnage (lu dans le code du
@@ -636,7 +659,7 @@ Qui fait quoi (détail dans [docs/multijoueur.md](docs/multijoueur.md), § 11 po
 | Dragons sauvages et appelés (vol, attaques, atterrissage) | le **serveur** (10 fois par seconde), qui envoie leur position aux joueurs proches 4 fois par seconde |
 | Dragon monté (pilotage) | l'**ordinateur du Dragonnier**, sans attendre le serveur ; il envoie la position 10 fois par seconde, le serveur la vérifie (vitesse et altitude du palier) et la relaie |
 | Ton dragon : propriétaire, nom, nid, endurance, charges (0.4) | le **serveur** ; il envoie sa description à son propriétaire seulement |
-| XP de Dressage de dragon (0.4) | le **serveur** (`addXp`) ; le jeu la renvoie au joueur chaque seconde |
+| XP de Dressage de dragon (0.4) | le **serveur** (`addXp`) ; le jeu la renvoie au joueur chaque seconde ; gagnée en plein vol (copie du serveur hors du monde), elle est gardée et versée une fois posé |
 | Paliers de la compétence (0.4) | l'ordinateur du Dragonnier tout de suite, **revérifiés par le serveur** |
 | Blessures des dragons | le **serveur** (le jeu efface toute blessure posée par un joueur sur lui-même en moins de 2 s) |
 | Vrais incendies du souffle | le **serveur** (un joueur ne peut pas allumer de feu) |
@@ -668,18 +691,14 @@ rider = …, own dragon #…`, `new dragon #… for …, nest at …`, `skill XP
 `snap received`, `own dragon #…: stamina …`, `remote rider … pinned …` côté joueurs.
 
 **État des tests** : multijoueur ⏳ pas encore essayé en jeu. Banc hors jeu (`tests/sim_mp.lua`, 0.4 :
-scénarios j à o pour le dragon à soi, la compétence, l'XP, l'endurance, les charges, le nom et le nid) : OK le
-2026-11-29.
+scénarios j à p pour le dragon à soi, la compétence, l'XP, l'endurance, les charges, le nom, le nid et une partie
+0.3 sur un serveur ; le serveur y suit la règle du jeu « hors du monde sans case ») : OK le 2026-11-29.
 
 ## Limites connues
 
 - **La 0.4 n'est pas encore testée en jeu** ⏳ : écran de création (métier, icône, description), fenêtre des
   compétences, paliers, XP, endurance, charges, nom du dragon, lettre et imprimés, Manuels, butin, conseils de
   chargement. Seuls les bancs hors jeu la vérifient.
-- ⚠️ **Le Manuel du dragonnier I ne sert à personne** : il couvre les niveaux 1-2, et un Dragonnier commence au
-  niveau 2 (les personnages d'avant la 0.4 aussi) ; le jeu répond « Mmh, ce livre m'est inutile. » ou « Je sais
-  déjà ceci ... » et arrête la lecture (`ISReadABook.lua`, `Literature.getMaxLevelTrained`). Les Manuels II et III servent normalement. À corriger dans
-  une prochaine version (par exemple volumes 3-4, 5-6 et 7-8).
 - Pas d'option pour couper l'endurance ou les charges : la « Progression du dragonnier » décochée ne les retire
   pas (mettre « Minutes pour regagner un souffle » à 1 rend les charges presque illimitées).
 - Le texte « +1 Dressage de dragon » quand on gagne un niveau ne s'affiche peut-être pas chez le joueur en
@@ -773,7 +792,7 @@ d'abord avec ce mod seul.
 | `tests/sim_dbl.lua` | banc d'essai hors jeu (solo) : simule le jeu et déroule les scénarios |
 | `tests/sim_mp.lua` (+ `tests/mp/`) | banc d'essai hors jeu multijoueur : un serveur et plusieurs joueurs, chacun dans son propre Lua, reliés par un faux réseau qui suit les règles du jeu (voir `tests/mp/LISEZMOI.md`) |
 | `tests/sim_lore.lua` | banc d'essai de l'histoire (0.4) : scripts des objets, traductions FR/EN, listes de butin vraiment tirées, lettre donnée une fois par le serveur, livres |
-| `tests/mutations_04.py` | casse une à une 33 règles de la 0.4 dans une copie du Lua et vérifie que le banc échoue |
+| `tests/mutations_04.py` | casse une à une 51 règles de la 0.4 (dont les corrections de la relecture) dans une copie du Lua et des scripts, et vérifie que le banc échoue sur une vérification |
 | `docs/` | plan de la 0.4 ([docs/plan_0.4.md](docs/plan_0.4.md)), recherches ([docs/recherche/](docs/recherche/README.md)), conventions du modèle 3D ([docs/modele3d.md](docs/modele3d.md)), images du README (`docs/images/`) et leurs outils (`docs/outils/`) |
 
 Installation pour le développement : `ln -s "$PWD/mod" ~/Zomboid/Workshop/DragonBloodline`.
@@ -981,7 +1000,7 @@ les fonds de papier et les polices des imprimés (`paper_wrinkles_1.png`, `paper
 | `tests/sim_dbl.lua` (+ `tests/fixtures/`) | banc d'essai hors jeu, solo (Lua 5.5) |
 | `tests/sim_mp.lua` (+ `tests/mp/`) | banc d'essai hors jeu, multijoueur : `lua tests/sim_mp.lua mod/Contents/mods/DragonBloodline/42/media/lua` (options `--seed`, `--latency`, `--jitter`, `--real`, `--only`) ; `--selftest` vérifie le faux réseau lui-même (mod minimal, mod de référence, 20 mutations) ; scénarios j à o pour la 0.4 |
 | `tests/sim_lore.lua` | banc d'essai de l'histoire (0.4) : scripts, traductions, icônes et listes du jeu, lettre en solo et en multijoueur, livres avec et sans la compétence |
-| `tests/mutations_04.py` | mutations de la 0.4 : 33 règles cassées une à une dans une copie, 33 attrapées (relancé le 2026-11-29 pour ce README ; donner le chemin **absolu** du dépôt, sinon les liens de la copie sont cassés et les bancs échouent pour une autre raison) |
+| `tests/mutations_04.py` | mutations de la 0.4 : 51 règles cassées une à une dans une copie (Lua et scripts), 51 attrapées, aucune par une erreur Lua (relancé le 2026-11-29 après la relecture ; l'outil prend lui-même le chemin absolu du dépôt) |
 | `docs/recherche/outils/` : `disasm.py`, `jd.py`, `xref.py`, `find_ref.py`, `lvt.py` | lire le code du jeu (`projectzomboid.jar`) ; seuls des noms de classes et de méthodes sont cités ici, aucun code du jeu n'est recopié |
 | `docs/recherche/outils/` : `api.py`, `inspect_gltf.py`, `render_glb.py`, `xpose.py`, `xscan.py`, `gen_fire.py`, `sim_preview.py`, `pngio.py` | signatures Umbrella, modèles `.glb`, poses des animations du personnage, maquette du feu |
 | `docs/outils/dragon_imgs.py` | images du dragon de ce README |

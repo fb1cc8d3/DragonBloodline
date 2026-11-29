@@ -285,5 +285,21 @@ et `DBL_Dragon.lua` (propriétaire, nom, nid, endurance, charges). En solo, mêm
 
 Le serveur limite aussi chaque `ride` (`Server.limitRide`) : vitesse du palier × 1,25 (+ 1,5 case), altitude du
 palier au-dessus du sol (ou des toits sous le dragon et devant lui) + 0,3 étage, pas de décollage sous 30 %
-d'endurance, pas de montée épuisé. Le dragon n'appartient qu'à un compte (`d.owner` = nom du compte) : seul ce
-compte le monte (`Sim.canMount`) ; chez un joueur, « mon dragon » est celui décrit par `dst`.
+d'endurance ; épuisé, pas de montée et une descente d'au moins 0,9 étage/s. Le dragon n'appartient qu'à un compte
+(`d.owner` = nom du compte) : seul ce compte le monte (`Sim.canMount`) ; chez un joueur, « mon dragon » est celui
+décrit par `dst`.
+
+Corrections après la relecture de la 0.4 (`R_revue_04`) :
+
+| Règle | Où |
+|---|---|
+| `addXp` ne fait rien si le personnage n'est pas « dans le monde » ; sur le serveur, la copie d'un cavalier en plein air n'a pas de case (`IsoPlayer.updateRemotePlayer` → `removeFromSquare`, `ensureOnTile` aux étages zi et zi+1) : XP gardée par compte (`md.xpBank`), versée chaque seconde dès que possible ; le niveau de départ (partie 0.3) n'est marqué « donné » que s'il l'est | `Skill.addXp`, `Skill.payBank`, `Skill.grantStart`, `Server.payXp` |
+| Le sol du dragon monté est celui du serveur (`groundAt`, le `g` du joueur seulement là où il n'a pas la carte) : endurance, XP d'atterrissage, décollage sous 30 % | `Server.limitRide`, `H.ride` |
+| La vitesse annoncée (`u, w` : regard des toits devant, prolongation chez les autres) est bornée à celle du palier | `Server.limitRide` |
+| Souffle : à plus de 60° du cap du dragon, le cap du serveur est pris ; vrais feux seulement dans le cône (40° + 2 cases) ; un souffle ignoré (champs absents, point visé trop loin) renvoie `dst` | `H.breath` |
+| Charge retirée à l'avance chez le joueur : rendue après 2 s sans `bres` ni `dst` | `Ride.checkPrediction` |
+| Un dragon qui passe à « away » (téléporté à son nid) est annoncé à **tous** les joueurs ; chez un joueur, une copie sans nouvelles depuis 5 s est oubliée, quelle que soit sa distance (sauf celle du dragon où il est assis) | `Server.sendStates`, `NC.onTick` |
+| Partie 0.3 : au démarrage, le compte qui montait un dragon de la famille est noté (`d.legacyRider`) ; ce dragon l'attend au lieu de disparaître et lui est donné à son bonjour ; jamais d'adoption par le numéro en ligne (`caller`) en multijoueur | `Server.startCleanup`, `Server.ensureDragon`, `goAway` |
+
+Banc (`tests/sim_mp.lua`) : la copie du serveur n'est « dans le monde » que si la case de son étage (ou de l'étage
+au-dessus) existe, comme dans le jeu ; scénarios j, k, l, m, o renforcés, p (partie 0.3 sur un serveur).
