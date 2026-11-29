@@ -6,12 +6,14 @@ Des dragons survolent le Kentucky. S'ils te croisent quand tu es dehors, ils peu
 griffes ou feu. Choisis le métier **Dragonnier** à la création du personnage : les dragons t'épargnent, et tu as
 **ton propre dragon**, avec un nom, que tu siffles, montes, fais voler et cracher du feu sur les zombies. Ce que
 tu peux faire avec lui s'apprend : la compétence **Dressage de dragon** monte quand tu voles. Et quelques papiers
-oubliés racontent l'histoire des **Familles du Creux**, qui gardaient ces dragons depuis deux siècles.
+oubliés racontent l'histoire des **Familles du Creux**, qui gardaient ces dragons depuis deux siècles. Chaque dragon
+a sa **robe** (0.4.2) : Rouille des collines, Noir de gouffre, Gris de rivière ou Pie calcaire, chacune avec son
+avantage.
 
-Version **0.4.1** · jeu 42.22 et plus · solo et **multijoueur** (tous les joueurs voient les mêmes dragons ; un
+Version **0.4.2** · jeu 42.22 et plus · solo et **multijoueur** (tous les joueurs voient les mêmes dragons ; un
 joueur peut monter derrière un Dragonnier). Le solo a été testé en jeu jusqu'à la 0.3.2 (42.22.2, mode debug).
 **La 0.4 n'est pas encore testée en jeu** ⏳ : elle passe les bancs d'essai hors jeu (solo, multijoueur, histoire,
-51 mutations sur 51 attrapées). Le multijoueur n'est vérifié que par le banc hors jeu, pas encore en jeu ⏳.
+81 mutations sur 81 attrapées, robes comprises). Le multijoueur n'est vérifié que par le banc hors jeu, pas encore en jeu ⏳.
 Identifiants : Mod ID `DragonBloodline` · métier `dragonbloodline:dragonrider_job` · trait
 `dragonbloodline:dragonrider` · compétence `DBL_DragonHandling` · Workshop ID : pas encore publié.
 L'état des tests en jeu de chaque version est dans [CHANGELOG.md](CHANGELOG.md).
@@ -125,11 +127,38 @@ Chaque Dragonnier a **un dragon à lui**, qui ne disparaît jamais (nouveau en 0
   montent plus** : « Un dragon sauvage ne se laisse pas monter ».
 - En multijoueur, il appartient à ton **compte** : si ton personnage meurt et que tu recrées un Dragonnier avec
   le même compte, tu retrouves le même dragon. En solo, il y a un dragon par partie.
-- En selle, un petit texte au-dessus de ton personnage donne son nom, son endurance et ses souffles :
-  « Vieille-Rouille  -  endurance 73 %  -  feu 2/3 » (en rouge orangé sous 25 % ou épuisé, avec « épuisé »). La
-  jauge dessinée viendra en 0.5.
+- En selle, un petit texte au-dessus de ton personnage donne son nom, sa robe, son endurance et ses souffles :
+  « Vieille-Rouille (Rouille des collines)  -  endurance 73 %  -  feu 2/3 » (en rouge orangé sous 25 % ou épuisé,
+  avec « épuisé »). La jauge dessinée viendra en 0.5.
 
 <img src="docs/images/ou_ca_se_passe_appel.png" width="560" alt="Schéma vu de dessus : ton dragon arrive de son nid, à 100 cases au plus, et se pose devant le joueur, avec la distance pour monter">
+
+### Sa robe (0.4.2)
+
+Chaque dragon, **le tien comme les sauvages**, reçoit à sa création une **robe** tirée au hasard : ses couleurs et
+un petit avantage, parfois avec un défaut. Les quatre robes ont le même corps ; seule la peinture change.
+
+<img src="docs/images/robes.png" width="640" alt="Le même dragon sellé, en vol, peint de quatre robes sur fond gris : Rouille des collines (rouge rouille), Noir de gouffre (noir à ventre ocre et marques de braise), Gris de rivière (gris ardoise), Pie calcaire (taches blanches et mouchetures sur le dos et l'arrière)">
+
+*Les quatre robes, rendues avec la caméra et la lumière des objets 3D du jeu (vol plané, fond neutre).*
+
+| Robe | Chance | Ce qu'elle change (réglages par défaut) |
+|---|---|---|
+| **Rouille des collines** | 40 % | l'endurance baisse **20 % moins vite** (consommation × 0,8 : 5 min de vol au niveau 0 deviennent 6 min 15) |
+| **Noir de gouffre** | 30 % | souffle : **portée + 15 %** (8 → 9,2 cases au sol, + 0,92 par étage) et **un zombie de plus** (7 au lieu de 6) ; endurance **10 % plus courte** (5 min → 4 min 30) |
+| **Gris de rivière** | 25 % | **vitesse de vol + 15 %** (7 → 8,05 cases/s ; au niveau 8 en course : 12,6 → 14,5) ; endurance **10 % plus courte** |
+| **Pie calcaire** | 5 % (rare) | **4 souffles d'avance** au lieu de 3 (une charge de plus que l'option « Souffles d'avance ») |
+
+- La robe s'affiche en selle à côté du nom (« Suie (Noir de gouffre)  -  endurance 73 %  -  feu 2/3 ») et dans le
+  menu « Renommer ton dragon (Noir de gouffre) ». Elle ne change jamais.
+- En multijoueur, le serveur la tire et l'envoie à tous : chacun voit la même robe. Il vérifie aussi chaque
+  avantage (vitesse permise, portée et zombies du souffle, charges, endurance) ; un Gris reste sous le plafond de
+  15 cases/s du multijoueur (au niveau 10 en course : 15 au lieu de 15,9).
+- Option de partie **« Robes des dragons »** (cochée par défaut) ; décochée : tous les dragons ont la robe Rouille,
+  **sans aucun effet de robe**, comme en 0.4.1.
+- Partie d'avant la 0.4.2 : ton dragon et les dragons sauvages déjà là deviennent des Rouilles (ton dragon ne change
+  pas de couleur).
+- Sans l'option du jeu « Affichage des objets 3D » (images 2D de secours), tous les dragons sont dessinés en Rouille.
 
 ### L'endurance
 
@@ -398,6 +427,7 @@ ne se changent que par le mode debug ; une partie d'avant la 0.4 prend la valeur
 | **Minutes pour regagner un souffle** (0.4) | 20 | 1 à 600 | minutes de jeu pour une charge (20 ≈ 1 min 15 réelle avec la journée par défaut) |
 | **Zombies enflammés par souffle** (0.4) | 6 | 0 à 50 | les plus proches devant le dragon, petites flammes au sol comprises ; 0 = le souffle n'enflamme aucun zombie |
 | **Objets de l'histoire dans le butin** (0.4) | 1 | 0 à 10 | multiplie la chance de trouver les objets de l'histoire (0 = jamais) ; meubles pas encore remplis seulement ⏳ |
+| **Robes des dragons** (0.4.2) | oui | — | chaque dragon (le tien comme les sauvages) reçoit à sa création une robe tirée au hasard, qui change ses couleurs et ses caractéristiques (voir [Sa robe](#sa-robe-042)) ; décochée : tous Rouille, sans aucun effet de robe (comme en 0.4.1) |
 
 ### Options du jeu
 
@@ -485,7 +515,35 @@ Vérifications faites dans le code du jeu 42.22.2 (classes et fichiers dans [Sou
   pas plus haut que le dragon, jamais à l'abri (case intérieure, bâtiment, pièce, ou quelque chose au-dessus :
   `isOutside`, `getBuilding`, `getRoom`, `DBL.occupiedTop`). Il envoie leurs numéros en ligne, et chaque joueur
   enflamme ceux que **son** jeu contrôle (`isRemoteZombie`) : un zombie enflammé par un autre jeu serait éteint au
-  paquet suivant de son propriétaire. En solo, ils prennent feu sur place.
+  paquet suivant de son propriétaire. En solo, ils prennent feu sur place ; un zombie choisi par le serveur ne
+  compte jamais dans la limite des petites flammes d'un souffle précédent (0.4.2 : avant, s'il se tenait sur l'une
+  d'elles, il pouvait être éteint).
+
+**Les robes (0.4.2)**
+
+- **Même maillage, une autre texture** : le jeu prend la texture dans le script de modèle (`ModelScript`), pas dans
+  l'objet ; le mod a donc un script `model` par image et par robe (300 blocs dans `DBL_Models3D.txt` : `DBLF_fly_00`
+  pour la Rouille, `DBLF_fly_00_N`, `_G`, `_P` pour les autres, même `mesh`, autre `texture`), et toujours 75 objets
+  cachés. Chaque exemplaire reçoit le modèle de sa robe par `item:setWorldStaticModel(nom)` (appel du Lua du jeu,
+  `ServerCommands.lua`) : `InventoryItem.getWorldStaticItem` lit d'abord `modData.worldStaticModel`. Le jeu ne charge
+  chaque `.glb` qu'une fois pour toutes les textures (`AssetManager.load`) ; seules 3 textures s'ajoutent (1,6 Mo).
+- **Préchargement de toutes les robes** : un modèle en cours de chargement n'est pas dessiné du tout ; sans
+  préchargement, un dragon d'une robe pas encore vue serait invisible un instant. Le mod dessine donc au départ les
+  300 modèles (75 images × 4 robes), même règle qu'avant (4 s au moins, chaque modèle 3 fois au moins).
+- **Tirage** : `Robes.roll` (`DBL_Robes.lua`), avec `ZombRand(100)` : 0-39 Rouille, 40-69 Noir, 70-94 Gris, 95-99
+  Pie ; fait par le serveur (ou le jeu en solo) dans `DBL.newDragon`, gardé dans le dragon (`robe` = R, N, G ou P),
+  envoyé à tous dans l'état des dragons (champ `ro` de `st`, des messages relayés du cavalier `rs`, et de la
+  description `dst` pour le propriétaire). Un dragon sans robe (sauvegarde d'avant) reçoit « R » au premier tic du
+  serveur (`Robes.ensure`).
+- **Les caractéristiques** sont lues dans la table `Robes.LIST` aux mêmes endroits chez le joueur et sur le serveur :
+  consommation d'endurance (`Dragon.drain`), vitesse du dragon monté (`DBL_Ride.lua` ; serveur : `Server.maxSpeed`,
+  qui borne aussi les messages forgés), portée du souffle (`Dragon.breathReach` ; le serveur garde au plus la portée
+  de la robe + 1 case), zombies par souffle (`Dragon.breathMaxZombies`), charges (`Dragon.chargesMax`). Option
+  décochée : `Robes.of` répond « R » et `Robes.stats` une table sans effet (`Robes.NEUTRAL`).
+- **Prêt pour une forme par robe** : chaque robe pointe vers une forme (`Robes.SHAPES`) qui donne sa table d'images
+  3D (animations, points de selle et de gueule), ses images 2D, son échelle, la hauteur du cavalier et le recul du
+  passager ; le dessin, les sièges, la gueule du souffle et la hauteur de selle (aussi sur le serveur) passent tous
+  par elle. Aujourd'hui les quatre robes ont la même forme (« base » : le modèle actuel).
 
 **L'histoire (0.4)**
 
@@ -713,7 +771,11 @@ scénarios j à p pour le dragon à soi, la compétence, l'XP, l'endurance, les 
   des autres (le jeu efface un joueur distant qui est sur une case inexistante, `PlayerPacket.processClient`) :
   environ 600 cases par minute de vol (test de la 0.3.2), coût en mémoire ⏳ à surveiller.
 - Aucune animation du jeu n'est à califourchon : le cavalier a la pose du conducteur de voiture.
-- Sans l'option « Affichage des objets 3D », le dragon est en images 2D et cache le cavalier en vol.
+- Sans l'option « Affichage des objets 3D », le dragon est en images 2D et cache le cavalier en vol ; en 2D, toutes
+  les robes sont dessinées en Rouille.
+- Robes (0.4.2) : pas encore vues en jeu ⏳ (couleurs réelles, surtout des Noirs la nuit, et durée du préchargement
+  des 300 modèles : ligne « 3D: model frames preloaded » du journal). Les motifs sont symétriques (même tache des
+  deux côtés : la texture sert aux deux flancs). Les quatre robes ont encore le même corps.
 - On ne peut pas blesser ni tuer un dragon.
 - L'animation de marche du dragon est préparée mais jamais affichée.
 - Les 75 objets techniques apparaissent dans la liste d'objets du mode debug (ils ne sont pas marqués cachés).
@@ -762,15 +824,16 @@ d'abord avec ce mod seul.
 | `.../media/registries.lua` | déclare le trait et le métier |
 | `.../media/perks.txt` | la compétence « Dressage de dragon » (0.4) |
 | `.../media/sandbox-options.txt` | les options de partie |
-| `.../media/scripts/DragonBloodline/` | le trait (`DBL_Traits.txt`), le métier (`DBL_Professions.txt`), les objets de l'histoire (`DBL_Lore.txt`), les sons, les modèles 3D (`DBL_Models3D.txt`) et un objet technique par image du dragon (`DBL_Frames.txt`) |
-| `.../media/textures/` | icônes du métier (`profession_dbl_dragonnier.png`) et des objets de l'histoire (`Item_DBL_*.png`) ; textures du dragon et du feu (`DragonBloodline/`) |
+| `.../media/scripts/DragonBloodline/` | le trait (`DBL_Traits.txt`), le métier (`DBL_Professions.txt`), les objets de l'histoire (`DBL_Lore.txt`), les sons, les modèles 3D (`DBL_Models3D.txt` : un par image et par robe, 300) et un objet technique par image du dragon (`DBL_Frames.txt`) |
+| `.../media/textures/` | icônes du métier (`profession_dbl_dragonnier.png`) et des objets de l'histoire (`Item_DBL_*.png`) ; textures du dragon (`DragonBloodline/DBL_Dragon.png` pour la Rouille, `DBL_Dragon_N.png`, `_G`, `_P` pour les autres robes) et du feu |
 | `.../media/models_X/DragonBloodline/` | les 75 images du dragon en 3D (`.glb` immobiles) |
 | `.../media/AnimSets/player/sitonground*/DBL_Ride*.xml` | la pose du cavalier |
 | `.../media/lua/shared/DragonBloodline/DBL_Core.lua` | réglages, trait, mémoire des dragons, outils |
 | `.../media/lua/shared/DragonBloodline/DBL_Skill.lua` | la compétence : paliers, XP (0.4) |
 | `.../media/lua/shared/DragonBloodline/DBL_Dragon.lua` | ton dragon : propriétaire, nom, nid, endurance, charges, zombies du souffle (0.4) |
+| `.../media/lua/shared/DragonBloodline/DBL_Robes.lua` | les robes (0.4.2) : chances, caractéristiques, tirage, option, et la forme de chaque robe (images 3D, points, échelle) |
 | `.../media/lua/shared/DragonBloodline/DBL_Lore.lua` | l'histoire : objets à lire, nom du dragon dans la lettre, compétence des livres (0.4) |
-| `.../media/lua/shared/DragonBloodline/DBL_ModelData.lua` | animations du dragon 3D, selle et gueule de chaque image (généré) |
+| `.../media/lua/shared/DragonBloodline/DBL_ModelData.lua` | animations du dragon 3D, selle et gueule de chaque image, suffixes des modèles de chaque robe (généré) |
 | `.../media/lua/shared/DragonBloodline/DBL_SpriteData.lua` | taille et ancrage des images 2D de secours (généré) |
 | `.../media/lua/shared/DragonBloodline/DBL_Net.lua` | messages entre joueurs et serveur (et appel direct en solo), comptes |
 | `.../media/lua/shared/DragonBloodline/DBL_Sim.lua` | vie des dragons : passages, attaques, appel, atterrissage, nid (sur le serveur, ou en solo) |
@@ -784,15 +847,16 @@ d'abord avec ce mod seul.
 | `.../media/lua/client/DragonBloodline/DBL_Fire.lua` | le souffle : flammes, braises, fumée, lumières, petites flammes au sol |
 | `.../media/lua/client/DragonBloodline/DBL_Client.lua` | touches, menu clic droit (dont « Renommer »), messages |
 | `.../media/lua/client/DragonBloodline/DBL_LoreClient.lua` | affichage des papiers de l'histoire (0.4) |
-| `make_dragon3d.py` (+ `dragon_peinture.py`) | prend le dragon de bocdagla (`sources/`), lui donne un dépliage UV et une texture peinte (écailles, ventre, ailes veinées, poussière, ombres cuites), lisse les normales, ajoute la selle et les mouvements de queue, fige chaque image des animations en `.glb`, écrit les données Lua et les images 2D de secours |
+| `make_dragon3d.py` (+ `dragon_peinture.py`, `robes_def.py`) | prend le dragon de bocdagla (`sources/`), lui donne un dépliage UV et une texture peinte (écailles, ventre, ailes veinées, poussière, ombres cuites) pour chaque robe (palettes et motifs de `robes_def.py` ; la Rouille est la peinture de la 0.3.1), lisse les normales, ajoute la selle et les mouvements de queue, fige chaque image des animations en `.glb`, écrit les scripts de modèle (un par image et par robe), les données Lua et les images 2D de secours (Rouille) |
 | `make_fire.py` | textures du feu |
 | `make_assets.py` | sons, icône du trait, icône et affiche du mod, ombre |
+| `docs/outils/robes/` | étude des robes (0.4.2, [recherche 13](docs/recherche/13_robes.md)) : les 12 versions (`robes_versions.py`), peinture et contrôle (`robes.py`), rendus sur fond neutre (`rendu.py`, `robes_planches.py`), démonstration de forme (`forme.py`), image du README (`image_readme.py`, `planche.swift`) ; fichiers écrits dans `$DBL_ROBES_WORK` (sinon un dossier temporaire) |
 | `docs/outils/icones/` | icônes de la 0.4 : `style_c.py` (objets, style « Marque du Creux »), `style_a.py` (métier, tête grise) et les deux autres styles proposés |
 | `sources/bocdagla_low_poly_dragon/` | le modèle d'origine et sa licence |
 | `tests/sim_dbl.lua` | banc d'essai hors jeu (solo) : simule le jeu et déroule les scénarios |
 | `tests/sim_mp.lua` (+ `tests/mp/`) | banc d'essai hors jeu multijoueur : un serveur et plusieurs joueurs, chacun dans son propre Lua, reliés par un faux réseau qui suit les règles du jeu (voir `tests/mp/LISEZMOI.md`) |
 | `tests/sim_lore.lua` | banc d'essai de l'histoire (0.4) : scripts des objets, traductions FR/EN, listes de butin vraiment tirées, lettre donnée une fois par le serveur, livres |
-| `tests/mutations_04.py` | casse une à une 51 règles de la 0.4 (dont les corrections de la relecture) dans une copie du Lua et des scripts, et vérifie que le banc échoue sur une vérification |
+| `tests/mutations_04.py` | casse une à une 81 règles de la 0.4 (dont les corrections de la relecture, les robes et les formes) dans une copie du Lua et des scripts, et vérifie que le banc échoue sur une vérification |
 | `docs/` | plan de la 0.4 ([docs/plan_0.4.md](docs/plan_0.4.md)), recherches ([docs/recherche/](docs/recherche/README.md)), conventions du modèle 3D ([docs/modele3d.md](docs/modele3d.md)), images du README (`docs/images/`) et leurs outils (`docs/outils/`) |
 
 Installation pour le développement : `ln -s "$PWD/mod" ~/Zomboid/Workshop/DragonBloodline`.
@@ -800,7 +864,8 @@ Installation pour le développement : `ln -s "$PWD/mod" ~/Zomboid/Workshop/Drago
 Régénérer les fichiers du mod, puis tester hors jeu :
 
 ```sh
-python3 -I make_dragon3d.py mod/Contents/mods/DragonBloodline/42 .
+python3 -I make_dragon3d.py mod/Contents/mods/DragonBloodline/42 .   # 4 robes (≈ 1 min)
+git diff --stat -- mod/Contents/mods/DragonBloodline/42/media/textures/DragonBloodline/DBL_Dragon.png   # rien : la Rouille ne change pas
 python3 -I make_fire.py mod/Contents/mods/DragonBloodline/42
 python3 -I make_assets.py mod/Contents/mods/DragonBloodline mod
 python3 -I -B docs/outils/icones/style_c.py <dossier>   # puis copier les Item_DBL_*.png dans media/textures/
@@ -811,6 +876,14 @@ lua tests/sim_mp.lua $L --real
 lua tests/sim_lore.lua $L
 python3 -I tests/mutations_04.py "$PWD" <dossier de sortie hors du dépôt>   # chemin absolu du dépôt
 ```
+
+Les robes (0.4.2) : une robe = une palette (et un motif) dans `robes_def.py`, une ligne de `ROBES_JEU` (lettre, palette,
+nom de texture) et une ligne de `Robes.LIST` dans `DBL_Robes.lua` (chance et caractéristiques) ; `make_dragon3d.py`
+peint la texture, écrit les 75 scripts de modèle de la robe et son suffixe (`robeModels` de `DBL_ModelData.lua`). La
+texture de la Rouille doit rester identique octet pour octet (contrôle ci-dessus, ou `cmp` avec la version
+précédente). Une forme par robe se branchera dans `Robes.SHAPES` (table d'images 3D, images 2D, échelle, hauteur du
+cavalier, recul du passager) : le dessin, les sièges, le souffle et le serveur lisent déjà les points de la forme du
+dragon (`Robes.saddleLevels`, `Robes.passengerBack`, `Robes.riderLift`, `Robes.scale`).
 
 Régénérer les images du README (`O` = `docs/outils`, `M` = `mod/Contents/mods/DragonBloodline/42`) :
 
@@ -829,6 +902,8 @@ python3 -I -B $O/dragon_imgs.py . docs/images anim attack 340 64 attaque_dragon.
 python3 -I -B $O/png_tools.py sheet docs/images/sprites_2d.png $M/media/textures/DragonBloodline/DBL_fly_1_{0..7}.png --scale 1 --cols 4 --gap 12 --bg 64784e
 python3 -I -B $O/dragon_imgs.py . docs/images sprite2d fly 1 vol_2d.png 278
 qlmanage -t -s 1000 -o docs/images $O/ou_ca_se_passe_sauvage.svg $O/ou_ca_se_passe_appel.svg   # puis retirer « .svg » du nom des PNG
+python3 -I -B $O/robes/robes.py . prep && python3 -I -B $O/robes/robes.py . paint R1 N3 G1 P3
+python3 -I -B $O/robes/robes_planches.py panels R1 N3 G1 P3 && python3 -I -B $O/robes/image_readme.py docs/images/robes.png
 ```
 
 La carte `docs/images/ou_trouver_histoire.png` est dessinée par `pz_map.py` du skill `pz-mod-docs` (hors dépôt) à
@@ -850,8 +925,9 @@ l'appel, mis à jour en 0.4) `DBL_Sim.lua` / `DBL_Dragon.lua`, convertis en PNG 
 
 Ils ne servent qu'à `Render3DItem` (`DBL_Frames.txt` : `ItemType = base:normal`, `Weight = 0`,
 `Icon = DBL_Dragon`, `WorldStaticModel = DragonBloodline.DBLF_<anim>_<NN>` → modèle
-`models_X/DragonBloodline/DBLF_<anim>_<NN>.glb`, texture `DBL_Dragon`). Aucune table de butin ni recette
-ne les cite : un joueur ne les trouve jamais dans le monde.
+`models_X/DragonBloodline/DBLF_<anim>_<NN>.glb`, texture `DBL_Dragon` ; pour les autres robes, le mod donne à
+l'exemplaire le modèle `DBLF_<anim>_<NN>_N`, `_G` ou `_P`, même maillage, texture `DBL_Dragon_N`, `_G` ou `_P`).
+Aucune table de butin ni recette ne les cite : un joueur ne les trouve jamais dans le monde.
 
 | Animation | Objets | Images | Vitesse | Usage |
 |---|---|---|---|---|
@@ -901,7 +977,8 @@ Une seule : le modèle 3D du dragon.
 > Creative Commons Attribution (CC BY ; l'auteur ne donne pas de version ; version actuelle CC BY 4.0 :
 > https://creativecommons.org/licenses/by/4.0/deed.fr). Modifications : nouvelle texture peinte par les
 > scripts du projet sur un nouveau dépliage UV (écailles rouille, ventre ocre, ailes veinées, cornes et griffes
-> couleur os, poussière et ombres cuites), normales lissées, re-posé (ailes basses au repos, mouvements de queue et de
+> couleur os, poussière et ombres cuites ; trois autres robes peintes de la même façon en 0.4.2 : noir à ventre ocre,
+> gris ardoise, pie tachetée), normales lissées, re-posé (ailes basses au repos, mouvements de queue et de
 > cou ajoutés), selle ajoutée, chaque image des animations figée en modèle 3D immobile (.glb) et rendue en
 > images 2D, icône, affiche et aperçu.
 
@@ -964,6 +1041,7 @@ les fonds de papier et les polices des imprimés (`paper_wrinkles_1.png`, `paper
 | Retirer le mod avec le trait | `CharacterTraits.load` (trait introuvable) ⏳ |
 | Options de touches | `media/lua/client/PZAPI/ModOptions.lua` |
 | Durée de journée par défaut (1 h 30) | `media/lua/shared/Sandbox/Apocalypse.lua` (`DayLength = 4`) ; `Translate/FR/Sandbox.json` (option 4) |
+| Robes : même maillage, texture du script de modèle, modèle choisi par exemplaire (0.4.2) | `ItemModelRenderer.renderMain` (modèle = `ScriptManager.getModelScript(item.getWorldStaticItem())`, texture = `ModelScript.getTextureName`) ; `InventoryItem.getWorldStaticItem` (lit d'abord `modData.worldStaticModel`), `setWorldStaticModel`, `setWorldScale` ; `media/lua/client/ServerCommands.lua` (`setWorldStaticModel` appelé par le jeu) ; `ModelManager`, `Model`, `AssetManager.load` (un maillage chargé une fois pour toutes les textures) ; `LuaManager$GlobalObject.Render3DItem` (rien pendant le chargement, l'icône si le modèle n'existe pas) (recherche 13) |
 | Lua du jeu (Kahlua) | `se/krka/kahlua/j2se/MathLib` (`atan2` oui, `random` non) ; `BaseLib` (pas de `next`) ; `stdlib.lua` (`math.min`, `math.max`, `table.sort`) |
 | Tags Workshop | `media/WorkshopTags.txt` |
 
@@ -998,9 +1076,10 @@ les fonds de papier et les polices des imprimés (`paper_wrinkles_1.png`, `paper
 | `make_dragon3d.py`, `make_fire.py`, `make_assets.py` | modèles, données, images 2D, textures du feu, sons, icônes, affiche |
 | `docs/outils/icones/` : `style_a.py`, `style_b.py`, `style_c.py`, `apercu.py`, `pixlib.py`, `commun.py`, `packread.py`, `measure.py`… | icônes de la 0.4 (trois styles proposés au joueur ; choisis : objets C, métier A), planches de comparaison, mesures des icônes du jeu (recherche 12) |
 | `tests/sim_dbl.lua` (+ `tests/fixtures/`) | banc d'essai hors jeu, solo (Lua 5.5) |
-| `tests/sim_mp.lua` (+ `tests/mp/`) | banc d'essai hors jeu, multijoueur : `lua tests/sim_mp.lua mod/Contents/mods/DragonBloodline/42/media/lua` (options `--seed`, `--latency`, `--jitter`, `--real`, `--only`) ; `--selftest` vérifie le faux réseau lui-même (mod minimal, mod de référence, 20 mutations) ; scénarios j à o pour la 0.4 |
+| `tests/sim_mp.lua` (+ `tests/mp/`) | banc d'essai hors jeu, multijoueur : `lua tests/sim_mp.lua mod/Contents/mods/DragonBloodline/42/media/lua` (options `--seed`, `--latency`, `--jitter`, `--real`, `--only`) ; `--selftest` vérifie le faux réseau lui-même (mod minimal, mod de référence, 20 mutations) ; scénarios j à p pour la 0.4, q pour les robes (0.4.2) |
 | `tests/sim_lore.lua` | banc d'essai de l'histoire (0.4) : scripts, traductions, icônes et listes du jeu, lettre en solo et en multijoueur, livres avec et sans la compétence |
-| `tests/mutations_04.py` | mutations de la 0.4 : 51 règles cassées une à une dans une copie (Lua et scripts), 51 attrapées, aucune par une erreur Lua (relancé le 2026-11-29 après la relecture ; l'outil prend lui-même le chemin absolu du dépôt) |
+| `tests/mutations_04.py` | mutations de la 0.4 : 81 règles cassées une à une dans une copie (Lua et scripts), 81 attrapées, aucune par une erreur Lua (relancé le 2026-11-29 avec les robes ; l'outil prend lui-même le chemin absolu du dépôt) |
+| `robes_def.py` ; `docs/outils/robes/` : `robes.py`, `robes_versions.py`, `rendu.py`, `robes_planches.py`, `forme.py`, `stats_tex.py`, `img.py`, `planche.swift`, `image_readme.py`, `chemins.py` | les quatre robes du jeu (palettes) ; étude des robes : 12 versions peintes, rendus avec la caméra et la lumière du jeu sur fond neutre, mesures des textures, démonstration de forme, image des robes du README (recherche 13) ; `ajuste_photo.py` et la capture d'écran du joueur, qui servaient aux incrustations, ne sont pas dans le dépôt |
 | `docs/recherche/outils/` : `disasm.py`, `jd.py`, `xref.py`, `find_ref.py`, `lvt.py` | lire le code du jeu (`projectzomboid.jar`) ; seuls des noms de classes et de méthodes sont cités ici, aucun code du jeu n'est recopié |
 | `docs/recherche/outils/` : `api.py`, `inspect_gltf.py`, `render_glb.py`, `xpose.py`, `xscan.py`, `gen_fire.py`, `sim_preview.py`, `pngio.py` | signatures Umbrella, modèles `.glb`, poses des animations du personnage, maquette du feu |
 | `docs/outils/dragon_imgs.py` | images du dragon de ce README |
@@ -1016,7 +1095,8 @@ anti-triche, 07 effets) ; pour la 0.4 (2026-11-29) : [08](docs/recherche/08_anim
 une compétence de mod, l'XP en multijoueur, les livres, le coût des traits et métiers,
 [10](docs/recherche/10_dragon_actuel_equilibrage.md) ce que donnait le dragon de la 0.3.2 et les leviers
 d'équilibrage, [11](docs/recherche/11_univers_histoire.md) l'univers et les moyens de raconter une histoire en jeu,
-[12](docs/recherche/12_icones.md) les icônes (trois styles). [docs/plan_0.4.md](docs/plan_0.4.md) : les choix du
+[12](docs/recherche/12_icones.md) les icônes (trois styles), [13](docs/recherche/13_robes.md) les robes (12 versions,
+rendus comparables, faisabilité, démonstration de forme). [docs/plan_0.4.md](docs/plan_0.4.md) : les choix du
 joueur pour la 0.4 et la 0.5. [docs/multijoueur.md](docs/multijoueur.md) : le plan de la 0.3, ses écarts et les
 ajouts de la 0.4 (§ 11). [docs/modele3d.md](docs/modele3d.md) : conventions du modèle 3D (axes, échelle, rotation).
 
@@ -1030,7 +1110,9 @@ le 2026-11-28 (même configuration) : `~/Zomboid/console.txt` et l'avis du joueu
 incendies). Version 0.3.2 testée en solo le 2026-11-29 (même configuration) : `~/Zomboid/console.txt` et l'avis du
 joueur (cavalier visible en vol haut, souffle, incendies). Le multijoueur (0.3.0) n'est pas encore essayé en jeu.
 **La 0.4 n'est pas encore testée en jeu** ⏳ ; le 2026-11-29 elle passe le banc solo (`real`), le banc multijoueur
-(`--real`, scénarios a à o), le banc de l'histoire et les 33 mutations. Détail dans [CHANGELOG.md](CHANGELOG.md).
+(`--real`, scénarios a à p), le banc de l'histoire et les mutations ; la 0.4.2 (robes) passe les cinq bancs
+(solo avec et sans les vraies données, multijoueur `--real` avec le scénario q, `--selftest`, histoire) et 81
+mutations sur 81. Détail dans [CHANGELOG.md](CHANGELOG.md).
 
 ### Droits
 
