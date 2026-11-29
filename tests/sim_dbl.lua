@@ -65,9 +65,11 @@ local clockMs = 0
 local worldHours = 100
 getTimestampMs = function() return clockMs end
 getGameTime = function() return { getWorldAgeHours = function() return worldHours end } end
+-- Progression = false : les scénarios 1 à 5 vérifient le comportement de la 0.3 (option désactivée = tout permis)
 SandboxVars = { DragonBloodline = { WildDragons = 1, PassHours = 4.0, AttackChance = 100, AttackDamage = 1.0,
                                     RidersAreSafe = true, FlightSpeed = 1.0, BreathBurns = true,
-                                    GroundFires = true } }
+                                    GroundFires = true, Progression = false, SkillXP = 1.0, BreathCharges = 3,
+                                    BreathRechargeMinutes = 20, BreathMaxZombies = 6 } }
 local md = {}
 ModData = { getOrCreate = function(tag) md[tag] = md[tag] or {}; return md[tag] end }
 Keyboard = { KEY_UP = 200, KEY_DOWN = 208, KEY_LEFT = 203, KEY_RIGHT = 205 }
@@ -87,10 +89,11 @@ local daylight = 0.8
 getClimateManager = function() return { getDayLightStrength = function() return daylight end,
     getFogIntensity = function() return 0.5 end, getAmbient = function() return 0.7 end,
     getWindAngleRadians = function() return 1.0 end, getWindIntensity = function() return 0.4 end } end
+local halos = {}                  -- textes au-dessus du joueur, dans l'ordre
 HaloTextHelper = {
-    addGoodText = function(p, t) say("HALO+ " .. t) end,
-    addBadText = function(p, t) say("HALO- " .. t) end,
-    addText = function(p, t) say("HALO " .. t) end,
+    addGoodText = function(p, t) say("HALO+ " .. t); table.insert(halos, t) end,
+    addBadText = function(p, t) say("HALO- " .. t); table.insert(halos, t) end,
+    addText = function(p, t) say("HALO " .. t); table.insert(halos, t) end,
 }
 ISWorldObjectContextMenu = { addToolTip = function() return {} end, setTest = function() return true end }
 BodyPartType = setmetatable({}, { __index = function(t, k) return "BPT_" .. k end })
@@ -100,6 +103,55 @@ IsoFireManager = { StartFire = function(cell, sq, b, e)
     assert(cell and sq and b == true and e == 100, "StartFire(cellule, case, true, 100)")
     fires = fires + 1
     table.insert(realFires, { x = sq:getX(), y = sq:getY(), z = sq:getZ() })
+end }
+-- compétence du mod (media/perks.txt) : le jeu la crée au démarrage (CustomPerks.init) ; paliers × 1,5
+-- (PerkFactory.AddPerk) ; Perks.FromString d'un nom inconnu → Perks.MAX (recherche 09 § A.1, A.2)
+local PERK_XP = { 40, 60, 90, 130, 180, 240, 310, 390, 480, 580 }
+local PERK_TOTAL = {}
+do local t = 0; for i, v in ipairs(PERK_XP) do t = t + v * 1.5; PERK_TOTAL[i] = t end end
+local PERK = { id = "DBL_DragonHandling",
+    getTotalXpForLevel = function(self, n) return n <= 0 and 0 or PERK_TOTAL[math.min(10, n)] end }
+local PERK_ON = true              -- false : comme si media/perks.txt n'avait pas été lu
+Perks = { MAX = { id = "MAX" }, FromString = function(id)
+    if PERK_ON and id == "DBL_DragonHandling" then return PERK end
+    return Perks.MAX
+end }
+local xpCalls = {}                -- appels à l'XP du jeu (addXp / addXpNoMultiplier), pour les scénarios
+-- addXp (LuaManager$GlobalObject.addXp) en solo : isExistInTheWorld, puis getXp():AddXP(perk, n) avec les
+-- multiplicateurs (bonus de départ : 0 → × 0,25, 1 → × 1, 2 → × 1,33, 3 et plus → × 1,66 ; recherche 09 § A.7)
+addXp = function(p, perk, n)
+    assert(perk == PERK, "addXp : compétence inconnue")
+    assert(type(n) == "number", "addXp : montant")
+    table.insert(xpCalls, { kind = "addXp", n = n })
+    if not p:isExistInTheWorld() then return end
+    p:getXp():AddXP(perk, n)
+end
+addXpNoMultiplier = function(p, perk, n)
+    assert(perk == PERK, "addXpNoMultiplier : compétence inconnue")
+    table.insert(xpCalls, { kind = "noMult", n = n })
+    if not p:isExistInTheWorld() then return end
+    p:getXp():AddXP(perk, n, true, false, false)
+end
+local BOOST_MULT = { [0] = 0.25, [1] = 1.0, [2] = 1.33, [3] = 1.66 }
+-- texte dessiné (TextManager.DrawStringCentre) : le texte du dragon monté
+UIFont = { Small = "Small", Medium = "Medium" }
+local labels = {}
+getTextManager = function() return {
+    DrawStringCentre = function(self, font, x, y, text, r, g, b, a)
+        assert(font == UIFont.Small and type(x) == "number" and type(y) == "number" and type(text) == "string",
+            "DrawStringCentre(police, x, y, texte, r, g, b, a)")
+        for _, v in ipairs({ r, g, b, a }) do assert(type(v) == "number" and v >= 0 and v <= 1, "couleur") end
+        table.insert(labels, text)
+    end,
+    MeasureStringX = function() return 100 end,
+} end
+-- boîte de texte du jeu (ISTextBox), pour « Renommer » ; le banc appuie lui-même sur « OK »
+local textBoxes = {}
+ISTextBox = { new = function(self, x, y, w, h, text, default, target, onclick, playerNum, p1, p2)
+    local box = { text = text, default = default, target = target, onclick = onclick, param1 = p1, param2 = p2 }
+    function box:initialise() end
+    function box:addToUIManager() table.insert(textBoxes, self) end
+    return box
 end }
 local TRAIT = { id = "dragonbloodline:dragonrider" }
 ResourceLocation = { of = function(s) return s end }
@@ -206,8 +258,8 @@ local lamppostStack = { add = function(_, l)
     return true
 end }
 local zombies = {}
-for i = 1, 6 do
-    local zz = { x = 100 + i, y = 90, z = 0, fire = false, spread = 6 }
+local function newZombie(x, y, z)
+    local zz = { x = x, y = y, z = z or 0, fire = false, spread = 6 }
     function zz:getX() return self.x end
     function zz:getY() return self.y end
     function zz:getZ() return self.z end
@@ -217,7 +269,9 @@ for i = 1, 6 do
     function zz:getFireSpreadProbability() return self.spread end
     function zz:setFireSpreadProbability(v) self.spread = v end
     table.insert(zombies, zz)
+    return zz
 end
+for i = 1, 6 do newZombie(100 + i, 90, 0) end
 getCell = function() return {
     getGridSquare = function(self, x, y, z) return square(x, y, z) end,
     -- IsoCell.createNewGridSquare : une case vide (sans sol) si elle n'existe pas ; nil hors de la carte chargée
@@ -397,8 +451,31 @@ local function newPlayer(rider)
     function p:isOnFire() return self.onFire == true end
     function p:getFireSpreadProbability() return self.spread or 6 end
     function p:setFireSpreadProbability(v) self.spread = v end
+    function p:isExistInTheWorld() return true end
+    -- XP de la compétence du mod : total, bonus de départ (XPBoosts du métier : 2 ; trait d'une partie 0.3 : 0)
+    p.xp, p.boost = 0, 2
+    function p:getPerkLevel(perk)
+        assert(perk == PERK, "getPerkLevel : compétence inconnue")
+        local lv = 0
+        for i = 1, 10 do if self.xp >= PERK_TOTAL[i] - 1e-9 then lv = i end end
+        return lv
+    end
+    function p:getXp()
+        local me = self
+        return {
+            AddXP = function(_, perk, n, noMult, doBoost, remote)
+                assert(perk == PERK and type(n) == "number", "AddXP(perk, n)")
+                if noMult ~= true then n = n * (BOOST_MULT[math.min(3, me.boost)] or 0.25) end
+                me.xp = math.min(PERK_TOTAL[10], me.xp + n)
+            end,
+            getXP = function(_, perk) return me.xp end,
+            getPerkBoost = function(_, perk) assert(perk == PERK); return me.boost end,
+        }
+    end
     return p
 end
+-- XP pour être juste au niveau lv
+local function setLevel(p, lv) p.xp = lv <= 0 and 0 or PERK_TOTAL[lv] end
 local player
 getSpecificPlayer = function(i) return player end
 getPlayer = function() return player end
@@ -551,6 +628,14 @@ do
     local realDraw = DBL.Fire.draw
     DBL.Fire.draw = function() fireDrawn = true; return realDraw() end
 end
+local riderBreaths = 0            -- souffles du cavalier montrés (flammes), pas les attaques des sauvages
+do
+    local realBreath = DBL.Fire.breath
+    DBL.Fire.breath = function(d, x, y, z, k, o)
+        if not (o and o.attack) then riderBreaths = riderBreaths + 1 end
+        return realBreath(d, x, y, z, k, o)
+    end
+end
 
 -- ------------------------------------------------------------------ scénario 1 : dragonnier (3D)
 print("== scénario 1 : dragonnier, option 3D cochée")
@@ -644,6 +729,11 @@ print(string.format("selle de l'image - selle moyenne en vol : %.3f .. %.3f éta
 print("animations 3D dessinées : " .. setKeys(stats.anims3D))
 print(string.format("cavalier tourné entre deux des 8 directions : %d images", stats.between))
 assert(stats.between > 10, "le cavalier ne suit pas le cap continu du dragon")
+-- texte du dragon monté (0.4) : nom, endurance, charges, dessiné à chaque image en selle
+print(string.format("texte du dragon monté : %d images, dernier « %s »", #labels, labels[#labels] or ""))
+assert(#labels > stats.mountedFrames * 0.9, "texte du dragon monté pas dessiné en selle")
+assert(labels[#labels]:find("IGUI_DBL_DragonName%d+") and labels[#labels]:find("IGUI_DBL_LabelStamina")
+    and labels[#labels]:find("IGUI_DBL_LabelCharges"), "texte du dragon monté incomplet")
 assert(stats.unseen == 0, "dragon monté ni en 3D ni en 2D")
 print(string.format("cavalier dessiné chez lui (case à son étage) : caché %d images, écart max %.2f étage, %d cases d'air créées",
     stats.ownHidden or 0, stats.ownGap or 0, airCount))
@@ -900,6 +990,344 @@ run(1.5)
 assert(#realFires == 0, "option « Le souffle brûle » désactivée : aucun vrai feu")
 SandboxVars.DragonBloodline.BreathBurns = true
 print("arbre en feu ; option désactivée : aucun feu")
+
+-- ------------------------------------------------------------------ 0.4 : outils des scénarios 6 à 9
+local saddle6 = DBL.saddleLevels()
+local function mineD() return DBL.Dragon.ofAccount("sp") end
+local function freshRider(x, y, lv)
+    md = {}
+    DBL.World.anim = {}
+    -- les 6 zombies du banc, à leur place (le scénario 4 en a déplacé un), sans ceux ajoutés depuis
+    for i = #zombies, 7, -1 do table.remove(zombies, i) end
+    for i, z in ipairs(zombies) do z.x, z.y, z.z, z.fire, z.spread = 100 + i, 90, 0, false, 6 end
+    player = newPlayer(true)
+    player.x, player.y = x, y
+    setLevel(player, lv or 0)
+    DBL.Ride.dragonId, DBL.Ride.passengerOf = nil, nil
+    fire("OnCreatePlayer", 0, player)
+    run(0.5)
+end
+local function callMount()
+    press(Keyboard.KEY_LEFT)
+    local t = 0
+    while not DBL.Ride.nearestLanded(player, 6) and t < 45 do run(0.5); t = t + 0.5 end
+    local d = DBL.Ride.nearestLanded(player, 6)
+    assert(d, "aucun dragon posé près du joueur après l'appel : " .. dragonsState())
+    run(0.5)
+    press(Keyboard.KEY_LEFT)
+    assert(DBL.Ride.isMounted(), "pas monté sur son dragon")
+    return d
+end
+local function climb(sec) keys[200] = true; run(sec); keys[200] = nil end
+local function landDismount()
+    keys[208] = true; run(7); keys[208] = nil
+    press(Keyboard.KEY_LEFT)
+    assert(not DBL.Ride.isMounted(), "pas descendu du dragon : " .. dragonsState())
+end
+local function speedOver(sec, running)
+    keys[17] = true
+    if running then keys[42] = true end
+    local vmax = 0
+    for _ = 1, math.floor(sec / 0.033) do
+        run(0.033)
+        vmax = math.max(vmax, math.sqrt(DBL.Ride.vx ^ 2 + DBL.Ride.vy ^ 2))
+    end
+    keys[17], keys[42] = nil, nil
+    return vmax
+end
+local function hasHalo(since, key)
+    for i = since + 1, #halos do if halos[i] == key then return true end end
+    return false
+end
+local function xpSince(i0, kind, n)
+    local k, sum = 0, 0
+    for i = i0 + 1, #xpCalls do
+        local c = xpCalls[i]
+        if (kind == nil or c.kind == kind) and (n == nil or math.abs(c.n - n) < 1e-9) then k = k + 1; sum = sum + c.n end
+    end
+    return k, sum
+end
+local function litCount() local n = 0; for _, z in ipairs(zombies) do if z.fire then n = n + 1 end end; return n end
+local function place(x, y, z, hx, hy)
+    local d = DBL.Ride.getDragon()
+    d.x, d.y, d.hx, d.hy = x, y, hx or 1, hy or 0
+    if z then d.z = z end
+    DBL.Ride.vx, DBL.Ride.vy = 0, 0
+    run(0.1)
+    return d
+end
+
+-- ------------------------------------------------------------------ scénario 6 : progression
+print("== scénario 6 : progression active — paliers de « Dressage de dragon » chez le joueur et sur le serveur")
+SandboxVars.DragonBloodline.Progression = true
+SandboxVars.DragonBloodline.WildDragons = 0
+local xp0 = #xpCalls
+freshRider(60.5, 60.5, 0)
+local mine = mineD()
+assert(mine and mine.owner == "sp" and not mine.wild and mine.state == "away" and mine.nameId, "dragon créé au nid au bonjour")
+assert(DBL.dist2(mine.x, mine.y, player.x, player.y) > 95, "nid à 100 cases du dragonnier")
+assert(DBL.familyDragonName(player) == "IGUI_DBL_DragonName" .. mine.nameId, "DBL.familyDragonName")
+assert(#xpCalls == xp0, "bonjour d'un personnage du métier (bonus 2) : aucune XP de départ")
+local dd6 = callMount()
+assert(dd6 == mine, "le dragon venu à l'appel est celui du compte")
+assert(xpSince(xp0, "addXp", 2) == 1, "XP d'appel (+2) donnée une fois")
+climb(6)
+local z6 = DBL.Ride.getDragon().z
+print(string.format("niveau 0 : z=%.2f après 6 s de montée (plafond %.2f)", z6, 2 + saddle6))
+assert(z6 <= 2 + saddle6 + 0.01 and z6 >= 2 + saddle6 - 0.05, "niveau 0 : plafond à 2 étages au-dessus du sol")
+local v6 = speedOver(4, true)
+print(string.format("niveau 0 : vitesse max %.2f cases/s avec la touche de course", v6))
+assert(v6 <= 7 * 0.7 + 1e-6 and v6 > 7 * 0.7 * 0.95, "niveau 0 : vitesse × 0,7 et pas de course en vol")
+local rb, ch, h0 = riderBreaths, mine.charges, #halos
+press(Keyboard.KEY_RIGHT); run(0.2)
+assert(riderBreaths == rb and mine.charges == ch, "niveau 0 : pas de souffle chez le joueur")
+assert(hasHalo(h0, "IGUI_DBL_BreathLocked"), "niveau 0 : texte « pas encore de souffle »")
+DBL.Server.handle("breath", player, { i = mine.id, x = mine.x + 5, y = mine.y, z = 0, a = 1, b = 0, r = 8 })
+assert(mine.charges == ch, "serveur : souffle refusé au niveau 0")
+setLevel(player, 1)
+climb(3)
+z6 = DBL.Ride.getDragon().z
+assert(z6 <= 3 + saddle6 + 0.01 and z6 >= 3 + saddle6 - 0.05, "niveau 1 : plafond à 3 étages")
+-- niveau 2 : souffle (6 s), zombies enflammés, pas de vrai incendie
+setLevel(player, 2)
+place(96, 90, nil, 1, 0)
+local xpB = #xpCalls
+press(Keyboard.KEY_RIGHT); run(1.5)
+print(string.format("niveau 2 : souffle, %d zombie(s) en feu, %d charge(s)", litCount(), mine.charges))
+assert(riderBreaths == rb + 1 and mine.charges == ch - 1, "niveau 2 : un souffle, une charge")
+assert(litCount() == 6, "niveau 2 : les 6 zombies du cône en feu")
+assert(xpSince(xpB, "addXp", 4) == 1, "XP du souffle : +4 au plus (6 zombies)")
+run(1); press(Keyboard.KEY_RIGHT); run(0.2)
+assert(riderBreaths == rb + 1, "niveau 2 : 6 s entre deux souffles chez le joueur")
+DBL.Ride.breathReady = 0; press(Keyboard.KEY_RIGHT); run(0.2)       -- le jeu du joueur passe outre : le serveur refuse
+assert(riderBreaths == rb + 2 and mine.charges == ch - 1, "serveur : 6 s entre deux souffles au niveau 2")
+run(6.5)
+place(126.5, 102.5, 1.8, 1, 0)
+realFires = {}
+press(Keyboard.KEY_RIGHT); run(1.5)
+assert(mine.charges == ch - 2 and #realFires == 0, "niveau 2 : souffle sur l'arbre sans vrai incendie")
+setLevel(player, 5)
+run(6.2)                                            -- le délai du souffle précédent (niveau 2 : 6 s)
+realFires = {}
+press(Keyboard.KEY_RIGHT); run(1.5)
+local tree6 = false
+for _, f in ipairs(realFires) do if f.x == 130 and f.y == 102 then tree6 = true end end
+assert(mine.charges == ch - 3 and tree6, "niveau 5 : le souffle allume l'arbre")
+-- niveau 3 : course ; 7 : 7 étages ; 10 : × 1,1
+place(60, 60, nil, 1, 0)
+setLevel(player, 3)
+local v3 = speedOver(4, true)
+assert(math.abs(v3 - 7 * 0.85 * 1.8) < 0.05, string.format("niveau 3 : course × 0,85 × 1,8 (%.2f)", v3))
+place(60, 60, nil, 1, 0)
+setLevel(player, 7)
+climb(4)
+z6 = DBL.Ride.getDragon().z
+assert(z6 <= 7 + saddle6 + 0.01 and z6 >= 7 + saddle6 - 0.05, "niveau 7 : plafond à 7 étages")
+setLevel(player, 4)
+run(1.5)
+z6 = DBL.Ride.getDragon().z
+assert(z6 < 7 + saddle6 - 1.0, "palier plus bas : le dragon redescend doucement sous le plafond")
+setLevel(player, 10)
+local v10 = speedOver(4, true)
+assert(math.abs(v10 - 7 * 1.1 * 1.8) < 0.05, string.format("niveau 10 : vitesse × 1,1 (%.2f)", v10))
+-- progression désactivée : comportement de la 0.3 (niveau 0, tout permis)
+SandboxVars.DragonBloodline.Progression = false
+setLevel(player, 0)
+place(60, 60, nil, 1, 0)
+climb(4)
+z6 = DBL.Ride.getDragon().z
+local v0 = speedOver(3, true)
+print(string.format("progression désactivée, niveau 0 : z=%.2f, vitesse %.2f", z6, v0))
+assert(z6 > 2 + saddle6 + 1.0 and math.abs(v0 - 7 * 1.8) < 0.1, "progression désactivée : altitude et course de la 0.3")
+SandboxVars.DragonBloodline.Progression = true
+local xpL = #xpCalls
+local flights = xpSince(xp0, "addXp", 1)
+landDismount()
+print(string.format("XP données par le serveur : %d de vol (1 toutes les 10 s), atterrissage doux %d", flights,
+    xpSince(xpL, "addXp", 3)))
+assert(flights >= 4, "XP de vol (1 toutes les 10 s)")
+assert(xpSince(xpL, "addXp", 3) == 1, "XP d'atterrissage doux (+3) une fois")
+
+-- ------------------------------------------------------------------ scénario 7 : endurance
+print("== scénario 7 : endurance en vol — consommation, avertissement, atterrissage forcé, pas de décollage sous 30 %")
+freshRider(60.5, 60.5, 0)
+mine = mineD()
+callMount()
+climb(3)
+local s7 = mine.stamina
+keys[17] = true; run(10); keys[17] = nil
+local used = s7 - mine.stamina
+print(string.format("niveau 0 : %.4f d'endurance en 10 s de croisière (attendu %.4f)", used, 10 / 300))
+assert(math.abs(used - 10 / 300) < 0.004, "croisière : plein → vide en 5 minutes au niveau 0")
+setLevel(player, 3)
+place(60, 60, nil, 1, 0)
+s7 = mine.stamina
+keys[17] = true; keys[42] = true; run(10); keys[17], keys[42] = nil, nil
+used = s7 - mine.stamina
+local want = 10 * 2 * (1 - 0.04 * 3) / 300
+print(string.format("niveau 3, course : %.4f en 10 s (attendu ≈ %.4f)", used, want))
+assert(math.abs(used - want) < 0.006, "course : consommation × 2, −4 % par niveau")
+place(60, 60, nil, 1, 0)
+local h7 = #halos
+mine.stamina = 0.2515
+run(2)
+assert(hasHalo(h7, "IGUI_DBL_StaminaLow"), "avertissement à 25 %")
+mine.stamina = 0.003
+h7 = #halos
+local xpF = #xpCalls
+keys[200] = true                                   -- il ne peut plus monter : il descend tout seul
+local landedT = nil
+for i = 1, 200 do
+    run(0.033)
+    if not landedT and DBL.Ride.isGrounded(DBL.Ride.getDragon()) then landedT = i * 0.033 end
+end
+keys[200] = nil
+print(string.format("épuisé : posé tout seul en %.1f s ; %s", landedT or -1, dragonsState()))
+assert(mine.tired and hasHalo(h7, "IGUI_DBL_StaminaOut"), "épuisé à 0 (texte)")
+assert(landedT, "épuisé : le dragon ne s'est pas posé tout seul")
+run(0.5)
+assert(xpSince(xpF, "addXp", 3) == 0, "atterrissage forcé : pas d'XP d'atterrissage doux")
+h7 = #halos
+keys[200] = true; keys[17] = true; run(2); keys[200], keys[17] = nil, nil
+assert(DBL.Ride.isGrounded(DBL.Ride.getDragon()) and hasHalo(h7, "IGUI_DBL_TooTired"), "épuisé : pas de décollage")
+local tRest = 0
+while mine.tired and tRest < 60 do run(1); tRest = tRest + 1 end
+print(string.format("reposé en %d s (endurance %.2f)", tRest, mine.stamina))
+assert(not mine.tired and mine.stamina >= 0.3 and tRest >= 30 and tRest <= 40, "repos : 0 → 30 % en 36 s environ")
+mine.stamina = 0.2
+climb(1.5)
+assert(DBL.Ride.isGrounded(DBL.Ride.getDragon()), "sous 30 % : pas de décollage")
+mine.stamina = 0.9
+climb(1.5)
+assert(not DBL.Ride.isGrounded(DBL.Ride.getDragon()), "reposé : il redécolle")
+landDismount()
+
+-- ------------------------------------------------------------------ scénario 8 : souffle à charges
+print("== scénario 8 : souffle à charges — 3 charges, recharge, 6 zombies au plus, jamais à l'abri")
+freshRider(90.5, 92.5, 8)
+mine = mineD()
+callMount()
+climb(1)
+for _, p in ipairs({ { 101.5, 90.4 }, { 102.5, 89.6 }, { 103.5, 90.5 } }) do newZombie(p[1], p[2], 0) end
+place(96, 90, nil, 1, 0)
+press(Keyboard.KEY_RIGHT); run(1.5)
+local far = 0
+for _, z in ipairs(zombies) do if z.y > 85 and z.y < 95 and z.x > 104 and z.fire then far = far + 1 end end
+print(string.format("souffle sur 9 zombies : %d en feu (les plus loin en feu : %d)", litCount(), far))
+assert(litCount() == 6, "6 zombies au plus par souffle")
+assert(not zombies[6].fire, "les plus proches d'abord (celui à 10 cases n'est pas touché)")
+local under = newZombie(121.5, 102.5, 0)            -- dans le bâtiment (sous le toit)
+local outside = newZombie(118.5, 102.5, 0)
+run(2.0)
+place(116.5, 102.5, 1.8, 1, 0)
+press(Keyboard.KEY_RIGHT); run(1.5)
+assert(outside.fire and not under.fire, "jamais un zombie dans un bâtiment ou sous un toit")
+assert(mine.charges == 1, "deux souffles, deux charges")
+run(2.0); place(60, 60, nil, 1, 0)
+press(Keyboard.KEY_RIGHT); run(1.5)
+assert(mine.charges == 0, "trois souffles : plus de charge")
+run(2.0)
+local rb8, h8 = riderBreaths, #halos
+press(Keyboard.KEY_RIGHT); run(0.3)
+assert(riderBreaths == rb8 and hasHalo(h8, "IGUI_DBL_NoCharge"), "4e souffle refusé chez le joueur (texte)")
+mine.charges = 0
+DBL.Ride.breathReady = 0
+DBL.Server.handle("breath", player, { i = mine.id, x = mine.x + 5, y = mine.y, z = 0, a = 1, b = 0, r = 8 })
+assert(mine.charges == 0, "serveur : souffle refusé sans charge")
+local tc = 0
+while mine.charges < 1 and tc < 70 do run(1); tc = tc + 1 end
+print(string.format("une charge revenue après %d s réelles (20 minutes de jeu = 50 s ici)", tc))
+assert(mine.charges == 1 and tc >= 35 and tc <= 52, "+1 charge toutes les 20 minutes de jeu")
+run(2)
+press(Keyboard.KEY_RIGHT); run(1.5)
+assert(riderBreaths == rb8 + 1 and mine.charges == 0, "souffle avec la charge revenue")
+landDismount()
+
+-- ------------------------------------------------------------------ scénario 9 : ton dragon
+print("== scénario 9 : ton dragon — propriétaire, sauvage non montable, renommer, nid, partie 0.3")
+mine = mineD()
+local wild = DBL.newDragon(true)
+wild.state, wild.x, wild.y, wild.z, wild.ground = "landed", player.x + 1.5, player.y + 0.5, saddle6, 0
+wild.restUntil, wild.called, wild.hx, wild.hy = DBL.hours() + 50, true, 1, 0
+local okW, whyW = DBL.Ride.canMount(player, wild)
+assert(not okW and whyW == "IGUI_DBL_WildNoMount", "dragon sauvage posé : pas montable")
+local okS = DBL.Sim.canMount(player, wild, 0)
+assert(not okS, "serveur : dragon sauvage pas montable")
+DBL.Server.handle("mount", player, { i = wild.id })
+assert(wild.state == "landed" and wild.r == nil, "serveur : « mount » sur un sauvage refusé")
+press(Keyboard.KEY_LEFT)
+assert(DBL.Ride.isMounted() and DBL.Ride.dragonId == mine.id, "la touche d'action monte sur SON dragon, pas sur le sauvage")
+press(Keyboard.KEY_LEFT)
+assert(not DBL.Ride.isMounted(), "redescendu")
+DBL.removeDragon(wild)
+-- renommer (clic droit sur son dragon posé)
+local menu9 = { opts = {} }
+function menu9:addOption(t, a, f, b) local o = { text = t, f = f, a = a, b = b }; table.insert(self.opts, o); return o end
+fire("OnFillWorldObjectContextMenu", 0, menu9, {}, false)
+local renameOpt
+for _, o in ipairs(menu9.opts) do if o.text == "ContextMenu_DBL_Rename" then renameOpt = o end end
+assert(renameOpt, "menu : « Renommer » sur son dragon posé")
+local function typeName(text)
+    renameOpt.f(renameOpt.a, renameOpt.b)
+    local box = textBoxes[#textBoxes]
+    assert(box and box.maxChars == 30, "boîte de texte de 30 caractères")
+    box.onclick(box.target, { internal = "OK", parent = { entry = { getText = function() return text end } } }, box.param1, box.param2)
+end
+typeName("  Braisette  ")
+assert(mine.name == "Braisette" and DBL.familyDragonName(player) == "Braisette", "renommé « Braisette »")
+local h9 = #halos
+typeName(string.rep("é", 31))
+assert(mine.name == "Braisette" and hasHalo(h9, "IGUI_DBL_NameBad"), "nom de 31 caractères refusé")
+DBL.Server.handle("name", player, { i = mine.id, n = string.rep("a", 31) })
+assert(mine.name == "Braisette", "serveur : nom trop long refusé")
+DBL.Server.handle("name", player, { i = mine.id, n = "\1<b>Mabelle" })
+assert(mine.name == "bMabelle", "serveur : caractères de contrôle et balises retirés (" .. tostring(mine.name) .. ")")
+-- il repart à son nid et y reste
+local nDragons = #DBL.dragons()
+mine.restUntil = DBL.hours()
+local tn = 0
+while mine.state ~= "away" and tn < 90 do run(1); tn = tn + 1 end
+run(30)
+print(string.format("reparti au nid en %d s : %s", tn, dragonsState()))
+assert(DBL.getDragon(mine.id) == mine and mine.state == "away", "ton dragon n'est pas effacé : il est au nid")
+assert(math.abs(mine.x - mine.homeX) < 1e-6 and math.abs(mine.y - mine.homeY) < 1e-6, "position du nid gardée")
+assert(#DBL.dragons() == nDragons, "aucun dragon créé ni effacé")
+local back = callMount()
+assert(back == mine and back.name == "bMabelle", "rappelé depuis le nid : le même dragon, avec son nom")
+landDismount()
+-- partie 0.3 : dragon de la famille monté, un dragon sauvage ; personnage avec le trait mais sans le métier
+md = { DragonBloodline = { nextId = 3, dragons = {
+    d1 = { id = 1, wild = false, state = "mounted", x = 70.5, y = 70.5, z = 2.8, ground = 0, hx = 1, hy = 0, t = 0,
+           returnAt = 0, r = 0, motion = "fly", flap = 1 },
+    d2 = { id = 2, wild = true, state = "away", x = 0, y = 0, z = 0, ground = 0, hx = 1, hy = 0, t = 0,
+           returnAt = DBL.hours() + 500 } } } }
+DBL.World.anim = {}
+SandboxVars.DragonBloodline.WildDragons = 1        -- (à 0, le recensement retire les sauvages au loin, comme en 0.3)
+player = newPlayer(true)
+player.x, player.y, player.z = 70.5, 70.5, 2.8
+player.boost = 0
+setLevel(player, 0)
+player.md.DBL_mounted = 1
+DBL.Ride.dragonId = nil
+local xpM = #xpCalls
+fire("OnCreatePlayer", 0, player)
+run(0.5)
+local d1, d2 = DBL.getDragon(1), DBL.getDragon(2)
+print(string.format("partie 0.3 : #1 propriétaire %s, nom %s ; #2 sauvage %s ; niveau %d", tostring(d1.owner),
+    tostring(d1.nameId), tostring(d2 and d2.wild), player:getPerkLevel(PERK)))
+assert(DBL.Ride.isMounted() and DBL.Ride.dragonId == 1, "reprise du vol sur le dragon de la partie 0.3")
+assert(d1.owner == "sp" and d1.nameId and d1.stamina > 0.99 and d1.charges == 3 and d1.homeX, "dragon de la famille donné au dragonnier")
+assert(d2 and d2.wild and d2.owner == nil, "le dragon sauvage n'est pas effacé ni donné")
+assert(xpSince(xpM, "noMult", 150) == 1 and player:getPerkLevel(PERK) == 2, "trait sans métier : niveau de départ (2) donné")
+DBL.Ride.dragonId = nil
+fire("OnCreatePlayer", 0, player)
+run(0.5)
+assert(xpSince(xpM, "noMult") == 1, "niveau de départ donné une seule fois")
+local xpZ = #xpCalls
+local xpBefore = player.xp
+DBL.Skill.addXp(player, 1, "test")
+assert(math.abs(player.xp - xpBefore - 1.0) < 1e-9, "sans bonus de départ : XP × 4 pour compenser le × 0,25 du jeu")
+landDismount()
 
 local s = {}; for k, v in pairs(sounds) do table.insert(s, k .. "=" .. v) end
 print("dessins 2D : " .. draws .. " ; appels 3D : " .. stats.calls3D .. " ; textures : " .. n .. " ; sons : " .. table.concat(s, " "))

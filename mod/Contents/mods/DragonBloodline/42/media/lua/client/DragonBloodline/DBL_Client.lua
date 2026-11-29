@@ -3,6 +3,8 @@
 -- Touches par défaut (modifiables) : flèche haut = monter, flèche bas = descendre,
 -- flèche droite = souffle de feu, flèche gauche = action (appeler un dragon / monter / descendre du dragon /
 -- monter derrière le dragonnier, pour n'importe quel joueur, en multijoueur).
+-- 0.4 : chaque dragonnier a SON dragon (DBL_Dragon.lua) : la touche d'action monte sur le sien, sinon l'appelle ;
+-- clic droit sur son dragon posé > « Renommer ».
 
 require "PZAPI/ModOptions"
 require "DragonBloodline/DBL_Core"
@@ -11,9 +13,11 @@ require "DragonBloodline/DBL_World"
 require "DragonBloodline/DBL_Ride"
 require "DragonBloodline/DBL_Render"
 require "DragonBloodline/DBL_NetClient"
+require "DragonBloodline/DBL_Dragon"
 
 local DBL = DragonBloodline
 local Ride = DBL.Ride
+local Dragon = DBL.Dragon
 
 local CALL_COOLDOWN = 10.0   -- secondes réelles entre deux appels
 
@@ -43,8 +47,13 @@ local function callDragon(player)
     DBL.toServer("call", {})
 end
 
--- Touche « action » : descendre si on est monté (cavalier ou passager), sinon monter sur le dragon posé tout
--- près, sinon monter derrière le dragonnier d'un dragon posé tout près, sinon l'appeler.
+-- Son propre dragon posé tout près (à moins de maxDist cases), ou nil.
+local function ownLanded(player, maxDist)
+    return Ride.nearestLanded(player, maxDist, function(d) return DBL.Sim.isOwner(player, d) end)
+end
+
+-- Touche « action » : descendre si on est monté (cavalier ou passager), sinon monter sur SON dragon posé tout
+-- près, sinon monter derrière le dragonnier d'un dragon posé tout près, sinon appeler son dragon.
 local function action(player)
     if Ride.isMounted() then
         Ride.dismount(player)
@@ -54,18 +63,25 @@ local function action(player)
         Ride.leave(player)
         return
     end
-    -- un joueur sans le trait essaie d'abord de monter derrière un dragonnier (sinon un dragon posé sans
-    -- cavalier tout près lui répondrait « pas de la lignée » et il ne monterait jamais en passager)
-    local d = Ride.nearestLanded(player, 4.5)
-    local b = Ride.nearestBoardable(player, 4.5)
-    if d and DBL.isRider(player) then
-        Ride.mount(player, d)
+    local rider = DBL.isRider(player)
+    local own = rider and ownLanded(player, 4.5) or nil
+    if own then
+        Ride.mount(player, own)
         return
     end
+    -- n'importe qui peut monter derrière un dragonnier (avant d'essayer un dragon posé sans cavalier, qui
+    -- répondrait « pas de la lignée » et l'empêcherait de monter en passager)
+    local b = Ride.nearestBoardable(player, 4.5)
     if b then
         Ride.board(player, b)
         return
     end
+    -- un dragonnier appelle son dragon, même si un dragon sauvage (ou celui d'un autre) est posé à côté
+    if rider then
+        callDragon(player)
+        return
+    end
+    local d = Ride.nearestLanded(player, 4.5)
     if d then
         Ride.mount(player, d)          -- refusé, avec la raison affichée
         return
@@ -101,6 +117,32 @@ local function onBoard(player, id)
     if d then Ride.board(player, d) end
 end
 
+-- Renommer son dragon (comme les animaux du jeu, ISAnimalUI.renameAnimal : boîte de texte, 30 caractères au plus).
+-- Le serveur vérifie et répond (texte au-dessus du personnage).
+local function onRenameClick(target, button, id)
+    if not button or button.internal ~= "OK" then return end
+    local player = DBL.me()
+    local text = button.parent and button.parent.entry and button.parent.entry:getText() or nil
+    local name, why = Dragon.cleanName(text)
+    if not name then
+        if player then HaloTextHelper.addBadText(player, getText(why)) end
+        return
+    end
+    DBL.toServer("name", { i = id, n = name })
+end
+
+local function onRename(player, id)
+    local d = DBL.viewDragon(id)
+    if not d then return end
+    local current = Dragon.displayName(Dragon.info(d)) or ""
+    local modal = ISTextBox:new(0, 0, 280, 180, getText("ContextMenu_DBL_Rename"), current, nil, onRenameClick,
+        player:getPlayerNum(), id)
+    modal:initialise()
+    modal:addToUIManager()
+    modal.maxChars = Dragon.NAME_MAX
+    modal.noEmpty = true
+end
+
 local function onFillWorldMenu(playerNum, context, worldobjects, test)
     if playerNum ~= 0 then return end
     local player = getSpecificPlayer(playerNum)
@@ -125,9 +167,10 @@ local function onFillWorldMenu(playerNum, context, worldobjects, test)
         end
         return
     end
-    local d = Ride.nearestLanded(player, 6)
-    local b = Ride.nearestBoardable(player, 6)
     local rider = DBL.isRider(player)
+    local own = rider and ownLanded(player, 6) or nil
+    local d = own or Ride.nearestLanded(player, 6)
+    local b = Ride.nearestBoardable(player, 6)
     if not d and not b and not rider then return end
     if test then return ISWorldObjectContextMenu.setTest() end
     if d then
@@ -138,6 +181,9 @@ local function onFillWorldMenu(playerNum, context, worldobjects, test)
             tooltip(opt, why)
         end
     end
+    if own then
+        context:addOption(getText("ContextMenu_DBL_Rename"), player, onRename, own.id)
+    end
     if b then
         -- n'importe quel joueur peut monter derrière le dragonnier (sans le trait)
         local opt = context:addOption(getText("ContextMenu_DBL_Board"), player, onBoard, b.id)
@@ -147,7 +193,7 @@ local function onFillWorldMenu(playerNum, context, worldobjects, test)
             tooltip(opt, why)
         end
     end
-    if rider and not d then
+    if rider and not own then
         local opt = context:addOption(getText("ContextMenu_DBL_Call"), player, callDragon)
         if not DBL.isExposed(player) then
             opt.notAvailable = true

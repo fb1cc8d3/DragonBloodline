@@ -2,7 +2,8 @@
 --
 -- Messages du serveur (docs/multijoueur.md § 4) : snap, st (état des dragons proches), rs (dragon monté
 -- par un autre joueur), seat (sièges), ev (sons, animation d'attaque, textes), struck (« tu es blessé »),
--- breathFx (souffle d'un autre cavalier), res (réponse à une demande).
+-- breathFx (souffle d'un autre cavalier), res (réponse à une demande) ; 0.4 : dst (description de NOTRE dragon :
+-- nom, endurance, charges), bres (réponse du serveur à notre souffle : zombies choisis, charges).
 -- En solo, le serveur est sur la même machine : il appelle NetClient.handle directement, et seuls seat, ev,
 -- struck, breathFx et res servent (les dragons affichés sont alors les vrais, pas des copies).
 --
@@ -21,11 +22,17 @@
 
 require "DragonBloodline/DBL_Core"
 require "DragonBloodline/DBL_Net"
+require "DragonBloodline/DBL_Dragon"
 
 local DBL = DragonBloodline
 DBL.NetClient = DBL.NetClient or {}
 local NC = DBL.NetClient
 local Net = DBL.Net
+local Dragon = DBL.Dragon
+
+-- Notre dragon, tel que le serveur le décrit (multijoueur, message « dst ») : mêmes noms de champs que les
+-- vrais dragons (id, nameId, name, stamina, tired, charges) + chargesMax. nil tant que rien n'est arrivé.
+NC.mine = NC.mine or nil
 
 local CATCH_UP = 0.3        -- secondes pour rattraper la position du serveur
 NC.gone = NC.gone or {}     -- dragons retirés par le serveur (« gone »)
@@ -91,6 +98,8 @@ local function applyState(e, q, now)
     rp.q = q
     rp.seenMs = now
     local seatMoved = applySeat(rp, Net.num(e.r), Net.num(e.p), Net.num(e.n))
+    -- passager permis par le palier du cavalier (0.4) : écrit aussi dans la copie que ce joueur monte
+    if e.cp ~= nil then rp.cp = e.cp == true end
     if not isMine(rp) then
         rp.state = type(e.s) == "string" and e.s or rp.state
         rp.wild = e.wd == true
@@ -331,17 +340,67 @@ function H.struck(args)
     DBL.log(string.format("struck by dragon #%s: %s on %s", tostring(args.i), tostring(args.k), parts))
 end
 
--- Souffle d'un autre cavalier : flammes, lumières, sons, et les zombies du cône que CE jeu contrôle.
+-- Les zombies choisis par le serveur pour un souffle (leurs numéros en ligne) : CE jeu enflamme ceux qu'il
+-- contrôle (un zombie qui n'est pas à lui serait éteint au paquet suivant de son propriétaire, recherche
+-- 07 § 2.2). Multijoueur seulement (en solo, le serveur, sur cette machine, les a déjà enflammés).
+function NC.igniteIds(ids)
+    if DBL.mode() ~= "client" or type(ids) ~= "table" then return 0 end
+    local want, any = {}, false
+    for _, v in ipairs(ids) do
+        local n = Net.num(v)
+        if n then want[n] = true; any = true end
+    end
+    if not any then return 0 end
+    local cell = getCell()
+    if not cell then return 0 end
+    local list = cell:getZombieList()
+    local n = 0
+    for i = 0, list:size() - 1 do
+        local z = list:get(i)
+        if z and not z:isDead() and want[z:getOnlineID()] and not z:isRemoteZombie() then
+            Dragon.ignite(z)
+            n = n + 1
+        end
+    end
+    return n
+end
+
+-- Souffle d'un autre cavalier : flammes, lumières, sons, et les zombies choisis par le serveur que CE jeu contrôle.
 function H.breathFx(args)
     local d = DBL.viewDragon(Net.id(args.i))
     local x, y, z, reach = Net.num(args.x), Net.num(args.y), Net.num(args.z), Net.num(args.r)
     if not (d and x and y and z and reach) then return end
     if DBL.Fire then DBL.Fire.breath(d, x, y, z, 1.2, {}) end
-    local burned = 0
-    if ride() and ride().igniteCone then
-        burned = ride().igniteCone(d, reach, d.z, Net.num(args.a) or d.hx, Net.num(args.b) or d.hy)
-    end
+    local burned = NC.igniteIds(args.zs)
     DBL.logEvery("breathFx", 2000, string.format("breathFx from dragon #%d: %d own zombie(s) set on fire", d.id, burned))
+end
+
+-- Réponse du serveur à NOTRE souffle (DBL_Ride.lua).
+function H.bres(args)
+    if ride() and ride().onBreathResult then ride().onBreathResult(args) end
+end
+
+-- Description de notre dragon (multijoueur) : nom, endurance, épuisé, charges. Numéro q : un message plus
+-- ancien que le dernier reçu est ignoré.
+function H.dst(args)
+    local id = Net.id(args.i)
+    if not id then return end
+    local q = Net.num(args.q) or 0
+    local m = NC.mine
+    if m and m.id == id and q <= (m.q or -1) then return end
+    if not m or m.id ~= id then
+        m = { id = id }
+        NC.mine = m
+    end
+    m.q = q
+    m.nameId = Net.num(args.nk)
+    m.name = type(args.nm) == "string" and args.nm or nil
+    m.stamina = Net.num(args.st) or m.stamina or 1
+    m.tired = args.ti == true
+    m.charges = Net.num(args.ch) or m.charges or 0
+    m.chargesMax = Net.num(args.cx) or m.chargesMax
+    DBL.logEvery("dst", 5000, string.format("own dragon #%d: stamina %.0f/100%s, %d/%d charge(s)", id, m.stamina * 100,
+        m.tired and " (exhausted)" or "", m.charges, m.chargesMax or 0))
 end
 
 function NC.handle(cmd, args)
@@ -360,6 +419,11 @@ end)
 -- À la création du joueur (multijoueur) : le serveur répond par « snap » et libère tout siège encore à
 -- notre nom (on revient : on n'est sur aucun dragon).
 function NC.hello()
+    -- en solo, le serveur est sur cette machine : il crée au besoin le dragon du dragonnier (sans « snap »)
+    if DBL.mode() == "sp" then
+        DBL.toServer("hello", { v = DBL.VERSION })
+        return
+    end
     if DBL.mode() ~= "client" then return end
     NC.heard = false
     NC.helloTries = 1

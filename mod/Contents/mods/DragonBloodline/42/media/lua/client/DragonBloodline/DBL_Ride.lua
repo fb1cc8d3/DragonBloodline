@@ -32,26 +32,35 @@
 --   - les autres joueurs montés : leur copie (chez nous) est épinglée sur le dragon que nous voyons, avec la
 --     pose de cavalier, et les cases manquantes en l'air sont créées (sinon le jeu les retire du monde :
 --     un joueur au-dessus d'une case qui n'existe pas devient invisible, recherche 06 § 2).
+--
+-- 0.4 (docs/plan_0.4.md) : les paliers de la compétence « Dressage de dragon » (DBL_Skill.lua) donnent ici le
+-- ressenti tout de suite — altitude au-dessus du sol, vitesse, course, souffle et son délai, vrais incendies —
+-- et le serveur revérifie avec le niveau qu'il connaît (DBL_Server.lua). L'endurance et les charges du souffle
+-- sont décidées par le serveur (DBL_Dragon.lua) : épuisé, le dragon descend se poser tout seul ; sous 30 %, il
+-- ne décolle pas. Un petit texte au-dessus du cavalier donne le nom du dragon, son endurance et ses charges.
 
 require "DragonBloodline/DBL_Core"
 require "DragonBloodline/DBL_Net"
 require "DragonBloodline/DBL_Sim"
 require "DragonBloodline/DBL_Render"
+require "DragonBloodline/DBL_Skill"
+require "DragonBloodline/DBL_Dragon"
 
 local DBL = DragonBloodline
 DBL.Ride = DBL.Ride or {}
 local Ride = DBL.Ride
+local Skill = DBL.Skill
+local Dragon = DBL.Dragon
 
-local SPEED = 7.0           -- cases par seconde en vol
-local RUN_BOOST = 1.8       -- avec la touche de course
-local MP_SPEED_MAX = 15.0   -- en multijoueur : l'anti-triche « Speed » du jeu expulse au-delà de 20 cases/s à
-                            -- l'horizontale (AntiCheatSpeed.validate, 42.22.2) ; l'option « Vitesse de vol » va
+local SPEED = DBL.FLIGHT_SPEED          -- 7 cases par seconde en vol (× palier de la compétence)
+local RUN_BOOST = DBL.RUN_BOOST         -- × 1,8 avec la touche de course (palier 3)
+local MP_SPEED_MAX = DBL.MP_SPEED_MAX   -- en multijoueur : l'anti-triche « Speed » du jeu expulse au-delà de 20 cases/s
+                            -- à l'horizontale (AntiCheatSpeed.validate, 42.22.2) ; l'option « Vitesse de vol » va
                             -- jusqu'à 3 (21 cases/s, 37,8 avec la course) : on plafonne avec de la marge
 local CLIMB_RATE = 1.8      -- étages par seconde
 local TAKEOFF_ALT = 0.9     -- au décollage, le dragon monte au moins de 0,9 étage
-local BREATH_COOLDOWN = 3.0 -- secondes entre deux souffles
+local HINT_MS = 2500        -- un même texte de refus (souffle, fatigue) au plus toutes les 2,5 s
 local BREATH_REACH = 8.0    -- portée du souffle (cases)
-local BREATH_ANGLE = math.cos(math.rad(32))
 local POSE_CLEAR_DELAY = 1.0 -- après la descente, la pose de cavalier reste 1 s (le temps de se relever)
 local AUTO_CLIMB = 5.0      -- étages par seconde quand le dragon monte tout seul au-dessus d'un toit
 local BURN_MAX = 4          -- vrais feux allumés au plus par souffle (option « Le souffle brûle »)
@@ -96,6 +105,15 @@ end
 
 function Ride.isPassenger()
     return Ride.passengerOf ~= nil and Ride.getPassengerDragon() ~= nil
+end
+
+-- Texte de refus au-dessus du personnage, au plus toutes les 2,5 s pour une même clé (touche gardée enfoncée).
+local hintAt = {}
+local function hint(player, key)
+    local now = getTimestampMs()
+    if hintAt[key] and now < hintAt[key] then return end
+    hintAt[key] = now + HINT_MS
+    HaloTextHelper.addBadText(player, getText(key))
 end
 
 -- Maintient le personnage à une position, sans chute.
@@ -181,11 +199,11 @@ function Ride.canBoard(player, d)
     return DBL.Sim.canBoard(player, d, 0)
 end
 
--- Le dragon posé le plus proche (à moins de maxDist cases), ou nil.
-function Ride.nearestLanded(player, maxDist)
+-- Le dragon posé le plus proche (à moins de maxDist cases), ou nil. filter(d) : seulement ceux-là (ex. le sien).
+function Ride.nearestLanded(player, maxDist, filter)
     local best, bestDist = nil, maxDist or 6
     for _, d in ipairs(DBL.viewDragons()) do
-        if d.state == "landed" then
+        if d.state == "landed" and (filter == nil or filter(d)) then
             local dist = DBL.dist2(player:getX(), player:getY(), d.x, d.y)
             if dist < bestDist then best, bestDist = d, dist end
         end
@@ -460,54 +478,58 @@ function Ride.onAnswer(c, ok)
 end
 
 -- ---------------------------------------------------------------- souffle de feu
--- Les zombies dans le cône devant le dragon prennent feu. En multijoueur, seulement ceux que CE jeu
--- contrôle : chez un autre joueur, un zombie qui n'est pas à lui serait éteint au paquet suivant de son
--- propriétaire (recherche 07 § 2.2) ; chaque joueur qui reçoit le souffle enflamme les siens.
-function Ride.igniteCone(d, reach, alt, hx, hy)
-    local cell = getCell()
-    if not cell then return 0 end
-    local onlyMine = DBL.mode() ~= "sp"
-    local burned = 0
-    local zombies = cell:getZombieList()
-    for i = 0, zombies:size() - 1 do
-        local z = zombies:get(i)
-        if z and not z:isDead() and z:getZ() <= alt + 0.5 and not (onlyMine and z:isRemoteZombie()) then
-            local dx, dy = z:getX() - d.x, z:getY() - d.y
-            local dist = math.sqrt(dx * dx + dy * dy)
-            if dist > 0.3 and dist <= reach and (dx * hx + dy * hy) / dist >= BREATH_ANGLE then
-                z:SetOnFire()
-                z:setFireSpreadProbability(0)   -- un zombie en feu n'allume pas de feu de broussailles
-                burned = burned + 1
-            end
-        end
-    end
-    return burned
-end
-
+-- 0.4 : le souffle demande le palier 2 de la compétence, attend le délai du palier (6, 4 ou 3 s) et une charge.
+-- Ce jeu montre tout de suite les flammes (DBL_Fire.lua) ; le serveur vérifie, choisit les zombies touchés et
+-- répond (« bres » au cavalier, « breathFx » aux autres) : chaque jeu enflamme ceux qu'il contrôle. En solo, le
+-- serveur est ici et les enflamme tout de suite. Vrais incendies : palier 5 (et l'option « Le souffle brûle »).
 function Ride.breathe(player)
     local d = Ride.getDragon()
     if not d then return end
+    local t = Skill.tier(player)
+    if not Skill.canBreathe(t) then
+        hint(player, "IGUI_DBL_BreathLocked")
+        return
+    end
     local now = getTimestampMs() / 1000
     if now < Ride.breathReady then return end
-    Ride.breathReady = now + BREATH_COOLDOWN
+    local info = Dragon.info(d)
+    if info and (info.charges or 1) < 1 then
+        hint(player, "IGUI_DBL_NoCharge")
+        return
+    end
+    Ride.breathReady = now + Skill.breathCooldown(t)
+    -- multijoueur : la charge est retirée tout de suite à l'écran ; le serveur renvoie le vrai nombre
+    if info and DBL.mode() == "client" then info.charges = math.max(0, (info.charges or 1) - 1) end
     local alt = d.z
     local reach = BREATH_REACH + math.max(0, alt - (d.ground or 0)) * 0.8
     local gx, gy = d.x + d.hx * reach * 0.75, d.y + d.hy * reach * 0.75
     local gz = DBL.floorZ(gx, gy, alt)
     -- flammes, lumières, sons, feux au sol (option) : DBL_Fire.lua ; le jet suit la gueule et le dragon
     if DBL.Fire then DBL.Fire.breath(d, gx, gy, gz, 1.2, {}) end
-    -- les zombies dans le cône devant le dragon prennent feu
-    local burned = Ride.igniteCone(d, reach, alt, d.hx, d.hy)
-    -- vrais feux du jeu sur les bâtiments, arbres, clôtures et herbes touchés (option, activée par défaut) :
-    -- ce jeu choisit les cases (il connaît la carte autour du cavalier), le serveur vérifie et les allume
+    -- vrais feux du jeu sur les bâtiments, arbres, clôtures et herbes touchés (palier 5 et option) : ce jeu
+    -- choisit les cases (il connaît la carte autour du cavalier), le serveur vérifie et les allume
     local targets = {}
-    if DBL.sandbox("BreathBurns", true) then
-        for _, t in ipairs(Ride.burnTargets(player, d, alt, reach)) do
-            table.insert(targets, { x = t.x, y = t.y, z = t.z, k = t.kind, d = t.dist })
+    if Skill.realFires(t) and DBL.sandbox("BreathBurns", true) then
+        for _, tg in ipairs(Ride.burnTargets(player, d, alt, reach)) do
+            table.insert(targets, { x = tg.x, y = tg.y, z = tg.z, k = tg.kind, d = tg.dist })
         end
     end
-    DBL.toServer("breath", { i = d.id, x = gx, y = gy, z = gz, a = d.hx, b = d.hy, r = reach, t = targets })
-    DBL.log(string.format("fire breath: %d zombie(s) set on fire, reach %.1f", burned, reach))
+    DBL.toServer("breath", { i = d.id, x = gx, y = gy, z = gz, a = d.hx, b = d.hy, r = reach, t = targets,
+                             ox = d.x, oy = d.y })
+    DBL.log(string.format("fire breath: reach %.1f, level %s, %d real fire target(s)", reach, tostring(t), #targets))
+end
+
+-- Réponse du serveur au souffle de ce cavalier : les zombies qu'il a choisis (multijoueur : ce jeu enflamme ceux
+-- qu'il contrôle) et les charges qui restent.
+function Ride.onBreathResult(args)
+    local d = Ride.getDragon()
+    local info = d and Dragon.info(d)
+    local ch = DBL.Net.num(args.ch)
+    if info and ch and DBL.mode() == "client" then info.charges = ch end
+    local burned = 0
+    if DBL.NetClient and DBL.NetClient.igniteIds then burned = DBL.NetClient.igniteIds(args.zs) end
+    DBL.log(string.format("fire breath accepted: %s zombie(s) chosen by the server, %d set on fire here, %s charge(s) left",
+        tostring(args.n), burned, tostring(ch)))
 end
 
 -- Le plus haut étage occupé de la colonne (x, y), au plus maxZ : ce que le jet touche en premier.
@@ -686,11 +708,21 @@ function Ride.update(player)
     local ground = DBL.floorZ(d.x, d.y, d.z)
     d.ground = ground
     local minAlt = ground + saddle
+    local t = Skill.tier(player)                    -- palier de la compétence (nil : progression désactivée)
 
     -- toits sous le dragon et sur son chemin : il passe au-dessus (voir Ride.clearance)
     local hardFeet, aheadFeet = Ride.clearance(d, ground)
     local overRoof = hardFeet ~= nil and hardFeet + saddle > minAlt + 0.01
     local roofAlt = math.max(minAlt, (hardFeet or 0) + saddle, (aheadFeet or 0) + saddle)
+
+    -- endurance (décidée par le serveur) : épuisé, il descend se poser tout seul ; sous 30 %, il ne décolle pas
+    local info = Dragon.info(d)
+    local tired = info ~= nil and info.tired == true
+    if tired then up, down = false, true end
+    if not Dragon.canTakeOff(info) and not overRoof and d.z <= minAlt + 0.02 and (moving or up) then
+        moving, up = false, false
+        hint(player, "IGUI_DBL_TooTired")
+    end
 
     -- décollage automatique quand on avance au sol
     local alt = d.z
@@ -702,7 +734,12 @@ function Ride.update(player)
     elseif down then
         alt = alt - CLIMB_RATE * dt
     end
-    alt = math.max(minAlt, math.min(math.max(DBL.MAX_ALT + saddle, roofAlt), alt))
+    -- plafond : le palier au-dessus du sol (0.3 : DBL.MAX_ALT depuis l'étage 0), ou ce qu'il faut pour les toits ;
+    -- au-dessus (le sol vient de baisser, ou le palier est plus bas), il redescend doucement
+    local maxAlt = Skill.maxAlt(t)
+    local cap = math.max((maxAlt and (ground + maxAlt) or DBL.MAX_ALT) + saddle, roofAlt)
+    if alt > cap then alt = math.max(cap, math.min(alt, d.z) - CLIMB_RATE * dt) end
+    alt = math.max(minAlt, alt)
     -- montée automatique (plus rapide que la descente : on ne peut pas descendre dans un toit)
     local autoClimb = alt < roofAlt - 0.01
     if autoClimb then
@@ -716,9 +753,11 @@ function Ride.update(player)
     end
     local grounded = not overRoof and alt <= minAlt + 0.02
 
-    -- vitesse (avec inertie)
-    local speed = SPEED * DBL.sandbox("FlightSpeed", 1.0)
-    if isKeyDown(core:getKey("Run")) or isKeyDown(core:getKey("Sprint")) then speed = speed * RUN_BOOST end
+    -- vitesse (avec inertie) : × palier ; la course en vol vient au palier 3
+    local speed = SPEED * DBL.sandbox("FlightSpeed", 1.0) * Skill.speedMult(t)
+    if Skill.canRun(t) and (isKeyDown(core:getKey("Run")) or isKeyDown(core:getKey("Sprint"))) then
+        speed = speed * RUN_BOOST
+    end
     if DBL.mode() ~= "sp" then speed = math.min(speed, MP_SPEED_MAX) end
     local tvx, tvy = 0, 0
     if moving and not grounded then tvx, tvy = ix * speed, iy * speed end
@@ -1040,8 +1079,43 @@ local function onTick()
     end
 end
 
+-- ---------------------------------------------------------------- texte du dragon monté (0.4)
+-- « Vieille-Rouille · endurance 73 % · souffle 2/3 » au-dessus du cavalier, tant qu'il est en selle (la jauge
+-- dessinée viendra avec la fiche du dragon, en 0.5). nil si ce jeu ne connaît pas encore son dragon.
+function Ride.label(d)
+    local info = Dragon.info(d)
+    if not info then return nil end
+    local parts = {}
+    local name = Dragon.displayName(info)
+    if name then table.insert(parts, name) end
+    table.insert(parts, getText("IGUI_DBL_LabelStamina", tostring(math.floor((info.stamina or 1) * 100 + 0.5))))
+    table.insert(parts, getText("IGUI_DBL_LabelCharges", tostring(info.charges or 0),
+        tostring(info.chargesMax or Dragon.chargesMax())))
+    if info.tired then table.insert(parts, getText("IGUI_DBL_LabelTired")) end
+    return table.concat(parts, "  ·  "), info
+end
+
+function Ride.drawLabel()
+    if not Ride.dragonId then return end
+    local player = getSpecificPlayer(0)
+    local d = Ride.getDragon()
+    if not player or not d or player:isDead() then return end
+    local text, info = Ride.label(d)
+    if not text then return end
+    local x, y, z = player:getX(), player:getY(), player:getZ()
+    local sx = isoToScreenX(0, x, y, z)
+    local sy = isoToScreenY(0, x, y, z + 1.2)
+    local r, g, b = 1.0, 0.92, 0.75                 -- couleur parchemin ; rouge orangé sous 25 % ou épuisé
+    if info.tired or (info.stamina or 1) <= Dragon.LOW then r, g, b = 1.0, 0.45, 0.3 end
+    getTextManager():DrawStringCentre(UIFont.Small, sx, sy - 20, text, r, g, b, 0.9)
+end
+
 Events.OnPlayerUpdate.Add(pin)
 Events.OnTick.Add(onTick)
+Events.OnPreUIDraw.Add(function()
+    local ok, err = pcall(Ride.drawLabel)
+    if not ok then DBL.logEvery("labelerr", 10000, "ride label error: " .. tostring(err)) end
+end)
 Events.OnPlayerDeath.Add(function(player)
     if player:getPlayerNum() ~= 0 then return end
     if Ride.dragonId then

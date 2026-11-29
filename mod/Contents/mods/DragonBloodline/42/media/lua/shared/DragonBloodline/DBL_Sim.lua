@@ -18,6 +18,10 @@
 --   takeoff  : décolle
 --   mounted  : monté (piloté par le jeu de son cavalier, DBL_Ride.lua ; pas simulé ici)
 --
+-- Ton dragon (0.4, DBL_Dragon.lua) : un dragon de dragonnier (d.owner) ne disparaît plus. Quand il repart, il
+-- rentre à son nid (état « away », position du nid gardée) et n'en bouge plus jusqu'au prochain appel de son
+-- propriétaire. Seul son propriétaire le monte ; les dragons sauvages ne se montent plus.
+--
 -- Plusieurs joueurs : pour chaque dragon, le « joueur » est celui en ligne le plus proche et vivant (sauf
 -- le dragonnier qui l'a appelé, pour un dragon appelé, et la victime choisie, pendant un piqué). Un passage
 -- commence au-dessus d'un joueur tiré au hasard. En solo, c'est toujours le joueur.
@@ -31,10 +35,14 @@
 
 require "DragonBloodline/DBL_Core"
 require "DragonBloodline/DBL_Net"
+require "DragonBloodline/DBL_Skill"
+require "DragonBloodline/DBL_Dragon"
 
 local DBL = DragonBloodline
 DBL.Sim = DBL.Sim or {}
 local Sim = DBL.Sim
+local Skill = DBL.Skill
+local Dragon = DBL.Dragon
 
 local CRUISE = 6.5          -- vitesse de croisière (cases par seconde)
 local DIVE_SPEED = 11.0
@@ -112,7 +120,16 @@ function Sim.removeDragon(d)
 end
 
 -- Part au loin et reviendra plus tard (option « heures entre deux passages »).
+-- Ton dragon (d.owner) rentre à son nid et y reste jusqu'au prochain appel ; un dragon de la famille sans
+-- propriétaire (partie 0.3) repart chez lui et disparaît, comme en 0.3.
 local function goAway(d)
+    if d.owner ~= nil then
+        d.x, d.y = d.homeX or d.x, d.homeY or d.y
+        d.z, d.ground = 0, 0
+        d.called, d.caller, d.lx, d.ly = false, nil, nil, nil
+        setState(d, "away")
+        return
+    end
     if not d.wild then
         Sim.removeDragon(d)    -- un dragon de la famille repart chez lui
         return
@@ -169,6 +186,28 @@ function Sim.findLandingSpot(x, y, z, hx, hy, radii)
     return nil
 end
 
+-- ---------------------------------------------------------------- toits sous le dragon et devant lui
+-- Étage où doivent passer les pieds d'un dragon en (x, y) qui vole à la vitesse (vx, vy), au-dessus de son sol
+-- `ground` : un au-dessus du plus haut étage occupé (toit, mur d'étage) sous lui et sur la route de la prochaine
+-- seconde, ou nil. Même idée que Ride.clearance chez le cavalier ; le serveur s'en sert pour permettre de monter
+-- au-dessus des toits plus haut que le palier de la compétence.
+function Sim.feetNeeded(x, y, vx, vy, ground)
+    local function feetAt(px, py)
+        local top = DBL.occupiedTop(px, py, (ground or 0) + 1, DBL.SCAN_TOP)
+        return top and (top + 1) or nil
+    end
+    local best = feetAt(x, y)
+    local v = math.sqrt(vx * vx + vy * vy)
+    if v > 0.5 then
+        local ux, uy = vx / v, vy / v
+        for _, dist in ipairs({ 1.5, 3.0, 3.0 + v * 0.45, 3.0 + v * 0.9 }) do
+            local f = feetAt(x + ux * dist, y + uy * dist)
+            if f and (best == nil or f > best) then best = f end
+        end
+    end
+    return best
+end
+
 -- ---------------------------------------------------------------- sièges
 -- Le dragon sur lequel ce joueur est assis (cavalier ou passager), parmi les vrais dragons, ou nil.
 function Sim.seatedOn(player)
@@ -180,11 +219,33 @@ function Sim.isGrounded(d, tol)
     return d ~= nil and d.z <= (d.ground or 0) + DBL.saddleLevels() + (tol or 0.02)
 end
 
+-- Ce dragon est-il celui de ce joueur ? Sur le serveur et en solo : son propriétaire (d.owner) est le compte du
+-- joueur. Chez un joueur en multijoueur : c'est le dragon que le serveur lui a décrit (« dst », NetClient.mine).
+function Sim.isOwner(player, d)
+    if not d or not player then return false end
+    if DBL.mode() == "client" then
+        local m = DBL.NetClient and DBL.NetClient.mine
+        return m ~= nil and m.id == d.id
+    end
+    return d.owner ~= nil and d.owner == DBL.account(player)
+end
+
+-- Le cavalier de ce dragon peut-il emmener un passager ? (palier 4 de sa compétence) Sur le serveur et en solo :
+-- son vrai niveau ; chez un joueur : ce que le serveur envoie avec l'état du dragon (champ cp).
+function Sim.passengerAllowed(d)
+    if not d or d.r == nil then return false end
+    if DBL.mode() == "client" then return d.cp ~= false end
+    return Skill.canCarry(Skill.tier(DBL.playerByNetId(d.r)))
+end
+
 -- Peut-on monter ce dragon (siège du dragonnier) ? Renvoie ok, clé du message d'erreur.
 -- slack : marge de distance en cases (sur le serveur en multijoueur, la position du joueur a un peu de retard).
 function Sim.canMount(player, d, slack)
     if not d or d.state ~= "landed" then return false, "IGUI_DBL_NotLanded" end
     if not DBL.isRider(player) then return false, "IGUI_DBL_NotBloodline" end
+    if not Sim.isOwner(player, d) then
+        return false, d.wild and "IGUI_DBL_WildNoMount" or "IGUI_DBL_NotYourDragon"
+    end
     if player:getVehicle() then return false, "IGUI_DBL_InVehicle" end
     if DBL.dist2(player:getX(), player:getY(), d.x, d.y) > MOUNT_DIST + (slack or 0) then return false, "IGUI_DBL_TooFar" end
     if math.abs(math.floor(player:getZ()) - (d.ground or 0)) > 0 then return false, "IGUI_DBL_TooFar" end
@@ -196,6 +257,7 @@ function Sim.canBoard(player, d, slack)
     if not d or d.state ~= "mounted" or d.r == nil then return false, "IGUI_DBL_NoRider" end
     if d.r == DBL.netId(player) then return false, "IGUI_DBL_NoRider" end
     if d.p ~= nil then return false, "IGUI_DBL_SeatTaken" end
+    if not Sim.passengerAllowed(d) then return false, "IGUI_DBL_NoPassengerYet" end
     if not Sim.isGrounded(d, 0.05) then return false, "IGUI_DBL_NotLanded" end
     if player:getVehicle() then return false, "IGUI_DBL_InVehicle" end
     if DBL.dist2(player:getX(), player:getY(), d.x, d.y) > MOUNT_DIST + (slack or 0) then return false, "IGUI_DBL_TooFar" end
@@ -257,44 +319,44 @@ local function startDive(d, player)
 end
 
 -- ---------------------------------------------------------------- appel d'un dragon par un dragonnier
--- Renvoie true si un dragon arrive.
-function Sim.call(player)
+-- Le dragonnier appelle SON dragon (d, celui de son compte, DBL_Server.lua le crée au besoin). Renvoie true si
+-- le dragon arrive, false s'il est déjà là (posé, appelé, en train de se poser à moins de 60 cases) ou monté.
+-- Au nid ou très loin, il part au plus de 100 cases du dragonnier (Dragon.CALL_MAX : le trajet dure ≈ 11 s).
+function Sim.call(player, d)
+    if not d then return false end
     local px, py = player:getX(), player:getY()
-    local best, bestDist = nil, 1e9
-    for _, d in ipairs(DBL.dragons()) do
-        if d.state == "landed" or d.state == "called" or d.state == "landing" then
-            local dist = DBL.dist2(px, py, d.x, d.y)
-            if dist < 60 then
-                DBL.log("call: dragon #" .. d.id .. " already " .. d.state)
-                return false
-            end
-        end
-        if d.state == "pass" or d.state == "climb" or d.state == "takeoff" then
-            local dist = DBL.dist2(px, py, d.x, d.y)
-            if dist < bestDist and dist < 150 then best, bestDist = d, dist end
+    if d.state == "mounted" then return false end
+    if d.state == "landed" or d.state == "called" or d.state == "landing" then
+        local dist = DBL.dist2(px, py, d.x, d.y)
+        if dist < 60 then
+            DBL.log("call: dragon #" .. d.id .. " already " .. d.state)
+            return false
         end
     end
-    if not best then
-        for _, d in ipairs(DBL.dragons()) do
-            if d.state == "away" then best = d; break end
+    local from = DBL.dist2(px, py, d.x, d.y)
+    if d.state == "away" or from > Dragon.CALL_MAX then
+        -- du nid (ou de très loin) : il arrive par la direction de son nid, à 100 cases au plus
+        local hx, hy = d.x - px, d.y - py
+        local l = math.sqrt(hx * hx + hy * hy)
+        if l < 1 then
+            local a = ZombRandFloat(0, 2 * math.pi)
+            hx, hy, l = math.cos(a), math.sin(a), 1
+        end
+        local k = math.min(Dragon.CALL_MAX, l) / l
+        d.x, d.y = px + hx * k, py + hy * k
+        d.hx, d.hy = -hx / l, -hy / l
+        if d.state == "away" or d.state == "landed" then
+            d.ground = 0
+            d.z = cruiseAlt()
         end
     end
-    if not best then
-        best = DBL.newDragon(false)
-    end
-    if best.state == "away" then
-        local a = ZombRandFloat(0, 2 * math.pi)
-        best.x, best.y = px + math.cos(a) * 70, py + math.sin(a) * 70
-        best.hx, best.hy = -math.cos(a), -math.sin(a)
-        best.ground = 0
-        best.z = cruiseAlt()
-    end
-    best.cruise = best.z
-    best.rest = false
-    best.rolled = true
-    best.caller = DBL.netId(player)
-    setState(best, "called")
-    DBL.log(string.format("call: dragon #%d comes from %.0f tiles", best.id, DBL.dist2(px, py, best.x, best.y)))
+    d.cruise = math.max(d.z, 4.5)
+    d.rest = false
+    d.rolled = true
+    d.lx, d.ly = nil, nil
+    d.caller = DBL.netId(player)
+    setState(d, "called")
+    DBL.log(string.format("call: dragon #%d comes from %.0f tiles", d.id, DBL.dist2(px, py, d.x, d.y)))
     return true
 end
 
@@ -332,7 +394,8 @@ function Sim.update(d, dt, player, now)
     local mounted = Sim.seatedOn(player) ~= nil      -- le joueur est sur un dragon : on ne l'attaque pas
 
     if d.state == "away" then
-        if now >= (d.returnAt or 0) then startPass(d, player) end
+        -- ton dragon reste au nid jusqu'au prochain appel ; un sauvage revient survoler la région
+        if d.owner == nil and now >= (d.returnAt or 0) then startPass(d, player) end
         return
     end
 

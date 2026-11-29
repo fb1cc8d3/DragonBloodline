@@ -1,8 +1,10 @@
 /*
-    Dragon Bloodline : le trait « Lignée de dragonniers », choisi à la création du personnage.
+    Dragon Bloodline : le trait « Lignée de dragonniers ».
     Seuls les personnages qui l'ont peuvent appeler un dragon et monter dessus ; les dragons ne les
     attaquent pas (option de partie « Les dragonniers sont épargnés »).
-    L'identifiant est déclaré dans media/registries.lua.
+    0.4 : c'est un trait de métier (IsProfessionTrait = true, coût 0) : il n'est plus choisi seul, il vient
+    avec le métier « Dragonnier » (DBL_Professions.txt, −8 points comme Vétéran). Un personnage qui l'avait
+    déjà le garde (même identifiant). L'identifiant est déclaré dans media/registries.lua.
 */
 module DragonBloodline
 {
@@ -13,10 +15,10 @@ module DragonBloodline
 
     character_trait_definition dragonbloodline:dragonrider
     {
-        IsProfessionTrait = false,
+        IsProfessionTrait = true,
         DisabledInMultiplayer = false,
         CharacterTrait = dragonbloodline:dragonrider,
-        Cost = 4,
+        Cost = 0,
         UIName = UI_trait_DBL_DragonRider,
         UIDescription = UI_trait_DBL_DragonRiderDesc,
         Texture = media/ui/Traits/trait_dbl_dragonrider.png,

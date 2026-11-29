@@ -49,3 +49,42 @@ option DragonBloodline.GroundFires {
     page = DragonBloodline, translation = DragonBloodline_GroundFires,
     type = boolean, default = true,
 }
+
+/* ---------------------------------------------------------------- 0.4 : compétence, ton dragon, souffle */
+
+/* Progression du dragonnier : la compétence « Dressage de dragon » débloque le vol (altitude, vitesse, course),
+   le souffle et son délai, les vrais incendies et le passager, niveau par niveau (lua/shared/DragonBloodline/
+   DBL_Skill.lua). Désactivée : tout est permis dès le départ, comme en 0.3. */
+option DragonBloodline.Progression {
+    page = DragonBloodline, translation = DragonBloodline_Progression,
+    type = boolean, default = true,
+}
+/* Multiplie l'XP de la compétence que donne le mod (vol, souffle, atterrissage, appel). */
+option DragonBloodline.SkillXP {
+    page = DragonBloodline, translation = DragonBloodline_SkillXP,
+    type = double, min = 0.0, max = 10.0, default = 1.0,
+}
+/* Le jeu lit « MultiplierConfig.<compétence> » quand l'option « Utiliser le multiplicateur global d'XP » est
+   décochée (multiplicateurs par compétence) : sans elle, chaque gain d'XP de la compétence du mod lèverait une
+   NullPointerException (IsoGameCharacter$XP.AddXP, recherche 09 § A.7 ; même correctif que le mod Fletcher).
+   Mêmes bornes et valeur par défaut que les options du jeu. */
+option MultiplierConfig.DBL_DragonHandling {
+    page = DragonBloodline, translation = DragonBloodline_DragonHandlingXP,
+    type = double, min = 0.0, max = 1000.0, default = 1.0,
+}
+/* Souffles de feu disponibles d'avance (charges), décidés par le serveur. */
+option DragonBloodline.BreathCharges {
+    page = DragonBloodline, translation = DragonBloodline_BreathCharges,
+    type = integer, min = 1, max = 10, default = 3,
+}
+/* Minutes de jeu pour regagner une charge (20 = environ 1 minute 15 réelle avec la journée par défaut). */
+option DragonBloodline.BreathRechargeMinutes {
+    page = DragonBloodline, translation = DragonBloodline_BreathRechargeMinutes,
+    type = integer, min = 1, max = 600, default = 20,
+}
+/* Zombies enflammés au plus par souffle (les plus proches du cône ; jamais un zombie sous un toit ou dans un
+   bâtiment). 0 = le souffle n'enflamme aucun zombie. */
+option DragonBloodline.BreathMaxZombies {
+    page = DragonBloodline, translation = DragonBloodline_BreathMaxZombies,
+    type = integer, min = 0, max = 50, default = 6,
+}

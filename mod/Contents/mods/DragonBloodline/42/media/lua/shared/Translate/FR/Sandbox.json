@@ -15,5 +15,17 @@
     "Sandbox_DragonBloodline_BreathBurns": "Le souffle brûle bâtiments et arbres",
     "Sandbox_DragonBloodline_BreathBurns_tooltip": "Le souffle de feu de votre dragon allume de vrais feux du jeu sur ce qu'il touche : toits et étages des maisons et bâtiments, arbres, murs, herbe (4 au plus par souffle). Ces feux se propagent et détruisent comme n'importe quel incendie (option du jeu « Propagation du feu ») : attention à votre base. Les dragons sauvages n'en allument pas. Décoché : seuls les zombies prennent feu.",
     "Sandbox_DragonBloodline_GroundFires": "Petites flammes au sol",
-    "Sandbox_DragonBloodline_GroundFires_tooltip": "Le souffle de feu d'un dragon monté laisse quelques petites flammes brûler quelques secondes à l'impact. Elles ne se propagent jamais et ne brûlent pas le sol (ce qui marche dedans prend feu). Sans danger pour la carte, contrairement à l'option précédente."
+    "Sandbox_DragonBloodline_GroundFires_tooltip": "Le souffle de feu d'un dragon monté laisse quelques petites flammes brûler quelques secondes à l'impact. Elles ne se propagent jamais et ne brûlent pas le sol (ce qui marche dedans prend feu). Sans danger pour la carte, contrairement à l'option précédente.",
+    "Sandbox_DragonBloodline_Progression": "Progression du dragonnier",
+    "Sandbox_DragonBloodline_Progression_tooltip": "La compétence « Dressage de dragon » débloque peu à peu l'altitude, la vitesse, la course en vol, le souffle de feu et son délai, les vrais incendies et le passager (voir la fenêtre des compétences). Décochée : tout est permis dès le départ, comme en 0.3.",
+    "Sandbox_DragonBloodline_SkillXP": "XP du Dressage de dragon",
+    "Sandbox_DragonBloodline_SkillXP_tooltip": "Multiplie l'XP de la compétence que donne le mod : vol sur son dragon, zombies enflammés, atterrissages en douceur, appels. 1 = normal (environ 10 heures de vol pour le niveau 10).",
+    "Sandbox_DragonBloodline_DragonHandlingXP": "Multiplicateur d'XP : Dressage de dragon",
+    "Sandbox_DragonBloodline_DragonHandlingXP_tooltip": "Utilisé seulement si l'option du jeu « Utiliser le multiplicateur global d'XP » est décochée, comme les multiplicateurs par compétence du jeu.",
+    "Sandbox_DragonBloodline_BreathCharges": "Souffles d'avance",
+    "Sandbox_DragonBloodline_BreathCharges_tooltip": "Combien de souffles de feu ton dragon garde d'avance. Chaque souffle en utilise un ; ils reviennent avec le temps (option suivante).",
+    "Sandbox_DragonBloodline_BreathRechargeMinutes": "Minutes pour regagner un souffle",
+    "Sandbox_DragonBloodline_BreathRechargeMinutes_tooltip": "Minutes de jeu pour que ton dragon regagne un souffle. 20 = environ 1 minute 15 réelle avec la durée de journée par défaut.",
+    "Sandbox_DragonBloodline_BreathMaxZombies": "Zombies enflammés par souffle",
+    "Sandbox_DragonBloodline_BreathMaxZombies_tooltip": "Nombre maximal de zombies qu'un souffle enflamme (les plus proches devant le dragon). Le souffle ne touche jamais un zombie sous un toit ou dans un bâtiment."
 }
