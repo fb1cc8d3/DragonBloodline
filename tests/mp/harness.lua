@@ -51,11 +51,31 @@ function H:worldHours() return self.worldHours0 + self.now / 1000 / 150 end   --
 function H:modelScripts()
     if self._models == nil then
         self._models = false
-        local f = io.open(self.modRoot .. "/../scripts/DragonBloodline/DBL_Models3D.txt")
+        -- DBL_Models3D.txt et DBL_Models3D_<forme>.txt (0.4.3) ; chaque maillage et chaque texture cités doivent exister
+        local sdir = self.modRoot .. "/../scripts/DragonBloodline/"
+        local f = io.open(sdir .. "DBL_Models3D.txt")
         if f then
-            local t = {}
-            for name in f:read("a"):gmatch("\n%s*model%s+([%w_]+)") do t["DragonBloodline." .. name] = true end
             f:close()
+            local t = {}
+            local ls = io.popen('ls -1 "' .. sdir .. '"')
+            for fn in ls:lines() do
+                if fn:match("^DBL_Models3D.*%.txt$") then
+                    local g = assert(io.open(sdir .. fn))
+                    local text = g:read("a")
+                    g:close()
+                    for name, body in text:gmatch("\n%s*model%s+([%w_]+)%s*(%b{})") do
+                        local mesh, texture = body:match("mesh%s*=%s*([^,%s]+)"), body:match("texture%s*=%s*([^,%s]+)")
+                        local m = io.open(self.modRoot .. "/../models_X/" .. tostring(mesh) .. ".glb")
+                        assert(m, fn .. " : maillage introuvable " .. tostring(mesh))
+                        m:close()
+                        local x = io.open(self.modRoot .. "/../textures/" .. tostring(texture) .. ".png")
+                        assert(x, fn .. " : texture introuvable " .. tostring(texture))
+                        x:close()
+                        t["DragonBloodline." .. name] = true
+                    end
+                end
+            end
+            ls:close()
             self._models = t
         end
     end

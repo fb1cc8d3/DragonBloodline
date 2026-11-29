@@ -1,0 +1,3 @@
+-- Données d'essai (tests/sim_mp.lua sans --real) : pas de formes des robes. Remplace DBL_ModelData_<forme>.lua et
+-- DBL_SpriteData_<forme>.lua : les robes gardent alors la forme actuelle (Robes.shapeOfRobe) ; les formes sont
+-- vérifiées avec les données du mod (--real).

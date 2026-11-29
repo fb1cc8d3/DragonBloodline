@@ -4,7 +4,8 @@
 # indiqué doit échouer, sur une vérification (une erreur Lua ne compte pas : « ERREUR LUA »).
 # Usage : python3 -I tests/mutations_04.py <dépôt> <dossier de sortie, hors du dépôt> [numéros…]
 # Résultat : une ligne par mutation (« attrapée » + le message d'échec du banc) et <sortie>/result.json.
-# Le 2026-11-29 : 33 mutations, 33 attrapées ; après la relecture : voir le rapport M2 ; robes (0.4.2) : rapport M3.
+# Le 2026-11-29 : 33 mutations, 33 attrapées ; après la relecture : voir le rapport M2 ; robes (0.4.2) : rapport M3 ;
+# formes des robes (0.4.3, bancs « solo-real » et « mp-real » : avec les données du mod) : rapport M4.
 import os, shutil, subprocess, sys, json
 WT, OUT = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2])
 ONLY = set(int(a) for a in sys.argv[3:])
@@ -17,6 +18,7 @@ FI = "lua/client/DragonBloodline/DBL_Fire.lua"; LT = "scripts/DragonBloodline/DB
 RB = "lua/shared/DragonBloodline/DBL_Robes.lua"; CO = "lua/shared/DragonBloodline/DBL_Core.lua"
 RE = "lua/client/DragonBloodline/DBL_Render.lua"
 SOLO, MP, LORE = "solo", "mp", "lore"
+SOLOR, MPR = "solo-real", "mp-real"      # bancs avec les données du mod (les formes des robes n'y sont que là, 0.4.3)
 # (nom, fichier, [(ancien, nouveau), …] ou (ancien, nouveau), banc, scénario MP)
 M = [
  ("plafond d'altitude du palier ignoré chez le joueur", R, ("local cap = math.max(ground + maxAlt + saddle, roofAlt)", "local cap = math.max(ground + 7 + saddle, roofAlt)"), SOLO, None),
@@ -79,8 +81,8 @@ M = [
  ("robes : reçue mais ignorée par les autres jeux (st)", NC, ("    if type(e.ro) == \"string\" then rp.robe = e.ro end\n", ""), MP, "q"),
  ("robes : dessin sans la robe", RE, ("itemFor(g.key, Robes.of(d), modelOf(d), Robes.scale(d))", "itemFor(g.key, \"R\", modelOf(d), Robes.scale(d))"), SOLO, None),
  ("robes : dessin sans la robe (MP)", RE, ("itemFor(g.key, Robes.of(d), modelOf(d), Robes.scale(d))", "itemFor(g.key, \"R\", modelOf(d), Robes.scale(d))"), MP, "q"),
- ("robes : préchargement de la Rouille seulement", RE, ("        for _, robe in ipairs(Robes.ORDER) do\n            local sh = Robes.SHAPES", "        for _, robe in ipairs({ \"R\" }) do\n            local sh = Robes.SHAPES"), SOLO, None),
- ("robes : préchargement de la Rouille seulement (MP)", RE, ("        for _, robe in ipairs(Robes.ORDER) do\n            local sh = Robes.SHAPES", "        for _, robe in ipairs({ \"R\" }) do\n            local sh = Robes.SHAPES"), MP, "q"),
+ ("robes : préchargement de la Rouille seulement", RE, ("        for _, robe in ipairs(Robes.ORDER) do\n            local sh = Robes.shapeOfRobe(robe)", "        for _, robe in ipairs({ \"R\" }) do\n            local sh = Robes.shapeOfRobe(robe)"), SOLO, None),
+ ("robes : préchargement de la Rouille seulement (MP)", RE, ("        for _, robe in ipairs(Robes.ORDER) do\n            local sh = Robes.shapeOfRobe(robe)", "        for _, robe in ipairs({ \"R\" }) do\n            local sh = Robes.shapeOfRobe(robe)"), MP, "q"),
  ("Gris : vitesse de la robe ignorée chez le joueur", R, ("Skill.speedMult(t) * Robes.stats(d).speed   -- Gris + 15 %", "Skill.speedMult(t)   -- Gris + 15 %"), MP, "q"),
  ("Gris : serveur, vitesse permise sans la robe", SV, ("Skill.speedMult(t) * Robes.stats(d).speed\n    if Skill.canRun(t)", "Skill.speedMult(t)\n    if Skill.canRun(t)"), MP, "q"),
  ("Gris : serveur, vitesse forgée au-delà de la robe acceptée", SV, ("Skill.speedMult(t) * Robes.stats(d).speed\n    if Skill.canRun(t)", "Skill.speedMult(t) * Robes.stats(d).speed * 1.3\n    if Skill.canRun(t)"), MP, "q"),
@@ -102,6 +104,21 @@ M = [
  ("formes : hauteur de selle pas lue dans la forme", RB, ("    if M and M.saddleHeightIdle then return M.saddleHeightIdle * k end", "    if M and M.saddleHeightIdle then return M.saddleHeightIdle end"), SOLO, None),
  ("formes : serveur, hauteur de selle de la forme de base", CO, ("    if d ~= nil and DBL.Robes and DBL.Robes.saddleLevels then return DBL.Robes.saddleLevels(d) end\n", ""), SOLO, None),
  ("petites flammes : zombie choisi par le serveur éteint", FI, (" and not chosen[z] then", " then"), SOLO, None),
+ # ---- formes des robes (0.4.3)
+ ("formes : le Noir garde la forme actuelle", RB, ("zombies = 1, charges = 0, shape = \"massif\" },", "zombies = 1, charges = 0, shape = \"base\" },"), SOLOR, None),
+ ("formes : le Gris garde la forme actuelle (MP)", RB, ("zombies = 0, charges = 0, shape = \"elance\" },", "zombies = 0, charges = 0, shape = \"base\" },"), MPR, "r"),
+ ("formes : dessin 3D dans la forme actuelle", RE, ("local function modelOf(d) return Robes.model(d) end", "local function modelOf(d) return DragonBloodline.MODEL end"), SOLOR, None),
+ ("formes : dessin 3D dans la forme actuelle (MP)", RE, ("local function modelOf(d) return Robes.model(d) end", "local function modelOf(d) return DragonBloodline.MODEL end"), MPR, "r"),
+ ("formes : nom du modèle sans la forme (robeModels ignoré)", RB, ("        suffix = M.robeModels[robe] or \"\"", "        suffix = (robe == \"R\") and \"\" or (\"_\" .. robe)"), SOLOR, None),
+ ("formes : préchargement dans la forme actuelle", RE, ("            local sh = Robes.shapeOfRobe(robe)", "            local sh = Robes.SHAPES.base"), SOLOR, None),
+ ("formes : préchargement dans la forme actuelle (MP)", RE, ("            local sh = Robes.shapeOfRobe(robe)", "            local sh = Robes.SHAPES.base"), MPR, "q"),
+ ("formes : images 2D hors du dossier de la forme", RE, ("tex(((S and S.folder) or \"\") .. \"DBL_\"", "tex(\"DBL_\""), SOLOR, None),
+ ("formes : passager à la hauteur de la selle", R, ("    if pw then return pw end\n", ""), SOLOR, None),
+ ("formes : passager à la hauteur de la selle (MP)", R, ("    if pw then return pw end\n", ""), MPR, "r"),
+ ("formes : gueule de la forme ignorée", RB, ("    return m * (sh.scale or 1.0) - m0", "    return 0"), SOLOR, None),
+ ("formes : souffle parti du dragon, pas de la gueule (MP)", R, ("    local shift = Robes.mouthShift(d)\n    local ox, oy = d.x + d.hx * shift, d.y + d.hy * shift\n    local gx", "    local shift = 0\n    local ox, oy = d.x + d.hx * shift, d.y + d.hy * shift\n    local gx"), MPR, "r"),
+ ("formes : serveur, souffle sans origine parti du dragon", SV, ("        local shift = Robes.mouthShift(d)                -- (gueule", "        local shift = 0                -- (gueule"), MPR, "r"),
+ ("formes : serveur, hauteur posée de la forme actuelle (MP)", CO, ("    if d ~= nil and DBL.Robes and DBL.Robes.saddleLevels then return DBL.Robes.saddleLevels(d) end\n", ""), MPR, "r"),
 ]
 os.makedirs(OUT, exist_ok=True)
 res = []
@@ -125,6 +142,10 @@ for i, (name, rel, change, bench, only) in enumerate(M, 1):
     root = os.path.join(d, "lua")
     if bench == SOLO:
         cmd = ["/opt/homebrew/bin/lua", os.path.join(WT, "tests/sim_dbl.lua"), root]
+    elif bench == SOLOR:
+        cmd = ["/opt/homebrew/bin/lua", os.path.join(WT, "tests/sim_dbl.lua"), root, "real"]
+    elif bench == MPR:
+        cmd = ["/opt/homebrew/bin/lua", os.path.join(WT, "tests/sim_mp.lua"), root, "--real", "--only", only]
     elif bench == LORE:
         cmd = ["/opt/homebrew/bin/lua", os.path.join(WT, "tests/sim_lore.lua"), root]
     else:

@@ -843,7 +843,10 @@ function H.breath(player, args)
     end
     -- origine du jet : celle du cavalier si elle est vraisemblable (le dragon du serveur a jusqu'à 100 ms de retard)
     local ox, oy = Net.num(args.ox), Net.num(args.oy)
-    if not (ox and oy) or DBL.dist2(ox, oy, d.x, d.y) > 3 + slack() then ox, oy = d.x, d.y end
+    if not (ox and oy) or DBL.dist2(ox, oy, d.x, d.y) > 3 + slack() then
+        local shift = Robes.mouthShift(d)                -- (gueule de la forme, 0.4.3 ; 0 pour la forme actuelle)
+        ox, oy = d.x + d.hx * shift, d.y + d.hy * shift
+    end
     -- zombies touchés : choisis ici, enflammés par le jeu qui les contrôle
     local zs = Dragon.breathZombies(ox, oy, d.z, reach, hx, hy, Dragon.breathMaxZombies(d))
     local ids = {}

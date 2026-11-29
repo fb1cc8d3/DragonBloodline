@@ -157,6 +157,18 @@ function Render.saddleWorld(d)
     return { x = g.sx, y = g.sy, z = g.sz + Robes.riderLift(d) }
 end
 
+-- Siège du passager de l'image affichée, dans le monde, pour une forme qui a un point « passenger » par image
+-- (0.4.3 : massif, elance, belier ; assis sur le dos, pas à la hauteur de la selle) ; nil sinon (forme actuelle :
+-- DBL_Ride.lua recule la selle).
+function Render.passengerWorld(d)
+    local g = Render.geometry(d)
+    local p0 = g.pts and g.pts.passenger
+    if not p0 then return nil end
+    local k = g.scale or 1.0
+    local p = { x = p0.x * k, y = p0.y * k, z = p0.z * k }
+    return { x = g.ox + g.hx * p.x + g.hy * p.y, y = g.oy + g.hy * p.x - g.hx * p.y, z = g.oz + p.z + Robes.riderLift(d) }
+end
+
 -- Gueule de l'image affichée, dans le monde (x, y en cases, z en étages) : d'où part le feu.
 function Render.mouthWorld(d)
     local g = Render.geometry(d)
@@ -254,7 +266,7 @@ local function warmup(player, square)
         warm.list = {}
         local seen = {}
         for _, robe in ipairs(Robes.ORDER) do
-            local sh = Robes.SHAPES[Robes.LIST[robe].shape] or Robes.SHAPES.base
+            local sh = Robes.shapeOfRobe(robe)
             local M = sh.model()
             for _, a in pairs((M and M.anims) or {}) do
                 for _, key in ipairs(a.frames or {}) do
@@ -387,7 +399,8 @@ local function spriteFrames(anim, S)
 end
 
 local function draw2D(d, g, scale, light, alpha, sw, sh)
-    local name, frames = spriteFrames(g.anim, spritesOf(d))
+    local S = spritesOf(d)
+    local name, frames = spriteFrames(g.anim, S)
     if not frames then
         logOnce("nosprites", "2D: no sprite data (DBL_SpriteData.lua)")
         return
@@ -402,7 +415,7 @@ local function draw2D(d, g, scale, light, alpha, sw, sh)
     i = math.max(1, math.min(n2, i))
     local dir = DBL.dirIndex(g.hx, g.hy)
     local info = frames[i] and frames[i][dir]
-    local t = info and tex("DBL_" .. name .. "_" .. i .. "_" .. dir)
+    local t = info and tex(((S and S.folder) or "") .. "DBL_" .. name .. "_" .. i .. "_" .. dir)   -- (dossier de la forme)
     if not t then return end
     -- le point d'ancrage de l'image est la selle : on le pose sur la selle de l'image 3D (là où est le cavalier)
     local sx, sy = isoToScreenX(0, g.sx, g.sy, g.sz), isoToScreenY(0, g.sx, g.sy, g.sz)

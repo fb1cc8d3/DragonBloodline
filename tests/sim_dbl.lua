@@ -22,6 +22,13 @@ local function fire(name, ...)
 end
 
 local DATA = { ["DragonBloodline/DBL_ModelData"] = true, ["DragonBloodline/DBL_SpriteData"] = true }
+-- formes des robes (0.4.3) : leurs données vont avec celles du modèle actuel ; avec les données d'essai, elles ne
+-- sont pas chargées (les robes gardent alors la forme actuelle, Robes.shapeOf) : formes vérifiées avec « real »
+local SHAPE_DATA = {}
+for _, f in ipairs({ "massif", "elance", "belier" }) do
+    SHAPE_DATA["DragonBloodline/DBL_ModelData_" .. f] = true
+    SHAPE_DATA["DragonBloodline/DBL_SpriteData_" .. f] = true
+end
 local loaded = {}
 function require(name)
     if loaded[name] then return end
@@ -31,6 +38,7 @@ function require(name)
         dofile(HERE .. "/fixtures/" .. name:match("[^/]+$") .. ".lua")
         return
     end
+    if SHAPE_DATA[name] and not USE_REAL then return end
     for _, sub in ipairs({ "shared", "client", "server" }) do
         local p = ROOT .. "/" .. sub .. "/" .. name .. ".lua"
         local f = io.open(p)
@@ -377,14 +385,32 @@ local frameCalls = {}             -- appels de Render3DItem pendant l'image en c
 local warmModels = {}             -- modèles dessinés (nom -> nombre d'appels), préchargement compris
 local stats = { calls3D = 0, warm = {}, anims3D = {}, rider3D = 0, rider2D = 0, mountedFrames = 0,
                 unseen = 0, bobMin = 1e9, bobMax = -1e9, dragon3D = 0, between = 0 }
--- modèles 3D déclarés par le mod (scripts « model » de DBL_Models3D.txt, générés par make_dragon3d.py) : le jeu
--- dessine l'icône de l'objet à la place d'un modèle inconnu (LuaManager$GlobalObject.Render3DItem)
+-- modèles 3D déclarés par le mod (scripts « model » de DBL_Models3D.txt, générés par make_dragon3d.py, et de
+-- DBL_Models3D_<forme>.txt, 0.4.3) : le jeu dessine l'icône de l'objet à la place d'un modèle inconnu
+-- (LuaManager$GlobalObject.Render3DItem) ; chaque maillage (.glb) et chaque texture cités doivent exister
 local modelScripts = {}
 do
-    local f = io.open(ROOT .. "/../scripts/DragonBloodline/DBL_Models3D.txt")
-    assert(f, "scripts/DragonBloodline/DBL_Models3D.txt introuvable")
-    for name in f:read("a"):gmatch("\n%s*model%s+([%w_]+)") do modelScripts["DragonBloodline." .. name] = true end
-    f:close()
+    local sdir = ROOT .. "/../scripts/DragonBloodline/"
+    local ls = io.popen('ls -1 "' .. sdir .. '"')
+    local files = {}
+    for fn in ls:lines() do if fn:match("^DBL_Models3D.*%.txt$") then table.insert(files, fn) end end
+    ls:close()
+    assert(#files >= 1, "scripts/DragonBloodline/DBL_Models3D.txt introuvable")
+    for _, fn in ipairs(files) do
+        local f = assert(io.open(sdir .. fn))
+        local text = f:read("a")
+        f:close()
+        for name, body in text:gmatch("\n%s*model%s+([%w_]+)%s*(%b{})") do
+            local mesh, texture = body:match("mesh%s*=%s*([^,%s]+)"), body:match("texture%s*=%s*([^,%s]+)")
+            local g = io.open(ROOT .. "/../models_X/" .. tostring(mesh) .. ".glb")
+            assert(g, fn .. " : maillage introuvable " .. tostring(mesh) .. " (modèle " .. name .. ")")
+            g:close()
+            local t = io.open(ROOT .. "/../textures/" .. tostring(texture) .. ".png")
+            assert(t, fn .. " : texture introuvable " .. tostring(texture) .. " (modèle " .. name .. ")")
+            t:close()
+            modelScripts["DragonBloodline." .. name] = true
+        end
+    end
 end
 -- instanceItem crée un NOUVEL exemplaire à chaque appel (InventoryItemFactory.CreateItem) ; son modèle
 -- (InventoryItem.getWorldStaticItem) : modData.worldStaticModel (setWorldStaticModel), sinon celui du script
@@ -686,6 +712,17 @@ local nRobes = #DBL.Robes.ORDER
 print(string.format("préchargement : %d appels, %d modèles différents dessinés sur %d (%d images x %d robes)", warmCalls,
     warmSeen, nFrames * nRobes, nFrames, nRobes))
 assert(warmSeen == nFrames * nRobes, "préchargement incomplet : toutes les images de toutes les robes")
+-- (0.4.3) et chacune dans sa forme : les noms que le dessin demandera
+local warmMissing = 0
+for _, robe in ipairs(DBL.Robes.ORDER) do
+    local M = DBL.Robes.shapeOfRobe(robe).model()
+    for _, a in pairs(M.anims) do
+        for _, key in ipairs(a.frames) do
+            if not warmModels[DBL.Robes.modelName(key, robe, M)] then warmMissing = warmMissing + 1 end
+        end
+    end
+end
+assert(warmMissing == 0, "préchargement : " .. warmMissing .. " modèle(s) de robe pas préchargés dans leur forme")
 press(Keyboard.KEY_LEFT)          -- appel
 print("après appel : " .. dragonsState())
 run(25)
@@ -1461,7 +1498,7 @@ for _ = 1, 10 do
     end
 end
 print("modèle dessiné pour un Noir de gouffre : " .. tostring(seenModel))
-assert(seenModel and seenModel:find("_N$"), "le Noir de gouffre n'est pas dessiné avec son modèle (_N)")
+assert(seenModel and seenModel:find(USE_REAL and "_Nmassif$" or "_N$"), "le Noir de gouffre n'est pas dessiné avec son modèle (forme massif)")
 assert(labels[#labels]:find("IGUI_DBL_Robe_N"), "le texte du dragon monté ne donne pas la robe")
 -- vitesse : Gris + 15 % (niveau 8 : 7 × 1 × 1,8 = 12,6 ; Gris 14,5), chez le joueur ; le serveur la borne de même
 setRobe("R")
@@ -1495,7 +1532,7 @@ for _, z in ipairs(zombies) do z.x, z.fire = 300, false end
 local function breathAt(r, list)
     setRobe(r)
     for _, z in ipairs(zombies) do z.fire = false end
-    place(96, 90, nil, 1, 0)
+    place(96, 90, DBL.saddleLevels(mine), 1, 0)       -- posé à la hauteur de selle de la forme de la robe
     local made = {}
     for _, p in ipairs(list) do table.insert(made, newZombie(p[1], p[2], 0)) end
     DBL.Ride.breathReady = 0
@@ -1514,6 +1551,18 @@ local litR, litN = breathAt("R", eight), breathAt("N", eight)
 print(string.format("souffle posé : zombie à 9,3 cases en feu (Rouille %d, Noir %d) ; sur 8 zombies : Rouille %d, Noir %d",
     farR, farN, litR, litN))
 assert(farR == 0 and farN == 1, "Noir de gouffre : portée + 15 %")
+-- Élancé (Gris) : le cône part de sa gueule, plus loin devant (posé : + 0,39 case) ; portée de la Rouille posée 8,64
+if USE_REAL then
+local shiftG = (function()
+    setRobe("G")
+    place(96, 90, DBL.saddleLevels(mine), 1, 0)       -- (posé à la hauteur de selle de sa forme : la robe a changé)
+    return Robes.mouthShift(DBL.Ride.getDragon())
+end)()
+local farG = breathAt("G", { { 96 + 8.85, 90 } })
+local farR2 = breathAt("R", { { 96 + 8.85, 90 } })
+print(string.format("souffle posé, zombie à 8,85 cases : Rouille %d, Gris élancé %d (gueule + %.2f case)", farR2, farG, shiftG))
+assert(shiftG > 0.3 and shiftG < 0.5 and farR2 == 0 and farG == 1, "Élancé : le souffle ne part pas de sa gueule")
+end
 assert(litR == 6 and litN == 7, "Noir de gouffre : un zombie de plus par souffle")
 -- serveur : un souffle annoncé à 30 cases de portée est ramené à la portée de la robe (+ 1 case)
 local function forged(r, dist)
@@ -1575,11 +1624,65 @@ do
     assert(math.abs(DBL.saddleLevels(mine) - s0 * 1.5) < 1e-9 and math.abs(Robes.passengerBack(mine) - 1.2) < 1e-9
         and Robes.riderLift(mine) == 0.25 and Robes.scale(mine) == 1.5, "forme d'essai : points pas lus dans la forme")
     assert(math.abs(mine.z - ((mine.ground or 0) + s0 * 1.5)) < 0.05, "serveur : dragon posé pas à la hauteur de selle de sa forme")
-    Robes.LIST.N.shape = "base"
+    Robes.LIST.N.shape = "massif"
     Robes.SHAPES.essai = nil
-    setRobe("G")
+    setRobe("R")
     run(1.0)
     assert(math.abs(mine.z - ((mine.ground or 0) + s0)) < 0.05, "forme de base : dragon posé pas à la hauteur de sa selle")
+end
+-- formes (0.4.3) : Noir massif, Gris élancé, Pie vieux bélier, Rouille la forme actuelle. Pour chaque robe : la table
+-- de sa forme (DBL_ModelData_<forme>.lua), hauteur de selle chez le joueur et sur le serveur (dragon posé à cette
+-- hauteur), modèle dessiné, points de l'image affichée (selle, gueule, passager assis sur le dos), images 2D du
+-- dossier de la forme (vraies données seulement)
+if not USE_REAL then
+    assert(Robes.shapeName(mine) == "base", "données d'essai : les robes gardent la forme actuelle")
+    print("formes des robes : vérifiées avec les vraies données (real)")
+else
+    local SD = DragonBloodline.SHAPES_DATA
+    for _, r in ipairs({ "R", "N", "G", "P" }) do
+        local sn = Robes.LIST[r].shape
+        local M = (sn == "base") and DragonBloodline.MODEL or (SD and SD[sn])
+        assert(M, "forme " .. sn .. " : pas de données")
+        setRobe(r)
+        local seen
+        for _ = 1, 30 do
+            run(0.033)
+            for _, c in ipairs(frameCalls) do if math.abs(c.x - mine.x) < 6 and math.abs(c.y - mine.y) < 6 then seen = c.model end end
+        end
+        assert(Robes.model(mine) == M and Robes.shapeName(mine) == sn, "robe " .. r .. " : pas la table de la forme " .. sn)
+        local suffix = (M.robeModels and M.robeModels[r]) or ""
+        assert(seen and seen:sub(-#suffix - 3):match("%d%d" .. suffix .. "$"), "robe " .. r .. " : modèle dessiné " .. tostring(seen))
+        local sad = DBL.saddleLevels(mine)
+        assert(math.abs(sad - M.saddleHeightIdle) < 1e-9, "robe " .. r .. " : hauteur de selle pas celle de sa forme")
+        assert(math.abs(mine.z - ((mine.ground or 0) + M.saddleHeightIdle)) < 0.05,
+            "serveur : dragon " .. r .. " posé à z " .. mine.z .. " au lieu de la selle de sa forme " .. M.saddleHeightIdle)
+        local g = DBL.Render.geometry(mine)
+        assert(g.key and g.pts == M.points[g.key], "robe " .. r .. " : points de l'image pas lus dans sa forme")
+        local mw = DBL.Render.mouthWorld(mine)
+        assert(math.abs(mw.z - (g.oz + g.pts.mouth.z)) < 1e-9, "robe " .. r .. " : gueule pas celle de sa forme")
+        local sw, ps = DBL.Render.saddleWorld(mine), DBL.Ride.passengerSeat(mine)
+        local back = math.sqrt((sw.x - ps.x) ^ 2 + (sw.y - ps.y) ^ 2)
+        if g.pts.passenger then
+            assert(math.abs(ps.z - (g.oz + g.pts.passenger.z)) < 1e-9 and ps.z < sw.z,
+                "robe " .. r .. " : passager pas assis sur le point de sa forme")
+        else
+            assert(math.abs(ps.z - sw.z) < 1e-9 and math.abs(back - 0.6) < 1e-6, "Rouille : passager plus comme avant")
+        end
+        -- images 2D (option du jeu « objets 3D » décochée) : celles du dossier de la forme
+        opt3D = false
+        run(0.1)
+        local folder = (Robes.sprites(mine) and Robes.sprites(mine).folder) or ""
+        local found
+        for p in pairs(texs) do
+            if p:find("^media/textures/DragonBloodline/" .. folder .. "DBL_%a+_%d+_%d%.png$") then
+                if folder ~= "" or not p:find("^media/textures/DragonBloodline/%a+/") then found = p end
+            end
+        end
+        opt3D = true
+        assert(found and pngSize(ROOT .. "/../" .. found:sub(7)), "robe " .. r .. " : images 2D pas dans le dossier de sa forme (" .. folder .. ")")
+        print(string.format("robe %s, forme %s : modèle %s ; selle posée %.3f étage (serveur z %.3f) ; passager %.2f étage, %.2f case "
+            .. "derrière ; 2D %s", r, sn, seen:match("[^.]+$"), sad, mine.z - (mine.ground or 0), ps.z - (mine.ground or 0), back, found:match("[^/]+/[^/]+$")))
+    end
 end
 -- option décochée : dessiné en Rouille, sans caractéristique (comme en 0.4.1)
 SandboxVars.DragonBloodline.Robes = false
@@ -1592,16 +1695,19 @@ for _ = 1, 10 do
     run(0.033)
     for _, c in ipairs(frameCalls) do if math.abs(c.x - player.x) < 30 then seenModel = c.model end end
 end
-assert(seenModel and not seenModel:find("_[NGP]$"), "option décochée : le Gris est dessiné en Rouille")
+assert(seenModel and not seenModel:find("_%u%l*$"), "option décochée : le Gris n'est pas dessiné en Rouille (" .. tostring(seenModel) .. ")")
 landDismount()
 SandboxVars.DragonBloodline.Robes = true
 -- parties d'avant la 0.4.2 : dragons sans robe → Rouille (le sien et les sauvages)
+SandboxVars.DragonBloodline.WildDragons = 1        -- (sinon le sauvage peut être retiré avant le tic qui le migre)
 local old = DBL.newDragon(true)
 old.robe = nil
 mine.robe = nil
 run(0.5)
-assert(old.robe == "R" and mine.robe == "R", "dragon sans robe (partie d'avant) : pas devenu Rouille")
+assert(mine.robe == "R", "ton dragon sans robe (partie d'avant) : pas devenu Rouille")
+assert(old.robe == "R", "dragon sauvage sans robe (partie d'avant) : pas devenu Rouille")
 DBL.removeDragon(old)
+SandboxVars.DragonBloodline.WildDragons = 0
 SandboxVars.DragonBloodline.Robes = false
 end)()
 

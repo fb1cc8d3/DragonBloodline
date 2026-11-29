@@ -100,8 +100,9 @@ option DragonBloodline.LoreLoot {
 
 /* 0.4.2 : robes des dragons (lua/shared/DragonBloodline/DBL_Robes.lua). Cochée : chaque dragon reçoit à sa création
    une robe tirée au hasard (Rouille des collines 40 %, Noir de gouffre 30 %, Gris de rivière 25 %, Pie calcaire 5 %),
-   qui change ses couleurs et ses caractéristiques. Décochée : tous les dragons sont dessinés en Rouille, sans
-   caractéristique de robe (comme en 0.4.1). */
+   qui change ses couleurs et ses caractéristiques ; 0.4.3 : et sa forme (Noir massif, Gris élancé, Pie vieux bélier).
+   Décochée : tous les dragons sont dessinés en Rouille, dans la forme actuelle, sans caractéristique de robe (comme
+   en 0.4.1). */
 option DragonBloodline.Robes {
     page = DragonBloodline, translation = DragonBloodline_Robes,
     type = boolean, default = true,

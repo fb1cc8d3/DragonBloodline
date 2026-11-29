@@ -172,9 +172,12 @@ local function seat(player, d, dt)
     face(player, d)
 end
 
--- Siège du passager : la selle de l'image affichée, reculée de 0,6 case le long du dragon (recul de la forme de la
--- robe, DBL_Robes.lua), même hauteur.
+-- Siège du passager : le point « passenger » de l'image affichée pour une forme qui en a (0.4.3 : assis sur le dos
+-- du massif, de l'élancé, du bélier) ; sinon la selle de l'image, reculée de 0,6 case le long du dragon (recul de
+-- la forme de la robe, DBL_Robes.lua), même hauteur (forme actuelle, comme avant).
 function Ride.passengerSeat(d)
+    local pw = DBL.Render.passengerWorld and DBL.Render.passengerWorld(d)
+    if pw then return pw end
     local s = DBL.Render.saddleWorld(d)
     local back = Robes.passengerBack(d) or PASSENGER_BACK
     local hx, hy = d.hx or 1, d.hy or 0
@@ -508,7 +511,10 @@ function Ride.breathe(player)
     end
     local alt = d.z
     local reach = Dragon.breathReach(d, alt - (d.ground or 0))      -- (8 + 0,8 par étage) × robe (Noir + 15 %)
-    local gx, gy = d.x + d.hx * reach * 0.75, d.y + d.hy * reach * 0.75
+    -- le cône part de la gueule de la forme : la forme actuelle part du dragon (0), l'Élancé 0,64 case plus loin
+    local shift = Robes.mouthShift(d)
+    local ox, oy = d.x + d.hx * shift, d.y + d.hy * shift
+    local gx, gy = ox + d.hx * reach * 0.75, oy + d.hy * reach * 0.75
     local gz = DBL.floorZ(gx, gy, alt)
     -- flammes, lumières, sons, feux au sol (option) : DBL_Fire.lua ; le jet suit la gueule et le dragon
     local fx = DBL.Fire and DBL.Fire.breath(d, gx, gy, gz, 1.2, {}) or nil
@@ -522,7 +528,7 @@ function Ride.breathe(player)
     end
     Ride.lastBreathN = nil
     DBL.toServer("breath", { i = d.id, x = gx, y = gy, z = gz, a = d.hx, b = d.hy, r = reach, t = targets,
-                             ox = d.x, oy = d.y })
+                             ox = ox, oy = oy })
     -- solo : la réponse du serveur (même machine) est déjà là ; les petites flammes au sol de ce souffle comptent
     -- dans la même limite de zombies que le souffle (DBL_Fire.lua, Fire.capGroundFires)
     if fx then
@@ -605,10 +611,12 @@ function Ride.burnTargets(player, d, alt, reach)
     -- diagonale, des cases étaient sautées, par exemple un arbre droit devant ; banc multijoueur 0.4, graine 7.)
     local cosA = math.cos(math.rad(28))
     local r = math.ceil(reach)
-    local cx, cy = math.floor(d.x), math.floor(d.y)
+    local shift = Robes.mouthShift(d)                      -- (le cône part de la gueule de la forme, 0.4.3)
+    local ox, oy = d.x + d.hx * shift, d.y + d.hy * shift
+    local cx, cy = math.floor(ox), math.floor(oy)
     for x = cx - r, cx + r do
         for y = cy - r, cy + r do
-            local dx, dy = x + 0.5 - d.x, y + 0.5 - d.y
+            local dx, dy = x + 0.5 - ox, y + 0.5 - oy
             local l = math.sqrt(dx * dx + dy * dy)
             local dist = dx * d.hx + dy * d.hy
             if dist >= 1.5 and l <= reach and dist >= l * cosA then

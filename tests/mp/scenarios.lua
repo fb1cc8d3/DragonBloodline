@@ -56,6 +56,10 @@ return function(opts)
     if not opts.real then
         overrides["shared/DragonBloodline/DBL_ModelData.lua"] = here .. "/fixtures/DBL_ModelData.lua"
         overrides["shared/DragonBloodline/DBL_SpriteData.lua"] = here .. "/fixtures/DBL_SpriteData.lua"
+        for _, f in ipairs({ "massif", "elance", "belier" }) do      -- formes des robes (0.4.3) : vraies données seulement
+            overrides["shared/DragonBloodline/DBL_ModelData_" .. f .. ".lua"] = here .. "/fixtures/sans_forme.lua"
+            overrides["shared/DragonBloodline/DBL_SpriteData_" .. f .. ".lua"] = here .. "/fixtures/sans_forme.lua"
+        end
     end
     local H = Harness.new({
         seed = opts.seed, verbose = opts.verbose, modRoot = opts.root, overrides = overrides, patches = opts.patches,
@@ -1516,19 +1520,22 @@ return function(opts)
         H:run(3)      -- (préchargement : au moins 4 s de jeu)
         -- préchargement : chaque jeu a dessiné toutes les images de toutes les robes (sinon un dragon d'une robe pas
         -- encore chargée serait invisible un moment : Render3DItem ne dessine rien tant que le modèle charge)
+        -- (0.4.3 : chaque robe dans sa forme : massif, elance, belier avec les données du mod)
         for _, c in ipairs(CL) do
             if c.connected then
-                local M = c.env.DragonBloodline.MODEL
+                local Rb = c.env.DragonBloodline.Robes
                 local missing, total = 0, 0
-                for _, a in pairs(M.anims) do
-                    for _, key in ipairs(a.frames) do
-                        for _, suf in ipairs({ "", "_N", "_G", "_P" }) do
+                for _, robe in ipairs({ "R", "N", "G", "P" }) do
+                    local M = Rb.shapeOfRobe(robe).model()
+                    for _, a in pairs(M.anims) do
+                        for _, key in ipairs(a.frames) do
                             total = total + 1
-                            if not c.modelsDrawn[key .. suf] then missing = missing + 1 end
+                            if not c.modelsDrawn[Rb.modelName(key, robe, M)] then missing = missing + 1 end
                         end
                     end
                 end
-                H:check(missing == 0, string.format("%s n'a pas préchargé %d modèle(s) de robe sur %d", c.name, missing, total))
+                H:check(missing == 0 and total == (opts.real and 300 or 120),
+                    string.format("%s n'a pas préchargé %d modèle(s) de robe sur %d", c.name, missing, total))
             end
         end
         local function srv() return ownDragon("joueurH") end
@@ -1689,6 +1696,120 @@ return function(opts)
         sandbox("Robes", false); sandbox("Progression", false)
         return "toutes les robes préchargées, robe tirée par le serveur et vue par les autres, Gris + 15 % (joueur et serveur), "
             .. "endurance, Noir + 1 zombie et + 15 % de portée, Pie 4 charges, option décochée, dragon sans robe → Rouille"
+    end }
+
+    SC[#SC + 1] = { id = "r", v04 = true, title = "0.4.3 — formes des robes : vues par tous, selle et passager, souffle depuis la gueule, serveur", fn = function()
+        sandbox("Robes", true); sandbox("Progression", true); sandbox("WildDragons", 0)
+        local cx, cy = lp(C)._x, lp(C)._y
+        local K = H:connect("K", { id = 42, user = "joueurK", x = cx - 4, y = cy + 3, z = 0, trait = true, level = 8 })
+        H:run(5)
+        local function srv() return ownDragon("joueurK") end
+        local function copyOf(c, id)
+            for _, d in ipairs(c.env.DragonBloodline.viewDragons()) do if d.id == id then return d end end
+        end
+        local SD = S.env.DragonBloodline.SHAPES_DATA
+        H:check((opts.real == true) == (SD ~= nil and SD.massif ~= nil and SD.elance ~= nil and SD.belier ~= nil),
+            "données des formes : chargées sur le serveur avec les données du mod seulement")
+        local SHAPE = { R = "base", N = opts.real and "massif" or "base", G = opts.real and "elance" or "base",
+                        P = opts.real and "belier" or "base" }
+        srv().robe = "N"
+        H:press(K, KEY.action)
+        H:check(H:runUntil(function() local d = srv(); return d and d.state == "landed" and U.dist2(d.x, d.y, lp(K)._x, lp(K)._y) < 8 end,
+            70, 0.2), "K : son dragon n'est pas posé près de lui")
+        local id = srv().id
+        -- chaque robe dans sa forme : hauteur posée sur le serveur, modèle dessiné et points chez les autres joueurs
+        for _, robe in ipairs({ "N", "G", "P", "R" }) do
+            srv().robe = robe
+            H:run(1.0)
+            local d = srv()
+            local SR = S.env.DragonBloodline.Robes
+            local M = SR.shapeOfRobe(robe).model()
+            H:check(SR.shapeName(d) == SHAPE[robe], "serveur : robe " .. robe .. " dans la forme " .. SR.shapeName(d))
+            H:check(math.abs(d.z - ((d.ground or 0) + M.saddleHeightIdle)) < 0.05,
+                string.format("serveur : dragon %s posé à z %.3f au lieu de la selle de sa forme %.3f", robe, d.z, M.saddleHeightIdle))
+            for _, c in ipairs({ C, B }) do
+                local e = drawnNear(c, d.x, d.y, 3)
+                local CR = c.env.DragonBloodline.Robes
+                local want = CR.modelName(e and e.model and e.model:match("^(.-DBLF_%a+_%d+)") or "", robe, CR.shapeOfRobe(robe).model())
+                H:check(e and e.robe == robe and e.shape == SHAPE[robe] and e.model == want,
+                    string.format("%s : dragon %s dessiné avec %s (forme %s attendue)", c.name, robe, tostring(e and e.model), SHAPE[robe]))
+                local cp = copyOf(c, id)
+                local g = cp and c.env.DragonBloodline.Render.geometry(cp)
+                local CM = CR.shapeOfRobe(robe).model()
+                H:check(g and g.key and g.pts == CM.points[g.key], c.name .. " : points du dragon " .. robe .. " pas lus dans sa forme")
+            end
+            say("robe %s, forme %s : posé à %.3f étage sur le serveur, dessiné %s chez C et B", robe, SHAPE[robe],
+                d.z - (d.ground or 0), drawnNear(C, d.x, d.y, 3).model:match("[^.]+$"))
+        end
+        -- Élancé monté : cavalier sur la selle de sa forme, passager assis sur le point « passenger » (plus bas)
+        srv().robe = "G"
+        H:run(1.0)
+        H:press(K, KEY.action)
+        H:check(H:runUntil(function() return seated(K) end, 3), "K n'est pas monté sur son dragon")
+        H:run(1.0)
+        local kc = copyOf(K, id)
+        local ks = K.env.DragonBloodline.Render.saddleWorld(kc)
+        H:check(math.abs(lp(K)._z - ks.z) < 0.05, string.format("K pas sur la selle de l'élancé (z %.3f, selle %.3f)", lp(K)._z, ks.z))
+        local e = drawnNear(B, lp(K)._x, lp(K)._y, 20)
+        H:check(e, "B ne voit pas le dragon de K")
+        H:walkTo(B, e.x - e.hx * 2.5 + e.hy * 1.0, e.y - e.hy * 2.5 - e.hx * 1.0, 20)
+        H:press(B, KEY.action)
+        H:check(H:runUntil(function() return seated(B) end, 3), "B ne monte pas derrière K")
+        H:run(1.0)
+        local bc = copyOf(B, id)
+        local BR = B.env.DragonBloodline.Render
+        local pw, bs = BR.passengerWorld(bc), BR.saddleWorld(bc)
+        if opts.real then
+            H:check(pw and math.abs(lp(B)._z - pw.z) < 0.05 and pw.z < bs.z - 0.03,
+                string.format("B pas assis sur le point passager de l'élancé (z %.3f, point %s, selle %.3f)", lp(B)._z,
+                    pw and string.format("%.3f", pw.z) or "nil", bs.z))
+        else
+            H:check(pw == nil and math.abs(lp(B)._z - bs.z) < 0.05, "forme actuelle : B plus à la hauteur de la selle")
+        end
+        say("élancé monté : K à %.3f étage (selle), B passager à %.3f étage", lp(K)._z - (kc.ground or 0), lp(B)._z - (kc.ground or 0))
+        H:press(B, KEY.action)
+        H:check(H:runUntil(function() return not lp(B)._sit end, 3), "B ne redescend pas")
+        H:walk(B, lp(B)._x - 6, lp(B)._y)
+        H:run(1.0)
+        -- souffle : le cône part de la gueule de l'élancé (posé : + 0,39 case), chez K et sur le serveur ; d'abord loin
+        -- du bâtiment du banc (x 120-125, y 100-105 : un zombie sous son toit n'est jamais touché)
+        if opts.real then
+            H:check(H:pilotTo(K, { x = 70.5, y = 140.5, z = 2.6 }, 30), "K n'atteint pas le champ dégagé")
+            H:stopPilot(K)
+            H:check(landNow(K), "K ne se pose pas")
+            H:run(1.0)
+            e = drawnNear(K, lp(K)._x, lp(K)._y, 3)
+            local function at(dist) return e.x + e.hx * dist, e.y + e.hy * dist end
+            local function breathOn(r, forged)
+                srv().robe = r
+                srv().charges = 3
+                H:run(3.5)
+                local x, y = at(8.85)
+                local t = H.world:addZombie(x, y, 0, "K")
+                H:run(0.6)
+                if forged then             -- message sans origine : le serveur prend la gueule de la forme
+                    K.env.sendClientCommand(lp(K), NET, "breath", { i = id, x = e.x + e.hx * 5, y = e.y + e.hy * 5, z = 0, a = e.hx,
+                                                                    b = e.hy, r = 8.67 })
+                else
+                    H:press(K, KEY.fire)
+                end
+                H:run(1.5)
+                local zc = K.zombieById[t.id]
+                local lit = (zc and zc._onFire) and 1 or 0
+                for _, P in ipairs(H.procs) do local zz = P.zombieById[t.id]; if zz then zz._dead = true end end
+                return lit
+            end
+            local lG, lR, fG, fR = breathOn("G"), breathOn("R"), breathOn("G", true), breathOn("R", true)
+            say("zombie à 8,85 cases du dragon posé : élancé %d, Rouille %d ; message sans origine : élancé %d, Rouille %d", lG, lR, fG, fR)
+            H:check(lG == 1 and lR == 0, "le souffle de l'élancé ne part pas de sa gueule (jeu du cavalier)")
+            H:check(fG == 1 and fR == 0, "serveur : origine d'un souffle sans origine pas à la gueule de la forme")
+        end
+        H:press(K, KEY.action)
+        H:run(1.0)
+        H:disconnect(K)
+        sandbox("Robes", false); sandbox("Progression", false)
+        return opts.real and "chaque robe dans sa forme (serveur, C et B), cavalier et passager de l'élancé sur leurs points, souffle "
+            .. "depuis la gueule (jeu et serveur)" or "données d'essai : robes dans la forme actuelle"
     end }
 
     -- ================================================================ déroulement

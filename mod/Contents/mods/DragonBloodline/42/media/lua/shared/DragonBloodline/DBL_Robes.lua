@@ -1,4 +1,4 @@
--- Dragon Bloodline : les robes des dragons (0.4.2) — couleurs et caractéristiques (fichier partagé).
+-- Dragon Bloodline : les robes des dragons (0.4.2) — couleurs, caractéristiques et formes (0.4.3) (fichier partagé).
 --
 -- Quatre robes de l'histoire (docs/recherche/11_univers_histoire.md § 4 B ; peintures : docs/recherche/13_robes.md),
 -- tirées au hasard par le serveur à la création de chaque dragon (le sien comme les sauvages) et gardées dans le
@@ -13,13 +13,25 @@
 --   G  Gris de rivière       25 %  vitesse + 15 % ; endurance 10 % plus courte
 --   P  Pie calcaire           5 %  4 charges de souffle au lieu de 3 (une de plus que l'option)
 --
--- Formes (à venir) : chaque robe pointe vers une forme (Robes.SHAPES) : son jeu d'images 3D (la table de
--- DBL_ModelData.lua : animations, points de selle et de gueule de chaque image, suffixes des modèles par robe), ses
--- images 2D, son échelle, la hauteur du cavalier et le recul du passager. Aujourd'hui une seule forme (« base » :
--- le modèle actuel) ; le dessin, les sièges du cavalier et du passager, la gueule du souffle et la hauteur de selle
--- (aussi sur le serveur : posé, plafond, descente) passent tous par ces fonctions.
+-- Formes (0.4.3) : chaque robe pointe vers une forme (Robes.SHAPES) : son jeu d'images 3D (une table au contrat
+-- de DBL_ModelData.lua : animations, points de selle, de gueule et du passager de chaque image, suffixes des
+-- modèles par robe), ses images 2D, son échelle, la hauteur du cavalier et le recul du passager. Rouille : la forme
+-- actuelle (« base ») ; Noir : « massif » (Massif des gouffres, 12 % plus grand, déjà dans ses fichiers) ; Gris :
+-- « elance » (Élancé) ; Pie : « belier » (Vieux bélier). Données des formes : DBL_ModelData_<forme>.lua,
+-- DBL_SpriteData_<forme>.lua, DBL_Models3D_<forme>.txt, models_X/DragonBloodline/<forme>/, générés par
+-- docs/outils/formes_dragon.py. Le dessin (3D et 2D), les sièges du cavalier et du passager, la gueule et la
+-- portée du souffle et la hauteur de selle (aussi sur le serveur : posé, plafond, descente, toits) passent tous par
+-- ces fonctions. Option décochée : tous Rouille, forme actuelle.
 
 require "DragonBloodline/DBL_Core"
+require "DragonBloodline/DBL_ModelData"
+require "DragonBloodline/DBL_SpriteData"
+require "DragonBloodline/DBL_ModelData_massif"
+require "DragonBloodline/DBL_ModelData_elance"
+require "DragonBloodline/DBL_ModelData_belier"
+require "DragonBloodline/DBL_SpriteData_massif"
+require "DragonBloodline/DBL_SpriteData_elance"
+require "DragonBloodline/DBL_SpriteData_belier"
 
 local DBL = DragonBloodline
 DBL.Robes = DBL.Robes or {}
@@ -32,23 +44,34 @@ Robes.ORDER = { "R", "N", "G", "P" }
 -- souffle en plus ; shape : forme (Robes.SHAPES).
 Robes.LIST = {
     R = { id = "R", weight = 40, stamina = 0.8, speed = 1.0, reach = 1.0, zombies = 0, charges = 0, shape = "base" },
-    N = { id = "N", weight = 30, stamina = 1 / 0.9, speed = 1.0, reach = 1.15, zombies = 1, charges = 0, shape = "base" },
-    G = { id = "G", weight = 25, stamina = 1 / 0.9, speed = 1.15, reach = 1.0, zombies = 0, charges = 0, shape = "base" },
-    P = { id = "P", weight = 5, stamina = 1.0, speed = 1.0, reach = 1.0, zombies = 0, charges = 1, shape = "base" },
+    N = { id = "N", weight = 30, stamina = 1 / 0.9, speed = 1.0, reach = 1.15, zombies = 1, charges = 0, shape = "massif" },
+    G = { id = "G", weight = 25, stamina = 1 / 0.9, speed = 1.15, reach = 1.0, zombies = 0, charges = 0, shape = "elance" },
+    P = { id = "P", weight = 5, stamina = 1.0, speed = 1.0, reach = 1.0, zombies = 0, charges = 1, shape = "belier" },
 }
 
 -- Option décochée : aucune caractéristique de robe (comme en 0.4.1).
 Robes.NEUTRAL = { id = "R", weight = 0, stamina = 1.0, speed = 1.0, reach = 1.0, zombies = 0, charges = 0, shape = "base" }
 
--- Formes : model() = la table des images 3D (comme DragonBloodline.MODEL), sprites() = les images 2D de secours,
--- scale = échelle du dessin (item:setWorldScale ; points × scale), riderLift = étages ajoutés au siège du
--- cavalier, passengerBack = recul du siège du passager (cases ; nil : celui du modèle, sinon 0,6).
+-- Formes : model() = la table des images 3D (comme DragonBloodline.MODEL), sprites() = les images 2D de secours
+-- (folder : sous-dossier de media/textures/DragonBloodline/), scale = échelle du dessin (item:setWorldScale ;
+-- points × scale ; 1 pour les trois formes : leur taille est déjà dans leurs fichiers), riderLift = étages ajoutés
+-- au siège du cavalier, passengerBack = recul du siège du passager (cases ; nil : celui du modèle, sinon 0,6 ;
+-- une forme qui a un point « passenger » par image s'en sert, Render.passengerWorld).
+local function shapeData(name)
+    return function() return DragonBloodline.SHAPES_DATA and DragonBloodline.SHAPES_DATA[name] end
+end
+local function shapeSprites(name)
+    return function() return DragonBloodline.SHAPES_SPRITES and DragonBloodline.SHAPES_SPRITES[name] end
+end
 Robes.SHAPES = {
     base = {
         model = function() return DragonBloodline.MODEL end,
         sprites = function() return DragonBloodline.SPRITES end,
         scale = 1.0, riderLift = 0.0, passengerBack = nil,
     },
+    massif = { model = shapeData("massif"), sprites = shapeSprites("massif"), scale = 1.0, riderLift = 0.0, passengerBack = nil },
+    elance = { model = shapeData("elance"), sprites = shapeSprites("elance"), scale = 1.0, riderLift = 0.0, passengerBack = nil },
+    belier = { model = shapeData("belier"), sprites = shapeSprites("belier"), scale = 1.0, riderLift = 0.0, passengerBack = nil },
 }
 
 -- La robe est-elle prise en compte ? (option de partie, cochée par défaut)
@@ -93,9 +116,26 @@ function Robes.displayName(d)
 end
 
 -- ---------------------------------------------------------------- forme
+-- La forme d'une robe (« R », « N »…) ; la forme actuelle si celle de la robe n'a pas de données (fichier absent).
+function Robes.shapeOfRobe(id)
+    local r = Robes.LIST[id] or Robes.LIST.R
+    local s = Robes.SHAPES[r.shape]
+    if s and s ~= Robes.SHAPES.base and not s.model() then s = nil end
+    return s or Robes.SHAPES.base
+end
+
+-- La forme de ce dragon (celle de sa robe ; option décochée : la forme actuelle).
 function Robes.shapeOf(d)
-    local s = Robes.LIST[Robes.of(d)].shape
-    return Robes.SHAPES[s] or Robes.SHAPES.base
+    return Robes.shapeOfRobe(Robes.of(d))
+end
+
+-- Nom de la forme de ce dragon (« base », « massif »…).
+function Robes.shapeName(d)
+    local sh = Robes.shapeOf(d)
+    for name, s in pairs(Robes.SHAPES) do
+        if s == sh then return name end
+    end
+    return "base"
 end
 
 -- La table des images 3D (animations et points) de la forme de ce dragon, ou nil sans données.
@@ -144,4 +184,36 @@ end
 
 function Robes.riderLift(d)
     return Robes.shapeOf(d).riderLift or 0.0
+end
+
+-- Gueule moyenne d'une animation (cases devant l'origine du modèle), mise en cache par table.
+local mouthCache = {}
+local function meanMouth(M, anim)
+    if not (M and M.anims and M.points) then return nil end
+    local c = mouthCache[M]
+    if not c then c = {}; mouthCache[M] = c end
+    if c[anim] == nil then
+        local a = M.anims[anim]
+        local sum, n = 0, 0
+        for _, key in ipairs((a and a.frames) or {}) do
+            local p = M.points[key]
+            if p and p.mouth then sum = sum + p.mouth.x; n = n + 1 end
+        end
+        c[anim] = (n > 0) and (sum / n) or false
+    end
+    return c[anim] or nil
+end
+
+-- Avance de la gueule de la forme de ce dragon sur celle de la forme actuelle (cases ; posé : image de repos,
+-- sinon de vol) : le souffle part d'autant plus loin devant (origine du cône des zombies, chez le joueur et sur
+-- le serveur), sa portée se compte depuis là. 0 pour la forme actuelle (Élancé, au long cou : + 0,64 en vol).
+function Robes.mouthShift(d)
+    local sh = Robes.shapeOf(d)
+    if sh == Robes.SHAPES.base or type(d) ~= "table" then return 0 end
+    local grounded = (d.z or 0) <= (d.ground or 0) + Robes.saddleLevels(d) + 0.1
+    local anim = grounded and "idle" or "fly"
+    local m = meanMouth(sh.model(), anim)
+    local m0 = meanMouth(Robes.SHAPES.base.model(), anim)
+    if not (m and m0) then return 0 end
+    return m * (sh.scale or 1.0) - m0
 end
