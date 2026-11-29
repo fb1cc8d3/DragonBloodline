@@ -2,6 +2,49 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.5.0 — 2026-11-29
+
+**Ton dragon comme un animal** : la partie « dragon » de la progression (choix 2C) et ses besoins (choix 3B), suite du
+[plan 0.5](docs/plan_0.5.md). Le joueur a demandé de commencer la 0.5 et la testera plus tard. Mécanique écrite par un
+agent, interface choisie par le joueur sur trois pages de variantes (fiche **B** avec des barres, en vol **C + A** :
+colonne d'« humeurs » du dragon dans le coin et ligne colorée au-dessus du cavalier, icônes style **« Écailles »**),
+puis relecture neuve (15 points, dont un bloquant, tous corrigés).
+
+- **Quatre besoins**, décidés par le serveur (les dragons sauvages n'en ont pas) :
+  - **lien** (par compte, 0 à 100 ; 30 pour un dragon neuf, 60 pour un dragon d'une partie 0.4) : monte en le
+    nourrissant (au prorata de la viande), en le caressant (une fois par heure de jeu), en volant et en brûlant des
+    zombies ensemble ; baisse s'il est affamé, négligé ou brûlé par ses propres feux. Sous 20, il ignore le sifflet une
+    fois sur deux ; à 40, endurance 10 % plus longue ; à 60, il accepte un passager (avec le niveau 4) ; à 80, il arrive
+    2 fois plus vite et griffe le zombie collé à son cavalier, en selle ou à pied à côté de lui ;
+  - **faim** (temps de jeu, vol, souffle) : au-dessus de la moitié, endurance limitée à 75 % ; très affamé, il ne souffle
+    plus et ne décolle plus ; on le nourrit de viande (valeur nutritive du jeu) ;
+  - **santé** : posé, les zombies collés le blessent (5 zombies : environ 2 minutes réelles) ; guérit au repos ; blessé,
+    plus lent ; à 0, il s'enfuit au nid 12 heures de jeu (option « Le dragon peut mourir », décochée) ;
+  - **humeur** : zombies autour (10 zombies : nerveux en environ 2 min 30 réelles), faim, blessures, absence ; nerveux, il
+    vient moins vite ; très nerveux, il refuse d'être monté 10 minutes de jeu.
+  - Multijoueur : le dragon d'un joueur déconnecté est figé ; au nid, il chasse un peu seul (faim plafonnée à la moitié).
+- **Caractère des robes** : Rouille calme, Noir ombrageux (tranquille la nuit), Gris docile (lien × 1,5), Pie robuste
+  (guérit 2 fois plus vite).
+- **Menu clic droit** sur ton dragon posé : Info, Caresser, Nourrir > tes viandes, Renommer (grisés avec la raison) ;
+  actions chronométrées ; le serveur retire la viande ; XP de Dressage. Option « Nourrir le dragon d'un autre ».
+- **Fiche du dragon** (Info) : barres colorées (lien, satiété, santé, calme, endurance, souffle) ; des mots pour un
+  cavalier débutant, des chiffres dès le niveau 3, le caractère de la robe au niveau 5.
+- **En vol** : une colonne d'icônes « Écailles » du dragon à côté des humeurs du personnage, seulement quand un besoin
+  pose problème, avec bulle d'aide (4 s d'office pour la manette) ; ligne au-dessus du cavalier colorée par morceau.
+- **6 options** : faim, dégâts, lien (× 1), « Le dragon peut mourir », humeur, nourrir le dragon d'un autre.
+- **Corrigé par la relecture** : la viande était refusée presque toujours (numéros d'objets du jeu au-delà de 10
+  millions) ; conserves de viande ouvertes acceptées ; récompenses d'un repas sans rapport avec la viande ; entrée de
+  menu manquante ; dragon affamé pendant la déconnexion ; zombies trop punitifs ; états recalculés différemment chez le
+  joueur ; et d'autres points mineurs.
+
+Tests :
+- ✅ bancs hors jeu : solo (`real` et données d'essai, scénarios 11 et 12), multijoueur (`--real`, scénario s), `--selftest`,
+  histoire : OK ; 243 versions cassées sur 243 attrapées ; numéros d'objets réalistes dans les bancs
+- ⏳ en jeu (le joueur testera plus tard) : nourrir et caresser (animation, durée, viande retirée), la fiche (barres,
+  boutons, manette), la colonne d'icônes (place, taille, écran partagé, clics), la ligne colorée, la faim sur une journée
+  de jeu, la fuite au nid, une partie 0.4.3 chargée en 0.5.0 (lien 60), la griffe (lignes `claw:` du journal), le
+  multijoueur
+
 ## 0.4.3 — 2026-11-29
 
 **Une forme 3D par robe.** Le joueur : « les modèles 3D devraient être différents aussi ». Un agent a fait 3 formes par
