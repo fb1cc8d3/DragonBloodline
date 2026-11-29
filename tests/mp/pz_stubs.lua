@@ -154,6 +154,7 @@ function Stubs.newPlayer(proc, spec, kind)
     -- compétence du mod : XP totale et bonus de départ (métier Dragonnier : 2 ; sans métier : 0)
     p._xp = spec.level and PERK_TOTAL[spec.level] or 0
     p._boost = spec.boost or (spec.trait and 2 or 0)
+    p._fullName, p._profession = spec.name, spec.profession          -- facultatifs (histoire de la 0.4)
     return p
 end
 
@@ -288,6 +289,23 @@ function Player.m:isIgnoreMovement() return self._ignore end
 function Player.m:setBlockMovement(v) self._block = v == true end
 function Player.m:isBlockMovement() return self._block end
 
+-- inventaire, nom et métier (histoire de la 0.4) ; spec.name, spec.profession : facultatifs
+function Player.m:getInventory()
+    self._inv = self._inv or Stubs.ItemContainer.new({ _proc = self._proc, _owner = self, _items = {} })
+    return self._inv
+end
+function Player.m:getFullName() return self._fullName or (tostring(self._user) .. " Smith") end
+local SurvivorDesc = Strict.class("SurvivorDesc")
+local Profession = Strict.class("CharacterProfession")
+function Profession.m:toString() return self._s end
+function Profession.m:getName() return (self._s:gsub("^[^:]*:", "")) end
+function SurvivorDesc.m:getCharacterProfession()
+    local s = self._player._profession
+    if not s then return nil end
+    return Profession.new({ _proc = self._proc, _s = s })
+end
+function Player.m:getDescriptor() return SurvivorDesc.new({ _proc = self._proc, _player = self }) end
+
 function Player.m:hasTrait(t)
     if not (Strict.isGameObject(t) and t._proc == self._proc) then
         error("hasTrait : objet trait d'un autre processus ou invalide", 2)
@@ -370,6 +388,61 @@ function World.m:getCell() return self._proc.cell end
 -- ---------------------------------------------------------------- dessin (clients ; repris de sim_dbl.lua)
 local InventoryItem = Strict.class("InventoryItem")
 function InventoryItem.m:getFullType() return self._ft end
+Stubs.InventoryItem = InventoryItem
+
+-- ---------------------------------------------------------------- inventaire (histoire de la 0.4 : la lettre de départ)
+-- Un objet créé par ItemContainer:AddItem(nom) a sa ModData ; le jeu appelle alors la fonction OnCreate de son
+-- script (Item.InstanceItem → InventoryItem.initialiseItem → LuaManager.getFunctionObject) : le banc le fait si
+-- H.itemOnCreate[nom complet] donne le nom de la fonction (« Table.SousTable.fonction »).
+function InventoryItem.m:getType() return (self._ft:gsub("^[^.]*%.", "")) end
+function InventoryItem.m:getModData() self._md = self._md or {}; return self._md end
+function InventoryItem.m:hasModData()
+    if not self._md then return false end
+    for _ in pairs(self._md) do return true end
+    return false
+end
+function InventoryItem.m:getID() return self._uid end
+
+local ItemContainer = Strict.class("ItemContainer")
+Stubs.ItemContainer = ItemContainer
+local itemUid = 0
+function Stubs.newItem(proc, ft, md)
+    itemUid = itemUid + 1
+    return InventoryItem.new({ _proc = proc, _ft = ft, _md = md, _uid = itemUid })
+end
+local function resolve(env, path)
+    local v = env
+    for part in string.gmatch(path, "[^.]+") do
+        if type(v) ~= "table" then return nil end
+        v = rawget(v, part)
+    end
+    return v
+end
+function ItemContainer.m:AddItem(x)
+    local item = x
+    if type(x) == "string" then
+        if not x:find(".", 1, true) then error("AddItem : nom complet « Module.Objet » attendu, reçu " .. x, 2) end
+        item = Stubs.newItem(self._proc, x)
+        local fnName = self._proc.H.itemOnCreate and self._proc.H.itemOnCreate[x]
+        if fnName then
+            local fn = resolve(self._proc.env, fnName)
+            if type(fn) ~= "function" then error("OnCreate " .. fnName .. " introuvable pour " .. x, 2) end
+            local ok, err = xpcall(fn, debug.traceback, item)
+            if not ok then self._proc:luaError("OnCreate de " .. x, err) end
+        end
+    elseif not Strict.instanceof(x, "InventoryItem") then
+        error("AddItem : nom ou objet attendu", 2)
+    end
+    table.insert(self._items, item)
+    return item
+end
+function ItemContainer.m:getItems() return W.list(self._proc, self._items) end
+function ItemContainer.m:getCountType(t)
+    local n = 0
+    for _, it in ipairs(self._items) do if it._ft == t or it:getType() == t then n = n + 1 end end
+    return n
+end
+function ItemContainer.m:contains(it) for _, v in ipairs(self._items) do if v == it then return true end end return false end
 
 local Core = Strict.class("Core")
 local KEYMAP = { Forward = 17, Backward = 31, Left = 30, Right = 32, Run = 42, Sprint = 219 }
@@ -462,6 +535,8 @@ local EVENTS = {
     "OnServerStartSaving", "OnServerFinishSaving", "OnClimateTick", "OnAIStateChange", "OnContainerUpdate",
 }
 Stubs.EVENTS = EVENTS
+-- butin (IsoWorld.init, histoire de la 0.4 : DBL_LoreLoot.lua)
+for _, e in ipairs({ "OnPreDistributionMerge", "OnDistributionMerge", "OnPostDistributionMerge" }) do table.insert(EVENTS, e) end
 
 local function newEvents(proc)
     local known = {}
@@ -743,6 +818,25 @@ function Stubs.install(proc)
     g.playServerSound = function(name, sq)
         if not isServer then return end
         H:relaySoundFromServer(name, sq._x, sq._y, sq._z, 10)
+    end
+    -- objet ajouté par le serveur à un conteneur (server/ClientCommands.lua) : le jeu du propriétaire reçoit une
+    -- copie (ModData comprise) ; noté dans H.itemSends. Sur un client : noté aussi, sans effet.
+    g.sendAddItemToContainer = function(container, item)
+        if not (Strict.instanceof(container, "ItemContainer") and container._proc == proc) then
+            error("sendAddItemToContainer : conteneur de ce processus attendu", 2)
+        end
+        if not (Strict.instanceof(item, "InventoryItem") and item._proc == proc) then
+            error("sendAddItemToContainer : objet de ce processus attendu", 2)
+        end
+        H.itemSends = H.itemSends or {}
+        table.insert(H.itemSends, { t = H.now, proc = proc.name, ft = item._ft,
+                                    user = container._owner and container._owner._user })
+        if not isServer then return end
+        local owner = container._owner
+        local c = owner and H:clientOf(owner)
+        if c and c.localPlayer then
+            c.localPlayer:getInventory():AddItem(Stubs.newItem(c, item._ft, U.deepcopy(item._md or {})))
+        end
     end
 
     if isServer then

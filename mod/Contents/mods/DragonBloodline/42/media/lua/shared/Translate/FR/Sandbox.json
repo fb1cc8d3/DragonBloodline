@@ -27,5 +27,7 @@
     "Sandbox_DragonBloodline_BreathRechargeMinutes": "Minutes pour regagner un souffle",
     "Sandbox_DragonBloodline_BreathRechargeMinutes_tooltip": "Minutes de jeu pour que ton dragon regagne un souffle. 20 = environ 1 minute 15 réelle avec la durée de journée par défaut.",
     "Sandbox_DragonBloodline_BreathMaxZombies": "Zombies enflammés par souffle",
-    "Sandbox_DragonBloodline_BreathMaxZombies_tooltip": "Nombre maximal de zombies qu'un souffle enflamme (les plus proches devant le dragon). Le souffle ne touche jamais un zombie sous un toit ou dans un bâtiment."
+    "Sandbox_DragonBloodline_BreathMaxZombies_tooltip": "Nombre maximal de zombies qu'un souffle enflamme (les plus proches devant le dragon). Le souffle ne touche jamais un zombie sous un toit ou dans un bâtiment.",
+    "Sandbox_DragonBloodline_LoreLoot": "Objets de l'histoire dans le butin",
+    "Sandbox_DragonBloodline_LoreLoot_tooltip": "Multiplie la chance de trouver la Page de Bible de famille, le Carnet du nid, la Note du dossier BRAISE et le Manuel du dragonnier dans les maisons de campagne, les granges, l'armée, les librairies et les bibliothèques. 0 = jamais, 1 = rare (normal), 10 = fréquent. La Lettre de Mémé est toujours donnée au Dragonnier à sa création."
 }

@@ -27,5 +27,7 @@
     "Sandbox_DragonBloodline_BreathRechargeMinutes": "Minutes to regain a breath",
     "Sandbox_DragonBloodline_BreathRechargeMinutes_tooltip": "Game minutes for your dragon to regain one breath. 20 = about 1 minute 15 real time with the default day length.",
     "Sandbox_DragonBloodline_BreathMaxZombies": "Zombies set on fire per breath",
-    "Sandbox_DragonBloodline_BreathMaxZombies_tooltip": "Most zombies a single breath sets on fire (the nearest in front of the dragon). The breath never hits a zombie under a roof or inside a building."
+    "Sandbox_DragonBloodline_BreathMaxZombies_tooltip": "Most zombies a single breath sets on fire (the nearest in front of the dragon). The breath never hits a zombie under a roof or inside a building.",
+    "Sandbox_DragonBloodline_LoreLoot": "Story items in loot",
+    "Sandbox_DragonBloodline_LoreLoot_tooltip": "Multiplies the chance to find the Family Bible Page, the Nest Book, the EMBER File Memo and the Dragon Rider's Manual in country houses, barns, Army buildings, bookstores and libraries. 0 = never, 1 = rare (normal), 10 = common. Mamaw's Letter is always given to a new Dragon Rider."
 }

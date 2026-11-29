@@ -72,5 +72,6 @@
     "IGUI_DBL_DragonName27": "Lightning Rod",
     "IGUI_DBL_DragonName28": "Sarge",
     "IGUI_DBL_DragonName29": "Goliath",
-    "IGUI_DBL_DragonName30": "Boone"
+    "IGUI_DBL_DragonName30": "Boone",
+    "IGUI_DBL_DefaultDragonName": "Old Rust"
 }
