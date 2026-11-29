@@ -65,7 +65,7 @@ return function(opts)
         sandbox = { DragonBloodline = { WildDragons = 1, PassHours = 0.25, AttackChance = 0, AttackDamage = 1.0,
                                         RidersAreSafe = true, FlightSpeed = 1.0, BreathBurns = true, GroundFires = true,
                                         Progression = false, SkillXP = 1.0, BreathCharges = 3,
-                                        BreathRechargeMinutes = 20, BreathMaxZombies = 6 } },
+                                        BreathRechargeMinutes = 20, BreathMaxZombies = 6, Robes = false } },
     })
     local function sandbox(k, v)
         local t = U.deepcopy(H.sandbox.DragonBloodline)
@@ -1506,6 +1506,189 @@ return function(opts)
         H:disconnect(F); H:disconnect(G)
         sandbox("Progression", false)
         return "L1 gardé pour F et donné à son retour (niveau 2 donné une fois), L2 pas donné à G qui a l'ancien numéro"
+    end }
+
+    SC[#SC + 1] = { id = "q", v04 = true, title = "0.4.2 — robes : tirées par le serveur, vues par tous, préchargées, caractéristiques vérifiées", fn = function()
+        sandbox("Robes", true); sandbox("Progression", true); sandbox("WildDragons", 0)
+        local cx, cy = lp(C)._x, lp(C)._y
+        local Hh = H:connect("H", { id = 41, user = "joueurH", x = cx + 4, y = cy + 2, z = 0, trait = true, level = 8 })
+        H:run(2)
+        H:run(3)      -- (préchargement : au moins 4 s de jeu)
+        -- préchargement : chaque jeu a dessiné toutes les images de toutes les robes (sinon un dragon d'une robe pas
+        -- encore chargée serait invisible un moment : Render3DItem ne dessine rien tant que le modèle charge)
+        for _, c in ipairs(CL) do
+            if c.connected then
+                local M = c.env.DragonBloodline.MODEL
+                local missing, total = 0, 0
+                for _, a in pairs(M.anims) do
+                    for _, key in ipairs(a.frames) do
+                        for _, suf in ipairs({ "", "_N", "_G", "_P" }) do
+                            total = total + 1
+                            if not c.modelsDrawn[key .. suf] then missing = missing + 1 end
+                        end
+                    end
+                end
+                H:check(missing == 0, string.format("%s n'a pas préchargé %d modèle(s) de robe sur %d", c.name, missing, total))
+            end
+        end
+        local function srv() return ownDragon("joueurH") end
+        H:check(srv() and ({ R = true, N = true, G = true, P = true })[srv().robe], "le dragon de H n'a pas de robe tirée par le serveur")
+        local r0 = srv().robe
+        say("robe tirée par le serveur pour le dragon de H : %s", r0)
+        H:check(#H.net:find({ dir = "S>C", cmd = "dst", to = "H", delivered = true,
+            where = function(m) return type(m.args) == "table" and m.args.ro == r0 end }) > 0, "la robe tirée n'est pas dans « dst » chez H")
+        srv().robe = "G"                               -- (le banc impose la robe pour la suite)
+        H:press(Hh, KEY.action)
+        H:check(H:runUntil(function() return ownLandedNear(Hh) end, 70, 0.2), "H : son dragon n'est pas posé près de lui")
+        H:run(1.0)
+        -- posé, sans cavalier : la robe arrive aux autres par l'état des dragons (« st »)
+        for _, c in ipairs({ C, B }) do
+            local e = drawnNear(c, srv().x, srv().y, 3)
+            H:check(e and e.robe == "G", string.format("%s ne dessine pas le Gris de rivière posé de H avec son modèle (%s)", c.name,
+                tostring(e and e.model)))
+        end
+        H:press(Hh, KEY.action)
+        H:check(H:runUntil(function() return seated(Hh) end, 3), "H n'est pas monté sur son dragon")
+        local id = srv().id
+        H:run(1.0)
+        -- monté : la robe arrive aussi par les messages du cavalier relayés (« rs »)
+        for _, c in ipairs({ C, B }) do
+            local e = drawnNear(c, srv().x, srv().y, 3)
+            H:check(e and e.robe == "G", string.format("%s ne dessine pas le Gris de rivière de H avec son modèle (%s)", c.name,
+                tostring(e and e.model)))
+        end
+        -- option décochée : dessiné en Rouille chez tous, sans caractéristique
+        local Server = S.env.DragonBloodline.Server
+        srv().robe = "G"
+        sandbox("Robes", false)
+        H:run(1.0)
+        local e2 = drawnNear(C, srv().x, srv().y, 3)
+        H:check(e2 and e2.robe == "R", "option décochée : C dessine encore la robe du Gris (" .. tostring(e2 and e2.model) .. ")")
+        H:check(math.abs(Server.maxSpeed(8, srv()) - 7 * 1.8) < 1e-6, "option décochée : le Gris garde sa vitesse")
+        sandbox("Robes", true)
+        -- partie d'avant la 0.4.2 : dragon sans robe → Rouille (vu en Rouille par les autres)
+        srv().robe = nil
+        H:run(1.0)
+        local e3 = drawnNear(C, srv().x, srv().y, 3)
+        H:check(srv().robe == "R" and e3 and e3.robe == "R", "dragon sans robe : pas devenu Rouille")
+        srv().robe = "G"
+        H:run(0.6)
+        -- vitesse : Gris + 15 % chez le joueur (niveau 8, course : 12,6 → 14,5), bornée de même par le serveur
+        H:check(H:pilotTo(Hh, { z = 2.6 }, 6), "H ne décolle pas")
+        H:stopPilot(Hh)
+        H:check(math.abs(Server.maxSpeed(8, srv()) - 7 * 1.8 * 1.15) < 1e-6, "serveur : vitesse permise du Gris (+ 15 %)")
+        srv().robe = "R"
+        H:check(math.abs(Server.maxSpeed(8, srv()) - 7 * 1.8) < 1e-6, "serveur : vitesse permise de la Rouille")
+        -- message « ride » forgé à 40 cases/s (1 s après le précédent) : le serveur garde au plus la vitesse de la robe
+        local function forged(r)
+            srv().robe = r
+            local d = srv()
+            local st = { fast = 0, alt = 0, tired = 0 }
+            local x, y, _, _, u, w = Server.limitRide(d, sp(Hh), d.x + 40, d.y, d.z, { u = 40, w = 0, g = 0 }, 1.0, st)
+            return x - d.x, math.sqrt(u * u + w * w)
+        end
+        local jG, vG = forged("G")
+        local jR, vR = forged("R")
+        say("message forgé à 40 cases/s : gardé %.1f cases (vitesse %.1f) pour le Gris, %.1f (%.1f) pour la Rouille", jG, vG, jR, vR)
+        H:check(math.abs(jG - (7 * 1.8 * 1.15 * 1.25 + 1.5)) < 0.01 and math.abs(vG - 7 * 1.8 * 1.15) < 0.01
+            and math.abs(jR - (7 * 1.8 * 1.25 + 1.5)) < 0.01 and math.abs(vR - 7 * 1.8) < 0.01,
+            "serveur : message forgé trop rapide pas borné à la vitesse de la robe")
+        srv().robe = "G"
+        H:run(0.6)
+        Hh.keys[17], Hh.keys[42] = true, true
+        H:run(2.5)
+        local x0, y0, t0 = lp(Hh)._x, lp(Hh)._y, H.now
+        H:run(2.0)
+        local v = U.dist2(x0, y0, lp(Hh)._x, lp(Hh)._y) / ((H.now - t0) / 1000)
+        Hh.keys[17], Hh.keys[42] = nil, nil
+        say("Gris de rivière, niveau 8, course : %.2f cases/s (Rouille : 12,6)", v)
+        H:check(v > 7 * 1.8 * 1.1 and v < 7 * 1.8 * 1.15 + 0.2, string.format("vitesse du Gris chez le joueur : %.2f", v))
+        -- endurance : Gris 10 % plus courte, Rouille 20 % moins vite (consommation mesurée sur le serveur)
+        local function drain(r)
+            srv().robe = r
+            H:run(0.6)
+            H:pilot(Hh, { x = lp(Hh)._x + 200, y = lp(Hh)._y, z = 2.6 })
+            H:run(1.5)
+            srv().stamina = 0.9
+            H:run(10)
+            H:stopPilot(Hh)
+            return 0.9 - srv().stamina
+        end
+        local base = 10 / 300 * (1 - 0.04 * 8)
+        local dG, dR = drain("G"), drain("R")
+        say("endurance en 10 s de croisière (serveur) : Gris %.4f, Rouille %.4f (base %.4f)", dG, dR, base)
+        H:check(math.abs(dG - base / 0.9) < 0.003 and math.abs(dR - base * 0.8) < 0.003, "endurance des robes sur le serveur")
+        H:check(landNow(Hh), "H ne se pose pas")
+        -- Noir de gouffre : un zombie de plus et portée + 15 % (zombies choisis par le serveur)
+        local e = drawnNear(Hh, lp(Hh)._x, lp(Hh)._y, 3)
+        H:check(e, "H ne dessine pas son dragon")
+        local function at(dist, lat) return e.x + e.hx * dist - e.hy * lat, e.y + e.hy * dist + e.hx * lat end
+        local function breathOn(r, spots)
+            srv().robe = r
+            srv().charges = 3
+            H:run(3.5)
+            local made = {}
+            for _, sp in ipairs(spots) do
+                local x, y = at(sp[1], sp[2])
+                table.insert(made, H.world:addZombie(x, y, 0, "H"))     -- (H est loin des autres : ses zombies)
+            end
+            H:run(0.6)
+            H:press(Hh, KEY.fire)
+            H:run(1.5)
+            local n = 0
+            for _, t in ipairs(made) do if Hh.zombieById[t.id] and Hh.zombieById[t.id]._onFire then n = n + 1 end end
+            for _, t in ipairs(made) do
+                for _, P in ipairs(H.procs) do local zc = P.zombieById[t.id]; if zc then zc._dead = true end end
+            end
+            return n
+        end
+        local eight = {}
+        for k = 1, 8 do table.insert(eight, { 1.6 + k * 0.7, (k % 2 == 0) and 0.3 or -0.3 }) end
+        local litR, litN = breathOn("R", eight), breathOn("N", eight)
+        local farR, farN = breathOn("R", { { 9.3, 0 } }), breathOn("N", { { 9.3, 0 } })
+        say("souffle sur 8 zombies : Rouille %d, Noir %d ; zombie à 9,3 cases : Rouille %d, Noir %d", litR, litN, farR, farN)
+        H:check(litR == 6 and litN == 7, "Noir de gouffre : un zombie de plus par souffle (serveur)")
+        H:check(farR == 0 and farN == 1, "Noir de gouffre : portée + 15 % (serveur)")
+        -- souffle forgé à 30 cases de portée : le serveur le ramène à la portée de la robe (+ 1 case)
+        local function forgedOn(r, dist)
+            srv().robe = r
+            srv().charges = 3
+            H:run(3.5)
+            local x, y = at(dist, 0)
+            local t = H.world:addZombie(x, y, 0, "H")
+            H:run(0.6)
+            Hh.env.sendClientCommand(lp(Hh), NET, "breath", { i = id, x = e.x + e.hx * 5, y = e.y + e.hy * 5, z = 0, a = e.hx,
+                                                             b = e.hy, r = 30, ox = e.x, oy = e.y })
+            H:run(1.5)
+            local zc = Hh.zombieById[t.id]
+            local lit = (zc and zc._onFire) and 1 or 0
+            for _, P in ipairs(H.procs) do local zz = P.zombieById[t.id]; if zz then zz._dead = true end end
+            return lit
+        end
+        local fR, fN = forgedOn("R", 10.2), forgedOn("N", 10.2)
+        say("souffle forgé à 30 cases, zombie à 10,2 cases : Rouille %d, Noir %d", fR, fN)
+        H:check(fR == 0 and fN == 1, "serveur : portée d'un souffle forgé pas bornée à celle de la robe")
+        -- Pie calcaire : 4 charges ; la 5e est refusée par le serveur
+        srv().robe = "P"
+        srv().charges, srv().chargeAt = 4, nil
+        H:run(1.5)
+        H:check(#H.net:find({ dir = "S>C", cmd = "dst", to = "H", delivered = true,
+            where = function(m) return type(m.args) == "table" and m.args.cx == 4 end }) > 0, "Pie calcaire : « dst » sans 4 charges")
+        local t5 = H.now
+        for _ = 1, 5 do
+            H:run(3.5)
+            Hh.env.sendClientCommand(lp(Hh), NET, "breath", { i = id, x = e.x + e.hx * 5, y = e.y + e.hy * 5, z = 0, a = e.hx, b = e.hy, r = 8 })
+        end
+        H:run(1.0)
+        local acc = #H.net:find({ dir = "S>C", cmd = "bres", to = "H", since = t5 })
+        say("Pie calcaire : %d souffles acceptés sur 5", acc)
+        H:check(acc == 4, "Pie calcaire : 4 souffles acceptés, la 5e charge refusée par le serveur (" .. acc .. ")")
+        H:press(Hh, KEY.action)
+        H:run(1.0)
+        H:disconnect(Hh)
+        sandbox("Robes", false); sandbox("Progression", false)
+        return "toutes les robes préchargées, robe tirée par le serveur et vue par les autres, Gris + 15 % (joueur et serveur), "
+            .. "endurance, Noir + 1 zombie et + 15 % de portée, Pie 4 charges, option décochée, dragon sans robe → Rouille"
     end }
 
     -- ================================================================ déroulement

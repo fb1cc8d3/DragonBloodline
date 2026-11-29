@@ -388,6 +388,14 @@ function World.m:getCell() return self._proc.cell end
 -- ---------------------------------------------------------------- dessin (clients ; repris de sim_dbl.lua)
 local InventoryItem = Strict.class("InventoryItem")
 function InventoryItem.m:getFullType() return self._ft end
+-- modèle dessiné (InventoryItem.getWorldStaticItem : modData.worldStaticModel posé par setWorldStaticModel, sinon
+-- celui du script de l'objet) ; échelle (setWorldScale, appliquée par ItemModelRenderer.renderMain)
+function InventoryItem.m:setWorldStaticModel(name)
+    if type(name) ~= "string" then error("setWorldStaticModel(nom)", 2) end
+    self._wsm = name
+end
+function InventoryItem.m:getWorldStaticItem() return self._wsm or self._ft end
+function InventoryItem.m:setWorldScale(k) self._scale = k end
 Stubs.InventoryItem = InventoryItem
 
 -- ---------------------------------------------------------------- inventaire (histoire de la 0.4 : la lettre de départ)
@@ -923,25 +931,31 @@ function Stubs.install(proc)
         texCache[path] = t or false
         return t
     end
-    local items = {}
+    -- instanceItem crée un nouvel exemplaire à chaque appel (InventoryItemFactory.CreateItem)
+    local items = setmetatable({}, { __mode = "k" })
     g.instanceItem = function(ft)
         if type(ft) ~= "string" then error("instanceItem : nom attendu", 2) end
         if not proc:modelFrames()[ft] then return nil end
-        items[ft] = items[ft] or InventoryItem.new({ _proc = proc, _ft = ft })
-        return items[ft]
+        local it = InventoryItem.new({ _proc = proc, _ft = ft })
+        items[it] = true
+        return it
     end
     g.Render3DItem = function(...)
         local n = select("#", ...)
         local item, sq, x, y, z, rot = ...
         local bad
         if n ~= 6 then bad = "Render3DItem : " .. n .. " arguments"
-        elseif not (Strict.instanceof(item, "InventoryItem") and item._proc == proc and items[item._ft] == item) then
+        elseif not (Strict.instanceof(item, "InventoryItem") and item._proc == proc and items[item] == true) then
             bad = "Render3DItem : objet non créé par instanceItem dans ce processus"
+        elseif H:modelScripts() and not H:modelScripts()[item:getWorldStaticItem()] then
+            bad = "Render3DItem : modèle inconnu " .. tostring(item:getWorldStaticItem()) .. " (le jeu dessinerait l'icône)"
         elseif not (Strict.instanceof(sq, "IsoGridSquare") and sq._proc == proc) then bad = "Render3DItem : case nil ou étrangère"
         elseif type(x) ~= "number" or type(y) ~= "number" or type(z) ~= "number" then bad = "Render3DItem : position"
         elseif type(rot) ~= "number" or rot < 0 or rot >= 360 then bad = "Render3DItem : angle " .. tostring(rot) end
         if bad then anomaly(proc, bad) end
-        table.insert(proc.frame.calls3D, { key = item._ft, x = x, y = y, z = z, rot = rot })
+        local model = item:getWorldStaticItem()
+        proc.modelsDrawn[model] = (proc.modelsDrawn[model] or 0) + 1
+        table.insert(proc.frame.calls3D, { key = item._ft, model = model, x = x, y = y, z = z, rot = rot })
     end
 end
 

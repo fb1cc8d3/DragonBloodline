@@ -135,7 +135,9 @@ local function onRename(player, id)
     local d = DBL.viewDragon(id)
     if not d then return end
     local current = Dragon.displayName(Dragon.info(d)) or ""
-    local modal = ISTextBox:new(0, 0, 280, 180, getText("ContextMenu_DBL_Rename"), current, nil, onRenameClick,
+    -- titre : « Renommer ton dragon (Noir de gouffre) », la robe traduite (DBL_Robes.lua)
+    local robe = DBL.Robes.displayName(Dragon.info(d) or d)
+    local modal = ISTextBox:new(0, 0, 280, 180, getText("IGUI_DBL_RenameRobe", robe), current, nil, onRenameClick,
         player:getPlayerNum(), id)
     modal:initialise()
     modal:addToUIManager()
@@ -182,7 +184,8 @@ local function onFillWorldMenu(playerNum, context, worldobjects, test)
         end
     end
     if own then
-        context:addOption(getText("ContextMenu_DBL_Rename"), player, onRename, own.id)
+        context:addOption(getText("ContextMenu_DBL_RenameRobe", DBL.Robes.displayName(Dragon.info(own) or own)),
+            player, onRename, own.id)
     end
     if b then
         -- n'importe quel joueur peut monter derrière le dragonnier (sans le trait)

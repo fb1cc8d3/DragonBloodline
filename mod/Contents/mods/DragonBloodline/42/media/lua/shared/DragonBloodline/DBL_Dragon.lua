@@ -20,11 +20,13 @@
 require "DragonBloodline/DBL_Core"
 require "DragonBloodline/DBL_Net"
 require "DragonBloodline/DBL_Skill"
+require "DragonBloodline/DBL_Robes"
 
 local DBL = DragonBloodline
 DBL.Dragon = DBL.Dragon or {}
 local Dragon = DBL.Dragon
 local Skill = DBL.Skill
+local Robes = DBL.Robes
 
 Dragon.NAMES = 30               -- noms IGUI_DBL_DragonName1 à 30 (Translate/*/IG_UI.json), rapport 11 § 6
 Dragon.NAME_MAX = 30            -- caractères au plus pour un nom choisi
@@ -53,7 +55,8 @@ end
 -- Valeurs par défaut (dragons des parties d'avant la 0.4, ou option changée en cours de partie).
 function Dragon.defaults(d)
     if d.stamina == nil then d.stamina = 1 end
-    local max = Dragon.chargesMax()
+    Robes.ensure(d)
+    local max = Dragon.chargesMax(d)
     if d.charges == nil or d.charges > max then d.charges = max end
 end
 
@@ -151,9 +154,10 @@ end
 
 -- ---------------------------------------------------------------- endurance
 -- Le vol vide l'endurance (plus vite en montée et en course) ; posé ou au nid, elle remonte.
--- t : palier du cavalier (Skill.tier) ; hard : montée ou course.
+-- t : palier du cavalier (Skill.tier) ; hard : montée ou course. La robe change la consommation (Rouille × 0,8,
+-- Noir et Gris : endurance 10 % plus courte).
 function Dragon.drain(d, dt, t, hard)
-    local rate = Skill.staminaMult(t) / Dragon.FLIGHT_S
+    local rate = Skill.staminaMult(t) * Robes.stats(d).stamina / Dragon.FLIGHT_S
     if hard then rate = rate * Dragon.HARD_MULT end
     d.stamina = math.max(0, (d.stamina or 1) - rate * dt)
 end
@@ -169,8 +173,11 @@ function Dragon.canTakeOff(info)
 end
 
 -- ---------------------------------------------------------------- charges du souffle
-function Dragon.chargesMax()
-    return math.max(1, math.min(10, math.floor(DBL.sandbox("BreathCharges", 3) + 0.5)))
+-- Charges au plus : l'option, + 1 pour la Pie calcaire (d : le dragon ou sa description ; nil : sans robe).
+function Dragon.chargesMax(d)
+    local n = math.max(1, math.min(10, math.floor(DBL.sandbox("BreathCharges", 3) + 0.5)))
+    if d ~= nil then n = n + Robes.stats(d).charges end
+    return n
 end
 
 -- Heures de jeu pour regagner une charge.
@@ -180,7 +187,7 @@ end
 
 -- +1 charge toutes les 20 minutes de jeu (option), jusqu'au maximum. Renvoie true si une charge est revenue.
 function Dragon.recharge(d, nowH)
-    local max = Dragon.chargesMax()
+    local max = Dragon.chargesMax(d)
     if d.charges == nil or d.charges > max then d.charges = max end
     if d.charges >= max then
         d.chargeAt = nil
@@ -200,7 +207,7 @@ end
 
 -- Un souffle utilise une charge (le minuteur de recharge part du premier souffle après le plein).
 function Dragon.useCharge(d, nowH)
-    local max = Dragon.chargesMax()
+    local max = Dragon.chargesMax(d)
     if (d.charges or max) >= max then d.chargeAt = nowH end
     d.charges = math.max(0, (d.charges or max) - 1)
 end
@@ -242,13 +249,26 @@ function Dragon.breathZombies(ox, oy, alt, reach, hx, hy, maxN)
     return out
 end
 
--- Zombies par souffle (option).
-function Dragon.breathMaxZombies()
-    return math.max(0, math.floor(DBL.sandbox("BreathMaxZombies", 6) + 0.5))
+-- Zombies par souffle (option), + 1 pour le Noir de gouffre (sauf si l'option est à 0 : aucun zombie).
+function Dragon.breathMaxZombies(d)
+    local n = math.max(0, math.floor(DBL.sandbox("BreathMaxZombies", 6) + 0.5))
+    if d ~= nil and n > 0 then n = n + Robes.stats(d).zombies end
+    return n
+end
+
+-- Portée du souffle selon la hauteur au-dessus du sol (8 cases + 0,8 par étage), × celle de la robe (Noir + 15 %).
+function Dragon.breathReach(d, height)
+    return (8.0 + math.max(0, height or 0) * 0.8) * Robes.stats(d).reach
 end
 
 -- Enflamme un zombie (sur le jeu qui le contrôle) ; son feu ne se propage pas (pas de feu de broussailles).
+-- Le zombie est noté (Dragon.ignited : zombie -> heure en ms) : choisi par le serveur, il ne compte pas dans la
+-- limite d'un souffle précédent dont il foule une petite flamme (DBL_Fire.lua, Fire.capGroundFires ; la note est
+-- oubliée après Dragon.IGNITED_MS).
+Dragon.IGNITED_MS = 30000
+Dragon.ignited = Dragon.ignited or {}
 function Dragon.ignite(z)
     z:SetOnFire()
     z:setFireSpreadProbability(0)
+    Dragon.ignited[z] = getTimestampMs()
 end

@@ -22,9 +22,10 @@ dessin animé (flipbook). En chemin :
 
 Sorties (dans le dossier 42/) :
   media/models_X/DragonBloodline/DBLF_<anim>_<NN>.glb    une image = un modèle 3D immobile
-  media/textures/DragonBloodline/DBL_Dragon.png          la texture unique, peinte (1024 x 512, atlas)
+  media/textures/DragonBloodline/DBL_Dragon.png          la texture de la Rouille des collines (1024 x 512, atlas)
+  media/textures/DragonBloodline/DBL_Dragon_<R>.png      les textures des autres robes (0.4.2 : N, G, P ; robes_def.py)
   media/textures/Item_DBL_Dragon.png                     icône des objets cachés (diagnostic)
-  media/scripts/DragonBloodline/DBL_Models3D.txt         un « model » par image
+  media/scripts/DragonBloodline/DBL_Models3D.txt         un « model » par image et par robe (même maillage, autre texture)
   media/scripts/DragonBloodline/DBL_Frames.txt           un objet caché par image (WorldStaticModel)
   media/lua/shared/DragonBloodline/DBL_ModelData.lua     animations, selle et gueule de chaque image
   media/textures/DragonBloodline/DBL_<anim>_<i>_<dir>.png  images 2D de secours (option « objets 3D au sol » coupée)
@@ -46,6 +47,7 @@ from multiprocessing import Pool
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)  # python3 -I n'ajoute pas le dossier du script
 import dragon_peinture as P  # noqa: E402
+import robes_def as RD  # noqa: E402
 
 SRC_DIR = os.path.join(HERE, "sources", "bocdagla_low_poly_dragon")
 SRC_GLB = os.path.join(SRC_DIR, "Dragon2.glb")
@@ -1556,22 +1558,33 @@ def write_text(path, text):
         f.write(text)
 
 
-def model_scripts(frames):
+def robe_suffix(letter):
+    """Suffixe des modèles d'une robe : rien pour la Rouille (noms de la 0.3), « _<lettre> » sinon."""
+    return "" if letter == "R" else "_" + letter
+
+
+def model_scripts(frames, robes=None):
+    """Un modèle par image et par robe : même maillage (.glb, chargé une fois par le jeu pour toutes les
+    textures : AssetManager.load rend l'asset déjà chargé), texture de la robe. robes = [(lettre, texture)]."""
+    robes = robes or [("R", "DBL_Dragon")]
     L = ["/*",
          "    Dragon Bloodline : le dragon en 3D, une image = un modèle immobile (fichier généré par",
          "    make_dragon3d.py, ne pas modifier à la main).",
          "    1 unité du .glb = 1 case : le jeu agrandit les modèles d'objets de 1,5 et undoCoreScale",
-         "    (ModelScript.Load) multiplie scale par 2/3. Texture : une seule, peinte (atlas), pour tout.",
+         "    (ModelScript.Load) multiplie scale par 2/3. Texture : une par robe (atlas peint, mêmes UV) ;",
+         "    le modèle d'une robe s'appelle <image>_<lettre> (sans suffixe : la Rouille des collines). Le Lua le",
+         "    choisit avec item:setWorldStaticModel (DBL_Render.lua) ; l'objet caché reste le même.",
          "*/",
          f"module {MODULE}", "{"]
-    for f in frames:
-        L += [f"    model {f.name}", "    {",
-              f"        mesh = {MODULE}/{f.name},",
-              f"        texture = {MODULE}/DBL_Dragon,",
-              "        static = true,",
-              "        scale = 1.0,",
-              "        undoCoreScale = true,",
-              "    }", ""]
+    for letter, tex in robes:
+        for f in frames:
+            L += [f"    model {f.name}{robe_suffix(letter)}", "    {",
+                  f"        mesh = {MODULE}/{f.name},",
+                  f"        texture = {MODULE}/{tex},",
+                  "        static = true,",
+                  "        scale = 1.0,",
+                  "        undoCoreScale = true,",
+                  "    }", ""]
     L += ["}", ""]
     return "\n".join(L)
 
@@ -1599,7 +1612,7 @@ def lua_num(x):
     return "0.000" if s == "-0.000" else s
 
 
-def model_data(frames_by_anim, info, idle_saddle):
+def model_data(frames_by_anim, info, idle_saddle, robes=None):
     L = ["-- Fichier généré par make_dragon3d.py : ne pas modifier à la main.",
          "-- Le dragon 3D : animations (une image = un objet caché dessiné par Render3DItem), et pour chaque",
          "-- image la selle (hanches du cavalier = position du joueur) et la gueule (sortie du feu).",
@@ -1626,8 +1639,11 @@ def model_data(frames_by_anim, info, idle_saddle):
             m = contract_point(f.mouth)
             L.append(f'        ["{MODULE}.{f.name}"] = {{ saddle = {{ x = {lua_num(s[0])}, y = {lua_num(s[1])}, z = {lua_num(s[2])} }}, '
                      f'mouth = {{ x = {lua_num(m[0])}, y = {lua_num(m[1])}, z = {lua_num(m[2])} }} }},')
-    L += ["    },",
-          "    yawOffsetDeg = 0, yawSign = 1,   -- Render3DItem rotation = yawOffsetDeg + yawSign * headingDeg",
+    L += ["    },"]
+    letters = [r[0] for r in (robes or [("R", "DBL_Dragon")])]
+    L.append("    robeModels = { " + ", ".join(f'{k} = "{robe_suffix(k)}"' for k in letters)
+             + " },  -- model name = frame item name .. suffix (DBL_Models3D.txt)")
+    L += ["    yawOffsetDeg = 0, yawSign = 1,   -- Render3DItem rotation = yawOffsetDeg + yawSign * headingDeg",
           f"    wingspan = {WINGSPAN:.1f},        -- tiles, for the 2D ground shadow",
           f"    saddleHeightIdle = {lua_num(contract_point(idle_saddle)[2])},  -- levels above the ground, idle pose",
           "}", ""]
@@ -1800,19 +1816,29 @@ def main():
         if re.match(r"^DBLF_.*\.glb$", fn) and fn not in keep:
             os.remove(os.path.join(mdir, fn))
 
-    # 2. texture peinte (atlas)
-    rgb = P.make_texture(rig.paint, TEX_W, TEX_H, UV_PAD, paint_palette(palette))
-    tex_rgb = rgb
-    if flip_v:
-        tex_rgb = b"".join(rgb[(TEX_H - 1 - y) * TEX_W * 3:(TEX_H - y) * TEX_W * 3] for y in range(TEX_H))
-    P.write_png_rgb(os.path.join(tdir, "DBL_Dragon.png"), TEX_W, TEX_H, tex_rgb)
+    # 2. textures peintes (atlas) : une par robe. L'atlas et l'occlusion se préparent une fois (le plus long),
+    #    puis chaque robe est peinte (robes_def.py). La Rouille (R) garde la palette de --palette (par défaut la
+    #    rouille de la 0.3.1 : même texture, octet pour octet) et le nom DBL_Dragon.png.
+    prep = P.prepare_texture(rig.paint, TEX_W, TEX_H, UV_PAD)
+    robes = []
+    rgb = None
+    for letter, rid, tname in RD.ROBES_JEU:
+        pal = paint_palette(palette) if letter == "R" else RD.palette(rid)
+        out = P.paint_texture(rig.paint, prep, pal)
+        if letter == "R":
+            rgb = out
+        tex_rgb = out
+        if flip_v:
+            tex_rgb = b"".join(out[(TEX_H - 1 - y) * TEX_W * 3:(TEX_H - y) * TEX_W * 3] for y in range(TEX_H))
+        P.write_png_rgb(os.path.join(tdir, tname + ".png"), TEX_W, TEX_H, tex_rgb)
+        robes.append((letter, tname))
     cols = Skin(Texture(TEX_W, TEX_H, rgb), uv)
 
     # 3. scripts et données Lua
-    write_text(os.path.join(sdir, "DBL_Models3D.txt"), model_scripts(order))
+    write_text(os.path.join(sdir, "DBL_Models3D.txt"), model_scripts(order, robes))
     write_text(os.path.join(sdir, "DBL_Frames.txt"), item_scripts(order))
     idle0 = frames_by_anim["idle"][0]
-    write_text(os.path.join(ldir, "DBL_ModelData.lua"), model_data(frames_by_anim, info, idle0.saddle))
+    write_text(os.path.join(ldir, "DBL_ModelData.lua"), model_data(frames_by_anim, info, idle0.saddle, robes))
 
     with Pool() as pool:
         # 4. icône des objets cachés (n'apparaît que si le modèle ne se charge pas)
@@ -1853,7 +1879,8 @@ def main():
     tsize = os.path.getsize(os.path.join(tdir, "DBL_Dragon.png"))
     print(f"{len(order)} images 3D ({sizes[0]} sommets, {sizes[1]} triangles chacune, dont selle "
           f"{rig.n_saddle_verts} sommets), {total / 1e6:.2f} Mo de .glb ; texture {TEX_W} x {TEX_H} "
-          f"({tsize / 1e3:.0f} Ko, {rig.n_charts} îlots, {rig.uv_scale / rig.S:.0f} pixels par case sur la peau) ; "
+          f"({tsize / 1e3:.0f} Ko, {rig.n_charts} îlots, {rig.uv_scale / rig.S:.0f} pixels par case sur la peau), "
+          f"{len(robes)} robes ; "
           f"{len(jobs)} images 2D ; selle au repos {contract_point(idle0.saddle)[2]:.3f} étage ; "
           f"échelle {rig.S:.4f} case/unité")
 

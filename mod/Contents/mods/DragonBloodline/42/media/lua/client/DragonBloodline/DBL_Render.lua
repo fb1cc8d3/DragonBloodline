@@ -21,10 +21,19 @@
 -- déduit : origine = selle - R(cap) · selle de référence de l'animation (points en cases : x vers
 -- l'avant, y vers la gauche du dragon ; z en étages). La selle de l'image affichée bouge donc un peu
 -- autour de (d.x, d.y, d.z) (Render.saddleWorld) et le cavalier y est posé (DBL_Ride.lua).
+--
+-- Robes (0.4.2, DBL_Robes.lua) : même objet caché par image, mais un exemplaire par (image, robe), dont le modèle est
+-- changé par item:setWorldStaticModel("<image>_<lettre>") (InventoryItem.getWorldStaticItem lit d'abord
+-- modData.worldStaticModel ; le modèle de la robe a la même maillage et une autre texture, DBL_Models3D.txt).
+-- Toutes les robes sont préchargées (sinon un dragon d'une robe pas encore chargée serait invisible un moment :
+-- Render3DItem ne dessine rien tant que le modèle charge). Les points (selle, gueule), l'échelle et les images 2D
+-- viennent de la forme de la robe (aujourd'hui une seule : le modèle actuel). Images 2D de secours : la Rouille
+-- pour toutes les robes.
 
 require "DragonBloodline/DBL_Core"
 require "DragonBloodline/DBL_Net"
 require "DragonBloodline/DBL_World"
+require "DragonBloodline/DBL_Robes"
 
 local DBL = DragonBloodline
 DBL.Render = DBL.Render or {}
@@ -50,6 +59,10 @@ Render.drawn3D = {}          -- [id du dragon] = heure (ms) du dernier dessin en
 
 local function model() return DragonBloodline.MODEL end
 local function sprites() return DragonBloodline.SPRITES end
+local Robes = DBL.Robes
+-- Les données de la forme de ce dragon (sa robe), et son échelle.
+local function modelOf(d) return Robes.model(d) end
+local function spritesOf(d) return Robes.sprites(d) end
 
 local logged = {}
 local function logOnce(key, msg)
@@ -68,11 +81,16 @@ local function heading(d)
     return hx / l, hy / l
 end
 
--- Selle de référence d'une animation : la moyenne des selles de ses images (calculée une fois).
-local refCache = { model = nil, list = {} }
-local function refOf(anim)
-    local M = model()
-    if refCache.model ~= M then refCache.model, refCache.list = M, {} end
+-- Selle de référence d'une animation : la moyenne des selles de ses images (calculée une fois par forme).
+-- Points de la forme (avant l'échelle de la forme).
+local refCaches = {}
+local function refOf(anim, M, d)
+    local key = M or "none"
+    local refCache = refCaches[key]
+    if not refCache then
+        refCache = { list = {} }
+        refCaches[key] = refCache
+    end
     local r = refCache.list[anim]
     if r then return r end
     r = { x = 0, y = 0, z = 0 }
@@ -86,7 +104,7 @@ local function refOf(anim)
         end
     end
     if n > 0 then r.x, r.y, r.z = r.x / n, r.y / n, r.z / n
-    else r.z = DBL.saddleLevels() end
+    else r.z = DBL.saddleLevels(d) / Robes.scale(d) end
     refCache.list[anim] = r
     return r
 end
@@ -102,22 +120,25 @@ function Render.geometry(d)
     local hx, hy = heading(d)
     g.anim, g.frame, g.n, g.key, g.progress = pose.anim, pose.frame, pose.n or 1, pose.key, pose.progress
     g.hx, g.hy = hx, hy
-    local M = model()
+    local M = modelOf(d)
+    local k = Robes.scale(d)
+    g.scale = k
     local pts = M and M.points and pose.key and M.points[pose.key]
-    local sd = pts and pts.saddle
+    local sd0 = pts and pts.saddle
     g.pts = pts
-    if not sd then
+    if not sd0 then
         g.ox, g.oy, g.oz = d.x, d.y, d.z
         g.sx, g.sy, g.sz = d.x, d.y, d.z
         return g
     end
+    local sd = { x = sd0.x * k, y = sd0.y * k, z = sd0.z * k }     -- points × échelle de la forme
     local rx, ry, rz
     if TRACKED[pose.anim] then
         rx, ry, rz = sd.x, sd.y, sd.z
     else
-        local ref = refOf(pose.anim)
-        rx, ry, rz = ref.x, ref.y, ref.z
-        if ANCHORED[pose.anim] then rz = DBL.saddleLevels() end
+        local ref = refOf(pose.anim, M, d)
+        rx, ry, rz = ref.x * k, ref.y * k, ref.z * k
+        if ANCHORED[pose.anim] then rz = DBL.saddleLevels(d) end
     end
     -- avant = (hx, hy), gauche = (hy, -hx)
     g.ox = d.x - (hx * rx + hy * ry)
@@ -129,30 +150,34 @@ function Render.geometry(d)
     return g
 end
 
--- Selle de l'image affichée, dans le monde (x, y en cases, z en étages) : là où s'assoit le cavalier.
+-- Selle de l'image affichée, dans le monde (x, y en cases, z en étages) : là où s'assoit le cavalier (+ la hauteur
+-- du cavalier de la forme, 0 aujourd'hui).
 function Render.saddleWorld(d)
     local g = Render.geometry(d)
-    return { x = g.sx, y = g.sy, z = g.sz }
+    return { x = g.sx, y = g.sy, z = g.sz + Robes.riderLift(d) }
 end
 
 -- Gueule de l'image affichée, dans le monde (x, y en cases, z en étages) : d'où part le feu.
 function Render.mouthWorld(d)
     local g = Render.geometry(d)
-    local m = g.pts and g.pts.mouth
-    if not m then
+    local m0 = g.pts and g.pts.mouth
+    if not m0 then
         return { x = d.x + g.hx * 3.0, y = d.y + g.hy * 3.0, z = d.z }
     end
+    local k = g.scale or 1.0
+    local m = { x = m0.x * k, y = m0.y * k, z = m0.z * k }
     return { x = g.ox + g.hx * m.x + g.hy * m.y, y = g.oy + g.hy * m.x - g.hx * m.y, z = g.oz + m.z }
 end
 
 -- Angle donné à Render3DItem : MODEL.yawOffsetDeg + MODEL.yawSign * cap (en degrés), ramené dans [0, 360)
 -- (un angle négatif ferait passer le jeu par une image en cache au lieu du dessin 3D direct).
 function Render.rotation(d)
-    local M = model() or {}
+    local M = modelOf(d) or {}
     local hx, hy = heading(d)
     local r = (M.yawOffsetDeg or 0) + (M.yawSign or 1) * math.deg(math.atan2(hy, hx))
     r = r % 360
     if r < 0 then r = r + 360 end
+    if r >= 360 then r = 0 end        -- (un cap de -1e-14 degré donne 360 après l'arrondi)
     return r
 end
 
@@ -184,20 +209,30 @@ local function onScreen(x, y, z, r, sw, sh)
     return sx + r > 0 and sx - r < sw and sy + r > 0 and sy - r < sh
 end
 
-local function wingspan()
-    local M, S = model(), sprites()
-    return (M and M.wingspan) or (S and S.wingspan) or 8.0
+local function wingspan(d)
+    local M, S
+    if d then M, S = modelOf(d), spritesOf(d) else M, S = model(), sprites() end
+    return ((M and M.wingspan) or (S and S.wingspan) or 8.0) * (d and Robes.scale(d) or 1.0)
 end
 
 -- ---------------------------------------------------------------- 3D
+-- Un exemplaire de l'objet caché de l'image key pour la robe robe (forme M, échelle scale) : son modèle est celui
+-- de la robe (« <image>_<lettre> »). Un exemplaire par nom de modèle.
 local items = {}
-local function itemFor(key)
-    local it = items[key]
+local function itemFor(key, robe, M, scale)
+    robe = robe or "R"
+    local name = Robes.modelName(key, robe, M)
+    local it = items[name]
     if it == nil then
-        local ok, res = pcall(function() return instanceItem(key) end)
+        local ok, res = pcall(function()
+            local o = instanceItem(key)
+            if o and name ~= key then o:setWorldStaticModel(name) end
+            if o and scale and scale ~= 1.0 then o:setWorldScale(scale) end
+            return o
+        end)
         it = (ok and res) or false
-        items[key] = it
-        if not it then DBL.log("3D model item missing: " .. tostring(key)) end
+        items[name] = it
+        if not it then DBL.log("3D model item missing: " .. tostring(name)) end
     end
     return it or nil
 end
@@ -209,25 +244,31 @@ end
 -- secondes ; d'ici là, le dragon est dessiné en 2D.
 local warm = { model = nil, done = false, list = nil, i = 0, calls = 0, untilMs = nil }
 local function warmup(player, square)
-    local M = model()
-    if warm.model ~= M then
-        warm = { model = M, done = false, list = nil, i = 0, calls = 0, untilMs = nil }
+    local M0 = model()
+    if warm.model ~= M0 then
+        warm = { model = M0, done = false, list = nil, i = 0, calls = 0, untilMs = nil }
     end
     if warm.done then return true end
     if not warm.list then
+        -- toutes les images de toutes les robes (chaque robe dans sa forme)
         warm.list = {}
         local seen = {}
-        for _, a in pairs((M and M.anims) or {}) do
-            for _, key in ipairs(a.frames or {}) do
-                if not seen[key] then
-                    seen[key] = true
-                    local it = itemFor(key)
-                    if it then table.insert(warm.list, it) end
+        for _, robe in ipairs(Robes.ORDER) do
+            local sh = Robes.SHAPES[Robes.LIST[robe].shape] or Robes.SHAPES.base
+            local M = sh.model()
+            for _, a in pairs((M and M.anims) or {}) do
+                for _, key in ipairs(a.frames or {}) do
+                    local name = Robes.modelName(key, robe, M)
+                    if not seen[name] then
+                        seen[name] = true
+                        local it = itemFor(key, robe, M, sh.scale)
+                        if it then table.insert(warm.list, it) end
+                    end
                 end
             end
         end
         warm.startMs = getTimestampMs()
-        DBL.log("3D: preloading " .. #warm.list .. " dragon model frames")
+        DBL.log("3D: preloading " .. #warm.list .. " dragon model frames (all robes)")
     end
     local list = warm.list
     if #list == 0 then
@@ -278,13 +319,13 @@ function Render.drawWorld(playerIndex, x, y, z, square)
     local ppm = screenScale(player)
     if not ppm then return end
     local sw, sh = core:getScreenWidth(), core:getScreenHeight()
-    local margin = wingspan() * ppm * 1.5
     local now = getTimestampMs()
     for _, d in ipairs(DBL.viewDragons()) do
         local drawn = false
         if d.state ~= "away" then
             local g = Render.geometry(d)
-            local item = g.key and itemFor(g.key)
+            local margin = wingspan(d) * ppm * 1.5
+            local item = g.key and itemFor(g.key, Robes.of(d), modelOf(d), Robes.scale(d))
             if item and onScreen(g.ox, g.oy, g.oz, margin, sw, sh) then
                 local sq = lightSquare(d)
                 if sq then
@@ -335,9 +376,9 @@ local function weather()
 end
 Render.weather = weather
 
--- Images 2D de l'animation 3D choisie : nom, liste des images (ou nil).
-local function spriteFrames(anim)
-    local S = sprites()
+-- Images 2D de l'animation 3D choisie : nom, liste des images (ou nil). S : les images de la forme du dragon.
+local function spriteFrames(anim, S)
+    S = S or sprites()
     if not (S and S.anims) then return nil end
     local name = SPRITE_ANIM[anim] or "fly"
     if S.anims[name] and #S.anims[name] > 0 then return name, S.anims[name] end
@@ -346,7 +387,7 @@ local function spriteFrames(anim)
 end
 
 local function draw2D(d, g, scale, light, alpha, sw, sh)
-    local name, frames = spriteFrames(g.anim)
+    local name, frames = spriteFrames(g.anim, spritesOf(d))
     if not frames then
         logOnce("nosprites", "2D: no sprite data (DBL_SpriteData.lua)")
         return
@@ -400,8 +441,6 @@ function Render.draw()
     local core = getCore()
     local sw, sh = core:getScreenWidth(), core:getScreenHeight()
     local light, fogAlpha = weather()
-    local span = wingspan()
-    local saddle = DBL.saddleLevels()
 
     -- ombres au sol : seulement en vol à plus d'un étage du sol (dessinées par-dessus tout, donc jamais
     -- sous un dragon posé), de plus en plus visibles en montant, puis de plus en plus pâles très haut
@@ -409,7 +448,8 @@ function Render.draw()
     if shadow then
         for _, d in ipairs(list) do
             local g = DBL.floorZ(d.x, d.y, d.z)
-            local h = d.z - saddle - g
+            local h = d.z - DBL.saddleLevels(d) - g
+            local span = wingspan(d)
             local fade = math.max(0, math.min(1, h - 1.0))
             if fade > 0 then
                 local a = 0.45 * fade * math.max(0.2, 1 - h / 9) * fogAlpha * light
@@ -423,14 +463,14 @@ function Render.draw()
     end
 
     -- dragons en 2D : option 3D décochée, modèle absent ou pas encore chargé, dragon pas dessiné en 3D
-    local S = sprites()
-    local scale = ppm / ((S and S.pxPerMeter) or 48)
     local now = getTimestampMs()
     local use3D = core:isOption3DGroundItem()
     depthSort(list)
     for _, d in ipairs(list) do
         local t3 = use3D and Render.drawn3D[d.id]
         if not (t3 and now - t3 < RECENT_MS) then
+            local S = spritesOf(d)
+            local scale = ppm / ((S and S.pxPerMeter) or 48) * Robes.scale(d)
             draw2D(d, Render.geometry(d), scale, light, fogAlpha, sw, sh)
         end
     end

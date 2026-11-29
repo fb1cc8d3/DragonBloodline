@@ -25,6 +25,7 @@ require "DragonBloodline/DBL_Net"
 require "DragonBloodline/DBL_Sim"
 require "DragonBloodline/DBL_Skill"
 require "DragonBloodline/DBL_Dragon"
+require "DragonBloodline/DBL_Robes"
 
 local DBL = DragonBloodline
 DBL.Server = DBL.Server or {}
@@ -33,6 +34,7 @@ local Sim = DBL.Sim
 local Net = DBL.Net
 local Skill = DBL.Skill
 local Dragon = DBL.Dragon
+local Robes = DBL.Robes
 
 local ST_PERIOD = 0.25          -- état des dragons envoyé 4 fois par seconde
 local RIDE_MIN_MS = 80          -- en moyenne, au plus un message « ride » toutes les 80 ms par joueur...
@@ -40,7 +42,7 @@ local RIDE_BURST = 2            -- ... avec 2 d'avance permis (le réseau en rap
 local RIDE_JUMP = 8             -- saut maximal (cases) d'un état « ride » au suivant...
 local RIDE_SPEED_MAX = 15       -- ... ou ce qu'on parcourt à 15 cases/s depuis le dernier état accepté
 local BREATH_MARGIN_MS = 500    -- délai entre deux souffles : celui du palier (3 à 6 s), moins 0,5 s pour le réseau
-local BREATH_REACH_MAX = 16     -- portée maximale d'un souffle (8 + 0,8 par étage d'altitude, et une marge)
+local BREATH_REACH_MAX = 16     -- portée maximale d'un souffle (8 + 0,8 par étage d'altitude, et une marge), × robe
 local BURN_MAX = 4              -- vrais feux au plus par souffle
 local BURN_DELAY = 0.35         -- secondes : le temps que le jet arrive
 local CALL_MIN_MS = 5000        -- au plus un appel toutes les 5 s par joueur (le jeu en impose 10)
@@ -124,7 +126,8 @@ end
 function Server.encode(d)
     local r = rt(d)
     local e = { i = d.id, s = d.state, x = d.x, y = d.y, z = d.z, a = d.hx, b = d.hy, u = r.vx, w = r.vy, v = r.vz,
-                m = d.motion, f = d.flap, g = d.ground or 0, wd = d.wild, r = d.r, p = d.p, n = r.n }
+                m = d.motion, f = d.flap, g = d.ground or 0, wd = d.wild, r = d.r, p = d.p, n = r.n,
+                ro = d.robe or "R" }
     if d.r ~= nil then e.cp = Sim.passengerAllowed(d) end
     return e
 end
@@ -147,7 +150,7 @@ function Server.sendStats(d, force)
     r.statsMs, r.sentSt, r.sentCh = now, st, d.charges
     r.statsQ = r.statsQ + 1
     DBL.toClients("dst", { i = d.id, q = r.statsQ, nk = d.nameId, nm = d.name, st = st, ti = d.tired == true,
-                           ch = d.charges, cx = Dragon.chargesMax() }, p)
+                           ch = d.charges, cx = Dragon.chargesMax(d), ro = d.robe or "R" }, p)
 end
 
 -- Le dragon du compte de ce dragonnier, créé s'il n'en a pas (à son nid). Parties d'avant la 0.4 : il reçoit
@@ -596,14 +599,14 @@ function H.dismount(player, args)
     local claimed = Net.num(args.g)
     if claimed then claimed = math.floor(claimed) end
     local ground = groundAt(x, y, z, claimed)
-    if z > ground + DBL.saddleLevels() + 0.1 then
+    if z > ground + DBL.saddleLevels(d) + 0.1 then
         reply(player, "dismount", false, "IGUI_DBL_LandFirst")
         DBL.log(string.format("dismount by %s refused: dragon #%d not landed (z=%.2f, ground %d)", who(player), d.id, z, ground))
         return
     end
     d.x, d.y = x, y
     d.ground = ground
-    d.z = ground + DBL.saddleLevels()
+    d.z = ground + DBL.saddleLevels(d)
     d.restUntil = DBL.hours() + 2.0
     d.r, d.rn, d.p, d.pn = nil, nil, nil, nil
     d.motion, d.flap = nil, nil
@@ -613,9 +616,10 @@ function H.dismount(player, args)
     DBL.log(string.format("dismount by %s from dragon #%d accepted", who(player), d.id))
 end
 
--- Vitesse horizontale permise au palier t (cases par seconde), course comprise si elle est débloquée.
-function Server.maxSpeed(t)
-    local v = DBL.FLIGHT_SPEED * DBL.sandbox("FlightSpeed", 1.0) * Skill.speedMult(t)
+-- Vitesse horizontale permise au palier t (cases par seconde), course comprise si elle est débloquée, × celle de la
+-- robe du dragon d (Gris de rivière + 15 %).
+function Server.maxSpeed(t, d)
+    local v = DBL.FLIGHT_SPEED * DBL.sandbox("FlightSpeed", 1.0) * Skill.speedMult(t) * Robes.stats(d).speed
     if Skill.canRun(t) then v = v * DBL.RUN_BOOST end
     if DBL.mode() ~= "sp" then v = math.min(v, DBL.MP_SPEED_MAX) end
     return v
@@ -636,10 +640,10 @@ end
 -- Renvoie x, y, z, le sol et la vitesse (u, w) gardés.
 function Server.limitRide(d, player, x, y, z, args, elapsed, st)
     local t = Skill.tier(player)
-    local saddle = DBL.saddleLevels()
+    local saddle = DBL.saddleLevels(d)
     local dt = math.max(0.1, elapsed)
     local jump = DBL.dist2(d.x, d.y, x, y)
-    local allowed = Server.maxSpeed(t) * SPEED_MARGIN * dt + 1.5
+    local allowed = Server.maxSpeed(t, d) * SPEED_MARGIN * dt + 1.5
     if jump > allowed then
         local k = allowed / jump
         x, y = d.x + (x - d.x) * k, d.y + (y - d.y) * k
@@ -651,7 +655,7 @@ function Server.limitRide(d, player, x, y, z, args, elapsed, st)
     if claimed then claimed = math.floor(claimed) end
     local ground = groundAt(x, y, z, claimed)
     local u, w = Net.num(args.u) or 0, Net.num(args.w) or 0
-    local v, vmax = math.sqrt(u * u + w * w), Server.maxSpeed(t)
+    local v, vmax = math.sqrt(u * u + w * w), Server.maxSpeed(t, d)
     if v > vmax then u, w = u * vmax / v, w * vmax / v end
     local feet = Sim.feetNeeded(x, y, u, w, ground)
     local roofAlt = feet and (feet + saddle) or -1
@@ -727,7 +731,7 @@ function H.ride(player, args)
     r.rq = r.rq + 1
     st.ok = st.ok + 1
     local out = { i = d.id, q = r.rq, x = d.x, y = d.y, z = d.z, a = d.hx, b = d.hy, u = r.vx, w = r.vy,
-                  m = d.motion, f = d.flap, g = d.ground or 0 }
+                  m = d.motion, f = d.flap, g = d.ground or 0, ro = d.robe or "R" }
     st.sent = st.sent + DBL.toNear("rs", out, d.x, d.y, Net.NEAR, player)
 end
 
@@ -816,8 +820,8 @@ function H.breath(player, args)
         return
     end
     -- portée : celle que donne la hauteur du dragon (8 + 0,8 par étage au-dessus du sol), + 1 de marge
-    local own = 8 + math.max(0, d.z - (d.ground or 0)) * 0.8
-    reach = math.max(1, math.min(BREATH_REACH_MAX, reach, own + 1))
+    local own = Dragon.breathReach(d, d.z - (d.ground or 0))
+    reach = math.max(1, math.min(BREATH_REACH_MAX * Robes.stats(d).reach, reach, own + 1))
     if DBL.dist2(d.x, d.y, x, y) > reach + 2 + slack() then
         DBL.log(string.format("breath #%d ignored: aim point %.1f tiles away (reach %.1f)", d.id, DBL.dist2(d.x, d.y, x, y), reach))
         Server.sendStats(d, true)
@@ -841,7 +845,7 @@ function H.breath(player, args)
     local ox, oy = Net.num(args.ox), Net.num(args.oy)
     if not (ox and oy) or DBL.dist2(ox, oy, d.x, d.y) > 3 + slack() then ox, oy = d.x, d.y end
     -- zombies touchés : choisis ici, enflammés par le jeu qui les contrôle
-    local zs = Dragon.breathZombies(ox, oy, d.z, reach, hx, hy, Dragon.breathMaxZombies())
+    local zs = Dragon.breathZombies(ox, oy, d.z, reach, hx, hy, Dragon.breathMaxZombies(d))
     local ids = {}
     if DBL.mode() == "server" then
         for _, zz in ipairs(zs) do
@@ -996,7 +1000,7 @@ function Server.mountedStep(d, dt)
     else
         if not r.air then r.air, r.airT = true, 0 end
         r.airT = r.airT + dt
-        local base = DBL.FLIGHT_SPEED * DBL.sandbox("FlightSpeed", 1.0) * Skill.speedMult(t)
+        local base = DBL.FLIGHT_SPEED * DBL.sandbox("FlightSpeed", 1.0) * Skill.speedMult(t) * Robes.stats(d).speed
         local hard = r.vs > 0.6 or r.hs > base * 1.15
         Dragon.drain(d, dt, t, hard)
         r.flightAcc = r.flightAcc + dt
@@ -1062,6 +1066,7 @@ local function step(dt)
         Sim.census()
     end
     for _, d in ipairs(DBL.dragons()) do
+        Robes.ensure(d)                                -- dragon d'avant la 0.4.2 (sauvage aussi) : Rouille
         if d.state ~= "mounted" then
             local player = Sim.focus(d, players)
             if player then

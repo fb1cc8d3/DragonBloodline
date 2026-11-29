@@ -100,6 +100,8 @@ local function applyState(e, q, now)
     local seatMoved = applySeat(rp, Net.num(e.r), Net.num(e.p), Net.num(e.n))
     -- passager permis par le palier du cavalier (0.4) : écrit aussi dans la copie que ce joueur monte
     if e.cp ~= nil then rp.cp = e.cp == true end
+    -- robe (0.4.2) : aussi dans la copie que ce joueur monte (dessin, vitesse ressentie)
+    if type(e.ro) == "string" then rp.robe = e.ro end
     if not isMine(rp) then
         rp.state = type(e.s) == "string" and e.s or rp.state
         rp.wild = e.wd == true
@@ -144,6 +146,7 @@ local function applyRide(args, now)
     rp.state = "mounted"
     rp.motion = type(args.m) == "string" and args.m or "fly"
     rp.flap = Net.num(args.f) or 1
+    if type(args.ro) == "string" then rp.robe = args.ro end
     rp.ground = Net.num(args.g) or rp.ground
     local s = { t = now, x = x, y = y, z = z, hx = Net.num(args.a) or rp.hx, hy = Net.num(args.b) or rp.hy,
                 vx = Net.num(args.u) or 0, vy = Net.num(args.w) or 0 }
@@ -198,7 +201,7 @@ local function predict(rp, dt)
         local step = math.min(dt, rp.predict)
         rp.predict = rp.predict - step
         local mx, my, mz = rp.svx * step, rp.svy * step, rp.svz * step
-        local lowest = (rp.ground or 0) + DBL.saddleLevels()         -- jamais sous le sol en descendant
+        local lowest = (rp.ground or 0) + DBL.saddleLevels(rp)       -- jamais sous le sol en descendant
         rp.sx, rp.sy, rp.sz = rp.sx + mx, rp.sy + my, math.max(math.min(rp.sz, lowest), rp.sz + mz)
         rp.x, rp.y, rp.z = rp.x + mx, rp.y + my, math.max(math.min(rp.z, lowest), rp.z + mz)
         rp.vx, rp.vy, rp.vz = rp.svx, rp.svy, rp.svz
@@ -400,6 +403,7 @@ function H.dst(args)
     m.tired = args.ti == true
     m.charges = Net.num(args.ch) or m.charges or 0
     m.chargesMax = Net.num(args.cx) or m.chargesMax
+    if type(args.ro) == "string" then m.robe = args.ro end
     DBL.logEvery("dst", 5000, string.format("own dragon #%d: stamina %.0f/100%s, %d/%d charge(s)", id, m.stamina * 100,
         m.tired and " (exhausted)" or "", m.charges, m.chargesMax or 0))
 end

@@ -1,10 +1,10 @@
 # Mutations du mod Dragon Bloodline 0.4 : chaque règle importante (paliers, XP, endurance, charges, propriétaire,
-# nid, partie 0.3, option Progression, corrections de la relecture) est cassée dans une COPIE des dossiers
+# nid, partie 0.3, option Progression, corrections de la relecture, robes et formes) est cassée dans une COPIE des dossiers
 # media/lua et media/scripts (le dépôt n'est jamais modifié ; les autres dossiers de media/ sont des liens) ; le banc
 # indiqué doit échouer, sur une vérification (une erreur Lua ne compte pas : « ERREUR LUA »).
 # Usage : python3 -I tests/mutations_04.py <dépôt> <dossier de sortie, hors du dépôt> [numéros…]
 # Résultat : une ligne par mutation (« attrapée » + le message d'échec du banc) et <sortie>/result.json.
-# Le 2026-11-29 : 33 mutations, 33 attrapées ; après la relecture : voir le rapport M2.
+# Le 2026-11-29 : 33 mutations, 33 attrapées ; après la relecture : voir le rapport M2 ; robes (0.4.2) : rapport M3.
 import os, shutil, subprocess, sys, json
 WT, OUT = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2])
 ONLY = set(int(a) for a in sys.argv[3:])
@@ -14,6 +14,8 @@ R = "lua/client/DragonBloodline/DBL_Ride.lua"; SV = "lua/server/DragonBloodline/
 SIM = "lua/shared/DragonBloodline/DBL_Sim.lua"; DR = "lua/shared/DragonBloodline/DBL_Dragon.lua"
 SK = "lua/shared/DragonBloodline/DBL_Skill.lua"; NC = "lua/client/DragonBloodline/DBL_NetClient.lua"
 FI = "lua/client/DragonBloodline/DBL_Fire.lua"; LT = "scripts/DragonBloodline/DBL_Lore.txt"
+RB = "lua/shared/DragonBloodline/DBL_Robes.lua"; CO = "lua/shared/DragonBloodline/DBL_Core.lua"
+RE = "lua/client/DragonBloodline/DBL_Render.lua"
 SOLO, MP, LORE = "solo", "mp", "lore"
 # (nom, fichier, [(ancien, nouveau), …] ou (ancien, nouveau), banc, scénario MP)
 M = [
@@ -27,7 +29,7 @@ M = [
  ("serveur : pas de délai entre deux souffles (MP)", SV, ("    if now - r.breathMs < cooldownMs then", "    if false then"), MP, "m"),
  ("les souffles n'usent pas de charge", SV, ("    Dragon.useCharge(d, nowH)\n", ""), SOLO, None),
  ("serveur : souffle sans charge accepté", SV, ("    if (d.charges or 0) < 1 then", "    if false then"), MP, "m"),
- ("pas de plafond de zombies par souffle", SV, ("Dragon.breathMaxZombies())", "99)"), SOLO, None),
+ ("pas de plafond de zombies par souffle", SV, ("Dragon.breathMaxZombies(d))", "99)"), SOLO, None),
  ("zombies à l'abri touchés", DR, ("\n                and not Dragon.underCover(cell, z:getX(), z:getY(), z:getZ()) then", " then"), SOLO, None),
  ("XP d'appel sans limite d'une heure", SV, ("if d.callXpAt == nil or nowH - d.callXpAt >= Skill.XP_CALL_EVERY_H then", "if true then"), MP, "k"),
  ("XP d'atterrissage aussi pour un petit saut", SV, ("if rider and r.airT >= Skill.XP_LANDING_MIN_S and not r.forced then", "if rider and not r.forced then"), SOLO, None),
@@ -69,6 +71,37 @@ M = [
  ("9. petites flammes hors de la limite du souffle", FI, ("local ok, err = pcall(Fire.capGroundFires)", "local ok, err = true, nil"), SOLO, None),
  ("b. Progression décochée pas comme au niveau 10", SK, ("    if not Skill.on() then return 10 end", "    if not Skill.on() then return 9 end"), SOLO, None),
  ("a. Manuel I aux niveaux 1-2", LT, ("        LvlSkillTrained = 3,", "        LvlSkillTrained = 1,"), LORE, None),
+ # ---- robes (0.4.2)
+ ("robes : tirage sans les poids", RB, ("        acc = acc + Robes.LIST[id].weight", "        acc = acc + 25"), SOLO, None),
+ ("robes : pas tirée à la création (toujours Rouille)", CO, ("d.robe = (DBL.Robes and DBL.Robes.roll) and DBL.Robes.roll() or \"R\"", "d.robe = \"R\""), SOLO, None),
+ ("robes : pas envoyée dans l'état des dragons (st)", SV, ("n = r.n,\n                ro = d.robe or \"R\" }", "n = r.n }"), MP, "q"),
+ ("robes : pas envoyée au propriétaire (dst)", SV, ("cx = Dragon.chargesMax(d), ro = d.robe or \"R\" }", "cx = Dragon.chargesMax(d) }"), MP, "q"),
+ ("robes : reçue mais ignorée par les autres jeux (st)", NC, ("    if type(e.ro) == \"string\" then rp.robe = e.ro end\n", ""), MP, "q"),
+ ("robes : dessin sans la robe", RE, ("itemFor(g.key, Robes.of(d), modelOf(d), Robes.scale(d))", "itemFor(g.key, \"R\", modelOf(d), Robes.scale(d))"), SOLO, None),
+ ("robes : dessin sans la robe (MP)", RE, ("itemFor(g.key, Robes.of(d), modelOf(d), Robes.scale(d))", "itemFor(g.key, \"R\", modelOf(d), Robes.scale(d))"), MP, "q"),
+ ("robes : préchargement de la Rouille seulement", RE, ("        for _, robe in ipairs(Robes.ORDER) do\n            local sh = Robes.SHAPES", "        for _, robe in ipairs({ \"R\" }) do\n            local sh = Robes.SHAPES"), SOLO, None),
+ ("robes : préchargement de la Rouille seulement (MP)", RE, ("        for _, robe in ipairs(Robes.ORDER) do\n            local sh = Robes.SHAPES", "        for _, robe in ipairs({ \"R\" }) do\n            local sh = Robes.SHAPES"), MP, "q"),
+ ("Gris : vitesse de la robe ignorée chez le joueur", R, ("Skill.speedMult(t) * Robes.stats(d).speed   -- Gris + 15 %", "Skill.speedMult(t)   -- Gris + 15 %"), MP, "q"),
+ ("Gris : serveur, vitesse permise sans la robe", SV, ("Skill.speedMult(t) * Robes.stats(d).speed\n    if Skill.canRun(t)", "Skill.speedMult(t)\n    if Skill.canRun(t)"), MP, "q"),
+ ("Gris : serveur, vitesse forgée au-delà de la robe acceptée", SV, ("Skill.speedMult(t) * Robes.stats(d).speed\n    if Skill.canRun(t)", "Skill.speedMult(t) * Robes.stats(d).speed * 1.3\n    if Skill.canRun(t)"), MP, "q"),
+ ("endurance : robe ignorée", DR, ("Skill.staminaMult(t) * Robes.stats(d).stamina / Dragon.FLIGHT_S", "Skill.staminaMult(t) / Dragon.FLIGHT_S"), SOLO, None),
+ ("endurance : robe ignorée (serveur)", DR, ("Skill.staminaMult(t) * Robes.stats(d).stamina / Dragon.FLIGHT_S", "Skill.staminaMult(t) / Dragon.FLIGHT_S"), MP, "q"),
+ ("Noir : pas de zombie en plus", DR, ("    if d ~= nil and n > 0 then n = n + Robes.stats(d).zombies end\n", ""), SOLO, None),
+ ("Noir : serveur, zombies par souffle sans la robe", SV, ("Dragon.breathMaxZombies(d))", "Dragon.breathMaxZombies())"), MP, "q"),
+ ("Noir : portée sans la robe", DR, ("return (8.0 + math.max(0, height or 0) * 0.8) * Robes.stats(d).reach", "return (8.0 + math.max(0, height or 0) * 0.8)"), SOLO, None),
+ ("Noir : serveur, portée bornée sans la robe", SV, ("    local own = Dragon.breathReach(d, d.z - (d.ground or 0))", "    local own = 8.0 + math.max(0, d.z - (d.ground or 0)) * 0.8"), MP, "q"),
+ ("Noir : serveur, portée forgée pas bornée", SV, ("reach, own + 1))", "reach, own * 2))"), SOLO, None),
+ ("Pie : pas de charge en plus", DR, ("    if d ~= nil then n = n + Robes.stats(d).charges end\n", ""), SOLO, None),
+ ("Pie : pas de charge en plus (MP)", DR, ("    if d ~= nil then n = n + Robes.stats(d).charges end\n", ""), MP, "q"),
+ ("Pie : recharge au-delà de 4", DR, ("    while d.charges < max and nowH - d.chargeAt >= period do", "    while d.charges < max + 1 and nowH - d.chargeAt >= period do"), SOLO, None),
+ ("robes : option ignorée", RB, [("    if not Robes.on() or type(d) ~= \"table\" then return \"R\" end", "    if type(d) ~= \"table\" then return \"R\" end"), ("    if not Robes.on() then return Robes.NEUTRAL end\n", "")], SOLO, None),
+ ("robes : option ignorée (MP)", RB, [("    if not Robes.on() or type(d) ~= \"table\" then return \"R\" end", "    if type(d) ~= \"table\" then return \"R\" end"), ("    if not Robes.on() then return Robes.NEUTRAL end\n", "")], MP, "q"),
+ ("robes : dragon sans robe pas migré", RB, ("then d.robe = \"R\" end", "then end"), SOLO, None),
+ ("robes : dragon sans robe pas migré (MP)", RB, ("then d.robe = \"R\" end", "then end"), MP, "q"),
+ ("robes : nom absent de l'étiquette", R, ("getText(\"IGUI_DBL_LabelName\", name, Robes.displayName(info))", "name"), SOLO, None),
+ ("formes : hauteur de selle pas lue dans la forme", RB, ("    if M and M.saddleHeightIdle then return M.saddleHeightIdle * k end", "    if M and M.saddleHeightIdle then return M.saddleHeightIdle end"), SOLO, None),
+ ("formes : serveur, hauteur de selle de la forme de base", CO, ("    if d ~= nil and DBL.Robes and DBL.Robes.saddleLevels then return DBL.Robes.saddleLevels(d) end\n", ""), SOLO, None),
+ ("petites flammes : zombie choisi par le serveur éteint", FI, (" and not chosen[z] then", " then"), SOLO, None),
 ]
 os.makedirs(OUT, exist_ok=True)
 res = []

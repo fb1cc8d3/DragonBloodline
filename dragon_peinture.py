@@ -764,6 +764,63 @@ def field_at(F, p):
     return a + (b - a) * fy
 
 
+def edge_field(PB, faces, fids, F):
+    """(Robes) Distance (dans le plan de l'aile, même grille que wing_field) au bord libre de l'aile : les
+    cases couvertes par les faces de l'aile (membranes et os) sont « dedans », la distance est celle à la
+    case « dehors » la plus proche. Sert à peindre une bande le long du bord de fuite des membranes."""
+    gw, gh, cell = F["gw"], F["gh"], F["cell"]
+    inside = bytearray(gw * gh)
+    for fi in fids:
+        (x0, y0), (x1, y1), (x2, y2) = (((dot(vsub(PB[p], F["c"]), F["e1"]) - F["u0"]) / cell,
+                                         (dot(vsub(PB[p], F["c"]), F["e2"]) - F["v0"]) / cell) for p in faces[fi])
+        area = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0)
+        if abs(area) < 1e-9:
+            continue
+        for y in range(max(0, int(min(y0, y1, y2))), min(gh - 1, int(max(y0, y1, y2)) + 1) + 1):
+            for x in range(max(0, int(min(x0, x1, x2))), min(gw - 1, int(max(x0, x1, x2)) + 1) + 1):
+                px, py = x + 0.5, y + 0.5
+                w0 = ((x1 - px) * (y2 - py) - (x2 - px) * (y1 - py)) / area
+                w1 = ((x2 - px) * (y0 - py) - (x0 - px) * (y2 - py)) / area
+                if w0 >= -0.05 and w1 >= -0.05 and 1 - w0 - w1 >= -0.05:
+                    inside[y * gw + x] = 1
+    near = [((i % gw), i // gw) if not inside[i] else None for i in range(gw * gh)]
+    INF = 1e9
+    for _ in range(2):
+        for rng, nbs in (((range(gh), range(gw)), ((-1, 0), (0, -1), (-1, -1), (1, -1))),
+                         ((range(gh - 1, -1, -1), range(gw - 1, -1, -1)), ((1, 0), (0, 1), (1, 1), (-1, 1)))):
+            for y in rng[0]:
+                for x in rng[1]:
+                    i = y * gw + x
+                    b = near[i]
+                    bd = (b[0] - x) ** 2 + (b[1] - y) ** 2 if b else INF
+                    for dx, dy in nbs:
+                        xx, yy = x + dx, y + dy
+                        if 0 <= xx < gw and 0 <= yy < gh:
+                            q = near[yy * gw + xx]
+                            if q:
+                                dd = (q[0] - x) ** 2 + (q[1] - y) ** 2
+                                if dd < bd:
+                                    b, bd = q, dd
+                    near[i] = b
+    return array("f", [(math.sqrt((b[0] - (i % gw)) ** 2 + (b[1] - i // gw) ** 2) * cell if b else 9.0)
+                       for i, b in enumerate(near)])
+
+
+def field_at_arr(F, d, p):
+    """Comme field_at, sur un autre tableau de la même grille (ex. F['edge'])."""
+    q = vsub(p, F["c"])
+    x = (dot(q, F["e1"]) - F["u0"]) / F["cell"] - 0.5
+    y = (dot(q, F["e2"]) - F["v0"]) / F["cell"] - 0.5
+    gw, gh = F["gw"], F["gh"]
+    x = min(max(x, 0.0), gw - 1.001); y = min(max(y, 0.0), gh - 1.001)
+    ix, iy = int(x), int(y)
+    fx, fy = x - ix, y - iy
+    i = iy * gw + ix
+    a = d[i] + (d[i + 1] - d[i]) * fx
+    b = d[i + gw] + (d[i + gw + 1] - d[i + gw]) * fx
+    return a + (b - a) * fy
+
+
 SPINE = ["Tail.Tip", "Tail.004", "Tail.003", "Tail.002", "Tail.001", "Tail", "Body.002", "Body.003", "Head",
          "Head.001", "Head.002", "Head.Tip"]
 
@@ -841,10 +898,12 @@ def paint_context(pt, palette):
         spine.append((A, B, length(vsub(B, A))))
     wfids = [fi for fi in pt["wing_bind"] if pt["canon"][fi]]
     field = wing_field(PB, dfaces, wfids, {fi: dslot[fi] in ("wingbone", "claw") for fi in wfids})
+    if (palette or {}).get("motif", {}).get("membrane_bord"):    # (robes) bord libre des membranes
+        field["edge"] = edge_field(PB, dfaces, wfids, field)
     wrist = jb["Body.002_L.007"] if jb["Body.002_L.007"][0] > 0 else jb["Body.002_R.007"]
     return dict(PB=PB, dfaces=dfaces, dnrm=pt["dnrm"], dslot=dslot, dpart=dpart, conv=conv, tip=tip, wrist=wrist,
                 SPB=pt["SPB"], sfaces=pt["sfaces"], snrm=pt["snrm"], sslot=pt["sslot"], spine=spine,
-                field=field, pal=palette)
+                field=field, pal=palette, spine_len=sum(L for _, _, L in spine))
 
 
 # ---------------------------------------------------------------- matières
@@ -885,9 +944,13 @@ def paint_skin(C, p, n, ao, conv, part, slot):
     base = mix(pal["peau"], pal["peau2"], smoothstep(0.35, 0.7, hue))
     base = mix(base, pal["dos"], dorsal * 0.6)
     # taches sombres irrégulières sur le dos et les flancs (motif de reptile), très peu marquées
-    if part in ("torso", "neck", "tail", "wingroot"):
+    M = pal.get("motif") or {}
+    spine_part = part in ("torso", "neck", "tail", "wingroot")
+    if spine_part:
         bl = smoothstep(0.56, 0.70, fbm(s * 2.2, th * 1.3, 0.5, 3, 37)) * (1.0 - belly)
-        base = mix(base, scale(pal["dos"], 0.82), 0.45 * bl)
+        base = mix(base, scale(pal["dos"], 0.82), M.get("taches_dos", 0.45) * bl)
+    if M:
+        base = robe_base(C, M, base, p, n, s, th, part, dorsal, belly)
     v = 0.90 + 0.12 * dome - 0.24 * groove + (cid - 0.5) * 0.18 + (lf - 0.5) * 0.34
     col = scale(base, v)
     if belly > 0.0:
@@ -897,16 +960,153 @@ def paint_skin(C, p, n, ao, conv, part, slot):
         cb = scale(pal["ventre"], 0.9 + 0.16 * (1 - 2 * dq) + (lf - 0.5) * 0.25 + (fbm(x * 9, y * 9, z * 9, 2, 5) - 0.5) * 0.12)
         cb = mix(cb, pal["ventre_creux"], pg * 0.85)
         col = mix(col, cb, belly)
+    if M:
+        col = robe_overlay(C, M, col, p, n, s, th, part, dorsal, belly, dome, groove, cid, lf)
     # usure claire sur les arêtes saillantes
     wear = smoothstep(0.08, 0.40, conv) * smoothstep(0.3, 0.7, fbm(x * 6, y * 6, z * 6, 2, 17))
     col = mix(col, pal["usure"], 0.25 * wear)
     # poussière : vers le bas (pattes, pieds, dessous), et dans les creux
     low = 1.0 - smoothstep(0.7, 2.0, y)
     dm = (0.55 * low + 0.25 * groove * low + 0.08) * smoothstep(0.25, 0.75, fbm(x * 2.2, y * 2.2, z * 2.2, 3, 31))
-    col = mix(col, pal["poussiere"], min(0.6, dm))
+    col = mix(col, pal["poussiere"], min(0.6, dm) * M.get("poussiere", 1.0))
     if slot == "mouth":
         col = mix(col, pal["gueule"], 0.8)
-    return _ao_tint(_mute(col, 0.88), ao)
+    return _ao_tint(_mute(col, M.get("terne", 0.88)), ao)
+
+
+# ---------------------------------------------------------------- (robes) motifs supplémentaires
+# Chaque robe est une palette (mêmes clés que PALETTE_ROUILLE) + un dictionnaire « motif » facultatif. Sans
+# « motif », la peinture est exactement celle de l'outil d'origine (même texture, octet pour octet).
+def _frac(x):
+    return x - math.floor(x)
+
+
+def _zone_flancs(th, belly):
+    a = abs(th)
+    return smoothstep(0.25, 0.85, a) * (1.0 - smoothstep(1.75, 2.25, a)) * (1.0 - belly)
+
+
+def robe_base(C, M, base, p, n, s, th, part, dorsal, belly):
+    """Couleur de fond avant le relief des écailles : contre-ombrage, dos plus sombre, bandes."""
+    pal = C["pal"]
+    x, y, z = p
+    spine_part = part in ("torso", "neck", "tail", "wingroot", "head")
+    a = abs(th)
+    if "dos_plus" in M:                         # dos (et crête) plus sombre
+        base = mix(base, pal["dos"], M["dos_plus"] * dorsal)
+    if "contre_ombre" in M:                     # flancs bas plus clairs, vers le ventre
+        if spine_part:
+            g = smoothstep(0.55, 2.1, a) * (1.0 - belly)
+        else:
+            g = smoothstep(0.35, -0.7, n[1]) * (0.6 if part == "wing" else 1.0)
+        base = mix(base, pal.get("flanc", pal["ventre"]), M["contre_ombre"] * g)
+    B = M.get("bandes")
+    if B and part in ("torso", "neck", "tail", "wingroot") or (B and B.get("tete") and part == "head"):
+        u = s * B["freq"] + B.get("warp", 0.35) * (fbm(s * 1.7, th * 0.9, 0.3, 2, B.get("graine", 201)) - 0.5)
+        d = abs(_frac(u) - 0.5)
+        w = B["largeur"] * (1.0 + B.get("sablier", 0.0) * smoothstep(0.15, 1.35, a))
+        fl = B.get("flou", 0.03)
+        band = 1.0 - smoothstep(w - fl, w + fl, d)
+        band *= 1.0 - smoothstep(B.get("ventre0", 1.55), B.get("ventre1", 2.2), a)
+        if B.get("bord"):                       # liseré plus sombre au bord de la bande
+            edge = (1.0 - smoothstep(0.0, fl * 2.2, abs(d - w))) * (1.0 - smoothstep(1.55, 2.2, a))
+            base = mix(base, B["bord"], 0.55 * edge * B["force"])
+        base = mix(base, B["couleur"], B["force"] * band)
+    return base
+
+
+def _pie_value(M, P, p, n, s, th, part, belly, dorsal, membrane=False):
+    """Taches blanches (pie) : bruit lent déformé, seuil, plus de blanc au ventre, aux pattes, à la tête."""
+    x, y, z = p
+    k = P.get("echelle", 1.0)
+    g = P.get("graine", 301)
+    wx = fbm(x * 0.9 + 3.1, y * 0.9, z * 0.9, 2, g + 7) - 0.5
+    wy = fbm(x * 0.9, y * 0.9 + 5.3, z * 0.9, 2, g + 9) - 0.5
+    v = fbm((x + wx * P.get("warp", 0.6)) * k, (y + wy * P.get("warp", 0.6)) * k, z * k, 3, g)
+    bias = P.get("ventre", 0.18) * belly - P.get("dos", 0.10) * dorsal
+    if part == "leg":
+        bias += P.get("pattes", 0.12) * smoothstep(1.2, 0.2, y)
+    elif part == "head":
+        bias += P.get("tete", 0.0)
+    elif part == "tail":
+        bias += P.get("queue", 0.0)
+    if membrane:
+        bias += P.get("membrane_biais", 0.0)
+    elif "arriere" in P:                         # « couverture » : blanc sur l'arrière-train et la queue
+        z0, z1 = P["arriere_z"]
+        bias += P["arriere"] * smoothstep(z0, z1, z)
+    e = P.get("bord", 0.035)
+    return smoothstep(P["seuil"] - e, P["seuil"] + e, v + bias)
+
+
+def _speckle(L, p, zone):
+    """Mouchetures : cellules de Worley tirées au sort (densité), tache ronde au centre."""
+    x, y, z = p
+    c = L["cellule"]
+    f1, f2, cid = worley(x / c + 11.0, y / c + 3.0, z / c + 7.0, L.get("graine", 401))
+    if cid > L["densite"]:
+        return 0.0
+    r = L["rayon"] * (0.75 + 0.5 * _frac(cid * 7.13))
+    return (1.0 - smoothstep(r * 0.65, r, f1)) * zone
+
+
+def robe_overlay(C, M, col, p, n, s, th, part, dorsal, belly, dome, groove, cid, lf):
+    """Ce qui se pose par-dessus les écailles et le ventre : marques, mouchetures, givre, reflets, pie."""
+    pal = C["pal"]
+    x, y, z = p
+    a = abs(th)
+    spine_part = part in ("torso", "neck", "tail", "wingroot")
+    relief = 0.92 + 0.10 * dome - 0.20 * groove + (cid - 0.5) * 0.12 + (lf - 0.5) * 0.2
+    for L in M.get("mouchetis", []):
+        if (part == "wing" and not L.get("ailes")) or L.get("dans_pie"):
+            continue
+        if L.get("zone") == "dos":
+            zone = (1.0 - smoothstep(0.6, 1.4, a)) if spine_part or part == "head" else smoothstep(0.2, 0.8, n[1])
+        elif L.get("zone") == "flancs":
+            zone = _zone_flancs(th, belly) if spine_part or part == "head" else 0.6 * (1.0 - belly)
+        else:
+            zone = 1.0 - belly * L.get("ventre_sans", 1.0)
+        sp = _speckle(L, p, zone)
+        if sp > 0:
+            col = mix(col, scale(L["couleur"], relief), L.get("force", 0.8) * sp)
+    K = M.get("marques")
+    if K and (spine_part or (part == "head" and K.get("tete"))):
+        best = 0.0
+        for th0, ph, rs in ((K["th_flanc"], 0.0, K["rayon"]), (0.0, 0.5, K.get("rayon_dos", 0.0))):
+            if rs <= 0:
+                continue
+            u = s * K["freq"] + ph + 0.25 * (fbm(s * 2.0, 0.4, 0.2, 2, 503) - 0.5)
+            ds = (_frac(u) - 0.5) / rs
+            dt = (a - th0) / (K.get("haut", 0.32))
+            r = math.sqrt(ds * ds + dt * dt) * (0.85 + 0.3 * fbm(x * 6, y * 6, z * 6, 2, 505))
+            best = max(best, 1.0 - smoothstep(0.75, 1.0, r))
+        if part == "tail":
+            best *= 1.0 - smoothstep(K.get("queue_fin", 0.6), K.get("queue_fin", 0.6) + 0.4, 1.0 - s / C.get("spine_len", 1.0))
+        col = mix(col, scale(K["couleur"], relief), K["force"] * best)
+    G = M.get("givre")
+    if G:
+        zone = (1.0 - smoothstep(0.7, 1.6, a)) if (spine_part or part == "head") else smoothstep(0.0, 0.8, n[1])
+        g = smoothstep(G.get("seuil", 0.58), G.get("seuil", 0.58) + 0.12,
+                       fbm(x * G["echelle"], y * G["echelle"], z * G["echelle"], 3, 601))
+        col = mix(col, G["couleur"], G["force"] * g * zone * (1.0 - belly))
+    R = M.get("reflet")
+    if R:
+        up = smoothstep(-0.3, 0.7, n[1])
+        col = mix(col, R["couleur"], R["force"] * (dome ** 2) * up * (1.0 - belly) * (1.0 - groove))
+    P = M.get("pie")
+    if P and not (part == "wing" and not P.get("os_ailes", True)):     # os des ailes : blancs ou non
+        w = _pie_value(M, P, p, n, s, th, part, belly, dorsal)
+        if w > 0:
+            wc = scale(P["couleur"], 0.96 + 0.08 * dome - 0.16 * groove + (lf - 0.5) * 0.12)
+            if belly > 0.0:   # les plaques du ventre restent lisibles dans le blanc
+                wc = mix(wc, scale(P["couleur"], 0.82), 0.5 * belly * (1.0 - smoothstep(0.0, 0.3, dome)))
+            col = mix(col, wc, w)
+            for L in M.get("mouchetis", []):     # taches sombres DANS le blanc (appaloosa)
+                if L.get("dans_pie") and part != "wing":
+                    sp = _speckle(L, p, w)
+                    if sp > 0:
+                        col = mix(col, scale(L["couleur"], relief), L.get("force", 0.8) * sp)
+    return col
 
 
 def paint_membrane(C, p, n, ao):
@@ -929,13 +1129,31 @@ def paint_membrane(C, p, n, ao):
         w = 0.07 * (1.0 + 0.6 * smoothstep(0.0, 2.0, r)) / (1.0 + 0.5 * r)
         line = max(line, (1.0 - smoothstep(w * 0.4, w, dv)) * amp * smoothstep(r0, r0 + 0.5, r))
     line *= smoothstep(0.03, 0.12, db)
-    col = mix(base, pal["veine"], line)
+    M = pal.get("motif") or {}
+    col = mix(base, pal["veine"], line * M.get("veines", 1.0))
     f1, f2, cid = worley(x / 0.05, y / 0.05, z / 0.05, 61)
     col = scale(col, 1.0 - 0.10 * (1.0 - smoothstep(0.02, 0.2, f2 - f1)) + (cid - 0.5) * 0.06)
+    if M:
+        Bd = M.get("membrane_bord")
+        if Bd and "edge" in F:                  # bande le long du bord libre (bord de fuite)
+            de = field_at_arr(F, F["edge"], p)
+            w = Bd["largeur"]
+            band = (1.0 - smoothstep(0.35 * w, w, de)) * smoothstep(0.015, 0.06, db)
+            col = mix(col, Bd["couleur"], Bd["force"] * band)
+        for L in M.get("mouchetis", []):
+            if L.get("membranes"):
+                sp = _speckle(L, p, 1.0)
+                if sp > 0:
+                    col = mix(col, L.get("couleur_membrane", L["couleur"]), L.get("force_membrane", 0.5) * sp)
+        P = M.get("pie")
+        if P and P.get("membrane", 0) > 0:
+            w = _pie_value(M, P, p, n, 0.0, 0.0, "wing", 0.0, 0.0, membrane=True)
+            if w > 0:
+                col = mix(col, scale(P.get("couleur_membrane", P["couleur"]), 0.9 + 0.2 * t), P["membrane"] * w)
     # vieilles cicatrices claires, rares
     sc = smoothstep(0.80, 0.86, fbm(x * 3.1, y * 3.1, z * 3.1, 3, 71))
     col = mix(col, pal["usure"], 0.25 * sc)
-    return _ao_tint(_mute(col, 0.84), 0.45 + 0.55 * ao)
+    return _ao_tint(_mute(col, M.get("terne_membrane", 0.84)), 0.45 + 0.55 * ao)
 
 
 def paint_bone(C, p, n, ao, fi, kind):
@@ -1031,11 +1249,16 @@ def _paint_job(job):
 
 
 def make_texture(pt, W, H, pad, palette=None, log=print, debug_ao=None):
-    """Peint la texture du dragon. pt = Rig.paint. Renvoie les octets RVB (W x H)."""
+    """Peint la texture du dragon. pt = Rig.paint. Renvoie les octets RVB (W x H).
+    (Robes) Coupé en deux : prepare_texture (atlas + occlusion, le plus long, ne dépend pas des couleurs)
+    puis paint_texture (couleurs) ; même résultat que l'outil d'origine."""
+    return paint_texture(pt, prepare_texture(pt, W, H, pad, log, debug_ao), palette, log)
+
+
+def prepare_texture(pt, W, H, pad, log=print, debug_ao=None):
+    """Atlas (pixel -> face, coordonnées barycentriques) et occlusion ambiante de chaque pixel peint."""
     import time
-    from multiprocessing import Pool
     t0 = time.time()
-    C = paint_context(pt, palette or PALETTE_ROUILLE)
     dmap = [fi for fi in range(len(pt["dfaces"])) if pt["canon"][fi]]
     nd = len(dmap)
     tris_px = [pt["duv"][fi] for fi in dmap] + [pt["suv"][fi] for fi in range(len(pt["sfaces"]))]
@@ -1080,6 +1303,17 @@ def make_texture(pt, W, H, pad, palette=None, log=print, debug_ao=None):
         for key in sorted(st):
             v = sorted(st[key])
             log(f"    ao {key}: n={len(v)} moy={sum(v) / len(v):.2f} p10={v[len(v) // 10]:.2f} p50={v[len(v) // 2]:.2f}")
+    return dict(W=W, H=H, face=face, b0=b0, b1=b1, idx=idx, ao=ao, nd=nd, dmap=dmap)
+
+
+def paint_texture(pt, prep, palette=None, log=print):
+    """Peint les pixels de l'atlas préparé avec une palette (et son motif)."""
+    import time
+    from multiprocessing import Pool
+    t0 = time.time()
+    W, H, face, b0, b1, idx, ao = (prep[k] for k in ("W", "H", "face", "b0", "b1", "idx", "ao"))
+    nd, dmap = prep["nd"], prep["dmap"]
+    C = paint_context(pt, palette or PALETTE_ROUILLE)
     ctx = dict(C, nd=nd, dmap=dmap)
     nj = 64
     jobs = []

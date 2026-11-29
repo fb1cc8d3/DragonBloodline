@@ -91,6 +91,7 @@ function Process.new(H, name, kind, opts)
     p.tickCount = 0
     p.nextPosAt, p.nextStateAt, p.nextZombieAt = 0, 0, 0
     p.syncDamageAt, p.syncHealthAt, p.syncXpAt = {}, {}, {}
+    p.modelsDrawn = {}           -- modèles 3D dessinés (préchargement compris) : nom -> nombre d'appels
     p.cell = H.world:newCell(p)
     p.env = newEnv(p)
     Stubs.install(p)
@@ -602,6 +603,7 @@ function Process:analyseFrame()
             if pts and pts.saddle then
                 local s = pts.saddle
                 local d = { key = c.key, anim = c.key:match("DBLF_(%a+)_%d+$") or c.key, hx = hx, hy = hy,
+                            model = c.model, robe = (c.model or ""):match("_(%u)$") or "R",
                             ox = c.x, oy = c.y, oz = c.z,
                             x = c.x + hx * s.x + hy * s.y, y = c.y + hy * s.x - hx * s.y, z = c.z + s.z }
                 if pts.mouth then

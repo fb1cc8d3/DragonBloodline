@@ -45,6 +45,22 @@ function H.new(opts)
 end
 
 function H:worldHours() return self.worldHours0 + self.now / 1000 / 150 end   -- 1 h de jeu = 150 s
+
+-- Modèles 3D déclarés par le mod (scripts « model » de scripts/DragonBloodline/DBL_Models3D.txt) : un nom inconnu
+-- ferait dessiner l'icône de l'objet (Render3DItem). nil si le mod n'a pas ce fichier (mods de l'autotest).
+function H:modelScripts()
+    if self._models == nil then
+        self._models = false
+        local f = io.open(self.modRoot .. "/../scripts/DragonBloodline/DBL_Models3D.txt")
+        if f then
+            local t = {}
+            for name in f:read("a"):gmatch("\n%s*model%s+([%w_]+)") do t["DragonBloodline." .. name] = true end
+            f:close()
+            self._models = t
+        end
+    end
+    return self._models or nil
+end
 function H:sec() return self.now / 1000 end
 
 -- ---------------------------------------------------------------- échecs

@@ -9,12 +9,13 @@ Modèle 3D du dragon : « Low Poly Dragon Model 3D » par bocdagla
   CC BY 4.0 : https://creativecommons.org/licenses/by/4.0/deed.fr).
   Modifié pour ce mod : nouvelles coordonnées de texture et nouvelle texture peinte par les scripts du
   projet (écailles rouille, ventre ocre, ailes veinées, cornes os ; la palette d'origine n'est plus
-  utilisée), normales lissées, re-posé (ailes basses au repos, mouvements de queue et de cou ajoutés),
+  utilisée ; depuis la 0.4.2, trois autres robes peintes de la même façon : noir à ventre ocre, gris
+  ardoise, pie tachetée), normales lissées, re-posé (ailes basses au repos, mouvements de queue et de cou ajoutés),
   selle ajoutée (tapis, siège, sangles, étriers, sacoches), puis chaque image des animations figée en un
   modèle 3D immobile (.glb) et en images 2D de secours. L'icône (icon.png), l'affiche (poster.png) et
   l'aperçu (preview.png) du mod sont des rendus de ce modèle modifié.
 
-Tout le reste (selle, texture du dragon, textures du feu, sons, icône du trait, code) est fait par les
+Tout le reste (selle, textures du dragon, textures du feu, sons, icône du trait, code) est fait par les
 scripts du projet Dragon Bloodline.
 
 
@@ -25,11 +26,12 @@ Dragon 3D model: "Low Poly Dragon Model 3D" by bocdagla
   License: Creative Commons Attribution (CC BY; the author gives no version; current version
   CC BY 4.0: https://creativecommons.org/licenses/by/4.0/).
   Modified for this mod: new texture coordinates and a new texture painted by the project's scripts
-  (rust scales, ochre belly, veined wings, bone horns; the original palette is no longer used),
+  (rust scales, ochre belly, veined wings, bone horns; the original palette is no longer used; since
+  0.4.2, three more coats painted the same way: black with an ochre belly, slate grey, spotted pied),
   smoothed normals, re-posed (lowered wings when resting, added tail and neck motion), saddle added
   (blanket, seat, girths, stirrups, saddlebags), then every animation frame baked into a static 3D
   model (.glb) and into fallback 2D images. The mod icon (icon.png), poster (poster.png) and preview
   (preview.png) are renders of this modified model.
 
-Everything else (saddle, dragon texture, fire textures, sounds, trait icon, code) is made by the
+Everything else (saddle, dragon textures, fire textures, sounds, trait icon, code) is made by the
 Dragon Bloodline project scripts.

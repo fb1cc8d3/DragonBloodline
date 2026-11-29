@@ -55,7 +55,14 @@ sendDamage = noNet("sendDamage")
 getOnlinePlayers = function() return { size = function() return 0 end, get = function() return nil end } end
 getPlayerByOnlineID = function() return nil end
 isGamePaused = function() return false end
-getText = function(k) return k end
+-- texte : la clé ; avec des arguments, « clé(arg1,arg2) » (pour vérifier ce qui est passé aux textes à %1, %2)
+getText = function(k, ...)
+    local n = select("#", ...)
+    if n == 0 then return k end
+    local t = {}
+    for i = 1, n do t[i] = tostring((select(i, ...))) end
+    return k .. "(" .. table.concat(t, ",") .. ")"
+end
 ZombRand = function(a, b)
     if b == nil then return real_random(0, a - 1) end
     return real_random(a, b - 1)
@@ -70,7 +77,7 @@ getGameTime = function() return { getWorldAgeHours = function() return worldHour
 SandboxVars = { DragonBloodline = { WildDragons = 1, PassHours = 4.0, AttackChance = 100, AttackDamage = 1.0,
                                     RidersAreSafe = true, FlightSpeed = 1.0, BreathBurns = true,
                                     GroundFires = true, Progression = false, SkillXP = 1.0, BreathCharges = 3,
-                                    BreathRechargeMinutes = 20, BreathMaxZombies = 6 } }
+                                    BreathRechargeMinutes = 20, BreathMaxZombies = 6, Robes = false } }
 local md = {}
 ModData = { getOrCreate = function(tag) md[tag] = md[tag] or {}; return md[tag] end }
 Keyboard = { KEY_UP = 200, KEY_DOWN = 208, KEY_LEFT = 203, KEY_RIGHT = 205 }
@@ -367,25 +374,51 @@ end
 local modelFrames = {}            -- noms d'objets de toutes les images de MODEL
 local items = {}
 local frameCalls = {}             -- appels de Render3DItem pendant l'image en cours
+local warmModels = {}             -- modèles dessinés (nom -> nombre d'appels), préchargement compris
 local stats = { calls3D = 0, warm = {}, anims3D = {}, rider3D = 0, rider2D = 0, mountedFrames = 0,
                 unseen = 0, bobMin = 1e9, bobMax = -1e9, dragon3D = 0, between = 0 }
+-- modèles 3D déclarés par le mod (scripts « model » de DBL_Models3D.txt, générés par make_dragon3d.py) : le jeu
+-- dessine l'icône de l'objet à la place d'un modèle inconnu (LuaManager$GlobalObject.Render3DItem)
+local modelScripts = {}
+do
+    local f = io.open(ROOT .. "/../scripts/DragonBloodline/DBL_Models3D.txt")
+    assert(f, "scripts/DragonBloodline/DBL_Models3D.txt introuvable")
+    for name in f:read("a"):gmatch("\n%s*model%s+([%w_]+)") do modelScripts["DragonBloodline." .. name] = true end
+    f:close()
+end
+-- instanceItem crée un NOUVEL exemplaire à chaque appel (InventoryItemFactory.CreateItem) ; son modèle
+-- (InventoryItem.getWorldStaticItem) : modData.worldStaticModel (setWorldStaticModel), sinon celui du script
+local created = setmetatable({}, { __mode = "k" })
+local itemsMade = 0
 instanceItem = function(ft)
     assert(type(ft) == "string", "instanceItem: nom attendu")
     if not modelFrames[ft] then return nil end
-    items[ft] = items[ft] or { fullType = ft }
-    return items[ft]
+    local it = { fullType = ft, wsm = nil, worldScale = 1.0 }
+    function it:setWorldStaticModel(name)
+        assert(type(name) == "string", "setWorldStaticModel(nom)")
+        self.wsm = name
+    end
+    function it:getWorldStaticItem() return self.wsm or self.fullType end
+    function it:setWorldScale(k) self.worldScale = k end
+    created[it] = true
+    itemsMade = itemsMade + 1
+    items[ft] = true
+    return it
 end
 Render3DItem = function(...)
     local n = select("#", ...)
     assert(n == 6, "Render3DItem: " .. n .. " arguments")
     local item, sq, x, y, z, rot = ...
     assert(item and item.fullType and modelFrames[item.fullType], "Render3DItem : objet hors de MODEL")
-    assert(items[item.fullType] == item, "Render3DItem : objet non créé par instanceItem")
+    assert(created[item], "Render3DItem : objet non créé par instanceItem")
+    local model = item:getWorldStaticItem()
+    assert(modelScripts[model], "Render3DItem : modèle inconnu " .. tostring(model) .. " (le jeu dessinerait l'icône)")
     assert(sq ~= nil, "Render3DItem : case nil")
     assert(type(x) == "number" and type(y) == "number" and type(z) == "number", "Render3DItem : position")
     assert(type(rot) == "number" and rot >= 0 and rot < 360, "Render3DItem : angle " .. tostring(rot))
     stats.calls3D = stats.calls3D + 1
-    table.insert(frameCalls, { key = item.fullType, x = x, y = y, z = z, rot = rot })
+    table.insert(frameCalls, { key = item.fullType, model = model, x = x, y = y, z = z, rot = rot })
+    warmModels[model] = (warmModels[model] or 0) + 1
 end
 
 -- joueur
@@ -648,9 +681,11 @@ fire("OnCreatePlayer", 0, player)
 run(5)
 local warmCalls = stats.calls3D
 local warmSeen = 0
-for _ in pairs(items) do warmSeen = warmSeen + 1 end
-print(string.format("préchargement : %d appels, %d images différentes sur %d", warmCalls, warmSeen, nFrames))
-assert(warmSeen == nFrames, "préchargement incomplet")
+for _ in pairs(warmModels) do warmSeen = warmSeen + 1 end
+local nRobes = #DBL.Robes.ORDER
+print(string.format("préchargement : %d appels, %d modèles différents dessinés sur %d (%d images x %d robes)", warmCalls,
+    warmSeen, nFrames * nRobes, nFrames, nRobes))
+assert(warmSeen == nFrames * nRobes, "préchargement incomplet : toutes les images de toutes les robes")
 press(Keyboard.KEY_LEFT)          -- appel
 print("après appel : " .. dragonsState())
 run(25)
@@ -736,8 +771,9 @@ assert(stats.between > 10, "le cavalier ne suit pas le cap continu du dragon")
 -- texte du dragon monté (0.4) : nom, endurance, charges, dessiné à chaque image en selle
 print(string.format("texte du dragon monté : %d images, dernier « %s »", #labels, labels[#labels] or ""))
 assert(#labels > stats.mountedFrames * 0.9, "texte du dragon monté pas dessiné en selle")
-assert(labels[#labels]:find("IGUI_DBL_DragonName%d+") and labels[#labels]:find("IGUI_DBL_LabelStamina")
-    and labels[#labels]:find("IGUI_DBL_LabelCharges"), "texte du dragon monté incomplet")
+assert(labels[#labels]:find("IGUI_DBL_LabelName%(IGUI_DBL_DragonName%d+,IGUI_DBL_Robe_[RNGP]%)")
+    and labels[#labels]:find("IGUI_DBL_LabelStamina") and labels[#labels]:find("IGUI_DBL_LabelCharges"),
+    "texte du dragon monté incomplet (nom, robe, endurance, charges)")
 assert(stats.unseen == 0, "dragon monté ni en 3D ni en 2D")
 print(string.format("cavalier dessiné chez lui (case à son étage) : caché %d images, écart max %.2f étage, %d cases d'air créées",
     stats.ownHidden or 0, stats.ownGap or 0, airCount))
@@ -1233,6 +1269,13 @@ assert(not zombies[6].fire, "les plus proches d'abord (celui à 10 cases n'est p
 -- petites flammes au sol (solo) : un zombie qui y prend feu compte dans la limite du souffle (ici déjà atteinte)
 assert(#DBL.Fire.groundFires >= 1, "pas de petites flammes au sol après le souffle")
 local gf = DBL.Fire.groundFires[1]
+-- un zombie choisi par le serveur pour un souffle suivant, debout sur une petite flamme de ce souffle (à sa
+-- limite) : il garde son feu (0.4.2 : la note de Dragon.ignite ; avant, il était éteint)
+local chosen8 = newZombie(gf.x + 0.5, gf.y + 0.5, gf.z)
+DBL.Dragon.ignite(chosen8)
+run(0.1)
+assert(chosen8.fire and #DBL.Fire.groundFires >= 1, "zombie choisi par le serveur éteint par les petites flammes d'un souffle précédent")
+chosen8.fire = false; chosen8.x = chosen8.x + 30
 local walker8 = newZombie(gf.x + 0.5, gf.y + 0.5, gf.z)
 walker8.fire = true                                 -- le jeu l'enflamme (IsoGameCharacter.FireCheck)
 run(0.1)
@@ -1298,7 +1341,9 @@ local menu9 = { opts = {} }
 function menu9:addOption(t, a, f, b) local o = { text = t, f = f, a = a, b = b }; table.insert(self.opts, o); return o end
 fire("OnFillWorldObjectContextMenu", 0, menu9, {}, false)
 local renameOpt
-for _, o in ipairs(menu9.opts) do if o.text == "ContextMenu_DBL_Rename" then renameOpt = o end end
+for _, o in ipairs(menu9.opts) do
+    if o.text:find("^ContextMenu_DBL_RenameRobe%(IGUI_DBL_Robe_R%)") then renameOpt = o end   -- (option décochée : Rouille)
+end
 assert(renameOpt, "menu : « Renommer » sur son dragon posé")
 local function typeName(text)
     renameOpt.f(renameOpt.a, renameOpt.b)
@@ -1376,6 +1421,189 @@ run(1.5)
 print(string.format("XP gardée hors du monde puis versée : +%.2f", player.xp - xpBefore))
 assert(math.abs(player.xp - xpBefore - 1.0) < 1e-9 and (DBL.store().xpBank or {}).sp == nil, "réserve d'XP versée une fois")
 landDismount()
+
+-- ------------------------------------------------------------------ scénario 10 : robes des dragons (0.4.2)
+-- (dans une fonction : la partie principale du banc a déjà presque 200 variables locales, la limite de Lua)
+;(function()
+print("== scénario 10 : robes des dragons — tirage, modèle dessiné, caractéristiques, option décochée, parties d'avant")
+local Robes = DBL.Robes
+SandboxVars.DragonBloodline.Robes = true
+SandboxVars.DragonBloodline.Progression = true
+SandboxVars.DragonBloodline.WildDragons = 0
+-- tirage pondéré (ZombRand) : Rouille 40 %, Noir 30 %, Gris 25 %, Pie 5 %
+local cnt, N = { R = 0, N = 0, G = 0, P = 0 }, 20000
+for _ = 1, N do local r = Robes.roll(); cnt[r] = cnt[r] + 1 end
+print(string.format("tirage de %d robes : R %.1f %%, N %.1f %%, G %.1f %%, P %.1f %%", N, cnt.R * 100 / N, cnt.N * 100 / N,
+    cnt.G * 100 / N, cnt.P * 100 / N))
+assert(math.abs(cnt.R / N - 0.40) < 0.02 and math.abs(cnt.N / N - 0.30) < 0.02 and math.abs(cnt.G / N - 0.25) < 0.02
+    and math.abs(cnt.P / N - 0.05) < 0.01, "tirage des robes : 40 / 30 / 25 / 5")
+local made = { R = 0, N = 0, G = 0, P = 0 }
+for _ = 1, 200 do
+    local w = DBL.newDragon(true)
+    assert(Robes.LIST[w.robe], "un dragon sauvage reçoit une robe à sa création")
+    made[w.robe] = made[w.robe] + 1
+    DBL.removeDragon(w)
+end
+print(string.format("200 dragons sauvages créés : R %d, N %d, G %d, P %d", made.R, made.N, made.G, made.P))
+assert(made.R > 50 and made.N > 30 and made.G > 25 and made.P > 0, "robes tirées à la création des dragons")
+-- un Dragonnier de niveau 8 et son dragon, robe imposée par le banc
+freshRider(60.5, 60.5, 8)
+mine = mineD()
+assert(Robes.LIST[mine.robe], "le dragon du Dragonnier reçoit une robe à sa création")
+local function setRobe(r) mine.robe = r; run(0.1) end
+setRobe("N")
+callMount()
+local seenModel = nil
+for _ = 1, 10 do
+    run(0.033)
+    for _, c in ipairs(frameCalls) do
+        if math.abs(c.x - player.x) < 30 then seenModel = c.model end
+    end
+end
+print("modèle dessiné pour un Noir de gouffre : " .. tostring(seenModel))
+assert(seenModel and seenModel:find("_N$"), "le Noir de gouffre n'est pas dessiné avec son modèle (_N)")
+assert(labels[#labels]:find("IGUI_DBL_Robe_N"), "le texte du dragon monté ne donne pas la robe")
+-- vitesse : Gris + 15 % (niveau 8 : 7 × 1 × 1,8 = 12,6 ; Gris 14,5), chez le joueur ; le serveur la borne de même
+setRobe("R")
+climb(1.5)
+local vR = speedOver(4, true)
+setRobe("G")
+place(60, 60, nil, 1, 0)
+local vG = speedOver(4, true)
+print(string.format("vitesse avec la course au niveau 8 : Rouille %.2f, Gris %.2f cases/s", vR, vG))
+assert(math.abs(vR - 7 * 1.8) < 0.05 and math.abs(vG - 7 * 1.8 * 1.15) < 0.05, "Gris de rivière : vitesse + 15 %")
+assert(math.abs(DBL.Server.maxSpeed(8, mine) - 7 * 1.8 * 1.15) < 1e-6, "serveur : vitesse permise du Gris (+ 15 %)")
+setRobe("R")
+assert(math.abs(DBL.Server.maxSpeed(8, mine) - 7 * 1.8) < 1e-6, "serveur : vitesse permise de la Rouille")
+-- endurance : Rouille × 0,8, Gris et Noir : 10 % plus courte (× 1/0,9), Pie × 1 (niveau 8 : × 0,68)
+local function drainOver(r, sec)
+    setRobe(r)
+    place(60, 60, nil, 1, 0)
+    mine.stamina = 0.9
+    local s0 = mine.stamina
+    keys[17] = true; run(sec); keys[17] = nil
+    return s0 - mine.stamina
+end
+local dR, dG, dP = drainOver("R", 10), drainOver("G", 10), drainOver("P", 10)
+local base = 10 / 300 * (1 - 0.04 * 8)
+print(string.format("endurance en 10 s de croisière (niveau 8) : Rouille %.4f, Gris %.4f, Pie %.4f (base %.4f)", dR, dG, dP, base))
+assert(math.abs(dR - base * 0.8) < 0.002 and math.abs(dG - base / 0.9) < 0.002 and math.abs(dP - base) < 0.002,
+    "endurance des robes : Rouille × 0,8, Gris × 1/0,9, Pie × 1")
+-- souffle : Noir, portée + 15 % et un zombie de plus ; serveur : la même limite
+keys[208] = true; run(4); keys[208] = nil       -- posé : portée 8 + 0,8 × selle
+for _, z in ipairs(zombies) do z.x, z.fire = 300, false end
+local function breathAt(r, list)
+    setRobe(r)
+    for _, z in ipairs(zombies) do z.fire = false end
+    place(96, 90, nil, 1, 0)
+    local made = {}
+    for _, p in ipairs(list) do table.insert(made, newZombie(p[1], p[2], 0)) end
+    DBL.Ride.breathReady = 0
+    run(3.2)                                         -- délai du niveau 8 (3 s) depuis le souffle précédent
+    mine.charges = 3
+    press(Keyboard.KEY_RIGHT); run(1.2)
+    local n = 0
+    for _, z in ipairs(made) do if z.fire then n = n + 1 end; z.x = 300 end
+    return n
+end
+local far = { { 96 + 9.3, 90 } }                    -- au-delà de la portée de la Rouille posée (8,6), en deçà du Noir (9,9)
+local farR, farN = breathAt("R", far), breathAt("N", far)
+local eight = {}
+for k = 1, 8 do table.insert(eight, { 97.5 + k * 0.7, 90 + ((k % 2 == 0) and 0.3 or -0.3) }) end
+local litR, litN = breathAt("R", eight), breathAt("N", eight)
+print(string.format("souffle posé : zombie à 9,3 cases en feu (Rouille %d, Noir %d) ; sur 8 zombies : Rouille %d, Noir %d",
+    farR, farN, litR, litN))
+assert(farR == 0 and farN == 1, "Noir de gouffre : portée + 15 %")
+assert(litR == 6 and litN == 7, "Noir de gouffre : un zombie de plus par souffle")
+-- serveur : un souffle annoncé à 30 cases de portée est ramené à la portée de la robe (+ 1 case)
+local function forged(r, dist)
+    setRobe(r)
+    local z = newZombie(96 + dist, 90, 0)
+    DBL.Ride.breathReady = 0
+    run(3.2)
+    mine.charges = 3
+    local d = DBL.Ride.getDragon()
+    DBL.Server.handle("breath", player, { i = d.id, x = d.x + 5, y = d.y, z = 0, a = 1, b = 0, r = 30, ox = d.x, oy = d.y })
+    local lit = z.fire
+    z.x = 300
+    return lit
+end
+local fR, fN = forged("R", 10.2), forged("N", 10.2)
+print(string.format("souffle forgé à 30 cases, zombie à 10,2 : Rouille %s, Noir %s", tostring(fR), tostring(fN)))
+assert(not fR and fN, "serveur : portée du souffle bornée à celle de la robe")
+-- Pie calcaire : 4 charges (une de plus que l'option) ; le serveur refuse la 5e
+setRobe("P")
+mine.charges = 4
+local accepted = 0
+for k = 1, 5 do
+    DBL.Ride.breathReady = 0
+    run(3.2)
+    local before = mine.charges
+    DBL.Server.handle("breath", player, { i = mine.id, x = mine.x + 5, y = mine.y, z = 0, a = 1, b = 0, r = 8 })
+    if mine.charges < before then accepted = accepted + 1 end
+end
+print(string.format("Pie calcaire : %d souffles acceptés sur 5 (charges au plus %d)", accepted, DBL.Dragon.chargesMax(mine)))
+assert(DBL.Dragon.chargesMax(mine) == 4 and accepted == 4, "Pie calcaire : 4 charges, la 5e refusée")
+mine.charges, mine.chargeAt = 0, DBL.hours() - 5
+DBL.Dragon.recharge(mine, DBL.hours())
+assert(mine.charges == 4, "Pie calcaire : la recharge s'arrête à 4 charges (" .. tostring(mine.charges) .. ")")
+setRobe("R")
+run(0.5)
+assert(DBL.Dragon.chargesMax(mine) == 3 and mine.charges == 3, "Rouille : 3 charges (les 4 de la Pie ramenées à 3)")
+-- renommer : la robe dans le titre de la boîte
+landDismount()
+local menu10 = { opts = {} }
+function menu10:addOption(t, a, f, b) local o = { text = t, f = f, a = a, b = b }; table.insert(self.opts, o); return o end
+setRobe("G")
+fire("OnFillWorldObjectContextMenu", 0, menu10, {}, false)
+local ren
+for _, o in ipairs(menu10.opts) do if o.text:find("^ContextMenu_DBL_RenameRobe") then ren = o end end
+assert(ren and ren.text:find("IGUI_DBL_Robe_G"), "menu « Renommer » : la robe manque")
+ren.f(ren.a, ren.b)
+assert(textBoxes[#textBoxes].text == "IGUI_DBL_RenameRobe(IGUI_DBL_Robe_G)", "boîte « Renommer » : la robe manque")
+-- formes (préparées pour plus tard) : une forme d'essai plus grande pour le Noir ; hauteur de selle, siège du
+-- passager et hauteur du cavalier lus dans la forme, aussi par le serveur (dragon posé à la hauteur de sa selle)
+do
+    local base = Robes.SHAPES.base
+    local s0 = base.model().saddleHeightIdle
+    Robes.SHAPES.essai = { model = base.model, sprites = base.sprites, scale = 1.5, riderLift = 0.25, passengerBack = 0.8 }
+    Robes.LIST.N.shape = "essai"
+    setRobe("N")
+    run(1.0)
+    print(string.format("forme d'essai (x 1,5) : selle %.3f étage (base %.3f), passager %.2f case, dragon du serveur à z %.3f",
+        DBL.saddleLevels(mine), s0, Robes.passengerBack(mine), mine.z))
+    assert(math.abs(DBL.saddleLevels(mine) - s0 * 1.5) < 1e-9 and math.abs(Robes.passengerBack(mine) - 1.2) < 1e-9
+        and Robes.riderLift(mine) == 0.25 and Robes.scale(mine) == 1.5, "forme d'essai : points pas lus dans la forme")
+    assert(math.abs(mine.z - ((mine.ground or 0) + s0 * 1.5)) < 0.05, "serveur : dragon posé pas à la hauteur de selle de sa forme")
+    Robes.LIST.N.shape = "base"
+    Robes.SHAPES.essai = nil
+    setRobe("G")
+    run(1.0)
+    assert(math.abs(mine.z - ((mine.ground or 0) + s0)) < 0.05, "forme de base : dragon posé pas à la hauteur de sa selle")
+end
+-- option décochée : dessiné en Rouille, sans caractéristique (comme en 0.4.1)
+SandboxVars.DragonBloodline.Robes = false
+assert(Robes.of(mine) == "R" and DBL.Dragon.chargesMax(mine) == 3 and DBL.Server.maxSpeed(8, mine) == 7 * 1.8
+    and Robes.stats(mine).stamina == 1.0, "option décochée : un Gris n'a plus de caractéristique")
+press(Keyboard.KEY_LEFT)
+assert(DBL.Ride.isMounted(), "remonté (option décochée)")
+seenModel = nil
+for _ = 1, 10 do
+    run(0.033)
+    for _, c in ipairs(frameCalls) do if math.abs(c.x - player.x) < 30 then seenModel = c.model end end
+end
+assert(seenModel and not seenModel:find("_[NGP]$"), "option décochée : le Gris est dessiné en Rouille")
+landDismount()
+SandboxVars.DragonBloodline.Robes = true
+-- parties d'avant la 0.4.2 : dragons sans robe → Rouille (le sien et les sauvages)
+local old = DBL.newDragon(true)
+old.robe = nil
+mine.robe = nil
+run(0.5)
+assert(old.robe == "R" and mine.robe == "R", "dragon sans robe (partie d'avant) : pas devenu Rouille")
+DBL.removeDragon(old)
+SandboxVars.DragonBloodline.Robes = false
+end)()
 
 local s = {}; for k, v in pairs(sounds) do table.insert(s, k .. "=" .. v) end
 print("dessins 2D : " .. draws .. " ; appels 3D : " .. stats.calls3D .. " ; textures : " .. n .. " ; sons : " .. table.concat(s, " "))

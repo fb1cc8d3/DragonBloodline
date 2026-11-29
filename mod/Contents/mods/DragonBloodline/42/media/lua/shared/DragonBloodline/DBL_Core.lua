@@ -106,8 +106,10 @@ function DBL.newDragon(wild)
     md.nextId = id + 1
     local d = { id = id, wild = wild and true or false, state = "away", x = 0, y = 0, z = 0, ground = 0,
                 hx = 1, hy = 0, t = 0, returnAt = 0 }
+    -- robe (0.4.2) : tirée au hasard ici, là où vivent les vrais dragons (serveur, ou solo) ; DBL_Robes.lua
+    d.robe = (DBL.Robes and DBL.Robes.roll) and DBL.Robes.roll() or "R"
     md.dragons["d" .. tostring(id)] = d
-    DBL.log("new dragon #" .. id .. " wild=" .. tostring(d.wild))
+    DBL.log("new dragon #" .. id .. " wild=" .. tostring(d.wild) .. " robe=" .. tostring(d.robe))
     return d
 end
 
@@ -130,8 +132,10 @@ function DBL.hours()
     return getGameTime():getWorldAgeHours()
 end
 
--- Hauteur de la selle, en étages, quand le dragon est posé (pieds au sol, animation « idle »).
-function DBL.saddleLevels()
+-- Hauteur de la selle, en étages, quand le dragon est posé (pieds au sol, animation « idle »). Avec un dragon :
+-- celle de la forme de sa robe (DBL_Robes.lua) ; sans : celle du modèle actuel.
+function DBL.saddleLevels(d)
+    if d ~= nil and DBL.Robes and DBL.Robes.saddleLevels then return DBL.Robes.saddleLevels(d) end
     local M = DragonBloodline.MODEL
     if M and M.saddleHeightIdle then return M.saddleHeightIdle end
     local S = DragonBloodline.SPRITES

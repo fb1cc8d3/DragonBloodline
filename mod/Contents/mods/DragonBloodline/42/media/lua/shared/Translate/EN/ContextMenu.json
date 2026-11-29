@@ -5,5 +5,6 @@
     "ContextMenu_DBL_Breathe": "Fire breath",
     "ContextMenu_DBL_Board": "Climb on behind the dragon rider",
     "ContextMenu_DBL_Leave": "Get off the dragon",
-    "ContextMenu_DBL_Rename": "Rename your dragon"
+    "ContextMenu_DBL_Rename": "Rename your dragon",
+    "ContextMenu_DBL_RenameRobe": "Rename your dragon (%1)"
 }

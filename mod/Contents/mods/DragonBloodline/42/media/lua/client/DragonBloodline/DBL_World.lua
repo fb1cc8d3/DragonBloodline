@@ -10,6 +10,7 @@ require "DragonBloodline/DBL_Core"
 require "DragonBloodline/DBL_Net"
 require "DragonBloodline/DBL_Sim"
 require "DragonBloodline/DBL_NetClient"
+require "DragonBloodline/DBL_Robes"
 
 local DBL = DragonBloodline
 DBL.World = DBL.World or {}
@@ -35,13 +36,22 @@ World.findLandingSpot = DBL.Sim.findLandingSpot
 -- Sans modèle 3D, le nombre d'images vient des images 2D (DBL_SpriteData.lua, SPRITES.anims).
 local LOOPED = { fly = true, glide = true, idle = true, walk = true }
 local FALLBACK = { takeoff = "fly", glide = "fly", attack = "fly", walk = "idle", idle = "fly" }
-local infoCache = { model = nil, sprites = nil, list = {} }
+local infoCaches = {}       -- une liste par forme (table des images 3D), refaite si ses données changent
 
 -- { n = nombre d'images, fps, loop, frames = noms des objets 3D (ou nil), beat = image du coup d'aile }
-function World.animInfo(name)
-    local M, S = DragonBloodline.MODEL, DragonBloodline.SPRITES
-    if infoCache.model ~= M or infoCache.sprites ~= S then
-        infoCache.model, infoCache.sprites, infoCache.list = M, S, {}
+-- d : le dragon (sa robe donne sa forme, DBL_Robes.lua) ; sans : la forme actuelle.
+function World.animInfo(name, d)
+    local M, S
+    if d ~= nil and DBL.Robes then
+        M, S = DBL.Robes.model(d), DBL.Robes.sprites(d)
+    else
+        M, S = DragonBloodline.MODEL, DragonBloodline.SPRITES
+    end
+    local shapeKey = (d ~= nil and DBL.Robes) and DBL.Robes.LIST[DBL.Robes.of(d)].shape or "base"
+    local infoCache = infoCaches[shapeKey]
+    if not infoCache or infoCache.model ~= M or infoCache.sprites ~= S then
+        infoCache = { model = M, sprites = S, list = {} }
+        infoCaches[shapeKey] = infoCache
     end
     local info = infoCache.list[name]
     if info == nil then
@@ -60,13 +70,13 @@ function World.animInfo(name)
     return info or nil
 end
 
--- L'animation demandée, ou la plus proche qui existe.
-local function resolve(name)
-    local info = World.animInfo(name)
+-- L'animation demandée, ou la plus proche qui existe (dans la forme du dragon d).
+local function resolve(name, d)
+    local info = World.animInfo(name, d)
     local tries = 0
     while not info and FALLBACK[name] and tries < 4 do
         name = FALLBACK[name]
-        info = World.animInfo(name)
+        info = World.animInfo(name, d)
         tries = tries + 1
     end
     return name, info
@@ -74,7 +84,7 @@ end
 
 -- Hauteur de la selle au-dessus de sa position « posé », en étages (0 = pieds au sol).
 local function heightAbove(d)
-    return d.z - ((d.ground or 0) + DBL.saddleLevels())
+    return d.z - ((d.ground or 0) + DBL.saddleLevels(d))
 end
 
 local function lift(d)
@@ -130,7 +140,7 @@ end
 function World.pose(d)
     local a = World.anim[d.id]
     if a and a.pose then return a.pose end
-    local name, info = resolve((target(d)))
+    local name, info = resolve((target(d)), d)
     return { anim = name, frame = 1, n = info and info.n or 1, key = info and info.frames and info.frames[1] or nil }
 end
 
@@ -143,7 +153,7 @@ function World.animate(d, dt, player)
         World.anim[d.id] = a
     end
     local wanted, rate, progress = target(d)
-    local name, info = resolve(wanted)
+    local name, info = resolve(wanted, d)
     if name ~= a.name then
         -- premier choix : un départ au hasard dans le cycle, pour que deux dragons ne battent pas ensemble
         a.t = (a.name == nil and info and info.loop) and ZombRandFloat(0, info.n / info.fps) or 0
@@ -164,7 +174,7 @@ function World.animate(d, dt, player)
     local shown, shownInfo = name, info
     if a.once then
         a.once.t = a.once.t + dt
-        local oname, oinfo = resolve(a.once.name)
+        local oname, oinfo = resolve(a.once.name, d)
         if oinfo and a.once.t * oinfo.fps < oinfo.n then
             shown, shownInfo = oname, oinfo
             frame = math.floor(a.once.t * oinfo.fps) + 1

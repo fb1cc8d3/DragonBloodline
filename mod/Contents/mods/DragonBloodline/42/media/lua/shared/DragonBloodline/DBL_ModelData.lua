@@ -94,6 +94,7 @@ DragonBloodline.MODEL = {
         ["DragonBloodline.DBLF_attack_09"] = { saddle = { x = -0.034, y = 0.022, z = 0.912 }, mouth = { x = 2.978, y = 0.023, z = 0.929 } },
         ["DragonBloodline.DBLF_attack_10"] = { saddle = { x = 0.055, y = 0.001, z = 0.917 }, mouth = { x = 3.089, y = 0.000, z = 0.866 } },
     },
+    robeModels = { R = "", N = "_N", G = "_G", P = "_P" },  -- model name = frame item name .. suffix (DBL_Models3D.txt)
     yawOffsetDeg = 0, yawSign = 1,   -- Render3DItem rotation = yawOffsetDeg + yawSign * headingDeg
     wingspan = 8.0,        -- tiles, for the 2D ground shadow
     saddleHeightIdle = 0.800,  -- levels above the ground, idle pose

@@ -360,6 +360,16 @@ function Fire.capGroundFires()
     end
     local cell = getCell()
     if not cell or n == 0 then return 0 end
+    -- zombies enflammés par le choix du serveur (Dragon.ignite) : jamais comptés ni éteints ici (un zombie choisi
+    -- pour ce souffle qui foule une petite flamme du souffle d'avant, déjà à sa limite, garderait sinon son feu
+    -- éteint) ; les notes trop vieilles sont oubliées
+    local chosen = (DBL.Dragon and DBL.Dragon.ignited) or {}
+    local now = getTimestampMs()
+    local old = {}
+    for z, ms in pairs(chosen) do
+        if now - ms > ((DBL.Dragon and DBL.Dragon.IGNITED_MS) or 30000) then table.insert(old, z) end
+    end
+    for _, z in ipairs(old) do chosen[z] = nil end
     local zl = cell:getZombieList()
     local stopped, full = 0, {}
     for i = 0, zl:size() - 1 do
@@ -367,7 +377,7 @@ function Fire.capGroundFires()
         if z and z:isOnFire() then
             local g = at[floor(z:getX()) .. "," .. floor(z:getY()) .. "," .. floor(z:getZ())]
             local b = g and g.breath
-            if b and not (b.preBurning and b.preBurning[z]) then
+            if b and not (b.preBurning and b.preBurning[z]) and not chosen[z] then
                 b.counted = b.counted or {}
                 if not b.counted[z] then
                     b.counted[z] = true

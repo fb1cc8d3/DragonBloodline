@@ -45,12 +45,14 @@ require "DragonBloodline/DBL_Sim"
 require "DragonBloodline/DBL_Render"
 require "DragonBloodline/DBL_Skill"
 require "DragonBloodline/DBL_Dragon"
+require "DragonBloodline/DBL_Robes"
 
 local DBL = DragonBloodline
 DBL.Ride = DBL.Ride or {}
 local Ride = DBL.Ride
 local Skill = DBL.Skill
 local Dragon = DBL.Dragon
+local Robes = DBL.Robes
 
 local SPEED = DBL.FLIGHT_SPEED          -- 7 cases par seconde en vol (× palier de la compétence)
 local RUN_BOOST = DBL.RUN_BOOST         -- × 1,8 avec la touche de course (palier 3)
@@ -61,7 +63,6 @@ local CLIMB_RATE = 1.8      -- étages par seconde
 local TAKEOFF_ALT = 0.9     -- au décollage, le dragon monte au moins de 0,9 étage
 local HINT_MS = 2500        -- un même texte de refus (souffle, fatigue) au plus toutes les 2,5 s
 local PREDICT_MS = 2000     -- charge retirée à l'avance (multijoueur) : rendue sans réponse du serveur en 2 s
-local BREATH_REACH = 8.0    -- portée du souffle (cases)
 local POSE_CLEAR_DELAY = 1.0 -- après la descente, la pose de cavalier reste 1 s (le temps de se relever)
 local AUTO_CLIMB = 5.0      -- étages par seconde quand le dragon monte tout seul au-dessus d'un toit
 local BURN_MAX = 4          -- vrais feux allumés au plus par souffle (option « Le souffle brûle »)
@@ -171,11 +172,11 @@ local function seat(player, d, dt)
     face(player, d)
 end
 
--- Siège du passager : la selle de l'image affichée, reculée de 0,6 case le long du dragon, même hauteur.
+-- Siège du passager : la selle de l'image affichée, reculée de 0,6 case le long du dragon (recul de la forme de la
+-- robe, DBL_Robes.lua), même hauteur.
 function Ride.passengerSeat(d)
     local s = DBL.Render.saddleWorld(d)
-    local M = DragonBloodline.MODEL
-    local back = (M and M.passengerBack) or PASSENGER_BACK
+    local back = Robes.passengerBack(d) or PASSENGER_BACK
     local hx, hy = d.hx or 1, d.hy or 0
     local l = math.sqrt(hx * hx + hy * hy)
     if l < 1e-6 then hx, hy, l = 1, 0, 1 end
@@ -335,7 +336,7 @@ function Ride.finishDismount(player, d)
     local x, y, gz = placeBeside(player, d, 1)
     if DBL.mode() ~= "sp" then
         d.state = "landed"
-        d.z = gz + DBL.saddleLevels()
+        d.z = gz + DBL.saddleLevels(d)
         settleCopy(d)
     end
     DBL.log(string.format("dismounted dragon #%d at %.1f,%.1f z=%d", d.id, x, y, gz))
@@ -506,7 +507,7 @@ function Ride.breathe(player)
         Ride.predicted = { id = d.id, at = getTimestampMs() }
     end
     local alt = d.z
-    local reach = BREATH_REACH + math.max(0, alt - (d.ground or 0)) * 0.8
+    local reach = Dragon.breathReach(d, alt - (d.ground or 0))      -- (8 + 0,8 par étage) × robe (Noir + 15 %)
     local gx, gy = d.x + d.hx * reach * 0.75, d.y + d.hy * reach * 0.75
     local gz = DBL.floorZ(gx, gy, alt)
     -- flammes, lumières, sons, feux au sol (option) : DBL_Fire.lua ; le jet suit la gueule et le dragon
@@ -525,7 +526,8 @@ function Ride.breathe(player)
     -- solo : la réponse du serveur (même machine) est déjà là ; les petites flammes au sol de ce souffle comptent
     -- dans la même limite de zombies que le souffle (DBL_Fire.lua, Fire.capGroundFires)
     if fx then
-        fx.zombieBudget = math.max(0, Dragon.breathMaxZombies() - (Ride.lastBreathN or Dragon.breathMaxZombies()))
+        local maxZ = Dragon.breathMaxZombies(d)
+        fx.zombieBudget = math.max(0, maxZ - (Ride.lastBreathN or maxZ))
     end
     DBL.log(string.format("fire breath: reach %.1f, level %s, %d real fire target(s)", reach, tostring(t), #targets))
 end
@@ -538,7 +540,7 @@ function Ride.checkPrediction()
     Ride.predicted = nil
     local info = DBL.NetClient and DBL.NetClient.mine
     if info and info.id == pr.id then
-        info.charges = math.min(info.chargesMax or Dragon.chargesMax(), (info.charges or 0) + 1)
+        info.charges = math.min(info.chargesMax or Dragon.chargesMax(info), (info.charges or 0) + 1)
         DBL.log("fire breath: no answer from the server, predicted charge given back")
     end
 end
@@ -732,7 +734,7 @@ function Ride.update(player)
     local moving = il > 0.01
     if moving then ix, iy = ix / il, iy / il end
 
-    local saddle = DBL.saddleLevels()
+    local saddle = DBL.saddleLevels(d)
     local up, down = keyDown(Ride.keyUp), keyDown(Ride.keyDown)
     -- descente demandée au serveur (multijoueur) : le dragon reste posé en attendant la réponse
     if pendingIs("dismount") then moving, up, down = false, false, false end
@@ -785,7 +787,7 @@ function Ride.update(player)
     local grounded = not overRoof and alt <= minAlt + 0.02
 
     -- vitesse (avec inertie) : × palier ; la course en vol vient au palier 3
-    local speed = SPEED * DBL.sandbox("FlightSpeed", 1.0) * Skill.speedMult(t)
+    local speed = SPEED * DBL.sandbox("FlightSpeed", 1.0) * Skill.speedMult(t) * Robes.stats(d).speed   -- Gris + 15 %
     if Skill.canRun(t) and (isKeyDown(core:getKey("Run")) or isKeyDown(core:getKey("Sprint"))) then
         speed = speed * RUN_BOOST
     end
@@ -1121,10 +1123,11 @@ function Ride.label(d)
     if not info then return nil end
     local parts = {}
     local name = Dragon.displayName(info)
-    if name then table.insert(parts, name) end
+    -- « Suie (Noir de gouffre) » : le nom et la robe, traduite (DBL_Robes.lua)
+    if name then table.insert(parts, getText("IGUI_DBL_LabelName", name, Robes.displayName(info))) end
     table.insert(parts, getText("IGUI_DBL_LabelStamina", tostring(math.floor((info.stamina or 1) * 100 + 0.5))))
     table.insert(parts, getText("IGUI_DBL_LabelCharges", tostring(info.charges or 0),
-        tostring(info.chargesMax or Dragon.chargesMax())))
+        tostring(info.chargesMax or Dragon.chargesMax(info))))
     if info.tired then table.insert(parts, getText("IGUI_DBL_LabelTired")) end
     return table.concat(parts, "  -  "), info
 end

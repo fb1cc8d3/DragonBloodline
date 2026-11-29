@@ -217,7 +217,7 @@ end
 
 -- Le dragon est-il posé (selle à hauteur du sol) ? tol : marge en étages.
 function Sim.isGrounded(d, tol)
-    return d ~= nil and d.z <= (d.ground or 0) + DBL.saddleLevels() + (tol or 0.02)
+    return d ~= nil and d.z <= (d.ground or 0) + DBL.saddleLevels(d) + (tol or 0.02)
 end
 
 -- Ce dragon est-il celui de ce joueur ? Sur le serveur et en solo : son propriétaire (d.owner) est le compte du
@@ -487,7 +487,7 @@ function Sim.update(d, dt, player, now)
 
     if d.state == "landing" then
         local rest = steer(d, d.lx, d.ly, math.max(2.5, math.min(CALL_SPEED, DBL.dist2(d.x, d.y, d.lx, d.ly))), 3.0, dt)
-        local groundZ = (d.ground or 0) + DBL.saddleLevels()
+        local groundZ = (d.ground or 0) + DBL.saddleLevels(d)
         local eta = math.max(0.4, rest / 6)
         if d.soft then eta = math.max(eta, (d.z - groundZ) / SOFT_DESCENT) end   -- passager à bord : en douceur
         d.z = DBL.approach(d.z, groundZ, math.max(0.6, (d.z - groundZ) / eta) * dt)
@@ -503,7 +503,7 @@ function Sim.update(d, dt, player, now)
     end
 
     if d.state == "landed" then
-        d.z = (d.ground or 0) + DBL.saddleLevels()
+        d.z = (d.ground or 0) + DBL.saddleLevels(d)
         if not d.called and not safe and not mounted and hdist < WAKE_DIST and DBL.isExposed(player)
             and DBL.sandbox("AttackChance", 35) > 0 then
             DBL.log("dragon #" .. d.id .. " woken up by a stranger at " .. string.format("%.1f", hdist) .. " tiles")

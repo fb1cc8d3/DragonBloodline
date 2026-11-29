@@ -73,5 +73,11 @@
     "IGUI_DBL_DragonName28": "Sarge",
     "IGUI_DBL_DragonName29": "Goliath",
     "IGUI_DBL_DragonName30": "Boone",
-    "IGUI_DBL_DefaultDragonName": "Old Rust"
+    "IGUI_DBL_DefaultDragonName": "Old Rust",
+    "IGUI_DBL_Robe_R": "Hill Rust",
+    "IGUI_DBL_Robe_N": "Sinkhole Black",
+    "IGUI_DBL_Robe_G": "River Grey",
+    "IGUI_DBL_Robe_P": "Limestone Pied",
+    "IGUI_DBL_LabelName": "%1 (%2)",
+    "IGUI_DBL_RenameRobe": "Rename your dragon (%1)"
 }

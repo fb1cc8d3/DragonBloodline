@@ -73,5 +73,11 @@
     "IGUI_DBL_DragonName28": "Sergent",
     "IGUI_DBL_DragonName29": "Goliath",
     "IGUI_DBL_DragonName30": "Boone",
-    "IGUI_DBL_DefaultDragonName": "Vieille-Rouille"
+    "IGUI_DBL_DefaultDragonName": "Vieille-Rouille",
+    "IGUI_DBL_Robe_R": "Rouille des collines",
+    "IGUI_DBL_Robe_N": "Noir de gouffre",
+    "IGUI_DBL_Robe_G": "Gris de rivière",
+    "IGUI_DBL_Robe_P": "Pie calcaire",
+    "IGUI_DBL_LabelName": "%1 (%2)",
+    "IGUI_DBL_RenameRobe": "Renommer ton dragon (%1)"
 }
