@@ -2,6 +2,26 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.4.1 — 2026-11-29
+
+Après le test en jeu de la 0.4.0 (capture d'écran du joueur) : le texte au-dessus du cavalier s'affichait
+« Suie ? endurance 80 % ? feu 1/3 ».
+
+- **Texte du dragon monté** : le séparateur « · » était écrit dans le code Lua ; le jeu affiche « ? » pour un
+  caractère non ASCII d'une chaîne du code (les textes accentués des traductions, eux, s'affichent bien). Séparateur
+  ASCII « - » : « Suie  -  endurance 80 %  -  feu 1/3 ».
+- Banc de l'histoire : nouvelle vérification, aucun caractère non ASCII dans les chaînes du code Lua du mod (la
+  version cassée de la 0.4.0 y échoue). Les autres mods (Knox Parachute, Plasma Saber, Retro Ray Gun) relus : aucun.
+- Question du joueur, « pourquoi j'ai vu un autre dragon ? » : c'est un dragon sauvage (option « Dragons
+  sauvages », 1 par défaut ; journal : `new dragon #2 wild=true`, `dragon #2 away -> pass`, puis `pass -> away`
+  une minute plus tard). Il passe à découvert, n'attaque pas un Dragonnier (option « Les dragonniers sont
+  épargnés ») et ne se monte plus depuis la 0.4.
+
+Tests :
+- ✅ bancs hors jeu solo, multijoueur et histoire : OK
+- ✅ en jeu (capture de la 0.4.0) : le texte affiche le nom choisi (« Suie »), l'endurance et les charges ; le
+  séparateur reste à revoir en 0.4.1 ⏳
+
 ## 0.4.0 — 2026-11-29
 
 **L'univers du dragon, première partie.** Demande du joueur : « améliorer le lore du dragon ; il pourrait avoir des

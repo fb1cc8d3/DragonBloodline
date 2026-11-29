@@ -8,7 +8,7 @@ griffes ou feu. Choisis le métier **Dragonnier** à la création du personnage 
 tu peux faire avec lui s'apprend : la compétence **Dressage de dragon** monte quand tu voles. Et quelques papiers
 oubliés racontent l'histoire des **Familles du Creux**, qui gardaient ces dragons depuis deux siècles.
 
-Version **0.4.0** · jeu 42.22 et plus · solo et **multijoueur** (tous les joueurs voient les mêmes dragons ; un
+Version **0.4.1** · jeu 42.22 et plus · solo et **multijoueur** (tous les joueurs voient les mêmes dragons ; un
 joueur peut monter derrière un Dragonnier). Le solo a été testé en jeu jusqu'à la 0.3.2 (42.22.2, mode debug).
 **La 0.4 n'est pas encore testée en jeu** ⏳ : elle passe les bancs d'essai hors jeu (solo, multijoueur, histoire,
 51 mutations sur 51 attrapées). Le multijoueur n'est vérifié que par le banc hors jeu, pas encore en jeu ⏳.
@@ -126,7 +126,7 @@ Chaque Dragonnier a **un dragon à lui**, qui ne disparaît jamais (nouveau en 0
 - En multijoueur, il appartient à ton **compte** : si ton personnage meurt et que tu recrées un Dragonnier avec
   le même compte, tu retrouves le même dragon. En solo, il y a un dragon par partie.
 - En selle, un petit texte au-dessus de ton personnage donne son nom, son endurance et ses souffles :
-  « Vieille-Rouille · endurance 73 % · feu 2/3 » (en rouge orangé sous 25 % ou épuisé, avec « épuisé »). La
+  « Vieille-Rouille  -  endurance 73 %  -  feu 2/3 » (en rouge orangé sous 25 % ou épuisé, avec « épuisé »). La
   jauge dessinée viendra en 0.5.
 
 <img src="docs/images/ou_ca_se_passe_appel.png" width="560" alt="Schéma vu de dessus : ton dragon arrive de son nid, à 100 cases au plus, et se pose devant le joueur, avec la distance pour monter">

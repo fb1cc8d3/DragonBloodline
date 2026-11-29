@@ -1112,8 +1112,10 @@ local function onTick()
 end
 
 -- ---------------------------------------------------------------- texte du dragon monté (0.4)
--- « Vieille-Rouille · endurance 73 % · souffle 2/3 » au-dessus du cavalier, tant qu'il est en selle (la jauge
+-- « Vieille-Rouille  -  endurance 73 %  -  feu 2/3 » au-dessus du cavalier, tant qu'il est en selle (la jauge
 -- dessinée viendra avec la fiche du dragon, en 0.5). nil si ce jeu ne connaît pas encore son dragon.
+-- Séparateur en ASCII : un caractère non ASCII écrit dans le code Lua (« · ») s'affichait « ? » en jeu (test de
+-- la 0.4.0) ; les textes avec accents passent par les traductions (JSON), qui, elles, s'affichent bien.
 function Ride.label(d)
     local info = Dragon.info(d)
     if not info then return nil end
@@ -1124,7 +1126,7 @@ function Ride.label(d)
     table.insert(parts, getText("IGUI_DBL_LabelCharges", tostring(info.charges or 0),
         tostring(info.chargesMax or Dragon.chargesMax())))
     if info.tired then table.insert(parts, getText("IGUI_DBL_LabelTired")) end
-    return table.concat(parts, "  ·  "), info
+    return table.concat(parts, "  -  "), info
 end
 
 function Ride.drawLabel()

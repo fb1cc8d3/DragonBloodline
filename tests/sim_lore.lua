@@ -692,5 +692,26 @@ local okMP, errMP = xpcall(function()
 end, function(e) if Harness.isFailure(e) then return e.msg end return debug.traceback(tostring(e), 2) end)
 check(okMP, "banc multijoueur : " .. tostring(errMP))
 
+-- ---------------------------------------------------------------- 6. textes écrits dans le code Lua
+-- Un caractère non ASCII dans une chaîne du code Lua s'affiche « ? » en jeu (test de la 0.4.0 : « Suie ? endurance
+-- 80 % ? feu 1/3 », séparateur « · ») ; les textes accentués passent par les traductions (JSON).
+print("== 6. pas de caractère non ASCII dans les chaînes du code Lua")
+do
+    local p = io.popen('find "' .. ROOT .. '" -name "*.lua" -not -path "*/Translate/*"')
+    local nFiles, bad = 0, {}
+    for f in p:lines() do
+        nFiles = nFiles + 1
+        local n = 0
+        for line in io.lines(f) do
+            n = n + 1
+            local code = line:gsub("%-%-.*$", "")
+            if code:find("[\128-\255]") and code:find("[\"']") then table.insert(bad, f:gsub("^.*/lua/", "") .. ":" .. n) end
+        end
+    end
+    p:close()
+    check(#bad == 0, "caractères non ASCII dans des chaînes du code (affichés « ? » en jeu) : " .. table.concat(bad, ", "))
+    say("%d fichiers Lua relus", nFiles)
+end
+
 print(failures == 0 and "OK" or ("ÉCHEC : " .. failures .. " vérification(s)"))
 os.exit(failures == 0 and 0 or 1)
