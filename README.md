@@ -3,14 +3,17 @@
 <img src="docs/images/affiche.png" width="320" alt="Un dragon rouge sellé, monté par un survivant, crache du feu au-dessus des toits au coucher du soleil">
 
 Des dragons survolent le Kentucky. S'ils te croisent quand tu es dehors, ils peuvent piquer sur toi :
-griffes ou feu. Les personnages nés dans une **famille de dragonniers** sont épargnés, et eux seuls
-peuvent appeler un dragon, s'asseoir dans sa selle, voler et cracher du feu sur les zombies.
+griffes ou feu. Choisis le métier **Dragonnier** à la création du personnage : les dragons t'épargnent, et tu as
+**ton propre dragon**, avec un nom, que tu siffles, montes, fais voler et cracher du feu sur les zombies. Ce que
+tu peux faire avec lui s'apprend : la compétence **Dressage de dragon** monte quand tu voles. Et quelques papiers
+oubliés racontent l'histoire des **Familles du Creux**, qui gardaient ces dragons depuis deux siècles.
 
-Version **0.3.2** · jeu 42.22 et plus · solo et **multijoueur** (nouveau en 0.3.0 : tous les joueurs voient les
-mêmes dragons, et n'importe quel joueur peut monter derrière un dragonnier). Le solo a été testé en jeu
-jusqu'à la 0.3.1 (42.22.2, mode debug) ; le multijoueur n'est vérifié que par le banc d'essai hors jeu, **pas
-encore en jeu**.
-Identifiants : Mod ID `DragonBloodline` · trait `dragonbloodline:dragonrider` · Workshop ID : pas encore publié.
+Version **0.4.0** · jeu 42.22 et plus · solo et **multijoueur** (tous les joueurs voient les mêmes dragons ; un
+joueur peut monter derrière un Dragonnier). Le solo a été testé en jeu jusqu'à la 0.3.2 (42.22.2, mode debug).
+**La 0.4 n'est pas encore testée en jeu** ⏳ : elle passe les bancs d'essai hors jeu (solo, multijoueur, histoire,
+33 mutations sur 33 attrapées). Le multijoueur n'est vérifié que par le banc hors jeu, pas encore en jeu ⏳.
+Identifiants : Mod ID `DragonBloodline` · métier `dragonbloodline:dragonrider_job` · trait
+`dragonbloodline:dragonrider` · compétence `DBL_DragonHandling` · Workshop ID : pas encore publié.
 L'état des tests en jeu de chaque version est dans [CHANGELOG.md](CHANGELOG.md).
 
 *Le dragon est le modèle « Low Poly Dragon Model 3D » de bocdagla, sous licence CC BY, modifié pour ce
@@ -20,8 +23,11 @@ mod : crédit complet dans [Sources et outils](#ressources-de-tiers-incluses).*
 
 | | Quoi | Ce que c'est |
 |---|---|---|
-| <img src="docs/images/icone_trait_dragonnier.png" width="72" alt="Icône du trait : tête de dragon rouge en pixel art"> | **Lignée de dragonniers** (un trait) | trait à prendre à la création du personnage (4 points) : seul moyen de monter un dragon |
-| <img src="docs/images/icone_mod.png" width="64" alt="Icône du mod : petit dragon rouge en vol"> | **Le dragon** (une créature, pas un objet) | dragon rouge de 8 cases d'envergure, avec une selle ; sauvage ou appelé par un dragonnier |
+| <img src="docs/images/icone_metier_dragonnier.png" width="64" alt="Icône du métier : tête de dragon grise de profil, gueule ouverte"> | **Dragonnier** (un métier, nouveau en 0.4) | métier à choisir à la création du personnage (coûte 8 points, comme Vétéran) : seul moyen d'avoir un dragon |
+| <img src="docs/images/icone_trait_dragonnier.png" width="72" alt="Icône du trait : tête de dragon rouge en pixel art"> | **Présenté au Creux** (un trait) | donné par le métier Dragonnier : les dragons ne t'attaquent pas, et ton dragon te reconnaît (s'appelait « Lignée de dragonniers » avant la 0.4) |
+| <img src="docs/images/icone_mod.png" width="64" alt="Icône du mod : petit dragon rouge en vol"> | **Le dragon** (une créature, pas un objet) | dragon rouge de 8 cases d'envergure, avec une selle ; sauvage, ou **le tien**, avec un nom |
+| | **Dressage de dragon** (une compétence, nouveau en 0.4) | de 0 à 10, dans la fenêtre des compétences : chaque niveau débloque l'altitude, la vitesse, le souffle… |
+| <img src="docs/images/icone_lettre_meme.png" width="64" alt="Icône : lettre pliée fermée par un cachet de cire à la flamme"> | **Lettre de Mémé** et 6 autres objets de l'histoire | des papiers à lire et trois livres, à trouver dans le comté : voir [L'histoire](#lhistoire--les-familles-du-creux) |
 
 <img src="docs/images/vol_dragon.png" width="400" alt="Animation : le dragon rouille sellé, à la peau écaillée, bat des ailes en vol">
 
@@ -58,7 +64,8 @@ directions (est, sud-est, sud, sud-ouest / ouest, nord-ouest, nord, nord-est).*
 jour en bas. Toutes faites par le mod, sans ressource de tiers.*
 
 *Images du dragon : « Low Poly Dragon Model 3D » par bocdagla (https://bocdagla.itch.io/low-poly-dragon),
-licence CC BY ; modifié pour ce mod.*
+licence CC BY ; modifié pour ce mod. Icônes du métier et des objets de l'histoire : dessinées pixel par pixel
+par les scripts du dépôt (`docs/outils/icones/`), choisies par le joueur sur une page de variantes (0.4).*
 </details>
 
 ## Installer
@@ -68,21 +75,129 @@ licence CC BY ; modifié pour ce mod.*
 2. Menu principal > Mods : cocher **Dragon Bloodline**. Pour une partie existante : Charger > choisir la
    partie > « Choisir les Mods ... ».
 3. Dépendances : aucune. Ordre de chargement : aucun.
-4. Le trait se choisit à la création du personnage : dans une partie existante, il faut un nouveau
-   personnage pour devenir dragonnier. Les dragons sauvages, eux, arrivent tout de suite.
+4. Le métier se choisit à la création du personnage : dans une partie existante, il faut un nouveau
+   personnage pour devenir Dragonnier. Un personnage créé avant la 0.4 avec le trait le garde (voir
+   [Devenir Dragonnier](#devenir-dragonnier-comment-lobtenir)). Les dragons sauvages, eux, arrivent tout de suite.
 
-## Comment l'obtenir
+## Devenir Dragonnier (comment l'obtenir)
 
-À la création du personnage, prendre le trait **Lignée de dragonniers** (4 points ; description : « Ta
-famille monte les dragons depuis des générations. Tu peux appeler un dragon et voler sur son dos. Les
-dragons ne t'attaquent pas. »). Il ne s'obtient pas en cours de partie, sauf en mode debug (*Stats du
-joueur* > *Ajouter un trait* ⏳ non essayé avec ce trait). Aucune profession ne le donne.
+À la création du personnage, choisir le métier **Dragonnier** (icône : tête de dragon grise). Il coûte
+**8 points**, comme Vétéran. Description en jeu : « Ta famille garde des dragons dans les gouffres du comté depuis
+plus de deux siècles. Tu as été présenté au Creux à sept ans : tu connais le sifflet, la selle et le feu. Tu
+commences avec une lettre de ta grand-mère. »
 
-Sans ce trait, impossible d'appeler ou de monter un dragon : « Seule une famille de dragonniers peut
-monter un dragon ». Le mod n'a **aucun objet à trouver** : ni butin, ni recette.
+Ce que le métier donne :
 
-Quatre secondes après la création d'un dragonnier, un rappel s'affiche une fois : « Lignée de
-dragonniers : flèche gauche ou clic droit pour appeler un dragon ».
+| Quoi | Détail |
+|---|---|
+| Trait **Présenté au Creux** | « Tu as été présenté aux dragons du Creux quand tu avais sept ans. Tu connais le sifflet de ta famille : un dragon viendra, et il te portera. Les dragons ne t'attaquent pas. Les autres n'ont pas cette chance. » Il vient avec le métier : on ne peut ni l'enlever ni le prendre seul |
+| **Dressage de dragon** +2 | tu commences au niveau 2 (voir [La compétence](#la-compétence--dressage-de-dragon-)) |
+| **Élevage** +1 | la compétence du jeu |
+| **Lettre de Mémé** | dans ton inventaire dès le départ ; elle cite le nom de ton dragon |
+| **Ton dragon** | créé à son nid, avec un nom tiré au hasard (voir [Ton dragon](#ton-dragon)) |
+
+**Changement de la 0.4** : jusqu'à la 0.3, le trait (« Lignée de dragonniers ») se prenait seul pour 4 points.
+C'était trop bon marché pour ce qu'il donne : il est maintenant réservé au métier. Les **personnages créés
+avant** gardent leur trait (même identifiant) et, à leur première partie en 0.4, reçoivent une fois le niveau 2 de
+Dressage de dragon, la Lettre de Mémé (dans la minute de jeu qui suit) et leur propre dragon (celui de la famille
+qu'ils montaient, s'il y en avait un).
+
+Quatre secondes après la création d'un Dragonnier, un rappel s'affiche une fois : « Dragonnier : flèche gauche ou
+clic droit pour siffler ton dragon ». Le métier ne s'obtient pas en cours de partie ; le trait peut être ajouté en
+mode debug (*Stats du joueur* > *Ajouter un trait* ⏳ non essayé avec ce trait).
+
+Sans le trait, impossible d'appeler ou de monter un dragon : « Seuls les Dragonniers, présentés au Creux, peuvent
+monter un dragon ». En multijoueur, n'importe qui peut monter **derrière** un Dragonnier (à partir de son niveau 4).
+
+## Ton dragon
+
+Chaque Dragonnier a **un dragon à lui**, qui ne disparaît jamais (nouveau en 0.4).
+
+- **Son nom** est tiré au hasard parmi 30 (Vieille-Rouille, Suie, Braise, Gnôle, Mabel, Boone…), dans la langue de
+  chaque joueur. **Renommer** : clic droit près de ton dragon posé > « Renommer ton dragon », de 1 à 30
+  caractères (sans « < » ni « > »). Réponse : « Ton dragon a un nouveau nom ».
+- **Son nid** : quand il repart, il rentre à son nid, à 100 cases de l'endroit où tu as reçu ton dragon (un point
+  invisible : rien n'est dessiné sur la carte), et il y reste jusqu'au prochain appel. Il s'y repose.
+- **L'appel** : il vient de son nid, ou d'où il vole s'il est plus près, en partant de 100 cases au plus (une
+  dizaine de secondes). Il se pose à ton étage, 2 à 5 cases devant toi, et attend 7 min 30 (2 heures de jeu) qu'on
+  le monte, puis rentre au nid.
+- **Toi seul** le montes : un autre Dragonnier voit « Ce n'est pas ton dragon ». Les **dragons sauvages ne se
+  montent plus** : « Un dragon sauvage ne se laisse pas monter ».
+- En multijoueur, il appartient à ton **compte** : si ton personnage meurt et que tu recrées un Dragonnier avec
+  le même compte, tu retrouves le même dragon. En solo, il y a un dragon par partie.
+- En selle, un petit texte au-dessus de ton personnage donne son nom, son endurance et ses souffles :
+  « Vieille-Rouille · endurance 73 % · feu 2/3 » (en rouge orangé sous 25 % ou épuisé, avec « épuisé »). La
+  jauge dessinée viendra en 0.5.
+
+<img src="docs/images/ou_ca_se_passe_appel.png" width="560" alt="Schéma vu de dessus : ton dragon arrive de son nid, à 100 cases au plus, et se pose devant le joueur, avec la distance pour monter">
+
+### L'endurance
+
+Ton dragon se fatigue en vol (nouveau en 0.4). Durées réelles, réglages par défaut :
+
+| Ce qui se passe | Valeur |
+|---|---|
+| Vol de croisière | plein → vide en 5 min au niveau 0 de Dressage ; la consommation baisse de 4 % par niveau (niveau 2 : ≈ 5 min 25 ; niveau 10 : ≈ 9 min 15, avec le bonus du niveau 9) |
+| Montée, ou vol avec la touche de course | consommation × 2 |
+| Chaque souffle de feu | − 5 % |
+| À 25 % | « Ton dragon fatigue : pose-toi bientôt » |
+| À 0 % | « Ton dragon est épuisé : il descend se poser » : il descend tout seul jusqu'au sol, et ne remonte plus (sauf pour passer un toit) |
+| Repos | posé (même avec toi en selle) ou au nid : vide → plein en 2 min |
+| Redécoller | pas sous 30 % : « Ton dragon est trop fatigué pour décoller » ; épuisé, il attend d'être revenu à 30 % : « Ton dragon a repris son souffle » |
+
+### Le souffle de feu, à charges
+
+| Ce qui se passe | Valeur par défaut |
+|---|---|
+| Débloqué | au niveau 2 de Dressage (le niveau de départ du Dragonnier) ; avant : « Ton dragon ne crache pas encore de feu pour toi (Dressage de dragon 2) » |
+| Souffles d'avance | 3 ; un de plus toutes les 20 minutes de jeu (≈ 1 min 15 réelle) ; à 0 : « Ton dragon n'a plus de feu : attends qu'il en refasse » |
+| Délai entre deux souffles | 6 s (niveaux 2 à 4), 4 s (niveaux 5 à 7), 3 s (niveaux 8 à 10) |
+| Zombies enflammés | les 6 plus proches dans le cône devant le dragon (± 32°, portée 8 cases + 0,8 par étage d'altitude) ; **jamais** un zombie dans un bâtiment ou sous un toit, un auvent ou un étage |
+| Vrais incendies (bâtiments, arbres, murs, herbe) | à partir du niveau 5, si l'option « Le souffle brûle bâtiments et arbres » est cochée ; 4 au plus par souffle |
+| Endurance | − 5 % par souffle |
+
+## La compétence « Dressage de dragon »
+
+Une vraie compétence du jeu (nouveau en 0.4), de 0 à 10, rangée dans la fenêtre des compétences sous
+« 6. Activités agricoles », à côté de l'Élevage. Son info-bulle dit ce que débloque chaque niveau. Le Dragonnier
+commence au **niveau 2**.
+
+| Niveau | Débloque | Vitesse de vol (option « Vitesse de vol » à 1) |
+|---|---|---|
+| 0 | appeler et monter ton dragon ; voler jusqu'à 2 étages au-dessus du sol ; pas de course en vol | 4,9 cases/s (× 0,7) |
+| 1 | 3 étages | 4,9 |
+| 2 (départ) | le souffle de feu, un toutes les 6 s : il enflamme les zombies, sans allumer d'incendie | 4,9 |
+| 3 | la course en vol | 5,95 (× 0,85) ; 10,7 en courant |
+| 4 | 5 étages ; emmener un passager derrière toi | 5,95 ; 10,7 |
+| 5 | le souffle allume de vrais incendies ; un souffle toutes les 4 s | 5,95 ; 10,7 |
+| 6 | pleine vitesse | 7 (× 1) ; 12,6 |
+| 7 | 7 étages | 7 ; 12,6 |
+| 8 | un souffle toutes les 3 s | 7 ; 12,6 |
+| 9 | ton dragon se fatigue 10 % moins vite | 7 ; 12,6 |
+| 10 | vitesse × 1,1 | 7,7 ; 13,9 |
+
+Les étages se comptent **au-dessus du sol** sous le dragon. Devant un bâtiment plus haut, le dragon monte quand même
+tout seul au-dessus du toit. En multijoueur, la vitesse reste plafonnée à 15 cases/s (anti-triche du jeu). Avec
+l'option de partie « Progression du dragonnier » décochée, tout est permis dès le départ, comme en 0.3 (7 étages,
+pleine vitesse, souffle toutes les 3 s, incendies, passager) ; l'endurance et les souffles d'avance restent.
+
+**Gagner de l'XP** (seulement le Dragonnier en selle, jamais le passager) :
+
+| Action | XP de base |
+|---|---|
+| 10 secondes de vol en selle (en l'air) | 1 |
+| Un zombie enflammé par ton souffle | 1 (4 au plus par souffle) |
+| Te poser en douceur (descendre toi-même au sol après au moins 15 s en l'air, sans être épuisé) | 3 |
+| Appeler ton dragon (appel réussi) | 2 (une fois par heure de jeu au plus) |
+
+Le jeu multiplie ensuite comme pour ses compétences : × 1,33 pour le Dragonnier (bonus de départ de son métier),
+Surdoué × 1,3, Lent d'esprit × 0,7, le Manuel du dragonnier en cours de lecture, le multiplicateur d'XP de la partie,
+et l'option « XP du Dressage de dragon ». Un personnage d'avant la 0.4 (trait sans le métier) n'a pas de bonus de
+départ : le jeu ne lui donnerait que 25 % de l'XP, le mod compense (× 4).
+
+XP pour atteindre chaque niveau (total) : 60, 150, 285, 480, 750, 1 110, 1 575, 2 160, 2 880, 3 750. Avec le vol
+seul et les réglages par défaut, un Dragonnier passe du niveau 2 au niveau 10 en **environ 7 h 30 de vol** (calcul
+d'après le code ⏳ à confirmer en jeu) ; enflammer des zombies et lire les Manuels va plus vite.
 
 ## Où ça se passe
 
@@ -98,61 +213,152 @@ Durées pour la journée par défaut du jeu (1 h 30 réelle : 1 heure de jeu = 3
 | Entre deux passages d'un même dragon | 9 à 21 min réelles (2,4 à 5,6 heures de jeu ; moyenne 4 heures de jeu, soit 15 min) |
 | Trajet | ligne droite de 180 cases, qui passe à 18 cases de toi au plus |
 | Hauteur, durée | 11 à 15 m de haut ; il traverse en une trentaine de secondes |
-| Repos | à chaque passage, 25 % de chances qu'en arrivant à 40 cases de toi, il cherche où se poser au lieu de chasser : il se pose 2 à 6 min à 10-30 cases de toi (s'il ne trouve pas de place, il continue normalement). Posé, il attaque qui s'approche à moins de 6 cases (sauf un dragonnier) |
+| Repos | à chaque passage, 25 % de chances qu'en arrivant à 40 cases de toi, il cherche où se poser au lieu de chasser : il se pose 2 à 6 min à 10-30 cases de toi (s'il ne trouve pas de place, il continue normalement). Posé, il attaque qui s'approche à moins de 6 cases (sauf un Dragonnier) |
 | Repérage | sinon, s'il te voit **dehors** (pas dans un bâtiment ni un véhicule) à moins de 30 cases : 35 % de chances qu'il pique sur toi (un seul tirage par passage) |
 | Piqué | rugissement et « Un dragon fond sur toi ! » ; il renonce si tu t'abrites, ou après 15 s |
 | Coup | griffes (55 % : 1 ou 2 blessures, sans infection zombie, et tu tombes) ou feu (45 % : 1 à 3 brûlures) |
 
-Un **dragonnier** n'est jamais attaqué (option « Les dragonniers sont épargnés ») : le dragon le salue
-d'un grognement. Il peut même monter un dragon sauvage posé.
+Un **Dragonnier** n'est jamais attaqué (option « Les dragonniers sont épargnés ») : le dragon le salue
+d'un grognement. Depuis la 0.4, il ne peut plus monter un dragon sauvage : seulement le sien.
 
-**Le dragon appelé** par un dragonnier est le dragon le plus proche qui vole à moins de 150 cases ; à
-défaut, un dragon sauvage parti au loin ; à défaut, le dragon de sa famille (même avec 0 dragon sauvage).
-S'il était loin, il arrive d'environ 70 cases (une dizaine de secondes). Il se pose à ton étage, 2 à 5
-cases devant toi, et attend 7 min 30 (2 heures de jeu) qu'on le monte.
+**Ton dragon**, appelé, vient de son nid (voir le schéma de [Ton dragon](#ton-dragon)). Il n'attaque personne.
 
-<img src="docs/images/ou_ca_se_passe_appel.png" width="560" alt="Schéma vu de dessus : le dragon appelé arrive de 70 cases et se pose devant le joueur, avec la distance pour monter">
+Rien n'est attaché à un lieu de la carte pour les dragons : pas de coordonnées à consulter. Les objets de
+l'histoire, eux, ont leurs lieux (section suivante).
 
-Rien n'est attaché à un lieu de la carte : pas de coordonnées ni de carte à consulter.
+## L'histoire : les Familles du Creux
 
+Nouveau en 0.4. Depuis plus de deux siècles, quelques familles des collines du comté gardent des dragons dans
+les gouffres calcaires, « le Creux ». À sept ans, chaque enfant est « présenté au Creux » : le dragon apprend son
+odeur. En 1958, l'armée a ouvert un dossier, « BRAISE », puis l'a classé. En juillet 1993, les familles sont
+mortes ou ont tourné, et leurs dragons sont sortis chasser.
+
+L'histoire se lit dans des objets. Les quatre papiers s'ouvrent avec clic droit > **« Inspecter »**, dans la
+fenêtre des imprimés du jeu (la feuille, ou le texte seul avec le bouton carnet), comme les prospectus et les
+journaux. Les trois Manuels se lisent comme les livres de compétence du jeu (clic droit > « Lire »).
+
+| | Objet | Comment l'avoir | Ce que c'est |
+|---|---|---|---|
+| <img src="docs/images/icone_lettre_meme.png" width="64" alt="Lettre pliée, cachet de cire rouille à la flamme"> | **Lettre de Mémé** (`DragonBloodline.DBL_MamawLetter`) | donnée au Dragonnier à sa création | la lettre de ta grand-mère, « pliée en quatre », qui dit comment siffler ton dragon ; elle le nomme |
+| <img src="docs/images/icone_page_bible.png" width="64" alt="Page déchirée et roussie, flamme dans la marge"> | **Page de Bible de famille** (`DragonBloodline.DBL_BiblePage`) | butin : vieilles maisons, églises, mobile homes | la liste des enfants d'une famille « présentés au Creux », et ses dragons |
+| <img src="docs/images/icone_carnet_nid.png" width="64" alt="Carnet de cuir noir marqué au fer d'une flamme"> | **Carnet du nid** (`DragonBloodline.DBL_NestNotebook`) | butin : remises de ferme, granges | le carnet de celui qui nourrissait « la bête du haut », jusqu'au 8 juillet 1993 |
+| <img src="docs/images/icone_note_braise.png" width="64" alt="Note de l'armée au coin roussi, tampon rouge à la flamme"> | **Note du dossier BRAISE** (`DragonBloodline.DBL_EmberNote`) | butin : réserves de l'armée, bunker de March Ridge | une note de l'armée du 14 novembre 1958, tamponnée « CLASSÉ » |
+| <img src="docs/images/icone_manuel_1.png" width="64" alt="Livre rouille, flamme sur le plat"> | **Manuel du dragonnier I - "Le sifflet et la selle"** (`DragonBloodline.DBL_RiderManual1`) | butin : librairies, bibliothèques, Coalfield | livre de Dressage de dragon, niveaux 1-2 (XP × 3 au plus) ; ⚠️ voir [Limites connues](#limites-connues) |
+| <img src="docs/images/icone_manuel_2.png" width="64" alt="Livre noir, flamme sur le plat"> | **Manuel du dragonnier II - "Vents, toits et atterrissages"** (`DragonBloodline.DBL_RiderManual2`) | idem, plus rare | niveaux 3-4 (XP × 5 au plus) |
+| <img src="docs/images/icone_manuel_3.png" width="64" alt="Livre gris-bleu, flamme sur le plat"> | **Manuel du dragonnier III - "Le feu qui cuit"** (`DragonBloodline.DBL_RiderManual3`) | idem, encore plus rare | niveaux 5-6 (XP × 8 au plus) |
+
+Les Manuels marchent comme les livres du jeu : le bonus d'XP monte de 10 % de son maximum par dixième du livre lu,
+et ne sert que pour les niveaux du volume. Un livre trop avancé : « Je ne comprends pas ... » (ou une phrase
+voisine) ; un livre déjà dépassé : « Mmh, ce livre m'est inutile. » ou « Je sais déjà ceci ... ». Tous les textes
+sont en français et en anglais.
+
+L'écran de chargement montre aussi quatre conseils du mod : « Un dragon sauvage ne te suit jamais sous un toit ni
+dans une voiture. », « Les dragonniers sifflent deux notes, la deuxième plus basse. », « Le Manuel du dragonnier se
+trouve parfois dans les librairies, les bibliothèques et les vieilles maisons de campagne. » et « En 1882, la
+distillerie de Coalfield a « explosé ». Officiellement. »
+
+<details><summary>Le texte de la Lettre de Mémé (dévoile un peu l'histoire)</summary>
+
+> Mon petit,
+>
+> Si tu lis ça, c'est que le téléphone ne marche plus et que je ne suis pas rentrée de Muldraugh.
+>
+> Sors, loin des toits, et siffle comme je t'ai appris : deux notes, la deuxième plus basse. *(nom de ton dragon)*
+> viendra. Ta bête connaît ton odeur depuis le soir de ta Présentation, et ces bêtes-là n'oublient jamais.
+>
+> Ne la laisse pas jeûner. Un dragon qui a faim ne connaît plus personne.
+>
+> Les autres bêtes du Creux sont sorties. Elles ne te feront rien, tu es de la famille. Ceux qui n'ont jamais été
+> présentés, si : qu'ils restent sous un toit.
+>
+> Et ne dis rien aux soldats. Ils sont déjà venus une fois, en 58.
+>
+> Je t'embrasse fort.
+> Mémé
+
+Le nom est celui de ton dragon au moment où la lettre t'a été donnée (« Vieille-Rouille » si le jeu ne le connaît
+pas). Les trois autres papiers sont à découvrir en jeu.
+</details>
+
+### Où trouver les objets de l'histoire
+
+<img src="docs/images/ou_trouver_histoire.png" width="640" alt="Carte du comté : Coalfield au sud-ouest de Brandenburg, le bunker de March Ridge, sept réserves de l'armée et trois salles de contrôle">
+
+*Les lieux rares (les librairies, bibliothèques, églises, fermes et maisons sont dans presque toutes les villes).*
+
+Ces objets sont **rares**. La chance est celle d'un meuble, avec les réglages de partie par défaut (préréglage
+Apocalypse : rareté × 0,6 pour les catégories « Mémentos », « Littérature diverse » et « Livres de compétences ») ;
+chaque objet est tiré à part, 4 fois par meuble.
+
+| Objet | Où chercher | Villes | Chance |
+|---|---|---|---|
+| Page de Bible de famille | étagères et tables de chevet des salons des vieilles maisons en bois de **Coalfield** | Coalfield (lieu-dit sur la carte du jeu, au sud-est de Brandenburg ; 16 maisons) | ≈ 4,7 % par meuble |
+| | vitrine d'antiquités des prêteurs sur gages | Louisville, Rosewood, Brandenburg, Muldraugh | ≈ 2 % (première vitrine), moins pour les suivantes |
+| | étagères métalliques des églises (un modèle d'étagère) | 36 églises, dans presque toutes les villes | ≈ 1,2 % par étagère |
+| | étagères des salons des parcs de mobile homes | parcs de mobile homes | ≈ 1,2 % par étagère |
+| | placards, armoires, couloirs, greniers (souvenirs de famille) | partout | ≈ 0,01 à 0,1 % par meuble |
+| Carnet du nid | armoires à outils des remises de ferme | campagne (110 fermes) | ≈ 2,4 % par armoire |
+| | granges : étagères métalliques, caisses, autres meubles | campagne (185 granges) | ≈ 0,2 à 0,65 % par meuble |
+| | cabanes de jardin, garages, placards (matériel de camping, affaires de chasse) | partout | 0,1 % ou moins |
+| Note du dossier BRAISE | comptoirs des réserves de l'armée et des salles de contrôle | camps militaires du nord (entre Louisville et Valley Station), près de Brandenburg, d'Echo Creek, de Riverside et de Rosewood (voir la carte) | ≈ 2,4 % par comptoir |
+| | bunker de la guerre froide de March Ridge (sous-sol) : rangements, casiers | March Ridge | ≈ 1,3 % (rangements), ≈ 0,7 % (casiers) par meuble |
+| | étagères des surplus de l'armée | Louisville, Irvington, Muldraugh, et 3 hors ville | ≈ 0,13 % par étagère |
+| Manuels I / II / III | étagère « agriculture » des librairies (une par librairie) | 20 librairies : Louisville (11), Rosewood (2), Brandenburg, Fallas Lake, Muldraugh, Riverside, Valley Station, West Point | ≈ 2,4 / 1,9 / 1,4 % par librairie |
+| | étagère « nature » des bibliothèques (une par bibliothèque) | 29 bibliothèques : Louisville (12), Rosewood (4), Riverside (3), Ekron (2), Brandenburg, Irvington, March Ridge, Muldraugh, West Point… | ≈ 2,4 / 1,9 / 1,4 % par bibliothèque |
+| | étagères des chambres des vieilles maisons de Coalfield | Coalfield (22 maisons) | ≈ 1,2 / 0,7 / 0,5 % par étagère |
+| | étagères des salons des parcs de mobile homes | parcs de mobile homes | ≈ 0,5 / 0,24 / 0,12 % par étagère |
+| | cartons de livres (chambres, greniers, réserves) | partout | 0,1 % ou moins |
+
+L'option de partie « Objets de l'histoire dans le butin » multiplie toutes ces chances (0 = jamais, 1 = normal,
+10 = fréquent) ; elle ne change que les meubles que le jeu n'a pas encore remplis ⏳. La Lettre de Mémé n'est pas
+du butin. Chaque liste de butin utilisée est vraiment tirée par des pièces de la carte du jeu 42.22.2
+(`pz_where.py`). Sur la carte du jeu (touche M), Coalfield, March Ridge et les villes sont écrits ; les
+coordonnées de la carte ci-dessus servent en mode debug (Téléporter) ou à un admin (`/teleportto x,y,z`) :
+Coalfield ≈ 3454, 8208, 0 ; bunker de March Ridge ≈ 9958, 12626, −4.
+
+Rien ne se fabrique : le mod n'a pas de recette.
 
 ## Dans le jeu
 
-1. **Créer un dragonnier** : trait *Lignée de dragonniers* à la création du personnage.
-2. **Appeler** (dehors) : flèche gauche, ou clic droit > *Appeler un dragon*. Le personnage siffle ; un
-   dragon arrive et se pose devant lui.
-3. **Monter** (à 4,5 cases au plus, au même étage) : flèche gauche, ou clic droit > *Monter sur le dragon*. Le personnage
-   s'assoit sur la selle, les mains en avant comme sur des rênes.
+1. **Créer un Dragonnier** : métier *Dragonnier* à la création du personnage. Ta Lettre de Mémé est dans ton
+   inventaire.
+2. **Appeler** (dehors) : flèche gauche, ou clic droit > *Appeler un dragon*. Le personnage siffle (« Tu siffles :
+   un dragon arrive ») ; ton dragon arrive de son nid et se pose devant toi.
+3. **Monter** (ton dragon, à 4,5 cases au plus, au même étage) : flèche gauche, ou clic droit > *Monter sur le
+   dragon*. Le personnage s'assoit sur la selle, les mains en avant comme sur des rênes.
 4. **Voler** : les touches de déplacement dirigent le dragon (avancer = vers le haut de l'écran ; au sol,
-   avancer fait décoller), la touche de course va plus vite, flèche haut / flèche bas changent l'altitude
-   (jusqu'à 7 étages, plus au-dessus d'un grand bâtiment). Le dragon passe toujours **au-dessus des
-   toits** : devant un bâtiment, il monte tout seul (et ralentit s'il est déjà dessus) ; on ne peut pas
-   descendre dans un toit ni se poser dessus (sauf un toit plat).
-5. **Souffle de feu** : flèche droite, ou clic droit > *Souffle de feu* (une fois toutes les 3 s). Les
-   zombies devant le dragon prennent feu ; le sol s'éclaire en orange ; de petites flammes restent quelques
-   secondes au sol. Les **bâtiments, arbres, murs et herbes** touchés prennent vraiment feu (4 feux au plus
-   par souffle) : ce sont des incendies du jeu, qui se propagent et détruisent (option de partie *Le
-   souffle brûle bâtiments et arbres*, cochée par défaut).
+   avancer fait décoller), flèche haut / flèche bas changent l'altitude, jusqu'à ce que permet ton niveau (2 à 7
+   étages au-dessus du sol), la touche de course va plus vite à partir du niveau 3. Le dragon passe toujours
+   **au-dessus des toits** : devant un bâtiment, il monte tout seul (et ralentit s'il est déjà dessus) ; on ne peut
+   pas descendre dans un toit ni se poser dessus (sauf un toit plat). Surveille l'endurance dans le texte
+   au-dessus de toi.
+5. **Souffle de feu** (à partir du niveau 2) : flèche droite, ou clic droit > *Souffle de feu*. Les zombies devant
+   le dragon prennent feu (6 au plus) ; le sol s'éclaire en orange ; de petites flammes restent quelques
+   secondes au sol. À partir du niveau 5, les **bâtiments, arbres, murs et herbes** touchés prennent vraiment feu
+   (4 feux au plus par souffle) : ce sont des incendies du jeu, qui se propagent et détruisent (option de partie
+   *Le souffle brûle bâtiments et arbres*, cochée par défaut). Chaque souffle use une charge (« feu 2/3 »).
 6. **Se poser** : flèche bas jusqu'au sol. **Descendre** : flèche gauche, ou clic droit > *Descendre du
-   dragon* (refusé en l'air : « Pose-toi d'abord (descends jusqu'au sol) »). Le dragon attend encore
-   7 min 30, puis repart.
+   dragon* (refusé en l'air : « Pose-toi d'abord (descends jusqu'au sol) »). Ton dragon attend encore
+   7 min 30, puis rentre à son nid.
+7. **Renommer** : à pied, près de ton dragon posé, clic droit > *Renommer ton dragon*.
 
-Un personnage **sans le trait** voit passer les dragons sauvages, et doit courir se mettre à l'abri quand
-l'un d'eux pique sur lui. En multijoueur, il peut aussi **monter derrière un dragonnier** :
+Un personnage **sans le métier** voit passer les dragons sauvages, et doit courir se mettre à l'abri quand
+l'un d'eux pique sur lui. En multijoueur, il peut aussi **monter derrière un Dragonnier** :
 
-7. **Passager** (multijoueur) : quand un dragonnier est en selle et que son dragon est posé, n'importe quel
-   autre joueur, à 4,5 cases au plus, monte derrière lui avec la flèche gauche ou clic droit > *Monter
-   derrière le dragonnier*. Il s'assoit derrière la selle et suit le vol ; il ne pilote pas et ne crache pas
-   de feu. Il descend quand le dragon est posé (flèche gauche, ou clic droit > *Descendre du dragon*) ; si
-   le dragonnier descend, le passager descend aussi.
+8. **Passager** (multijoueur) : quand un Dragonnier de niveau 4 ou plus est en selle et que son dragon est posé,
+   n'importe quel autre joueur, à 4,5 cases au plus, monte derrière lui avec la flèche gauche ou clic droit >
+   *Monter derrière le dragonnier*. Il s'assoit derrière la selle et suit le vol ; il ne pilote pas, ne crache pas
+   de feu et ne gagne pas d'XP. Il descend quand le dragon est posé (flèche gauche, ou clic droit > *Descendre du
+   dragon*) ; si le Dragonnier descend, le passager descend aussi.
 
 | Menu clic droit (dans le monde) | Quand il apparaît | Grisé si |
 |---|---|---|
-| Appeler un dragon | dragonnier, aucun dragon posé à moins de 6 cases | pas dehors (« Sors dehors pour appeler un dragon ») |
-| Monter sur le dragon | un dragon posé à moins de 6 cases | pas de la lignée, en véhicule, à plus de 4,5 cases ou à un autre étage (raison dans l'info-bulle) |
+| Appeler un dragon | Dragonnier, ton dragon n'est pas posé à moins de 6 cases | pas dehors (« Sors dehors pour appeler un dragon ») |
+| Monter sur le dragon | un dragon posé à moins de 6 cases (le tien d'abord) | pas Dragonnier, pas ton dragon, dragon sauvage, en véhicule, à plus de 4,5 cases ou à un autre étage (raison dans l'info-bulle) |
+| Renommer ton dragon | ton dragon posé à moins de 6 cases | — |
 | Descendre du dragon | monté | en l'air |
-| Souffle de feu | monté | — |
-| Monter derrière le dragonnier | multijoueur, un dragon posé avec un dragonnier en selle, à moins de 6 cases | en l'air, siège pris, à plus de 4,5 cases (raison dans l'info-bulle) |
+| Souffle de feu | monté | — (avant le niveau 2, sans charge ou trop tôt : refusé avec un message) |
+| Monter derrière le dragonnier | multijoueur, un dragon posé avec un Dragonnier en selle, à moins de 6 cases | en l'air, siège pris, à plus de 4,5 cases, Dragonnier sous le niveau 4 (« Ce dragonnier ne sait pas encore emmener un passager (Dressage de dragon 4) ») |
 | Descendre du dragon (passager) | passager | en l'air |
 
 ### Touches (Options > Mods > Lignée du dragon)
@@ -164,24 +370,31 @@ l'un d'eux pique sur lui. En multijoueur, il peut aussi **monter derrière un dr
 | Dragon : perdre de l'altitude (jusqu'à se poser) | flèche bas |
 | Dragon : souffle de feu | flèche droite |
 | Diriger le dragon | les touches de déplacement du jeu |
-| Voler plus vite (× 1,8) | la touche de course ou de sprint du jeu |
+| Voler plus vite (× 1,8, à partir du niveau 3) | la touche de course ou de sprint du jeu |
 
 ### Options de partie (page « Lignée du dragon »)
 
 Le mod relit chaque option au moment où il s'en sert : une nouvelle valeur compte tout de suite (pour
 « Heures entre deux passages », au départ suivant du dragon). Dans une partie existante en solo, ces options
-ne se changent que par le mode debug.
+ne se changent que par le mode debug ; une partie d'avant la 0.4 prend la valeur par défaut des nouvelles options.
 
 | Option | Défaut | Plage | Effet |
 |---|---|---|---|
-| Nombre de dragons sauvages | 1 | 0 à 5 | dragons qui viennent survoler ta région ; 0 = aucun (un dragonnier peut toujours appeler le dragon de sa famille) |
-| Heures entre deux passages | 4 | 0,25 à 72 | temps moyen, en heures de jeu, entre deux passages d'un même dragon |
+| Nombre de dragons sauvages | 1 | 0 à 5 | dragons qui viennent survoler ta région ; 0 = aucun (les Dragonniers gardent leur dragon) |
+| Heures entre deux passages | 4 | 0,25 à 72 | temps moyen, en heures de jeu, entre deux passages d'un même dragon sauvage |
 | Chance d'attaque (%) | 35 | 0 à 100 | chance qu'un dragon qui te voit dehors pique sur toi ; 0 empêche aussi l'attaque d'un dragon posé |
 | Blessures des dragons | 1 | 0 à 5 | multiplie les dégâts des griffes et du feu ; à 0, les griffes te font encore tomber |
-| Les dragonniers sont épargnés | oui | — | les dragons n'attaquent jamais un dragonnier |
-| Vitesse de vol | 1 | 0,5 à 3 | vitesse du dragon monté (1 = 7 cases/s, environ 12,6 avec la touche de course) ; en multijoueur, 15 cases/s au plus (anti-triche du jeu) |
-| Le souffle brûle bâtiments et arbres | oui | — | le souffle du dragon monté allume de vrais feux du jeu (toits et étages des bâtiments, arbres, murs, herbe ; 4 au plus par souffle) qui se propagent selon l'option du jeu « Propagation du feu » ; les dragons sauvages n'en allument pas. Remplace « Le souffle met le feu au sol » (0.2.2 et avant) : une partie existante prend la valeur par défaut |
+| Les dragonniers sont épargnés | oui | — | les dragons n'attaquent jamais un Dragonnier |
+| Vitesse de vol | 1 | 0,5 à 3 | multiplie la vitesse du dragon monté (1 = 7 cases/s à pleine vitesse, environ 12,6 avec la touche de course ; moins aux niveaux 0 à 5, voir la compétence) ; en multijoueur, 15 cases/s au plus (anti-triche du jeu) |
+| Le souffle brûle bâtiments et arbres | oui | — | le souffle du dragon monté allume de vrais feux du jeu (toits et étages des bâtiments, arbres, murs, herbe ; 4 au plus par souffle), à partir du niveau 5 de Dressage ; ils se propagent selon l'option du jeu « Propagation du feu » ; les dragons sauvages n'en allument pas. Remplace « Le souffle met le feu au sol » (0.2.2 et avant) |
 | Petites flammes au sol | oui | — | 1 à 3 petites flammes de 4 à 8 s qui ne s'étendent jamais |
+| **Progression du dragonnier** (0.4) | oui | — | la compétence débloque peu à peu altitude, vitesse, course, souffle, incendies et passager ; décochée : tout est permis dès le départ, comme en 0.3 (l'endurance et les charges restent) |
+| **XP du Dressage de dragon** (0.4) | 1 | 0 à 10 | multiplie l'XP que donne le mod (vol, zombies, atterrissages, appels) |
+| **Multiplicateur d'XP : Dressage de dragon** (0.4) | 1 | 0 à 1000 | utilisé seulement si l'option du jeu « Utiliser le multiplicateur global » est décochée, comme les multiplicateurs par compétence du jeu |
+| **Souffles d'avance** (0.4) | 3 | 1 à 10 | charges de souffle de ton dragon |
+| **Minutes pour regagner un souffle** (0.4) | 20 | 1 à 600 | minutes de jeu pour une charge (20 ≈ 1 min 15 réelle avec la journée par défaut) |
+| **Zombies enflammés par souffle** (0.4) | 6 | 0 à 50 | les plus proches devant le dragon ; 0 = le souffle n'enflamme aucun zombie |
+| **Objets de l'histoire dans le butin** (0.4) | 1 | 0 à 10 | multiplie la chance de trouver les objets de l'histoire (0 = jamais) ; meubles pas encore remplis seulement ⏳ |
 
 ### Options du jeu
 
@@ -192,11 +405,105 @@ ne se changent que par le mode debug.
 ## Comment ça marche
 
 En une phrase : le dragon est un personnage invisible du mod, dessiné par le jeu à chaque image comme un
-objet en 3D, et le joueur est maintenu assis sur sa selle pendant que ses touches dirigent le vol.
+objet en 3D, et le joueur est maintenu assis sur sa selle pendant que ses touches dirigent le vol ; depuis la 0.4,
+le serveur tient pour chaque Dragonnier son dragon, son endurance et ses charges, et la compétence du jeu
+« Dressage de dragon » dit ce qu'il a le droit de faire.
 Vérifications faites dans le code du jeu 42.22.2 (classes et fichiers dans [Sources et outils](#code-du-jeu-42222)).
 
+**Le métier, le trait, la compétence (0.4)**
+
+- **Le métier** : un identifiant déclaré dans `media/registries.lua` (`CharacterProfession.register`, comme le
+  trait) et un bloc `character_profession_definition` calqué sur Vétéran (`Cost = -8`, `GrantedTraits`,
+  `XPBoosts = DBL_DragonHandling=2;Husbandry=1`, même syntaxe que `character_professions.txt` du jeu). Le jeu ajoute
+  lui-même le trait et les bonus à la description (`MainCreationMethods.lua`). L'icône (`IconPathName`) est un PNG
+  libre de `media/textures/`, comme `profession_tailor.png` du jeu ⏳ affichage à vérifier en jeu.
 - **Le trait** : un identifiant déclaré dans `media/registries.lua` (`CharacterTrait.register`, obligatoire
-  depuis la 42.13) et un bloc `character_trait_definition` ; l'icône se donne avec `Texture =`.
+  depuis la 42.13) et un bloc `character_trait_definition` ; l'icône se donne avec `Texture =`. En 0.4,
+  `IsProfessionTrait = true` et `Cost = 0` : le jeu le traite comme un trait « gratuit » (`CharacterTraitDefinition.isFree`),
+  absent des deux listes de traits et impossible à retirer à l'écran de création (`CharacterCreationProfession.lua`,
+  `populateTraitList`, `removeTrait`). Un personnage qui l'avait le garde : c'est le même identifiant.
+- **La compétence** est un simple fichier `media/perks.txt` (`VERSION = 1`, un bloc `perk`). Le jeu le lit au
+  démarrage, chez le joueur **et** sur le serveur, avant les scripts (`CustomPerks.init`, appelé par
+  `GameWindow.initShared`, `Core.ResetLua` et `GameServer.doMinimumInit`) : le métier peut donc lui donner un bonus.
+  Chaque palier est multiplié par 1,5 (`PerkFactory.AddPerk`). La fenêtre des compétences la range sous son parent
+  (`ISCharacterInfo.lua`, `loadPerk`) et affiche `IGUI_perks_DBL_DragonHandling_Description<N>` pour chaque niveau
+  (`ISSkillProgressBar.lua`). L'XP est sauvegardée avec le personnage, sous le nom de la compétence
+  (`IsoGameCharacter$XP.savePerk` / `loadPerk`).
+- **L'XP vient du serveur** : le mod appelle `addXp(joueur, compétence, n)` dans le code du serveur
+  (`DBL_Server.lua`). Sur un serveur, c'est `GameServer.addXp` ; chez un joueur en multijoueur, `addXp` ne fait
+  rien ; en solo, il donne l'XP sur place (`LuaManager$GlobalObject.addXp`). Le serveur renvoie toute l'XP au joueur
+  une fois par seconde (`NetworkPlayerManager.update` → `NetworkPlayerAI.syncXp` → paquet `PlayerXp`) : une XP
+  donnée par le jeu du joueur serait effacée. Multiplicateurs appliqués par le jeu : `IsoGameCharacter$XP.AddXP`
+  (bonus de départ : 0 → × 0,25, 1 → × 1, 2 → × 1,33, sans bonus → × 0,25 ; Surdoué, Lent d'esprit, livre,
+  multiplicateur de partie). Quand l'option du jeu « Utiliser le multiplicateur global » est décochée, le jeu lit
+  `MultiplierConfig.<compétence>` sans vérifier qu'elle existe : sans l'option du mod
+  `MultiplierConfig.DBL_DragonHandling`, chaque gain d'XP planterait (même parade que le mod Fletcher).
+- **Les paliers** (`DBL_Skill.lua`, partagé) : le jeu du joueur les applique tout de suite (altitude, vitesse,
+  course, souffle, incendies), et le serveur les revérifie avec le niveau qu'il connaît : il ramène une altitude
+  ou une vitesse trop haute (`Server.limitRide`), refuse un souffle trop tôt ou un passager avant le niveau 4. Si
+  `media/perks.txt` n'est pas chargé (`Perks.FromString` rend `Perks.MAX`), le mod se comporte comme en 0.3.
+- **Personnages d'avant la 0.4** : au « bonjour » du joueur (aussi en solo), le serveur donne une fois le niveau 2
+  (150 XP, sans multiplicateur) à un personnage qui a le trait sans bonus de départ (`Skill.grantStart`), et lui
+  crée son dragon (`Server.ensureDragon`, qui reprend le dragon de la famille sur lequel il est assis ou qu'il
+  avait appelé ; aucun dragon sauvage n'est effacé).
+
+**Ton dragon, l'endurance, le souffle (0.4)**
+
+- **Ton dragon** est un dragon comme les autres (une table Lua dans les données de la partie), avec en plus un
+  propriétaire (`owner` : le nom du compte en multijoueur, jamais le numéro en ligne qui change à chaque connexion ;
+  « sp » en solo), un nom (numéro d'un des 30 noms, traduit chez chaque joueur, ou le nom choisi), un nid, une
+  endurance et des charges. Quand il repart, il ne disparaît plus : il se met à l'état « au loin » à la position
+  de son nid et y reste (`DBL_Sim.lua`, `goAway`). L'appel le replace à 100 cases au plus du Dragonnier, dans la
+  direction du nid. Le serveur n'envoie sa description (nom, endurance, charges) qu'à son propriétaire
+  (message `dst`).
+- **Renommer** : boîte de texte du jeu (`ISTextBox`, comme `ISAnimalUI.renameAnimal` pour les animaux, 30
+  caractères) ; le serveur revérifie : propriétaire, dragon posé, 8 cases au plus, 1 à 30 caractères, sans
+  caractère de contrôle ni « < > » (balises du texte du jeu).
+- **Endurance et charges** sont décidées par le serveur à chaque tic (`Server.careStep`, `Server.mountedStep`) :
+  il mesure la vitesse du dragon monté (montée au-dessus de 0,6 étage/s, ou vitesse au-dessus de celle du palier
+  sans course × 1,15 = consommation double). Épuisé, le jeu du cavalier fait descendre le dragon et le serveur ne
+  le laisse plus monter.
+- **Les zombies du souffle** sont choisis par le serveur (`Dragon.breathZombies`) : les plus proches dans le cône,
+  pas plus haut que le dragon, jamais à l'abri (case intérieure, bâtiment, pièce, ou quelque chose au-dessus :
+  `isOutside`, `getBuilding`, `getRoom`, `DBL.occupiedTop`). Il envoie leurs numéros en ligne, et chaque joueur
+  enflamme ceux que **son** jeu contrôle (`isRemoteZombie`) : un zombie enflammé par un autre jeu serait éteint au
+  paquet suivant de son propriétaire. En solo, ils prennent feu sur place.
+
+**L'histoire (0.4)**
+
+- **Les papiers à lire** sont des objets de type littérature dont la fonction `OnCreate` (une fonction Lua du mod,
+  appelée par le jeu à la création de l'objet, `InventoryItem.initialiseItem`) pose la donnée `printMedia`
+  qu'utilisent les prospectus et journaux du jeu (`RecipeCodeHelper.setPrintMediaInfo`). Le jeu ajoute alors le
+  menu « Inspecter » (`ISInventoryPaneContextMenu.doPrintMediaMenu`) et ouvre sa fenêtre des imprimés à la fin de
+  la lecture (`ISReadABook:perform` → `displayPrintMedia` → `PZAPI/ui/organisms/PrintMedia.lua`). Textes :
+  `Print_Media.json` (titre, mise en page) et `Print_Text.json` (texte). Pour ses seuls imprimés, le mod enveloppe
+  `ISReadABook.displayPrintMedia` le temps de remplir deux repères (`{dragon}`, `{texte}`), puis rend la main au
+  jeu ; les imprimés du jeu passent tels quels.
+- **La Lettre de Mémé** est donnée comme le kit de départ du jeu (`media/lua/shared/Items/SpawnItems.lua`,
+  `OnNewGame`) : sur le serveur (ou en solo), à la création du personnage, s'il a le métier ou le trait. Le nom du
+  dragon est noté sur la lettre (nom choisi, ou clé du nom tiré au hasard, traduite par le jeu du lecteur). Une
+  seule fois par personnage (marque sur le personnage et liste dans les données de la partie du serveur). Un
+  Dragonnier d'avant la 0.4 la reçoit dans la minute de jeu qui suit sa connexion (`EveryOneMinute`) ; en
+  multijoueur, le serveur l'envoie alors à son jeu (`sendAddItemToContainer`, comme `server/ClientCommands.lua`
+  du jeu).
+- **Le butin** : 27 entrées ajoutées à 16 listes de `ProceduralDistributions` (`OnPreDistributionMerge`), refaites
+  quand l'option « Objets de l'histoire dans le butin » de la sauvegarde est connue (`OnInitGlobalModData`, puis
+  `ItemPickerJava.Parse`), même méthode que le Retro Ray Gun du même auteur. Seul le serveur (ou le solo) tire le
+  butin. Chance par meuble : `ItemPickerJava` (`doRollItemInternal`, `getActualSpawnChance`), calculée par
+  `loot_chance.py`.
+- **Les Manuels** sont des livres de compétence du jeu : `SkillTrained = DBL_DragonHandling`,
+  `LvlSkillTrained` 1, 3, 5 et `NumLevelsTrained = 2`, pages et poids des livres d'Élevage du jeu (`BookHusbandry1`
+  à 3). La lecture cherche `SkillBook[compétence]` (`ISReadABook.lua`) : le mod y ajoute la sienne, avec les
+  multiplicateurs de l'Élevage (3, 5, 8, 12, 16 ; `XPSystem_SkillBook.lua`). Le jeu refuse un livre dont le dernier
+  niveau est sous ton niveau + 1 (`Literature.getMaxLevelTrained` = premier niveau + nombre de niveaux − 1). Si la
+  compétence manque, les livres prennent l'Élevage pour ne jamais planter le menu du jeu.
+- **Les conseils de chargement** : le jeu prend toutes les clés `UI_quick_tip…` de `UI.json`, aussi celles des
+  mods (`GameLoadingState.loadQuickTipList`, recherche 11) ⏳ vu en jeu.
+- **Le texte au-dessus du cavalier** est écrit chez lui seul, à chaque image (`OnPreUIDraw`,
+  `getTextManager():DrawStringCentre`).
+
+**Le dragon, le vol, le feu (0.1 à 0.3)**
+
 - **Le dragon n'est pas un objet du jeu** : les animaux du jeu ne quittent jamais le sol. Chaque dragon est
   une table Lua (position, état, minuteurs) gardée dans les données de la partie
   (`ModData.getOrCreate("DragonBloodline")`, sauvegardées avec elle). Il vole en temps réel (`OnTick`,
@@ -253,12 +560,12 @@ Vérifications faites dans le code du jeu 42.22.2 (classes et fichiers dans [Sou
   empêche l'infection zombie ; chute comme dans le menu debug du jeu (`setBumpType("stagger")`).
 - **Au-dessus des toits** : à chaque image, le mod cherche le plus haut étage occupé (un toit, un étage de
   bâtiment : une case qui a des objets, `getObjects()`) sous le cavalier, sous la tête du dragon et sur le
-  trajet de la prochaine seconde (`DBL.occupiedTop`, `Ride.clearance`). Les pieds du dragon doivent passer
-  un étage au-dessus : il monte tout seul (5 étages/s, plus vite que la descente) et freine s'il est déjà au
-  niveau du toit. Raison, vue en jeu en 0.2.2 : à hauteur d'un toit en pente (un toit n'est pas un sol pour
-  `TreatAsSolidFloor`, le dragon descendait donc jusqu'à l'étage sous le toit), le jeu croit le cavalier
-  dans le bâtiment : il retire le toit autour de lui (comme quand on entre dans une maison) ou le dessine
-  par-dessus le cavalier, qui disparaît. ✅ vu en jeu en 0.3.1 (jamais « dans un bâtiment »).
+  trajet de la prochaine seconde (`DBL.occupiedTop`, `Ride.clearance` ; côté serveur `Sim.feetNeeded`, 0.4). Les
+  pieds du dragon doivent passer un étage au-dessus : il monte tout seul (5 étages/s, plus vite que la descente) et
+  freine s'il est déjà au niveau du toit. Raison, vue en jeu en 0.2.2 : à hauteur d'un toit en pente (un toit
+  n'est pas un sol pour `TreatAsSolidFloor`, le dragon descendait donc jusqu'à l'étage sous le toit), le jeu croit
+  le cavalier dans le bâtiment : il retire le toit autour de lui (comme quand on entre dans une maison) ou le dessine
+  par-dessus le cavalier, qui disparaît. ✅ vu en jeu en 0.3.1 et 0.3.2 (jamais « dans un bâtiment »).
 - **Cavalier visible en plein ciel** (0.3.2) : le jeu ne dessine un personnage que si **sa case** est à l'écran,
   et il place cette case à l'écran à l'étage de la case (vérifié : `FBORenderCell.renderPlayer`,
   `IsoGridSquare.IsOnScreen`). Au-dessus d'un champ ou d'une rue, il n'y a pas de case à l'étage du cavalier : sa
@@ -266,9 +573,9 @@ Vérifications faites dans le code du jeu 42.22.2 (classes et fichiers dans [Sou
   existe), plusieurs étages plus bas ; haut dans le ciel et en zoom rapproché, elle sort de l'écran et le cavalier
   disparaît (trouvé avec Knox Parachute, test en jeu du 2026-11-29). Le mod crée donc des cases vides autour du
   siège du joueur monté (cavalier ou passager), à son étage et sur sa route, comme il le fait pour les joueurs
-  montés des autres (`getCell():createNewGridSquare`). ⏳ à vérifier en jeu.
-- **Vrais incendies** : le souffle du cavalier cherche, dans son cône, ce que le jet touche en premier dans
-  chaque colonne de cases (`getObjects()`, du haut vers le bas) : bâtiment (le toit, pour que le feu se
+  montés des autres (`getCell():createNewGridSquare`). ✅ vu en jeu en 0.3.2 (le cavalier reste visible en vol haut).
+- **Vrais incendies** : le souffle du cavalier cherche, dans son cône (± 28°), ce que le jet touche en premier
+  dans chaque colonne de cases (`getObjects()`, du haut vers le bas) : bâtiment (le toit, pour que le feu se
   voie, et l'étage sous le toit, `getRoom()`, pour qu'il brûle l'intérieur), arbre (`getTree()`), mur
   (`getWall()`), puis ce qui brûle seul (`IsoFire.CanAddFire(case, false)`, par exemple l'herbe). Il en
   allume 4 au plus, au plus près du point d'impact, jamais à moins de 2,5 cases du cavalier, quand le jet
@@ -276,7 +583,9 @@ Vérifications faites dans le code du jeu 42.22.2 (classes et fichiers dans [Sou
   `IsoFireManager.StartFire(cellule, case, true, 100)` (`media/lua/server/ClientCommands.lua`). La suite est
   celle du jeu : `IsoGridSquare.BurnWalls` noircit ou détruit murs, toits, sols, clôtures et meubles, et
   remplace un arbre par un arbre calciné ; le feu se propage selon l'option du jeu « Propagation du feu ».
-  ⏳ à vérifier en jeu.
+  ✅ vu en jeu en 0.3.1 et 0.3.2 (herbe, arbres, murs, maisons : toit et pièce sous le toit). En 0.4, chaque case
+  dont le centre est dans le cône est examinée (avant, un pas d'une case pouvait sauter un arbre droit devant en
+  diagonale), et ces feux demandent le niveau 5.
 - **Le feu** : les flammes sont dessinées par-dessus la carte en mélange additif
   (`getRenderer():setDoAdditive(true)`, toujours coupé ensuite) : elles ajoutent de la lumière au lieu d'être
   collées dessus. Des lumières temporaires du jeu (`IsoLightSource` avec une durée de vie, ajoutées à
@@ -291,66 +600,99 @@ Vérifications faites dans le code du jeu 42.22.2 (classes et fichiers dans [Sou
 
 ## Compatibilité
 
-- **Multijoueur** (0.3.0, ⏳ pas encore essayé en jeu) : serveur dédié ou partie hébergée (« Héberger »).
+- **Multijoueur** (depuis la 0.3.0, ⏳ pas encore essayé en jeu) : serveur dédié ou partie hébergée (« Héberger »).
   Voir [Multijoueur](#multijoueur). Le mod doit être installé chez tous les joueurs et sur le serveur.
 - **Écran partagé** : seul le premier joueur de chaque ordinateur est géré.
-- **Partie existante** : le mod peut être ajouté en cours de partie (les dragons arrivent dans les minutes
-  qui suivent) ; pour le trait, il faut un nouveau personnage.
+- **Partie existante** : le mod peut être ajouté en cours de partie (les dragons sauvages arrivent dans les
+  minutes qui suivent) ; pour devenir Dragonnier, il faut un nouveau personnage. **Passer de la 0.3 à la 0.4** :
+  les personnages qui ont le trait le gardent et reçoivent niveau 2, lettre et dragon (voir
+  [Devenir Dragonnier](#devenir-dragonnier-comment-lobtenir)) ⏳ à vérifier en jeu sur une sauvegarde 0.3.
 - **Retirer le mod** : ⚠️ ne pas le retirer d'une partie où un personnage a le trait. Au chargement, le jeu
   ne retrouverait pas le trait et planterait probablement en chargeant ce personnage (lu dans le code du
-  jeu, `CharacterTraits.load` ⏳ non essayé). Ne pas sauvegarder en plein vol avant de le retirer (le
-  personnage retomberait ⏳ non essayé). Faire une copie de la sauvegarde avant.
-- **Ce que le mod change dans le jeu de base** : aucun fichier du jeu remplacé, aucune fonction du jeu
-  modifiée ; il ajoute 3 nœuds d'animation (actifs seulement en selle), 6 sons, 75 objets et 75 modèles.
+  jeu, `CharacterTraits.load` ⏳ non essayé ; même question pour le métier ⏳). L'XP de Dressage de dragon, elle,
+  serait simplement ignorée (`IsoGameCharacter$XP.load` saute une compétence inconnue). Ne pas sauvegarder en plein
+  vol avant de le retirer (le personnage retomberait ⏳ non essayé). Faire une copie de la sauvegarde avant.
+- **Ce que le mod change dans le jeu de base** : aucun fichier du jeu remplacé. Il ajoute 3 nœuds d'animation
+  (actifs seulement en selle), 6 sons, 82 objets (75 techniques + 7 de l'histoire), 75 modèles, un métier, un trait,
+  une compétence, une entrée de la table `SkillBook`, des objets dans 16 listes de butin et 4 conseils de
+  chargement. Une seule fonction du jeu est enveloppée : `ISReadABook.displayPrintMedia`, pour les imprimés du mod
+  seulement (les autres passent par la fonction d'origine).
 - **Mods en conflit connus** : aucun connu. Testé (v0.1.0) avec Retro Ray Gun et Plasma Saber chargés. Le
   journal du jeu écrit « mod "DragonBloodline" overrides media/registries.lua » quand un autre mod (comme
   Retro Ray Gun) a aussi ce fichier : ce n'est pas un conflit, le jeu exécute le `registries.lua` de chaque
-  mod séparément (`ModRegistries.init`, 42.22.2).
+  mod séparément (`ModRegistries.init`, 42.22.2). Un autre mod qui remplacerait lui aussi
+  `ISReadABook.displayPrintMedia` ⏳ non essayé.
 
 ## Multijoueur
 
-Ce qui change pour les joueurs : rien, sauf le **passager** (voir [Dans le jeu](#dans-le-jeu), point 7).
+Ce qui change pour les joueurs : rien, sauf le **passager** (voir [Dans le jeu](#dans-le-jeu), point 8).
 Tout le monde voit les mêmes dragons au même endroit, les blessures des dragons restent, les incendies du
-souffle brûlent chez tout le monde.
+souffle brûlent chez tout le monde. Chaque Dragonnier a son dragon, lié à son compte.
 
-Qui fait quoi (détail dans [docs/multijoueur.md](docs/multijoueur.md)) :
+Qui fait quoi (détail dans [docs/multijoueur.md](docs/multijoueur.md), § 11 pour la 0.4) :
 
 | Quoi | Qui |
 |---|---|
 | Dragons sauvages et appelés (vol, attaques, atterrissage) | le **serveur** (10 fois par seconde), qui envoie leur position aux joueurs proches 4 fois par seconde |
-| Dragon monté (pilotage) | l'**ordinateur du dragonnier**, sans attendre le serveur ; il envoie la position 10 fois par seconde, le serveur la vérifie et la relaie |
+| Dragon monté (pilotage) | l'**ordinateur du Dragonnier**, sans attendre le serveur ; il envoie la position 10 fois par seconde, le serveur la vérifie (vitesse et altitude du palier) et la relaie |
+| Ton dragon : propriétaire, nom, nid, endurance, charges (0.4) | le **serveur** ; il envoie sa description à son propriétaire seulement |
+| XP de Dressage de dragon (0.4) | le **serveur** (`addXp`) ; le jeu la renvoie au joueur chaque seconde |
+| Paliers de la compétence (0.4) | l'ordinateur du Dragonnier tout de suite, **revérifiés par le serveur** |
 | Blessures des dragons | le **serveur** (le jeu efface toute blessure posée par un joueur sur lui-même en moins de 2 s) |
 | Vrais incendies du souffle | le **serveur** (un joueur ne peut pas allumer de feu) |
-| Zombies enflammés par le souffle | l'ordinateur de chaque joueur, pour les zombies qu'il gère |
-| Dessin du dragon, flammes, lumières, sons | chaque ordinateur, d'après les messages reçus |
+| Zombies enflammés par le souffle | le **serveur** les choisit (0.4) ; l'ordinateur de chaque joueur enflamme ceux qu'il gère |
+| Lettre de Mémé, butin de l'histoire (0.4) | le **serveur** |
+| Lecture des papiers et des Manuels (0.4) | chaque ordinateur affiche les textes dans sa langue ; le bonus d'XP du livre est posé par le serveur (`ISReadABook.checkMultiplier` ne tourne pas chez un joueur en multijoueur) ⏳ |
+| Dessin du dragon, flammes, lumières, sons, texte au-dessus du cavalier | chaque ordinateur, d'après les messages reçus |
 | Petites flammes au sol (cosmétiques) | **solo seulement** : le jeu ne les montrerait qu'à celui qui les crée |
 
 **Pour l'administrateur du serveur**
 
-- Rien à régler pour jouer. En multijoueur, la vitesse de vol est plafonnée à 15 cases/s, sous la limite de
-  l'anti-triche « Speed » du jeu (20 cases/s, `AntiCheatSpeed.validate`) : avec l'option « Vitesse de vol »
-  au-dessus de 1,2 (avec la course) ou 2,1 (sans), le dragon ne va pas plus vite qu'en solo à 15 cases/s.
+- Rien à régler pour jouer. Les options de partie de la 0.4 sont sur la même page « Lignée du dragon ». Si vous
+  décochez « Utiliser le multiplicateur global », réglez aussi « Multiplicateur d'XP : Dressage de dragon ».
+- En multijoueur, la vitesse de vol est plafonnée à 15 cases/s, sous la limite de l'anti-triche « Speed » du jeu
+  (20 cases/s, `AntiCheatSpeed.validate`) : avec l'option « Vitesse de vol » au-dessus de 1,2 (avec la course) ou
+  2,1 (sans), le dragon ne va pas plus vite qu'en solo à 15 cases/s.
 - Laisser `AntiCheatNoClip` désactivé (4, le défaut) : activé, même en simple journal, il ramène en arrière
   un joueur qui vole près des murs et des toits.
 - Conseillé : ajouter `-DragonBloodline.ride` à l'option `ClientCommandFilter`, sinon le journal `cmd` du
-  serveur enregistre chaque message de vol (10 par seconde et par dragonnier en vol).
-- Un dragonnier qui se déconnecte, meurt, ou dont le jeu n'envoie plus rien pendant 8 s, en vol : le serveur
-  pose le dragon à la verticale, avec le passager, qui descend sans dégâts ; puis le dragon repart.
+  serveur enregistre chaque message de vol (10 par seconde et par Dragonnier en vol).
+- Un Dragonnier qui se déconnecte, meurt, ou dont le jeu n'envoie plus rien pendant 8 s, en vol : le serveur
+  pose le dragon à la verticale, avec le passager, qui descend sans dégâts ; puis le dragon rentre au nid.
 
 **Tester à plusieurs** : héberger une partie depuis le menu (« Héberger ») suffit pour voler avec un vrai
 serveur ; pour voir le passager et ce que voient les autres, il faut un **deuxième ordinateur** (ou un ami)
 qui rejoint la partie. Les lignes `[DragonBloodline]` (mode debug) disent ce qui se passe : `hello from … dragon
-rider = …` et `ride relay …` côté serveur, `snap received`, `remote rider … pinned …` côté joueurs.
+rider = …, own dragon #…`, `new dragon #… for …, nest at …`, `skill XP +…`, `ride relay …` (avec `limited … speed /
+… altitude / … tired`), `breath #… from …` (zombies, charges, endurance) et `lore: letter given to …` côté serveur ;
+`snap received`, `own dragon #…: stamina …`, `remote rider … pinned …` côté joueurs.
+
+**État des tests** : multijoueur ⏳ pas encore essayé en jeu. Banc hors jeu (`tests/sim_mp.lua`, 0.4 :
+scénarios j à o pour le dragon à soi, la compétence, l'XP, l'endurance, les charges, le nom et le nid) : OK le
+2026-11-29.
 
 ## Limites connues
 
+- **La 0.4 n'est pas encore testée en jeu** ⏳ : écran de création (métier, icône, description), fenêtre des
+  compétences, paliers, XP, endurance, charges, nom du dragon, lettre et imprimés, Manuels, butin, conseils de
+  chargement. Seuls les bancs hors jeu la vérifient.
+- ⚠️ **Le Manuel du dragonnier I ne sert à personne** : il couvre les niveaux 1-2, et un Dragonnier commence au
+  niveau 2 (les personnages d'avant la 0.4 aussi) ; le jeu répond « Mmh, ce livre m'est inutile. » ou « Je sais
+  déjà ceci ... » et arrête la lecture (`ISReadABook.lua`, `Literature.getMaxLevelTrained`). Les Manuels II et III servent normalement. À corriger dans
+  une prochaine version (par exemple volumes 3-4, 5-6 et 7-8).
+- Pas d'option pour couper l'endurance ou les charges : la « Progression du dragonnier » décochée ne les retire
+  pas (mettre « Minutes pour regagner un souffle » à 1 rend les charges presque illimitées).
+- Le texte « +1 Dressage de dragon » quand on gagne un niveau ne s'affiche peut-être pas chez le joueur en
+  multijoueur (`HaloTextHelper` est local) ⏳.
+- Le nid n'est qu'un point : rien n'est dessiné, et la jauge d'endurance est un texte (la fiche du dragon, la jauge
+  dessinée, la faim, la santé, l'humeur et le lien viendront en 0.5).
 - Multijoueur pas encore essayé en jeu (vérifié seulement par le banc d'essai hors jeu, `tests/sim_mp.lua`).
-- Un seul passager ; il ne pilote pas et ne crache pas de feu.
+- Un seul passager ; il ne pilote pas, ne crache pas de feu et ne gagne pas d'XP.
 - Multijoueur en écran partagé : seul le premier joueur de chaque ordinateur est géré (renversement, textes).
 - Pour qu'un joueur monté reste dessiné en plein ciel, chaque ordinateur crée des cases vides en l'air sur son
   passage : autour de son propre personnage (sinon le jeu ne le dessine plus, 0.3.2) et, en multijoueur, autour
   des autres (le jeu efface un joueur distant qui est sur une case inexistante, `PlayerPacket.processClient`) :
-  coût en mémoire ⏳ à mesurer en jeu.
+  environ 600 cases par minute de vol (test de la 0.3.2), coût en mémoire ⏳ à surveiller.
 - Aucune animation du jeu n'est à califourchon : le cavalier a la pose du conducteur de voiture.
 - Sans l'option « Affichage des objets 3D », le dragon est en images 2D et cache le cavalier en vol.
 - On ne peut pas blesser ni tuer un dragon.
@@ -362,21 +704,29 @@ rider = …` et `ride relay …` côté serveur, `snap received`, `remote rider 
 
 | Langue | Code | Fichiers |
 |---|---|---|
-| Français | FR | `media/lua/shared/Translate/FR/` : `UI.json`, `IG_UI.json`, `ContextMenu.json`, `Sandbox.json` |
-| Anglais | EN | `media/lua/shared/Translate/EN/` : mêmes fichiers |
+| Français | FR | `media/lua/shared/Translate/FR/` : `UI.json`, `IG_UI.json`, `ContextMenu.json`, `Sandbox.json`, et depuis la 0.4 `ItemName.json`, `Tooltip.json`, `Print_Media.json`, `Print_Text.json` |
+| Anglais | EN | `media/lua/shared/Translate/EN/` : mêmes fichiers (métier « Dragon Rider », trait « Shown at the Hollow ») |
 
 ## Questions fréquentes
 
-- **Je ne peux pas appeler de dragon.** Il faut le trait *Lignée de dragonniers* (nouveau personnage) et
-  être dehors. Si un dragon est déjà posé ou en route à moins de 60 cases : « Un dragon est déjà là ». Un
-  second appel moins de 10 secondes après le premier est ignoré, sans message.
-- **Je n'ai vu aucun dragon.** Le premier passe dans les 7 min 30 qui suivent le début de la partie, puis
+- **Je ne peux pas appeler de dragon.** Il faut le métier *Dragonnier* (nouveau personnage), ou le trait d'un
+  personnage d'avant la 0.4, et être dehors. Si ton dragon est déjà posé ou en route à moins de 60 cases : « Un
+  dragon est déjà là ». Un second appel moins de 10 secondes après le premier est ignoré, sans message.
+- **Je ne peux pas monter ce dragon.** Seul le tien se monte : « Ce n'est pas ton dragon », « Un dragon sauvage ne
+  se laisse pas monter ». Siffle le tien (flèche gauche).
+- **Mon dragon ne crache pas de feu.** Il faut le niveau 2 de Dressage de dragon, une charge (« feu 0/3 » : attends
+  environ 1 min 15 par charge) et le délai de ton niveau (6, 4 ou 3 s).
+- **Mon dragon ne décolle pas.** Son endurance est sous 30 % : laisse-le posé (2 minutes pour le plein).
+- **Je ne trouve jamais les objets de l'histoire.** Ils sont rares exprès : voir
+  [Où trouver les objets de l'histoire](#où-trouver-les-objets-de-lhistoire) et l'option « Objets de l'histoire
+  dans le butin ».
+- **Je n'ai vu aucun dragon sauvage.** Le premier passe dans les 7 min 30 qui suivent le début de la partie, puis
   environ toutes les 15 minutes ; vérifier l'option « Nombre de dragons sauvages » (0 = aucun).
 - **Le dragon reste invisible, ou une icône flotte dans le ciel.** Vérifier que l'option « Affichage des
   objets 3D » est cochée, et regarder `~/Zomboid/console.txt` (lignes `[DragonBloodline]` en mode debug).
 - **Puis-je retirer le mod ?** Pas d'une partie où un personnage a le trait (voir Compatibilité).
 - **Peut-on jouer à plusieurs ?** Oui depuis la 0.3.0 (⏳ pas encore essayé en jeu) : voir
-  [Multijoueur](#multijoueur). Un joueur sans le trait peut monter derrière un dragonnier.
+  [Multijoueur](#multijoueur). Un joueur sans le métier peut monter derrière un Dragonnier de niveau 4 ou plus.
 
 ## Signaler un bug
 
@@ -390,29 +740,41 @@ d'abord avec ce mod seul.
 |---|---|
 | `mod/` | le mod tel que le jeu le lit (`~/Zomboid/Workshop/DragonBloodline` est un lien vers ce dossier) |
 | `mod/.../42/CREDITS.txt` | crédit du modèle 3D du dragon (licence CC BY) |
-| `.../media/registries.lua` | déclare le trait |
-| `.../media/scripts/DragonBloodline/` | le trait, les sons, les modèles 3D (`DBL_Models3D.txt`) et un objet technique par image du dragon (`DBL_Frames.txt`) |
+| `.../media/registries.lua` | déclare le trait et le métier |
+| `.../media/perks.txt` | la compétence « Dressage de dragon » (0.4) |
+| `.../media/sandbox-options.txt` | les options de partie |
+| `.../media/scripts/DragonBloodline/` | le trait (`DBL_Traits.txt`), le métier (`DBL_Professions.txt`), les objets de l'histoire (`DBL_Lore.txt`), les sons, les modèles 3D (`DBL_Models3D.txt`) et un objet technique par image du dragon (`DBL_Frames.txt`) |
+| `.../media/textures/` | icônes du métier (`profession_dbl_dragonnier.png`) et des objets de l'histoire (`Item_DBL_*.png`) ; textures du dragon et du feu (`DragonBloodline/`) |
 | `.../media/models_X/DragonBloodline/` | les 75 images du dragon en 3D (`.glb` immobiles) |
 | `.../media/AnimSets/player/sitonground*/DBL_Ride*.xml` | la pose du cavalier |
 | `.../media/lua/shared/DragonBloodline/DBL_Core.lua` | réglages, trait, mémoire des dragons, outils |
+| `.../media/lua/shared/DragonBloodline/DBL_Skill.lua` | la compétence : paliers, XP (0.4) |
+| `.../media/lua/shared/DragonBloodline/DBL_Dragon.lua` | ton dragon : propriétaire, nom, nid, endurance, charges, zombies du souffle (0.4) |
+| `.../media/lua/shared/DragonBloodline/DBL_Lore.lua` | l'histoire : objets à lire, nom du dragon dans la lettre, compétence des livres (0.4) |
 | `.../media/lua/shared/DragonBloodline/DBL_ModelData.lua` | animations du dragon 3D, selle et gueule de chaque image (généré) |
 | `.../media/lua/shared/DragonBloodline/DBL_SpriteData.lua` | taille et ancrage des images 2D de secours (généré) |
-| `.../media/lua/shared/DragonBloodline/DBL_Net.lua` | messages entre joueurs et serveur (et appel direct en solo) |
-| `.../media/lua/shared/DragonBloodline/DBL_Sim.lua` | vie des dragons : passages, attaques, appel, atterrissage (sur le serveur, ou en solo) |
-| `.../media/lua/server/DragonBloodline/DBL_Server.lua` | le serveur : simulation, vérification des demandes, sièges, blessures, vrais incendies |
-| `.../media/lua/client/DragonBloodline/DBL_NetClient.lua` | ce que reçoit un joueur : copies des dragons et lissage |
+| `.../media/lua/shared/DragonBloodline/DBL_Net.lua` | messages entre joueurs et serveur (et appel direct en solo), comptes |
+| `.../media/lua/shared/DragonBloodline/DBL_Sim.lua` | vie des dragons : passages, attaques, appel, atterrissage, nid (sur le serveur, ou en solo) |
+| `.../media/lua/server/DragonBloodline/DBL_Server.lua` | le serveur : simulation, vérification des demandes, sièges, blessures, vrais incendies ; 0.4 : ton dragon, XP, paliers, endurance, charges, nom |
+| `.../media/lua/server/DragonBloodline/DBL_LoreServer.lua` | la Lettre de Mémé (0.4) |
+| `.../media/lua/server/DragonBloodline/DBL_LoreLoot.lua` | butin de l'histoire et table `SkillBook` des Manuels (0.4 ; tourne aussi chez les joueurs) |
+| `.../media/lua/client/DragonBloodline/DBL_NetClient.lua` | ce que reçoit un joueur : copies des dragons et lissage, description de son dragon |
 | `.../media/lua/client/DragonBloodline/DBL_World.lua` | animations des dragons |
-| `.../media/lua/client/DragonBloodline/DBL_Ride.lua` | monter, voler, souffle de feu, descendre, passager, joueurs montés des autres |
+| `.../media/lua/client/DragonBloodline/DBL_Ride.lua` | monter, voler, souffle de feu, descendre, passager, joueurs montés des autres, texte du dragon monté |
 | `.../media/lua/client/DragonBloodline/DBL_Render.lua` | dessin du dragon en 3D (ou en 2D), ombre au sol |
 | `.../media/lua/client/DragonBloodline/DBL_Fire.lua` | le souffle : flammes, braises, fumée, lumières, petites flammes au sol |
-| `.../media/lua/client/DragonBloodline/DBL_Client.lua` | touches, menu clic droit, messages |
+| `.../media/lua/client/DragonBloodline/DBL_Client.lua` | touches, menu clic droit (dont « Renommer »), messages |
+| `.../media/lua/client/DragonBloodline/DBL_LoreClient.lua` | affichage des papiers de l'histoire (0.4) |
 | `make_dragon3d.py` (+ `dragon_peinture.py`) | prend le dragon de bocdagla (`sources/`), lui donne un dépliage UV et une texture peinte (écailles, ventre, ailes veinées, poussière, ombres cuites), lisse les normales, ajoute la selle et les mouvements de queue, fige chaque image des animations en `.glb`, écrit les données Lua et les images 2D de secours |
 | `make_fire.py` | textures du feu |
 | `make_assets.py` | sons, icône du trait, icône et affiche du mod, ombre |
+| `docs/outils/icones/` | icônes de la 0.4 : `style_c.py` (objets, style « Marque du Creux »), `style_a.py` (métier, tête grise) et les deux autres styles proposés |
 | `sources/bocdagla_low_poly_dragon/` | le modèle d'origine et sa licence |
 | `tests/sim_dbl.lua` | banc d'essai hors jeu (solo) : simule le jeu et déroule les scénarios |
-| `tests/sim_mp.lua` (+ `tests/mp/`) | banc d'essai hors jeu multijoueur : un serveur et trois joueurs, chacun dans son propre Lua, reliés par un faux réseau qui suit les règles du jeu (voir `tests/mp/LISEZMOI.md`) |
-| `docs/` | recherches ([docs/recherche/](docs/recherche/README.md)), conventions du modèle 3D ([docs/modele3d.md](docs/modele3d.md)), images du README (`docs/images/`) et leur outil (`docs/outils/dragon_imgs.py`) |
+| `tests/sim_mp.lua` (+ `tests/mp/`) | banc d'essai hors jeu multijoueur : un serveur et plusieurs joueurs, chacun dans son propre Lua, reliés par un faux réseau qui suit les règles du jeu (voir `tests/mp/LISEZMOI.md`) |
+| `tests/sim_lore.lua` | banc d'essai de l'histoire (0.4) : scripts des objets, traductions FR/EN, listes de butin vraiment tirées, lettre donnée une fois par le serveur, livres |
+| `tests/mutations_04.py` | casse une à une 33 règles de la 0.4 dans une copie du Lua et vérifie que le banc échoue |
+| `docs/` | plan de la 0.4 ([docs/plan_0.4.md](docs/plan_0.4.md)), recherches ([docs/recherche/](docs/recherche/README.md)), conventions du modèle 3D ([docs/modele3d.md](docs/modele3d.md)), images du README (`docs/images/`) et leurs outils (`docs/outils/`) |
 
 Installation pour le développement : `ln -s "$PWD/mod" ~/Zomboid/Workshop/DragonBloodline`.
 
@@ -422,7 +784,13 @@ Régénérer les fichiers du mod, puis tester hors jeu :
 python3 -I make_dragon3d.py mod/Contents/mods/DragonBloodline/42 .
 python3 -I make_fire.py mod/Contents/mods/DragonBloodline/42
 python3 -I make_assets.py mod/Contents/mods/DragonBloodline mod
-lua tests/sim_dbl.lua mod/Contents/mods/DragonBloodline/42/media/lua real
+python3 -I -B docs/outils/icones/style_c.py <dossier>   # puis copier les Item_DBL_*.png dans media/textures/
+python3 -I -B docs/outils/icones/style_a.py <dossier>   # puis copier profession_dbl_dragonnier.png
+L=mod/Contents/mods/DragonBloodline/42/media/lua
+lua tests/sim_dbl.lua $L real
+lua tests/sim_mp.lua $L --real
+lua tests/sim_lore.lua $L
+python3 -I tests/mutations_04.py "$PWD" <dossier de sortie hors du dépôt>   # chemin absolu du dépôt
 ```
 
 Régénérer les images du README (`O` = `docs/outils`, `M` = `mod/Contents/mods/DragonBloodline/42`) :
@@ -432,6 +800,10 @@ O=docs/outils; M=mod/Contents/mods/DragonBloodline/42
 cp $M/poster.png docs/images/affiche.png
 python3 -I -B $O/png_tools.py upscale $M/media/ui/Traits/trait_dbl_dragonrider.png docs/images/icone_trait_dragonnier.png 4
 python3 -I -B $O/png_tools.py upscale $M/icon.png docs/images/icone_mod.png 2
+python3 -I -B $O/png_tools.py upscale $M/media/textures/profession_dbl_dragonnier.png docs/images/icone_metier_dragonnier.png 2
+for p in LettreMeme:lettre_meme PageBible:page_bible CarnetNid:carnet_nid NoteBraise:note_braise Manuel1:manuel_1 Manuel2:manuel_2 Manuel3:manuel_3; do
+  python3 -I -B $O/png_tools.py upscale $M/media/textures/Item_DBL_${p%%:*}.png docs/images/icone_${p##*:}.png 4
+done
 python3 -I -B $O/dragon_imgs.py . docs/images still idle 0 340 96 rendu_dragon.png 3
 python3 -I -B $O/dragon_imgs.py . docs/images anim fly 340 64 vol_dragon.png 3
 python3 -I -B $O/dragon_imgs.py . docs/images anim attack 340 64 attaque_dragon.png 3
@@ -440,10 +812,20 @@ python3 -I -B $O/dragon_imgs.py . docs/images sprite2d fly 1 vol_2d.png 278
 qlmanage -t -s 1000 -o docs/images $O/ou_ca_se_passe_sauvage.svg $O/ou_ca_se_passe_appel.svg   # puis retirer « .svg » du nom des PNG
 ```
 
+La carte `docs/images/ou_trouver_histoire.png` est dessinée par `pz_map.py` du skill `pz-mod-docs` (hors dépôt) à
+partir des fichiers de carte du jeu :
+`pz_map.py --overview --by-label --width 900 --point 3454,8208,0,"Coalfield : Bible, Manuels" --point
+9958,12626,-4,"Bunker de March Ridge : note BRAISE"` + une option `--point x,y,z,"Reserve de l'armee : note BRAISE"`
+par réserve (12536,4240 ; 13436,4076 ; 14542,4013 ; 15588,3911 ; 1504,5524 ; 2618,10928 ; 5546,12468,−16) et
+`--point x,y,0,"Salle de controle : note BRAISE"` par salle (4835,6279 ; 7170,12568 ; 12705,4392)
+`--out ou_trouver_histoire.png`. Les coordonnées et les chances viennent de `pz_where.py --loot
+$M/media/lua/server/DragonBloodline/DBL_LoreLoot.lua` et de `loot_chance.py --mod-loot … --item
+DragonBloodline.<objet> --scripts $M/media/scripts`.
+
 `dragon_imgs.py` importe `make_dragon3d.py` sans le modifier, et `gif_writer.py` (animations APNG) ;
 `png_tools.py` et `gif_writer.py` viennent du skill `pz-mod-docs` de l'auteur, copiés dans `docs/outils/`.
-Les deux schémas « Où ça se passe » sont des SVG (`docs/outils/`) dessinés d'après `DBL_World.lua`, convertis
-en PNG par Quick Look de macOS.
+Les deux schémas « Où ça se passe » sont des SVG (`docs/outils/`) dessinés d'après `DBL_World.lua` et (pour
+l'appel, mis à jour en 0.4) `DBL_Sim.lua` / `DBL_Dragon.lua`, convertis en PNG par Quick Look de macOS.
 
 <details><summary>Les 75 objets techniques <code>DragonBloodline.DBLF_&lt;anim&gt;_&lt;NN&gt;</code> : une image du dragon 3D chacun</summary>
 
@@ -511,14 +893,29 @@ you give credit :D License: Creative Commons Attribution ». Fichier d'origine, 
 
 Fait par le dépôt, sans ressource de tiers : la selle (`make_dragon3d.py`), les textures du feu
 (`make_fire.py`, bruit procédural), les sons (synthétisés par `make_assets.py`), l'icône du trait
-(dessinée pixel par pixel). Utilisés depuis le jeu sans être copiés : les flammes `Fire_02_*` / `Fire_03_*`,
-les sons `CampfireLight`, `FlameTrapExplode`, `MolotovCocktailExplode`, l'animation `Bob_IdleDriving`.
+(dessinée pixel par pixel), les icônes du métier et des 7 objets de l'histoire (dessinées pixel par pixel par
+`docs/outils/icones/`, sans image du jeu ; recherche [12](docs/recherche/12_icones.md)), les textes de l'histoire.
+Utilisés depuis le jeu sans être copiés : les flammes `Fire_02_*` / `Fire_03_*`, les sons `CampfireLight`,
+`FlameTrapExplode`, `MolotovCocktailExplode`, l'animation `Bob_IdleDriving`, les modèles 3D des papiers et livres
+(`LetterHandwritten1`, `SheetOfPaper`, `Diary1_Open`, `Diary2`, `Paperwork1`, `BookFancy_Hand`, `BookFancyClosed`),
+les fonds de papier et les polices des imprimés (`paper_wrinkles_1.png`, `paper_stains_1.png`, `paperwrinkle.png`,
+`SdfCaveat`, `SdfOldRegular`, `SdfOldBold`).
 
 ### Code du jeu (42.22.2)
 
 | Comportement | Vérifié dans |
 |---|---|
 | Trait = identifiant déclaré + bloc de script, icône par `Texture =` | `media/registries.lua` du mod (`CharacterTrait.register`) ; `CharacterTraitDefinitionScript.loadCharacterTraitDefinition` |
+| Métier : bloc, coût, trait donné, bonus de départ, icône | `media/scripts/generated/characters/character_professions.txt` (Vétéran : `Cost = -8`, `XPBoosts = Aiming=2;Reloading=2`) ; `CharacterProfessionDefinitionScript` ; `CharacterProfession.register` ; `media/lua/client/OptionScreens/CharacterCreationProfession.lua` (points) ; `media/lua/shared/NPCs/MainCreationMethods.lua` (description) ; `media/textures/profession_tailor.png` (icône en fichier libre) |
+| Trait réservé au métier | `CharacterTraitDefinition.isFree` ; `CharacterCreationProfession.lua` (`populateTraitList`, `populateBadTraitList`, `removeTrait`) (recherche 09 § B.5) |
+| Compétence de mod | `CustomPerks.init` / `parse` / `initLua` ; `GameWindow.initShared`, `Core.ResetLua`, `GameServer.doMinimumInit` ; `PerkFactory.AddPerk` (× 1,5) ; `PerkFactory$Perks.FromString` ; `media/lua/client/XpSystem/ISUI/ISCharacterInfo.lua` ; `ISSkillProgressBar.lua` ; `IsoGameCharacter$XP.savePerk` / `loadPerk` (recherche 09 § A) |
+| XP donnée par le serveur, multiplicateurs | `LuaManager$GlobalObject.addXp` / `addXpNoMultiplier` ; `GameServer.addXp` ; `NetworkPlayerManager.update`, `NetworkPlayerAI.syncXp`, `PlayerXpPacket` ; `IsoGameCharacter$XP.AddXP` ; `SandboxOptions$MultiplierConfig` ; `media/lua/shared/Translate/FR/Sandbox.json` (« Utiliser le multiplicateur global ») |
+| Livres de compétence | `media/lua/server/XpSystem/XPSystem_SkillBook.lua` ; `media/lua/shared/TimedActions/ISReadABook.lua` (`update`, `doHaloText`, `checkMultiplier`, `new`) ; `Literature.getMaxLevelTrained` ; `media/scripts/generated/items/literature.txt` (`BookHusbandry1`) |
+| Objets à lire (imprimés) | `ISReadABook:perform` / `displayPrintMedia` ; `media/lua/client/PZAPI/ui/organisms/PrintMedia.lua` ; `ISInventoryPaneContextMenu.doPrintMediaMenu` (« Inspecter ») ; `RecipeCodeHelper.setPrintMediaInfo` ; `InventoryItem.initialiseItem` (recherche 11 § 3) |
+| Objet de départ | `media/lua/shared/Items/SpawnItems.lua` (`OnNewGame`, `if isClient()`) ; `sendAddItemToContainer` (`media/lua/server/ClientCommands.lua`) |
+| Butin : choix des listes, chance | `media/lua/server/Items/ProceduralDistributions.lua`, `Distributions.lua` (`min`, `max`, `forceForTiles`, `forceForZones`) ; `ItemPickerJava` (`doRollItemInternal`, `getActualSpawnChance`, `Parse`) ; `media/lua/shared/Sandbox/Apocalypse.lua` (`MementoLootNew`, `LiteratureLootNew`, `SkillBookLoot` = 0,6) |
+| Conseils de l'écran de chargement | `GameLoadingState.loadQuickTipList` (recherche 11 § 3) |
+| Renommer comme un animal | `media/lua/client/ISUI/Animal/ISAnimalUI.lua` (`renameAnimal`, `ISTextBox`) |
 | Dragon dessiné en 3D pendant le dessin du monde | `LuaManager$GlobalObject.Render3DItem` ; `media/lua/shared/Fishing/Bobber.lua` ; `FBORenderCell.performRenderTiles` (`RenderOpaqueObjectsInWorld` avant les personnages et le brouillard) |
 | Dessin d'un objet 3D, hauteur d'étage, échelle | `WorldItemModelDrawer.renderMain`, `ItemModelRenderer.renderMain` / `init`, `Core.DoPushIsoStuff`, `ModelScript.Load` (`undoCoreScale`) |
 | Modèles `.glb` lus | `FileTask_LoadMesh.loadGLTF` ; exemple du jeu `media/models_X/IsoObject/stairs4.glb` |
@@ -555,8 +952,8 @@ les sons `CampfireLight`, `FlameTrapExplode`, `MolotovCocktailExplode`, l'animat
 
 | Source | Rôle pour ce mod |
 |---|---|
-| Umbrella — https://github.com/PZ-Umbrella/Umbrella (définitions de l'API Lua, version 42.22.2) | vérifier que chaque fonction du jeu appelée par le mod existe |
-| pz-scripts-data — https://github.com/PZ-Wiki-Modding/pz-scripts-data, dans PZ-API-Docs — https://github.com/PZ-Wiki-Modding/PZ-API-Docs | vérifier les clés des scripts (trait, objets, modèles, sons) |
+| Umbrella — https://github.com/PZ-Umbrella/Umbrella (définitions de l'API Lua, version 42.22.2) | vérifier que chaque fonction du jeu appelée par le mod existe (en 0.4 : `CharacterProfession.register`, `IsoGameCharacter.XP`, événements `AddXP` et `LevelPerk`) |
+| pz-scripts-data — https://github.com/PZ-Wiki-Modding/pz-scripts-data, dans PZ-API-Docs — https://github.com/PZ-Wiki-Modding/PZ-API-Docs | vérifier les clés des scripts (trait, métier, objets, modèles, sons) |
 | PZwiki — https://pzwiki.net | extraits de recherche seulement : le site refuse la lecture automatique |
 | PZwiki, OnClientCommand — https://pzwiki.net/wiki/Lua_Events/OnClientCommand ; forum TIS, « multiplayer coding questions » — https://theindiestone.com/forums/index.php/topic/15256-multiplayer-coding-questions/ | contexte pour les messages client ↔ serveur (tout le reste est vérifié dans le code du jeu) |
 | Annonce du multijoueur B42 — https://projectzomboid.com/blog/news/2025/12/unstable-42-mp-released/ ; anti-triche, défauts — https://wiki.supercraft.host/wiki/project-zomboid/security_and_anti_cheat/ | contexte ; défauts des options d'anti-triche (confirmés dans `ServerOptions`) |
@@ -573,26 +970,36 @@ les sons `CampfireLight`, `FlameTrapExplode`, `MolotovCocktailExplode`, l'animat
 | « Viewpoint True Ballistics » (3812864848) et « Project Viewpoint: True Weathers & Lighting » (3813908957), https://steamcommunity.com/sharedfiles/filedetails/?id=3812864848 | multijoueur : relais d'effets limité par joueur (80 ms) et aux joueurs proches, « hello » du client, synchro périodique ; rien copié |
 | « [B42]PROJECT RV Interior » (3543229299) et 3816856700 | joueur déplacé par `setX` + `setLastX`, hauteur tenue à chaque image ; rien copié |
 | « US Military Grenades [B42] » (3745718141) | feu allumé par le serveur sur demande d'un joueur ; rien copié |
+| « Fletcher: Archery Overhaul » (3813857786), et 3816856700 | 0.4 : compétences ajoutées par un mod (`media/perks.txt`) ; Fletcher : option `MultiplierConfig.<compétence>` contre le plantage du multiplicateur par compétence, livres d'une compétence de mod (`SkillBook`) ; données lues, rien copié (recherche 09 § A.11) |
 
 ### Outils
 
 | Outil | Rôle |
 |---|---|
 | `make_dragon3d.py`, `make_fire.py`, `make_assets.py` | modèles, données, images 2D, textures du feu, sons, icônes, affiche |
+| `docs/outils/icones/` : `style_a.py`, `style_b.py`, `style_c.py`, `apercu.py`, `pixlib.py`, `commun.py`, `packread.py`, `measure.py`… | icônes de la 0.4 (trois styles proposés au joueur ; choisis : objets C, métier A), planches de comparaison, mesures des icônes du jeu (recherche 12) |
 | `tests/sim_dbl.lua` (+ `tests/fixtures/`) | banc d'essai hors jeu, solo (Lua 5.5) |
-| `tests/sim_mp.lua` (+ `tests/mp/`) | banc d'essai hors jeu, multijoueur : `lua tests/sim_mp.lua mod/Contents/mods/DragonBloodline/42/media/lua` (options `--seed`, `--latency`, `--jitter`, `--real`) ; `--selftest` vérifie le faux réseau lui-même (mod minimal, mod de référence, 20 mutations) |
+| `tests/sim_mp.lua` (+ `tests/mp/`) | banc d'essai hors jeu, multijoueur : `lua tests/sim_mp.lua mod/Contents/mods/DragonBloodline/42/media/lua` (options `--seed`, `--latency`, `--jitter`, `--real`, `--only`) ; `--selftest` vérifie le faux réseau lui-même (mod minimal, mod de référence, 20 mutations) ; scénarios j à o pour la 0.4 |
+| `tests/sim_lore.lua` | banc d'essai de l'histoire (0.4) : scripts, traductions, icônes et listes du jeu, lettre en solo et en multijoueur, livres avec et sans la compétence |
+| `tests/mutations_04.py` | mutations de la 0.4 : 33 règles cassées une à une dans une copie, 33 attrapées (relancé le 2026-11-29 pour ce README ; donner le chemin **absolu** du dépôt, sinon les liens de la copie sont cassés et les bancs échouent pour une autre raison) |
 | `docs/recherche/outils/` : `disasm.py`, `jd.py`, `xref.py`, `find_ref.py`, `lvt.py` | lire le code du jeu (`projectzomboid.jar`) ; seuls des noms de classes et de méthodes sont cités ici, aucun code du jeu n'est recopié |
 | `docs/recherche/outils/` : `api.py`, `inspect_gltf.py`, `render_glb.py`, `xpose.py`, `xscan.py`, `gen_fire.py`, `sim_preview.py`, `pngio.py` | signatures Umbrella, modèles `.glb`, poses des animations du personnage, maquette du feu |
 | `docs/outils/dragon_imgs.py` | images du dragon de ce README |
 | `docs/outils/` : `png_tools.py`, `gif_writer.py` (copiés du skill `pz-mod-docs` de l'auteur), `ou_ca_se_passe_*.svg` | icônes agrandies, planches, animations APNG, sources des deux schémas |
-| Skill `pz-mod-docs` de l'auteur (hors dépôt) : `anim_check.swift`, `check_readme.py` | contrôle des animations APNG et de ce README |
+| Skill `pz-mod-docs` de l'auteur (hors dépôt) : `pz_where.py`, `loot_chance.py`, `pz_map.py`, `anim_check.swift`, `check_readme.py` | où sont tirées les listes de butin (pièces, villes, adresses), chance exacte par meuble, carte de l'histoire, contrôle des animations APNG et de ce README |
 
 ### Recherches
 
 [docs/recherche/](docs/recherche/README.md) : dragon 3D comme animal du jeu, formats et façons d'afficher un
 modèle 3D, modèles de dragons et textures sous licence libre, feu ; multijoueur (05 réseau, 06 vol et
-anti-triche, 07 effets). [docs/multijoueur.md](docs/multijoueur.md) : le plan de la 0.3 et ses écarts. [docs/modele3d.md](docs/modele3d.md) :
-conventions du modèle 3D (axes, échelle, rotation).
+anti-triche, 07 effets) ; pour la 0.4 (2026-11-29) : [08](docs/recherche/08_animaux_du_jeu.md) les animaux du jeu
+(caractéristiques, fiche, Élevage, ce qu'un dragon peut en reprendre), [09](docs/recherche/09_competence_et_cout_du_trait.md)
+une compétence de mod, l'XP en multijoueur, les livres, le coût des traits et métiers,
+[10](docs/recherche/10_dragon_actuel_equilibrage.md) ce que donnait le dragon de la 0.3.2 et les leviers
+d'équilibrage, [11](docs/recherche/11_univers_histoire.md) l'univers et les moyens de raconter une histoire en jeu,
+[12](docs/recherche/12_icones.md) les icônes (trois styles). [docs/plan_0.4.md](docs/plan_0.4.md) : les choix du
+joueur pour la 0.4 et la 0.5. [docs/multijoueur.md](docs/multijoueur.md) : le plan de la 0.3, ses écarts et les
+ajouts de la 0.4 (§ 11). [docs/modele3d.md](docs/modele3d.md) : conventions du modèle 3D (axes, échelle, rotation).
 
 ### Tests en jeu
 
@@ -601,8 +1008,10 @@ Retro Ray Gun et Plasma Saber aussi chargés) : `~/Zomboid/console.txt` et deux 
 Versions 0.2.1 et 0.2.2 testées le 2026-11-28 (jeu 42.22.2, solo, `-debug`, de jour, sans brouillard, les
 mêmes mods chargés) : `~/Zomboid/console.txt` et quatre vidéos de l'utilisateur. Version 0.3.1 testée en solo
 le 2026-11-28 (même configuration) : `~/Zomboid/console.txt` et l'avis du joueur (aspect du dragon, vol, toits,
-incendies). Le multijoueur (0.3.0) n'est pas encore essayé en jeu ; il passe le banc solo et le banc
-multijoueur (12 tirages, latence 0 à 260 ms). Détail dans [CHANGELOG.md](CHANGELOG.md).
+incendies). Version 0.3.2 testée en solo le 2026-11-29 (même configuration) : `~/Zomboid/console.txt` et l'avis du
+joueur (cavalier visible en vol haut, souffle, incendies). Le multijoueur (0.3.0) n'est pas encore essayé en jeu.
+**La 0.4 n'est pas encore testée en jeu** ⏳ ; le 2026-11-29 elle passe le banc solo (`real`), le banc multijoueur
+(`--real`, scénarios a à o), le banc de l'histoire et les 33 mutations. Détail dans [CHANGELOG.md](CHANGELOG.md).
 
 ### Droits
 
