@@ -32,6 +32,7 @@ local Needs = DBL.Needs
 
 Dragon.NAMES = 30               -- noms IGUI_DBL_DragonName1 à 30 (Translate/*/IG_UI.json), rapport 11 § 6
 Dragon.NAME_MAX = 30            -- caractères au plus pour un nom choisi
+Dragon.RENAME_DIST = 8          -- renommer : à 8 cases au plus de son dragon posé (serveur ; le menu grise au-delà)
 Dragon.HOME_DIST = 100          -- un nouveau dragon a son nid à 100 cases du dragonnier
 Dragon.CALL_MAX = 100           -- l'appel le fait venir de 100 cases au plus (≈ 11 s de vol), même de très loin
 
@@ -184,6 +185,12 @@ end
 -- Pourquoi il ne décolle pas (clé du texte), ou nil.
 function Dragon.takeOffBlock(info)
     if not info then return nil end
+    -- chez le joueur en multijoueur : l'état calculé par le serveur (relecture 0.5, point 7)
+    if type(info.srv) == "table" and info.srv.canFly ~= nil then
+        if info.srv.canFly then return nil end
+        if info.srv.starving then return "IGUI_DBL_TooHungryFly" end
+        return "IGUI_DBL_TooTired"
+    end
     if info.tired or (info.stamina or 1) < Dragon.TAKEOFF_MIN then return "IGUI_DBL_TooTired" end
     local ok, why = Needs.canTakeOff(info)
     if not ok then return why end
@@ -292,8 +299,9 @@ function Dragon.ignite(z)
 end
 
 -- ---------------------------------------------------------------- fiche du dragon (0.5)
--- Tout ce que la fiche du dragon et le texte au-dessus du cavalier montrent, calculé ici une seule fois (l'aspect
--- de la fiche et des jauges sera choisi par le joueur sur une page de variantes : elles liront cette table).
+-- Tout ce que montrent la fiche du dragon (B, DBL_Care.lua), ses moodles (C, DBL_Moodles.lua) et la ligne au-dessus
+-- du cavalier (A, DBL_Ride.lua), calculé ici une seule fois : l'interface ne calcule aucun seuil, et les bancs
+-- d'essai vérifient ces listes (interface choisie par le joueur, spécification dragon_ui/INTEGRATION.md).
 -- info : le dragon (solo, serveur) ou sa description « dst » (multijoueur) ; level : niveau de Dressage du lecteur
 -- (le palier : 10 si la progression est désactivée). Comme la fiche des animaux du jeu (ISAnimalUI), le détail
 -- dépend du niveau : < 3 des mots (« affamé », « nerveux »), >= 3 des chiffres, >= 5 le caractère de la robe.
@@ -301,7 +309,12 @@ end
 --   name, robe (nom traduit), shape (nom traduit de la forme), level ;
 --   values = { bond (0-100), hunger (0-1), health (0-1), stress (0-100), stamina (0-1), charges, chargesMax } ;
 --   flags = { hungry, starving, hurt, restless, nervous, fled, tired } ;
---   rows = liste de { key, label, value, alert } dans l'ordre d'affichage (label et value déjà traduits).
+--   rows = liste de { key, label, value, alert } dans l'ordre d'affichage (label et value déjà traduits) ;
+--   0.5 (interface choisie par le joueur : fiche B, moodles C, ligne A ; spécification dragon_ui/INTEGRATION.md) :
+--   bars = barres de la fiche { key, label, frac, tone (ok, warn, bad), text, ticks } ; breath = { n, max, on, blocked } ;
+--   moodles = moodles du dragon dans l'ordre { id, tone (neutral, good, bad1-4), tip, args } ;
+--   label = morceaux de la ligne au-dessus du cavalier { text, alert } ;
+--   foreign = true pour le dragon d'un autre (on n'en connaît que la robe et la forme).
 Dragon.SHEET_WORDS_LEVEL = 3
 Dragon.SHEET_TEMPER_LEVEL = 5
 
@@ -317,6 +330,17 @@ local function pct(v) return tostring(math.floor(v * 100 + 0.5)) end
 function Dragon.sheetData(info, level)
     if type(info) ~= "table" then return nil end
     level = level or 0
+    -- le dragon d'un autre (option « Nourrir le dragon d'un autre ») : seul son dragonnier connaît ses besoins
+    if info.bond == nil and info.hunger == nil then
+        local out = { foreign = true, name = nil, robe = Robes.displayName(info),
+                      shape = getText("IGUI_DBL_Shape_" .. Robes.shapeName(info)), level = level, rows = {}, bars = {},
+                      moodles = {}, label = {}, values = {}, flags = {} }
+        table.insert(out.rows, { key = "Robe", label = getText("IGUI_DBL_Sheet_Robe"), value = out.robe, alert = false })
+        table.insert(out.rows, { key = "Shape", label = getText("IGUI_DBL_Sheet_Shape"), value = out.shape, alert = false })
+        table.insert(out.rows, { key = "State", label = getText("IGUI_DBL_Sheet_State"), value = getText("IGUI_DBL_SheetForeign"),
+                                 alert = false })
+        return out
+    end
     local numbers = level >= Dragon.SHEET_WORDS_LEVEL
     local bond = Needs.bondOf(info)
     local hunger, health, stress = info.hunger or 0, info.health or 1, info.stress or 0
@@ -361,5 +385,86 @@ function Dragon.sheetData(info, level)
     if level >= Dragon.SHEET_TEMPER_LEVEL and temper then row("Temper", getText("IGUI_DBL_Temper_" .. temper)) end
     if f.fled then row("State", getText("IGUI_DBL_SheetFled"), true)
     elseif f.nervous then row("State", getText("IGUI_DBL_SheetNervous"), true) end
+    -- ---- fiche B : barres (seuils de DBL_Needs et de Dragon, une seule source)
+    local quarter = not numbers                    -- sous le niveau 3, les barres vont par quarts (comme des mots)
+    local ticks = level >= Dragon.SHEET_TEMPER_LEVEL
+    local function bar(key, frac, tone, word, num, tk)
+        frac = math.max(0, math.min(1, frac))
+        if quarter then frac = math.floor(frac * 4 + 0.5) / 4 end
+        local text = numbers and (word .. "  " .. num) or word
+        table.insert(out.bars, { key = key, label = getText("IGUI_DBL_Bar_" .. key), frac = frac, tone = tone, text = text,
+                                 ticks = ticks and tk or {} })
+    end
+    out.bars = {}
+    local v = out.values
+    local tone = function(bad, warn) return bad and "bad" or (warn and "warn" or "ok") end
+    bar("Bond", bond / 100, tone(bond < Needs.BOND_FICKLE, bond < Needs.BOND_STAMINA),
+        word(bond, { { 20, "IGUI_DBL_Bond_Wary" }, { 40, "IGUI_DBL_Bond_Familiar" }, { 60, "IGUI_DBL_Bond_Attached" },
+            { 80, "IGUI_DBL_Bond_Loyal" }, { 101, "IGUI_DBL_Bond_Inseparable" } }),
+        tostring(math.floor(bond + 0.5)), { 0.2, 0.4, 0.6, 0.8 })
+    bar("Satiety", 1 - hunger, tone(f.starving, f.hungry),
+        word(hunger, { { Needs.HUNGER_FED, "IGUI_DBL_Hunger_Full" }, { Needs.HUNGER_LOW + 1e-9, "IGUI_DBL_Hunger_Peckish" },
+            { Needs.HUNGER_STARVING + 1e-9, "IGUI_DBL_Hunger_Hungry" }, { 2, "IGUI_DBL_Hunger_Starving" } }),
+        getText("IGUI_DBL_SheetPercent", pct(1 - hunger)), { 1 - Needs.HUNGER_STARVING, 1 - Needs.HUNGER_LOW })
+    bar("Health", health, tone(health < 0.2, f.hurt),
+        word(health, { { 0.2, "IGUI_DBL_Health_Bad" }, { Needs.HEALTH_LOW, "IGUI_DBL_Health_Hurt" },
+            { 0.8, "IGUI_DBL_Health_Scratched" }, { 2, "IGUI_DBL_Health_Fine" } }),
+        getText("IGUI_DBL_SheetPercent", pct(health)), { Needs.HEALTH_LOW })
+    if Needs.moodOn() then
+        bar("Calm", 1 - stress / 100, tone(stress > Needs.STRESS_NERVOUS or f.nervous, f.restless),
+            word(stress, { { 30, "IGUI_DBL_Mood_Calm" }, { Needs.STRESS_SLOW + 1e-9, "IGUI_DBL_Mood_Uneasy" },
+                { Needs.STRESS_NERVOUS + 1e-9, "IGUI_DBL_Mood_Nervous" }, { 101, "IGUI_DBL_Mood_Frantic" } }),
+            getText("IGUI_DBL_SheetPercent", pct(1 - stress / 100)),
+            { 1 - Needs.STRESS_NERVOUS / 100, 1 - Needs.STRESS_SLOW / 100 })
+    end
+    local st = v.stamina
+    local spent = st <= Dragon.LOW or f.tired
+    bar("Stamina", st, tone(spent, st < 0.5),
+        getText(spent and "IGUI_DBL_Stamina_Spent" or (st < 0.5 and "IGUI_DBL_Stamina_VeryWinded")
+            or (st < 0.75 and "IGUI_DBL_Stamina_Winded") or "IGUI_DBL_Stamina_Rested"),
+        getText("IGUI_DBL_SheetPercent", pct(st)), { Dragon.LOW, Dragon.TAKEOFF_MIN })
+    local breathOk = Needs.canBreathe(info)
+    out.breath = { n = v.charges, max = v.chargesMax, on = level >= 2 or not Skill.on(), blocked = not breathOk }
+    -- ---- moodles C : dans un ordre fixe (on apprend leur place), seulement ceux qui posent problème, et la tête
+    out.moodles = {}
+    local function moodle(id, mt, tip, args) table.insert(out.moodles, { id = id, tone = mt, tip = tip, args = args }) end
+    moodle("head", "neutral", "IGUI_DBL_Moodle_Head", { tostring(v.charges), tostring(v.chargesMax) })
+    if f.fled then
+        local left = info.fledUntil and math.max(1, math.ceil(info.fledUntil - DBL.hours())) or Needs.FLEE_H
+        moodle("fled", "bad4", "IGUI_DBL_Moodle_Fled", { tostring(left) })
+    else
+        if f.tired then moodle("stamina", "bad3", "IGUI_DBL_Moodle_Tired")
+        elseif st <= Dragon.LOW then moodle("stamina", "bad3", "IGUI_DBL_Moodle_Stamina_3")
+        elseif st < 0.5 then moodle("stamina", "bad2", "IGUI_DBL_Moodle_Stamina_2")
+        elseif st < 0.75 then moodle("stamina", "bad1", "IGUI_DBL_Moodle_Stamina_1") end
+        if f.starving then moodle("hunger", "bad4", "IGUI_DBL_Moodle_Hunger_2")
+        elseif f.hungry then moodle("hunger", "bad2", "IGUI_DBL_Moodle_Hunger_1") end
+        if f.hurt then
+            if health < 0.1 then moodle("hurt", "bad4", "IGUI_DBL_Moodle_Hurt_3")
+            elseif health < 0.25 then moodle("hurt", "bad3", "IGUI_DBL_Moodle_Hurt_2")
+            else moodle("hurt", "bad2", "IGUI_DBL_Moodle_Hurt_1") end
+        end
+        if Needs.moodOn() then
+            if f.nervous then moodle("too_nervous", "bad3", "IGUI_DBL_Moodle_TooNervous")
+            elseif f.restless then moodle("nervous", stress > Needs.STRESS_NERVOUS and "bad2" or "bad1", "IGUI_DBL_Moodle_Nervous") end
+        end
+        if bond >= Needs.BOND_DEFEND then moodle("bond", "good", "IGUI_DBL_Moodle_Bond_Inseparable")
+        elseif bond >= Needs.BOND_PASSENGER then moodle("bond", "good", "IGUI_DBL_Moodle_Bond_Loyal")
+        elseif bond < Needs.BOND_FICKLE then moodle("bond", "bad1", "IGUI_DBL_Moodle_Bond_Wary") end
+    end
+    -- ---- ligne A au-dessus du cavalier : un morceau par chose, en rouge orangé seulement ce qui est grave
+    out.label = {}
+    local function piece(text, alert) table.insert(out.label, { text = text, alert = alert == true }) end
+    if out.name then piece(getText("IGUI_DBL_LabelName", out.name, out.robe)) end
+    piece(getText("IGUI_DBL_LabelStamina", tostring(math.floor(st * 100 + 0.5))), spent)
+    if out.breath.blocked then piece(getText("IGUI_DBL_LabelNoFire"), true)
+    else piece(getText("IGUI_DBL_LabelCharges", tostring(v.charges), tostring(v.chargesMax))) end
+    if f.tired then piece(getText("IGUI_DBL_LabelTired"), true) end
+    if f.starving then piece(getText("IGUI_DBL_LabelStarving"), true)
+    elseif f.hungry then piece(getText("IGUI_DBL_LabelHungry")) end
+    if f.hurt then piece(getText("IGUI_DBL_LabelHurt"), true) end
+    if Needs.moodOn() and (f.nervous or f.restless) then
+        piece(getText("IGUI_DBL_LabelNervous"), f.nervous or stress > Needs.STRESS_NERVOUS)
+    end
     return out
 end

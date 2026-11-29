@@ -6,7 +6,7 @@
 # Résultat : une ligne par mutation (« attrapée » + le message d'échec du banc) et <sortie>/result.json.
 # Le 2026-11-29 : 33 mutations, 33 attrapées ; après la relecture : voir le rapport M2 ; robes (0.4.2) : rapport M3 ;
 # formes des robes (0.4.3, bancs « solo-real » et « mp-real » : avec les données du mod) : rapport M4 ;
-# besoins de ton dragon (0.5) : rapport M5.
+# besoins de ton dragon (0.5) : rapport M5 ; relecture 0.5 et interface (fiche B, moodles C, ligne A) : rapport M6.
 import os, shutil, subprocess, sys, json
 WT, OUT = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2])
 ONLY = set(int(a) for a in sys.argv[3:])
@@ -19,6 +19,8 @@ FI = "lua/client/DragonBloodline/DBL_Fire.lua"; LT = "scripts/DragonBloodline/DB
 RB = "lua/shared/DragonBloodline/DBL_Robes.lua"; CO = "lua/shared/DragonBloodline/DBL_Core.lua"
 RE = "lua/client/DragonBloodline/DBL_Render.lua"
 NE = "lua/shared/DragonBloodline/DBL_Needs.lua"; CA = "lua/client/DragonBloodline/DBL_Care.lua"
+NT = "lua/shared/DragonBloodline/DBL_Net.lua"; CL = "lua/client/DragonBloodline/DBL_Client.lua"
+MO = "lua/client/DragonBloodline/DBL_Moodles.lua"
 SOLO, MP, LORE = "solo", "mp", "lore"
 SOLOR, MPR = "solo-real", "mp-real"      # bancs avec les données du mod (les formes des robes n'y sont que là, 0.4.3)
 # (nom, fichier, [(ancien, nouveau), …] ou (ancien, nouveau), banc, scénario MP)
@@ -102,7 +104,7 @@ M = [
  ("robes : option ignorée (MP)", RB, [("    if not Robes.on() or type(d) ~= \"table\" then return \"R\" end", "    if type(d) ~= \"table\" then return \"R\" end"), ("    if not Robes.on() then return Robes.NEUTRAL end\n", "")], MP, "q"),
  ("robes : dragon sans robe pas migré", RB, ("then d.robe = \"R\" end", "then end"), SOLO, None),
  ("robes : dragon sans robe pas migré (MP)", RB, ("then d.robe = \"R\" end", "then end"), MP, "q"),
- ("robes : nom absent de l'étiquette", R, ("getText(\"IGUI_DBL_LabelName\", name, Robes.displayName(info))", "name"), SOLO, None),
+ ("robes : nom absent de l'étiquette", DR, ("piece(getText(\"IGUI_DBL_LabelName\", out.name, out.robe))", "piece(out.name)"), SOLO, None),
  ("formes : hauteur de selle pas lue dans la forme", RB, ("    if M and M.saddleHeightIdle then return M.saddleHeightIdle * k end", "    if M and M.saddleHeightIdle then return M.saddleHeightIdle end"), SOLO, None),
  ("formes : serveur, hauteur de selle de la forme de base", CO, ("    if d ~= nil and DBL.Robes and DBL.Robes.saddleLevels then return DBL.Robes.saddleLevels(d) end\n", ""), SOLO, None),
  ("petites flammes : zombie choisi par le serveur éteint", FI, (" and not chosen[z] then", " then"), SOLO, None),
@@ -122,8 +124,8 @@ M = [
  ("formes : serveur, souffle sans origine parti du dragon", SV, ("        local shift = Robes.mouthShift(d)                -- (gueule", "        local shift = 0                -- (gueule"), MPR, "r"),
  ("formes : serveur, hauteur posée de la forme actuelle (MP)", CO, ("    if d ~= nil and DBL.Robes and DBL.Robes.saddleLevels then return DBL.Robes.saddleLevels(d) end\n", ""), MPR, "r"),
  # ---- besoins de ton dragon (0.5)
- ("faim : ne monte pas avec le temps", NE, ("    Needs.addHunger(d, Needs.HUNGER_DAY / 24 * dtH)\n", ""), SOLO, None),
- ("faim : ne monte pas avec le temps (MP)", NE, ("    Needs.addHunger(d, Needs.HUNGER_DAY / 24 * dtH)\n", ""), MP, "s"),
+ ("faim : ne monte pas avec le temps", NE, ("    else\n        Needs.addHunger(d, rise)\n    end", "    else\n    end"), SOLO, None),
+ ("faim : ne monte pas avec le temps (MP)", NE, ("    else\n        Needs.addHunger(d, rise)\n    end", "    else\n    end"), MP, "s"),
  ("faim : pas de rattrapage du temps passé", SV, ("    local elapsed = math.min(nowH - (d.needsAt or nowH), Needs.CATCHUP_MAX_H)", "    local elapsed = math.min(nowH - (d.needsAt or nowH), 1 / 60)"), SOLO, None),
  ("faim : pas de rattrapage du temps passé (MP)", SV, ("    local elapsed = math.min(nowH - (d.needsAt or nowH), Needs.CATCHUP_MAX_H)", "    local elapsed = math.min(nowH - (d.needsAt or nowH), 1 / 60)"), MP, "s"),
  ("faim > 0,5 : endurance pleine", NE, ("    if Needs.isHungry(info) then return Needs.STAMINA_HUNGRY end\n", ""), SOLO, None),
@@ -142,10 +144,10 @@ M = [
  ("nourrir : viande pas retirée (MP)", SV, ("    removeItem(player, item)\n", ""), MP, "s"),
  ("nourrir : jeu du joueur pas prévenu (sendRemoveItemFromContainer)", SV, ("local ok, err = pcall(sendRemoveItemFromContainer, c, item)", "local ok, err = true, nil"), MP, "s"),
  ("nourrir : viande pourrie acceptée", NE, ("    if okr and rotten == true then return false, \"IGUI_DBL_MeatRotten\" end\n", ""), SOLO, None),
- ("nourrir : boîte ouverte acceptée", NE, ("    if okm and metal == true then return false, \"IGUI_DBL_NotMeat\" end\n", ""), SOLO, None),
+ ("nourrir : boîte ouverte acceptée", NE, ("    if metal ~= nil and item:hasTag(metal) then return false, \"IGUI_DBL_NotMeat\" end\n", ""), SOLO, None),
  ("nourrir : autre chose que de la viande", NE, ("if not okt or type(ft) ~= \"string\" or not Needs.MEAT_TYPES[ft] then return false, \"IGUI_DBL_NotMeat\" end", "if not okt then return false, \"IGUI_DBL_NotMeat\" end"), SOLO, None),
  ("nourrir : sans faim", SV, ("    if ok and (d.hunger or 0) < Needs.HUNGER_MIN_FEED then ok, why = false, \"IGUI_DBL_NotHungry\" end\n", ""), SOLO, None),
- ("nourrir : faim pas retirée", SV, ("    d.hunger = math.max(0, (d.hunger or 0) - value)\n", ""), SOLO, None),
+ ("nourrir : faim pas retirée", SV, ("    d.hunger = math.max(0, before - value)\n", ""), SOLO, None),
  ("soins : de trop loin", SV, ("    if DBL.dist2(player:getX(), player:getY(), d.x, d.y) > Needs.CARE_DIST + slack() then return false, \"IGUI_DBL_TooFar\" end\n", ""), SOLO, None),
  ("soins : dragon en vol", SV, ("    if d.state ~= \"landed\" then return false, \"IGUI_DBL_NotLanded\" end\n    if Sim.seatedOn", "    if Sim.seatedOn"), SOLO, None),
  ("soins : le dragon d'un autre (MP)", SV, ("    if not Sim.isOwner(player, d) and not others then return false, \"IGUI_DBL_NotYourDragon\" end\n", ""), MP, "s"),
@@ -153,23 +155,23 @@ M = [
  ("caresser : plusieurs fois par heure", SV, ("    if ok and not Needs.petReady(d, nowH) then ok, why = false, \"IGUI_DBL_PetTooSoon\" end\n", ""), SOLO, None),
  ("caresser : plusieurs fois par heure (MP)", SV, ("    if ok and not Needs.petReady(d, nowH) then ok, why = false, \"IGUI_DBL_PetTooSoon\" end\n", ""), MP, "s"),
  ("caresser : pas d'XP", SV, ("    Skill.addXp(player, Skill.XP_PET, \"pet\")\n", ""), SOLO, None),
- ("nourrir : pas d'XP", SV, ("    if DBL.isRider(player) then Skill.addXp(player, Skill.XP_FEED, \"feed\") end\n", ""), SOLO, None),
- ("nourrir : XP pour qui n'est pas dragonnier (MP)", SV, ("    if DBL.isRider(player) then Skill.addXp(player, Skill.XP_FEED", "    if true then Skill.addXp(player, Skill.XP_FEED"), MP, "s"),
+ ("nourrir : pas d'XP", SV, ("    if DBL.isRider(player) and k > 0 then Skill.addXp(player, Skill.XP_FEED * k, \"feed\") end\n", ""), SOLO, None),
+ ("nourrir : XP pour qui n'est pas dragonnier (MP)", SV, ("    if DBL.isRider(player) and k > 0 then Skill.addXp(player, Skill.XP_FEED", "    if k > 0 then Skill.addXp(player, Skill.XP_FEED"), MP, "s"),
  ("menu : Caresser pas grisé après une caresse", CA, ("    elseif not Needs.petReady(info, DBL.hours()) then gray(pet, \"IGUI_DBL_PetTooSoon\") end", "    end"), SOLO, None),
- ("menu : Nourrir pas grisé sans viande", CA, ("    elseif #meats == 0 then gray(feed, \"IGUI_DBL_NoMeat\")", "    elseif false then gray(feed, \"IGUI_DBL_NoMeat\")"), SOLO, None),
+ ("menu : Nourrir pas grisé sans viande", CA, ("    elseif #meats == 0 then gray(feed, \"IGUI_DBL_NoMeat\")\n    elseif (info.hunger", "    elseif false then gray(feed, \"IGUI_DBL_NoMeat\")\n    elseif (info.hunger"), SOLO, None),
  ("action : faite même de trop loin", CA, ("        if DBL.dist2(self.character:getX(), self.character:getY(), d.x, d.y) > Needs.CARE_DIST + 0.5 then return false end\n", ""), SOLO, None),
  ("lien < 20 : il vient toujours", SV, ("    if coming and Needs.has(d) and Needs.bondOf(d) < Needs.BOND_FICKLE and ZombRand(2) == 0 then", "    if false then"), SOLO, None),
  ("lien >= 40 : endurance normale", NE, ("    if Needs.bondOf(info) >= Needs.BOND_STAMINA then m = m * 0.9 end\n", ""), SOLO, None),
  ("lien >= 60 : passager sans lien", NE, ("    return Needs.bondOf(d) >= Needs.BOND_PASSENGER", "    return true"), SOLO, None),
  ("lien >= 60 : passager sans lien (MP)", NE, ("    return Needs.bondOf(d) >= Needs.BOND_PASSENGER", "    return true"), MP, "s"),
  ("lien >= 80 : pas plus rapide à l'appel", NE, ("    if Needs.bondOf(info) >= Needs.BOND_DEFEND then m = m * 2 end\n", ""), SOLO, None),
- ("lien >= 80 : ne défend pas son cavalier", SV, ("        if d.state == \"mounted\" and d.r ~= nil and Needs.defends(d) and", "        if false and"), SOLO, None),
- ("lien >= 80 : ne défend pas son cavalier (MP)", SV, ("        if d.state == \"mounted\" and d.r ~= nil and Needs.defends(d) and", "        if false and"), MP, "s"),
- ("défense : le serveur tue le zombie lui-même (MP)", SV, ("        DBL.toNear(\"claw\", { i = d.id, z = z:getOnlineID() }, d.x, d.y, Net.NEAR, nil)", "        pcall(function() z:Kill(nil) end)"), MP, "s"),
+ ("lien >= 80 : ne défend pas son cavalier", SV, ("            if d.state == \"mounted\" and d.r ~= nil then\n", "            if false then\n"), SOLO, None),
+ ("lien >= 80 : ne défend pas son cavalier (MP)", SV, ("            if d.state == \"mounted\" and d.r ~= nil then\n", "            if false then\n"), MP, "s"),
+ ("défense : le serveur tue le zombie lui-même (MP)", SV, ("        local n = DBL.toNear(\"claw\", { i = d.id, z = z:getOnlineID() }, d.x, d.y, Net.NEAR, nil)", "        local n = 0; pcall(function() z:Kill(nil) end)"), MP, "s"),
  ("griffe : zombie pas tué chez son propriétaire (MP)", NC, ("            local ok = pcall(function() z:Kill(nil) end)", "            local ok = true"), MP, "s"),
  ("santé : zombies collés sans effet", SV, ("        if #close > 0 then Needs.hurt(d, Needs.ZOMBIE_HIT_S * #close * dt) end\n", ""), SOLO, None),
  ("santé : feux sous lui sans effet", SV, ("        if burningUnder(d) then", "        if false then"), SOLO, None),
- ("lien : -2 à chaque seconde de feu", SV, (" and nowMs - r.fireMs > SELF_FIRE_MS then", " then"), SOLO, None),
+ ("lien : -2 à chaque seconde de feu", SV, ("            if Needs.hurt(d, Needs.FIRE_HIT_S * dt) > 0 and nowMs - r.fireMs > SELF_FIRE_MS\n", "            if Needs.hurt(d, Needs.FIRE_HIT_S * dt) > 0\n"), SOLO, None),
  ("santé : pas de repos", NE, ("        Needs.heal(d, Needs.HEAL_H * k * dtH)\n", ""), SOLO, None),
  ("santé : repu sans bonus", NE, ("local k = (hunger < Needs.HUNGER_FED) and Needs.HEAL_FED or 1", "local k = 1"), SOLO, None),
  ("blessé : vitesse normale chez le joueur", R, ("        * Needs.speedMult(info)                                                          -- 0.5 : blessé × 0,8\n", "\n"), SOLO, None),
@@ -181,7 +183,7 @@ M = [
  ("enfui : il vient au sifflet", SV, ("    if d and d.fled then", "    if false then"), SOLO, None),
  ("enfui : revient sans santé", NE, ("            d.health = math.max(d.health or 0, Needs.FLEE_BACK)\n", ""), SOLO, None),
  ("option « peut mourir » ignorée", SV, ("    if Needs.canDie() then", "    if false then"), SOLO, None),
- ("humeur : zombies sans effet", NE, ("            Needs.addStress(d, Needs.STRESS_ZOMBIE_MIN * ctx.zombies * 60 * dtH, night)\n", ""), SOLO, None),
+ ("humeur : zombies sans effet", SV, ("        if #around > 0 then Needs.addStress(d, Needs.STRESS_ZOMBIE_S * #around * dt) end\n", ""), SOLO, None),
  ("humeur : pas de repos", NE, ("            Needs.addStress(d, -Needs.STRESS_REST_H * (dtH - absentH), night)\n", ""), SOLO, None),
  ("nerveux : monté quand même", SIM, ("    if Needs.isNervous(Dragon.info(d) or d) then return false, \"IGUI_DBL_TooNervous\" end\n", ""), SOLO, None),
  ("nerveux : monté quand même (MP)", SIM, ("    if Needs.isNervous(Dragon.info(d) or d) then return false, \"IGUI_DBL_TooNervous\" end\n", ""), MP, "s"),
@@ -197,7 +199,7 @@ M = [
  ("option « faim » ignorée", NE, ("    if v > 0 then v = v * Needs.hungerRate() end\n", ""), SOLO, None),
  ("option « blessures » ignorée", NE, ("    local v = amount * Needs.damageRate()", "    local v = amount"), SOLO, None),
  ("option « lien » ignorée", NE, ("    local v = delta * Needs.bondRate()", "    local v = delta"), SOLO, None),
- ("partie 0.4 : lien 30 au lieu de 40", NE, ("        if d.bond[d.owner] == nil then d.bond[d.owner] = Needs.BOND_OLD end", "        if d.bond[d.owner] == nil then d.bond[d.owner] = Needs.BOND_START end"), SOLO, None),
+ ("partie 0.4 : lien 30 au lieu de 60", NE, ("        if d.bond[d.owner] == nil then d.bond[d.owner] = Needs.BOND_OLD end", "        if d.bond[d.owner] == nil then d.bond[d.owner] = Needs.BOND_START end"), SOLO, None),
  ("partie 0.4 : temps d'avant rattrapé", NE, ("        Needs.init(d, nil)\n        d.bond = bonds", "        Needs.init(d, nil)\n        d.needsAt = d.needsAt - 48\n        d.bond = bonds"), SOLO, None),
  ("nouveau dragon : lien 40", DR, ("    Needs.init(d, account, Needs.BOND_START)\n", ""), SOLO, None),
  ("nouveau dragon : lien 40 (MP)", DR, ("    Needs.init(d, account, Needs.BOND_START)\n", ""), MP, "s"),
@@ -207,8 +209,80 @@ M = [
  ("passager : raison du refus pas transmise (MP)", NC, ("    rp.cr = type(e.cr) == \"string\" and e.cr or nil", "    rp.cr = nil"), MP, "s"),
  ("fiche : des chiffres dès le niveau 0", DR, ("    local numbers = level >= Dragon.SHEET_WORDS_LEVEL", "    local numbers = true"), SOLO, None),
  ("fiche : le caractère dès le niveau 0", DR, ("    if level >= Dragon.SHEET_TEMPER_LEVEL and temper then", "    if temper then"), SOLO, None),
- ("fiche : reste ouverte, le dragon parti", CA, ("        if not d or not p or p:isDead() or DBL.dist2(p:getX(), p:getY(), d.x, d.y) > Care.SHEET_MAX_DIST then", "        if not d or not p then"), SOLO, None),
- ("texte du dragon monté : faim pas affichée", R, ("    elseif f.hungry then table.insert(parts, getText(\"IGUI_DBL_LabelHungry\")) end", "    end"), SOLO, None),
+ ("fiche : reste ouverte, le dragon parti", CA, ("        if not d or not p or p:isDead() or DBL.dist2(p:getX(), p:getY(), d.x, d.y) > Care.SHEET_MAX_DIST + (self.mounted and 30 or 0) then", "        if not d or not p then"), SOLO, None),
+ ("texte du dragon monté : faim pas affichée", DR, ("    elseif f.hungry then piece(getText(\"IGUI_DBL_LabelHungry\")) end", "    end"), SOLO, None),
+ # ---- relecture 0.5 (rapport M6) : point 1, numéros d'objets
+ ("nourrir : numéro d'objet passé par Net.num (1e7 au plus)", SV, ("itemOf(player, Net.itemId(args.it))", "itemOf(player, Net.num(args.it))"), SOLO, None),
+ ("nourrir : numéro d'objet passé par Net.num (MP)", SV, ("itemOf(player, Net.itemId(args.it))", "itemOf(player, Net.num(args.it))"), MP, "s"),
+ ("numéro d'objet : un nombre à virgule accepté", NT, ("    if v ~= math.floor(v) or v < -2147483648 or v > 2147483647 then return nil end", "    if v < -2147483648 or v > 2147483647 then return nil end"), SOLO, None),
+ ("numéro d'objet : négatif refusé", NT, ("    if v ~= math.floor(v) or v < -2147483648 or v > 2147483647 then return nil end", "    if v ~= math.floor(v) or v < 0 or v > 2147483647 then return nil end"), SOLO, None),
+ # ---- point 2 : hasTag prend un ItemTag
+ ("boîte ouverte : hasTag avec une chaîne", NE, ("    if metal ~= nil and item:hasTag(metal) then", "    if item:hasTag(\"base:hasmetal\") then"), SOLO, None),
+ ("boîte ouverte : hasTag avec une chaîne (MP)", NE, ("    if metal ~= nil and item:hasTag(metal) then", "    if item:hasTag(\"base:hasmetal\") then"), MP, "s"),
+ # ---- point 3 : récompenses au prorata, fréquence limitée
+ ("nourrir : récompenses pleines quelle que soit la viande", SV, ("    local k = math.min(1, (before - d.hunger) / Needs.FEED_FULL)", "    local k = 1"), SOLO, None),
+ ("nourrir : récompenses pleines (MP)", SV, ("    local k = math.min(1, (before - d.hunger) / Needs.FEED_FULL)", "    local k = 1"), MP, "s"),
+ ("nourrir : récompenses au prorata non plafonnées", SV, ("    local k = math.min(1, (before - d.hunger) / Needs.FEED_FULL)", "    local k = (before - d.hunger) / Needs.FEED_FULL"), SOLO, None),
+ ("nourrir : pas de limite de fréquence", SV, ("    if ok and nowMs - P.feedMs < Needs.FEED_EVERY_MS then", "    if false then"), SOLO, None),
+ ("nourrir : pas de limite de fréquence (MP)", SV, ("    if ok and nowMs - P.feedMs < Needs.FEED_EVERY_MS then", "    if false then"), MP, "s"),
+ ("nourrir : heure du dernier repas pas notée", SV, ("    P.feedMs = nowMs\n", ""), SOLO, None),
+ # ---- point 4 : nourrir le dragon d'un autre (menu)
+ ("option « nourrir le dragon d'un autre » : pas de menu", CL, ("    if other then Care.fillOthersMenu(player, context, other) end\n", ""), SOLO, None),
+ ("option « nourrir le dragon d'un autre » décochée : menu quand même", CL, ("    if DBL.sandbox(\"FeedOthers\", false) == true then", "    if true then"), SOLO, None),
+ ("dragon d'un autre : sous-menu complet (Caresser, Renommer)", CL, ("    if other then Care.fillOthersMenu(player, context, other) end\n", "    if other then Care.fillMenu(player, context, other, onRename) end\n"), SOLO, None),
+ ("fiche du dragon d'un autre : ses besoins montrés", CA, ("        if not DBL.Sim.isOwner(self.player, d) then info = { id = d.id, robe = info.robe, state = d.state } end\n", ""), SOLO, None),
+ # ---- point 5 : propriétaire déconnecté (figé), au nid (faim plafonnée, pas de famine)
+ ("propriétaire déconnecté : besoins pas figés (MP)", SV, ("    return DBL.mode() == \"server\" and DBL.playerByAccount(d.owner) == nil", "    return false"), MP, "s"),
+ ("propriétaire de retour : temps sans tic pas figé (MP)", SV, [("    if DBL.mode() == \"server\" and r.ownerObj ~= owner then", "    if false then"), ("            Needs.freezeFor(d, DBL.hours() - d.needsAt)\n", "")], MP, "s"),
+ ("au nid : faim pas plafonnée à 0,5", NE, ("    if ctx.atNest then\n", "    if false then\n"), SOLO, None),
+ ("au nid : famine (santé et lien perdus)", NE, ("    local starving = hunger > Needs.HUNGER_STARVING and not ctx.atNest", "    local starving = hunger > Needs.HUNGER_STARVING"), SOLO, None),
+ ("au nid : pas dit au rattrapage (contexte sans atNest)", SV, ("    local atNest = d.state == \"away\"\n", "    local atNest = false\n"), SOLO, None),
+ # ---- point 6 : posé, en temps réel
+ ("humeur : zombies autour 10 fois trop forts", NE, ("Needs.STRESS_ZOMBIE_S = 0.04", "Needs.STRESS_ZOMBIE_S = 0.4"), SOLO, None),
+ ("humeur : zombies autour par minute de jeu (x 24)", SV, ("        if #around > 0 then Needs.addStress(d, Needs.STRESS_ZOMBIE_S * #around * dt) end", "        if #around > 0 then Needs.addStress(d, Needs.STRESS_ZOMBIE_S * #around * dt * 24) end"), SOLO, None),
+ ("santé : zombies collés 10 fois trop forts", NE, ("Needs.ZOMBIE_HIT_S = 1 / 600", "Needs.ZOMBIE_HIT_S = 1 / 60"), SOLO, None),
+ ("santé : blessure sans effet sur l'humeur", NE, ("    if lost > 0 then Needs.addStress(d, lost * Needs.STRESS_PER_HURT, night) end\n", ""), SOLO, None),
+ ("rattrapage : un tic ordinaire pris pour du temps rattrapé", SV, ("    local liveH = (elapsed <= 2 / 60) and elapsed or 1 / 60", "    local liveH = (elapsed <= 1 / 60) and elapsed or 0"), SOLO, None),
+ # ---- point 7 : états calculés par le serveur
+ ("états du serveur : pas envoyés (MP)", SV, ("        args.sf = serverFlags(d)\n", ""), MP, "s"),
+ ("états du serveur : ignorés chez le joueur (MP)", NC, ("        m.srv = { hungry = sf.hungry == true,", "        m.srv = nil; local _ = { hungry = sf.hungry == true,"), MP, "s"),
+ ("états du serveur : ignorés par les règles", NE, ("    if type(info) == \"table\" and type(info.srv) == \"table\" then return info.srv end\n", ""), SOLO, None),
+ ("états du serveur : décollage recalculé chez le joueur", DR, ("    if type(info.srv) == \"table\" and info.srv.canFly ~= nil then", "    if false then"), SOLO, None),
+ # ---- points 8 à 14
+ ("lien 80 : ne défend pas son propriétaire à pied", SV, ("            elseif d.state == \"landed\" then\n", "            elseif false then\n"), SOLO, None),
+ ("lien 80 : défend son propriétaire à pied de trop loin", NE, ("Needs.DEFEND_OWNER_DIST = 2", "Needs.DEFEND_OWNER_DIST = 4"), SOLO, None),
+ ("fuite en l'air avec un passager", SV, ("    if onGround(d) or d.state == \"away\" then return true end\n    return d.r == nil and d.p == nil and d.state ~= \"mounted\"", "    do return true end"), SOLO, None),
+ ("feu : lien perdu pour un feu qui n'est pas le sien", SV, ("                and nowMs - r.breathMs < SELF_FIRE_MS then", "                then"), SOLO, None),
+ ("rattrapage : zombies de maintenant sur les heures rattrapées", SV, ("        Needs.pass(d, chunk, t, { resting = grounded and not d.fled, zombies = 0, night = night, atNest = atNest })", "        Needs.pass(d, chunk, t, ctx)"), SOLO, None),
+ ("partie 0.4 : lien de départ 30 (pas 60)", NE, ("Needs.BOND_OLD = 60", "Needs.BOND_OLD = 30"), SOLO, None),
+ ("Renommer : pas grisé au-delà de ce que le serveur accepte", CA, ("    elseif DBL.dist2(player:getX(), player:getY(), own.x, own.y) > Dragon.RENAME_DIST then gray(ren, \"IGUI_DBL_TooFar\") end\n", "    end\n"), SOLO, None),
+ ("Renommer : le serveur accepte de loin", SV, ("    if d.state == \"landed\" and DBL.dist2(player:getX(), player:getY(), d.x, d.y) > Dragon.RENAME_DIST + slack() then", "    if false then"), SOLO, None),
+ # ---- interface : fiche B
+ ("fiche B : lien < 20 pas en rouge", DR, ("    bar(\"Bond\", bond / 100, tone(bond < Needs.BOND_FICKLE, bond < Needs.BOND_STAMINA),", "    bar(\"Bond\", bond / 100, tone(false, bond < Needs.BOND_STAMINA),"), SOLO, None),
+ ("fiche B : seuil de la faim décalé", DR, ("    bar(\"Satiety\", 1 - hunger, tone(f.starving, f.hungry),", "    bar(\"Satiety\", 1 - hunger, tone(f.hungry, f.hungry),"), SOLO, None),
+ ("fiche B : très nerveux pas en rouge", DR, ("tone(stress > Needs.STRESS_NERVOUS or f.nervous, f.restless)", "tone(f.nervous, f.restless)"), SOLO, None),
+ ("fiche B : barres exactes sous le niveau 3", DR, ("        if quarter then frac = math.floor(frac * 4 + 0.5) / 4 end\n", ""), SOLO, None),
+ ("fiche B : crans dès le niveau 0", DR, ("    local ticks = level >= Dragon.SHEET_TEMPER_LEVEL\n", "    local ticks = true\n"), SOLO, None),
+ ("fiche B : barre Calme sans l'option Humeur", DR, ("    if Needs.moodOn() then\n        bar(\"Calm\"", "    if true then\n        bar(\"Calm\""), SOLO, None),
+ ("fiche B : souffle jamais grisé", DR, ("blocked = not breathOk }", "blocked = false }"), SOLO, None),
+ ("fiche B : pas de barres dessinées", CA, ("                self:drawProgressBar(bx, y, Care.BAR_W, fhS, l.bar.frac, Care.TONES[l.bar.tone] or Care.TONES.ok)\n", ""), SOLO, None),
+ ("fiche B : Nourrir jamais grisé", CA, ("        self.feedBtn.enable = why == nil\n", "        self.feedBtn.enable = true\n"), SOLO, None),
+ # ---- interface : moodles C
+ ("moodles : essoufflé (< 75 %) pas montré", DR, ("        elseif st < 0.75 then moodle(\"stamina\", \"bad1\", \"IGUI_DBL_Moodle_Stamina_1\") end\n", "        end\n"), SOLO, None),
+ ("moodles : affamé au même niveau que « a faim »", DR, ("        if f.starving then moodle(\"hunger\", \"bad4\", \"IGUI_DBL_Moodle_Hunger_2\")", "        if f.starving then moodle(\"hunger\", \"bad2\", \"IGUI_DBL_Moodle_Hunger_2\")"), SOLO, None),
+ ("moodles : enfui, les autres moodles quand même", DR, ("        moodle(\"fled\", \"bad4\", \"IGUI_DBL_Moodle_Fled\", { tostring(left) })\n    else\n", "        moodle(\"fled\", \"bad4\", \"IGUI_DBL_Moodle_Fled\", { tostring(left) })\n    end\n    do\n"), SOLO, None),
+ ("moodles : lien fidèle pas montré", DR, ("        elseif bond >= Needs.BOND_PASSENGER then moodle(\"bond\", \"good\", \"IGUI_DBL_Moodle_Bond_Loyal\")\n", ""), SOLO, None),
+ ("moodles : montrés à pied pour un rien", MO, ("    if mounted then return data.moodles end\n", "    do return data.moodles end\n"), SOLO, None),
+ ("moodles : montrés au passager", MO, ("    if passenger or type(data) ~= \"table\" or data.foreign", "    if type(data) ~= \"table\" or data.foreign"), SOLO, None),
+ ("moodles : tremblent à chaque image", MO, ("(before == nil or r > before) and r >= 1", "r >= 1"), SOLO, None),
+ ("moodles : mauvaise taille d'icônes", MO, ("    for _, s in ipairs(M.DIRS) do if s >= ms then return s end end", "    for _, s in ipairs(M.DIRS) do if s > ms then return s end end"), SOLO, None),
+ ("moodles : fond pas teinté", MO, ("            if fond then self:drawTextureScaled(fond, x, y, ms, ms, a, col[1], col[2], col[3]) end", "            if fond then self:drawTextureScaled(fond, x, y, ms, ms, a, 1, 1, 1) end"), SOLO, None),
+ ("moodles : bulle avec des arguments nil", MO, ("    if a[2] ~= nil then return getText(m.tip, a[1], a[2]) end", "    do return getText(m.tip, a[1], a[2]) end"), SOLO, None),
+ ("moodles : élément qui prend les clics", MO, ("        if self.javaObject and self.javaObject.setConsumeMouseEvents then self.javaObject:setConsumeMouseEvents(false) end\n", ""), SOLO, None),
+ # ---- interface : ligne A
+ ("ligne A : affamé pas en rouge orangé", DR, ("    if f.starving then piece(getText(\"IGUI_DBL_LabelStarving\"), true)", "    if f.starving then piece(getText(\"IGUI_DBL_LabelStarving\"), false)"), SOLO, None),
+ ("ligne A : pas de « pas de feu »", DR, ("    if out.breath.blocked then piece(getText(\"IGUI_DBL_LabelNoFire\"), true)\n    else piece", "    if false then\n    else piece"), SOLO, None),
+ ("ligne A : tout en parchemin", R, ("        if p.alert then put(p.text, 1.0, 0.45, 0.3) else put(p.text, 1.0, 0.92, 0.75) end", "        put(p.text, 1.0, 0.92, 0.75)"), SOLO, None),
 ]
 os.makedirs(OUT, exist_ok=True)
 res = []

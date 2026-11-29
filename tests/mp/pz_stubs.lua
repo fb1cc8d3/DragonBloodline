@@ -414,9 +414,12 @@ function InventoryItem.m:getID() return self._uid end
 
 local ItemContainer = Strict.class("ItemContainer")
 Stubs.ItemContainer = ItemContainer
-local itemUid = 0
+-- numéros d'objets réalistes (relecture 0.5, point 1) : le jeu les tire entre 1 233 423 et 2 147 483 645
+-- (InventoryItemFactory.CreateItem), bien au-delà de ce que Net.num accepte (1e7)
+local itemUid = 734512908
+local ITEM_STEP = 104729
 function Stubs.newItem(proc, ft, md)
-    itemUid = itemUid + 1
+    itemUid = itemUid + ITEM_STEP
     return InventoryItem.new({ _proc = proc, _ft = ft, _md = md, _uid = itemUid })
 end
 local function resolve(env, path)
@@ -455,6 +458,8 @@ end
 function ItemContainer.m:contains(it, deep) for _, v in ipairs(self._items) do if v == it then return true end end return false end
 -- 0.5 : chercher par numéro (ClientCommands.lua : getItemWithID), parcourir (getAllEvalRecurse), retirer (Remove)
 function ItemContainer.m:getItemWithID(id)
+    -- le jeu prend un int : un nombre à virgule venu de Lua y est tronqué (cast Java)
+    if type(id) == "number" and id ~= math.floor(id) then id = (id >= 0) and math.floor(id) or -math.floor(-id) end
     for _, v in ipairs(self._items) do if v._uid == id then return v end end
     return nil
 end
@@ -474,7 +479,11 @@ end
 function InventoryItem.m:getContainer() return self._container end
 function InventoryItem.m:getFullType() return self._ft end
 function InventoryItem.m:getDisplayName() return "DisplayName_" .. self._ft end
-function InventoryItem.m:hasTag(t) return (self._tags or {})[t] == true end
+-- 42.22 : hasTag prend un ItemTag (ItemTag.HAS_METAL) ; une chaîne plante dans le jeu (relecture 0.5, point 2)
+function InventoryItem.m:hasTag(t)
+    if type(t) ~= "table" or not t._itemTag then error("hasTag : ItemTag attendu (ItemTag.HAS_METAL), reçu " .. tostring(t), 2) end
+    return (self._tags or {})[t.name] == true
+end
 -- nourriture (Food) : type d'aliment du script (FoodType), valeur nourrissante (HungerChange), pourri
 local Food = Strict.class("Food", InventoryItem)
 Stubs.Food = Food
@@ -484,7 +493,7 @@ function Food.m:isRotten() return self._rotten == true end
 -- Le même objet (même numéro) dans l'inventaire du joueur chez lui et dans sa copie du serveur (le jeu garde les
 -- deux d'accord). spec : { ft, foodType, hunger, rotten, tags, class = "Food" ou "InventoryItem" }.
 function Stubs.giveItem(H, client, spec)
-    itemUid = itemUid + 1
+    itemUid = itemUid + ITEM_STEP
     local made = {}
     for _, owner in ipairs({ client.localPlayer, H.server.players[client.spec.id] }) do
         local cls = (spec.class == "InventoryItem") and InventoryItem or Food
@@ -643,6 +652,8 @@ function Stubs.install(proc)
     g.getDebug = function() return true end
     g.isGamePaused = function() return false end
     g.getText = function(k, ...) return k end
+    -- étiquettes d'objets (42.22 : ItemTag.HAS_METAL, une table du jeu ; hasTag n'accepte qu'elles)
+    g.ItemTag = { HAS_METAL = { _itemTag = true, name = "base:hasmetal" } }
     g.getTimestampMs = function() return math.floor(H.now + proc.clockOffset) end
     g.getTimestamp = function() return math.floor((H.now + proc.clockOffset) / 1000) end
     g.ZombRand = function(a, b)
@@ -950,7 +961,17 @@ function Stubs.install(proc)
                 proc.frame.labels = proc.frame.labels or {}
                 table.insert(proc.frame.labels, text)
             end,
+            -- ligne A au-dessus du cavalier (0.5) : morceaux colorés avec leur ombre noire
+            DrawString = function(_, font, x, y, text, r, gg, b, a)
+                if font ~= "Small" or type(x) ~= "number" or type(y) ~= "number" or type(text) ~= "string" then
+                    anomaly(proc, "DrawString(police, x, y, texte, r, g, b, a)")
+                end
+                if r == 0 and gg == 0 and b == 0 then return end
+                proc.frame.labelPieces = proc.frame.labelPieces or {}
+                table.insert(proc.frame.labelPieces, { text = text, alert = gg < 0.6 })
+            end,
             MeasureStringX = function() return 100 end,
+            getFontHeight = function() return 14 end,
         }, proc.name)
     end
     g.HaloTextHelper = Strict.static("HaloTextHelper", {

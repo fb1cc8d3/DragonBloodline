@@ -190,7 +190,12 @@ local function onFillWorldMenu(playerNum, context, worldobjects, test)
     local mine = rider and ownNear(player, 12) or nil
     local d = own or Ride.nearestLanded(player, 6)
     local b = Ride.nearestBoardable(player, 6)
-    if not d and not b and not rider then return end
+    -- option « Nourrir le dragon d'un autre » : le dragon posé d'un autre dragonnier (relecture 0.5, point 4)
+    local other = nil
+    if DBL.sandbox("FeedOthers", false) == true then
+        other = Ride.nearestLanded(player, 12, function(o) return not DBL.Sim.isOwner(player, o) and not o.wild end)
+    end
+    if not d and not b and not rider and not other then return end
     if test then return ISWorldObjectContextMenu.setTest() end
     if d then
         local opt = context:addOption(getText("ContextMenu_DBL_Mount"), player, onMount, d.id)
@@ -202,6 +207,8 @@ local function onFillWorldMenu(playerNum, context, worldobjects, test)
     end
     -- son dragon : sous-menu à son nom (Info, Caresser, Nourrir, Renommer), entrées grisées avec la raison
     if mine then Care.fillMenu(player, context, mine, onRename) end
+    -- le dragon d'un autre (option) : sous-menu réduit, Info et Nourrir
+    if other then Care.fillOthersMenu(player, context, other) end
     if b then
         -- n'importe quel joueur peut monter derrière le dragonnier (sans le trait)
         local opt = context:addOption(getText("ContextMenu_DBL_Board"), player, onBoard, b.id)

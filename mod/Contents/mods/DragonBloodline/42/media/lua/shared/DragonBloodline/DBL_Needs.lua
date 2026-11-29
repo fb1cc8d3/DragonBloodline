@@ -14,7 +14,7 @@
 -- nombre : celui du propriétaire). Les fonctions qui lisent un dragon acceptent les deux.
 --
 -- Valeurs (plan 0.5, réglables par les options de partie Faim, Santé, Lien, Humeur) :
---   lien : départ 30 (dragons d'avant la 0.5 : 40) ; nourrir +3, caresser +2 (une fois par heure de jeu), 1 par
+--   lien : départ 30 (dragons d'avant la 0.5 : 60) ; nourrir +3 (pour 0,1 de faim), caresser +2 (une fois par heure), 1 par
 --     2 minutes de vol ensemble, +1 par souffle qui brûle des zombies ; affamé -1 par heure de jeu, jamais vu
 --     depuis 3 jours de jeu -1 par jour, blessé par ses propres feux -2.
 --     Paliers : < 20 il peut refuser le sifflet (1 fois sur 2) ; >= 40 endurance qui baisse 10 % moins vite ;
@@ -23,15 +23,19 @@
 --   faim : +0,33 par jour de jeu, +0,02 par minute de vol, +0,01 par souffle ; nourrir de viande : la valeur
 --     nourrissante du jeu (HungerChange) / 10 ; > 0,5 endurance maximale 75 % ; > 0,8 ne souffle plus, ne décolle
 --     plus, perd du lien et de la santé.
---   santé : repos (posé ou au nid) +0,1 par heure de jeu (× 1,5 repu) ; zombie collé -0,01 par seconde ; ses feux
+--   santé : repos (posé ou au nid) +0,1 par heure de jeu (× 1,5 repu) ; zombie collé -1/600 par seconde ; ses feux
 --     sous lui -0,02 par seconde ; famine -0,05 par heure ; < 0,5 vitesse et endurance -20 % ; à 0 il s'enfuit
 --     au nid pour 12 heures de jeu puis revient à 0,3 (option « Le dragon peut mourir » : il meurt).
---   humeur (stress) : zombies près de lui posé +2 par zombie par minute de jeu ; faim > 0,5 +1 par heure ; blessé
---     (+5 pour 0,05 de santé perdue) ; propriétaire absent depuis plus d'un jour +1 par heure ; repos -5 par
+--   humeur (stress) : zombies près de lui posé +0,04 par zombie par seconde réelle ; faim > 0,5 +1 par heure ; blessé
+--     (+2 pour 0,05 de santé perdue) ; propriétaire absent depuis plus d'un jour +1 par heure ; repos -5 par
 --     heure ; caresse -10 ; nourriture -5. > 60 il vient 2 fois moins vite ; > 80 il refuse d'être monté
 --     (10 minutes de jeu).
 -- Caractère des robes (DBL_Robes.lua) : Rouille calme (stress × 0,7), Noir ombrageux (× 1,5, × 0,8 la nuit),
 -- Gris docile (lien gagné × 1,5), Pie robuste (santé regagnée × 2).
+-- Relecture 0.5 : le temps de jeu sert à la faim, au repos et au rattrapage ; ce qui arrive à un dragon posé (zombies
+-- autour et collés, feux) se compte en secondes réelles (une minute de jeu ne dure que 3,75 s). Propriétaire
+-- déconnecté (multijoueur) : besoins figés. Au nid, il chasse un peu seul (faim au plus 0,5, pas de famine). Le jeu du
+-- joueur reçoit les états calculés par le serveur (info.srv : hungry, starving, hurt, restless, canFly, canBreathe).
 
 require "DragonBloodline/DBL_Core"
 require "DragonBloodline/DBL_Robes"
@@ -43,12 +47,13 @@ local Robes = DBL.Robes
 
 -- ---------------------------------------------------------------- valeurs
 Needs.BOND_START = 30           -- « il t'a senti le soir de ta Présentation »
-Needs.BOND_OLD = 40             -- dragon d'une partie d'avant la 0.5
+Needs.BOND_OLD = 60             -- dragon d'une partie d'avant la 0.5 : 60, pour qu'un cavalier de niveau 4 garde son
+                                -- passager (relecture 0.5, point 12 ; un dragon neuf reste à 30)
 Needs.BOND_FICKLE = 20          -- en dessous : il peut refuser le sifflet
 Needs.BOND_STAMINA = 40         -- à partir de : endurance qui baisse 10 % moins vite
 Needs.BOND_PASSENGER = 60       -- à partir de : il accepte un passager
 Needs.BOND_DEFEND = 80          -- à partir de : il arrive 2 fois plus vite et défend son cavalier posé
-Needs.BOND_FEED = 3
+Needs.BOND_FEED = 3             -- pour une viande qui retire 0,1 de faim (au prorata : Needs.FEED_FULL)
 Needs.BOND_PET = 2
 Needs.BOND_FLIGHT_S = 120       -- 1 point toutes les 2 minutes (réelles) de vol ensemble
 Needs.BOND_BREATH = 1           -- souffle qui brûle au moins un zombie
@@ -66,10 +71,14 @@ Needs.HUNGER_FED = 0.25         -- en dessous : « repu » (santé regagnée × 
 Needs.HUNGER_MIN_FEED = 0.05    -- en dessous, il n'a pas faim : on ne gaspille pas la viande
 Needs.FOOD_PER_HUNGER = 0.1     -- faim retirée par point de faim du jeu (steak -0,4 → -0,04 ; poulet entier -0,16)
 Needs.STAMINA_HUNGRY = 0.75     -- endurance maximale d'un dragon qui a faim
+Needs.FEED_FULL = 0.1           -- une viande qui retire 0,1 de faim donne le gain plein (lien, humeur, XP) ; moins, au
+                                -- prorata (un lardon ≈ rien : relecture 0.5, point 3)
+Needs.FEED_EVERY_MS = 2500      -- au plus un repas toutes les 2,5 s par joueur (l'action dure ≈ 3 s)
+Needs.HUNGER_NEST = 0.5         -- au nid, il chasse un peu seul : sa faim ne dépasse pas 0,5 (et pas de famine)
 
 Needs.HEAL_H = 0.1              -- santé regagnée au repos par heure de jeu
 Needs.HEAL_FED = 1.5
-Needs.ZOMBIE_HIT_S = 0.01       -- par zombie collé, par seconde
+Needs.ZOMBIE_HIT_S = 1 / 600    -- par zombie collé, par seconde réelle : 5 zombies collés → santé à 0 en 2 minutes
 Needs.ZOMBIE_DIST = 1.2         -- « collé »
 Needs.FIRE_HIT_S = 0.02         -- ses feux sous lui, par seconde
 Needs.STARVE_HIT_H = 0.05
@@ -77,10 +86,11 @@ Needs.HEALTH_LOW = 0.5          -- en dessous : vitesse et endurance -20 %
 Needs.FLEE_H = 12               -- à 0 : il reste au nid 12 heures de jeu...
 Needs.FLEE_BACK = 0.3           -- ... puis revient à 0,3
 
-Needs.STRESS_ZOMBIE_MIN = 2     -- par zombie à moins de 6 cases du dragon posé, par minute de jeu
+Needs.STRESS_ZOMBIE_S = 0.04    -- par zombie à moins de 6 cases du dragon posé, par seconde réelle : 10 zombies →
+                                -- nerveux (> 60) en 2 min 30 (relecture 0.5, point 6 : en minutes de jeu, 19 s)
 Needs.STRESS_ZOMBIE_DIST = 6
 Needs.STRESS_HUNGRY_H = 1
-Needs.STRESS_PER_HURT = 100     -- 0,05 de santé perdue → +5
+Needs.STRESS_PER_HURT = 40      -- 0,05 de santé perdue → +2 (5 zombies collés : nerveux en ≈ 1 min 50)
 Needs.STRESS_ABSENT_H = 1       -- propriétaire absent depuis plus d'un jour de jeu
 Needs.ABSENT_H = 24
 Needs.STRESS_REST_H = 5
@@ -95,6 +105,7 @@ Needs.CARE_DIST = 3             -- caresser, nourrir : à 3 cases au plus (ISPet
 Needs.SEEN_DIST = 30            -- « il l'a vu » : son propriétaire à moins de 30 cases
 Needs.DEFEND_EVERY_S = 3
 Needs.DEFEND_DIST = 1.2
+Needs.DEFEND_OWNER_DIST = 2     -- il défend aussi son propriétaire à pied, à 2 cases au plus de lui posé
 Needs.CATCHUP_MAX_H = 24 * 60   -- rattrapage : 60 jours de jeu au plus
 
 -- Viandes que le dragon mange (FoodType des objets du jeu, scripts/generated/items) : crues ou cuites, pas les
@@ -223,17 +234,39 @@ function Needs.heal(d, amount)
     return d.health - before
 end
 
+-- Besoins figés pendant dt heures de jeu (propriétaire déconnecté, multijoueur) : rien ne change, et les horloges
+-- (dernière fois vu, fuite, nervosité) avancent d'autant, pour que ce temps ne compte pas comme une absence.
+function Needs.freezeFor(d, dtH)
+    if not Needs.has(d) or not dtH or dtH <= 0 then return end
+    if d.seenAt ~= nil then d.seenAt = d.seenAt + dtH end
+    if d.fledUntil ~= nil then d.fledUntil = d.fledUntil + dtH end
+    if d.nervousUntil ~= nil then d.nervousUntil = d.nervousUntil + dtH end
+    if d.needsAt ~= nil then d.needsAt = d.needsAt + dtH end
+end
+
 -- ---------------------------------------------------------------- le temps qui passe
--- ctx : resting (posé ou au nid, sans zombie autour), zombies (zombies à moins de 6 cases, dragon posé), night.
+-- ctx : resting (posé ou au nid, sans zombie autour), zombies (zombies à moins de 6 cases, dragon posé : pas de repos),
+-- night, atNest (au nid : il chasse un peu seul).
 -- dtH : heures de jeu (une heure au plus : DBL_Server.lua découpe le rattrapage).
 function Needs.pass(d, dtH, nowH, ctx)
     if not Needs.has(d) or dtH <= 0 then return end
     ctx = ctx or {}
     local night = ctx.night
-    -- faim
-    Needs.addHunger(d, Needs.HUNGER_DAY / 24 * dtH)
+    -- faim ; au nid, il chasse un peu seul : sa faim ne dépasse pas 0,5 (revenu affamé, il mange jusqu'à 0,5)
+    local rise = Needs.HUNGER_DAY / 24 * dtH
+    if ctx.atNest then
+        local h0 = d.hunger or 0
+        if h0 > Needs.HUNGER_NEST then
+            d.hunger = math.max(Needs.HUNGER_NEST, h0 - rise * math.max(1, Needs.hungerRate()))
+        else
+            Needs.addHunger(d, rise)
+            d.hunger = math.min(d.hunger, Needs.HUNGER_NEST)
+        end
+    else
+        Needs.addHunger(d, rise)
+    end
     local hunger = d.hunger or 0
-    local starving = hunger > Needs.HUNGER_STARVING
+    local starving = hunger > Needs.HUNGER_STARVING and not ctx.atNest
     -- santé
     if starving then
         Needs.hurt(d, Needs.STARVE_HIT_H * dtH, night)
@@ -251,9 +284,6 @@ function Needs.pass(d, dtH, nowH, ctx)
     -- humeur
     if Needs.moodOn() then
         if hunger > Needs.HUNGER_LOW then Needs.addStress(d, Needs.STRESS_HUNGRY_H * dtH, night) end
-        if (ctx.zombies or 0) > 0 then
-            Needs.addStress(d, Needs.STRESS_ZOMBIE_MIN * ctx.zombies * 60 * dtH, night)
-        end
         -- la part de ces heures où son propriétaire est absent depuis plus d'un jour : pas de repos, le stress monte
         local absentH = math.max(0, math.min(dtH, unseen - Needs.ABSENT_H))
         if absentH > 0 then Needs.addStress(d, Needs.STRESS_ABSENT_H * absentH, night) end
@@ -298,11 +328,36 @@ local function vals(info)
     return info.hunger or 0, info.health or 1, info.stress or 0
 end
 
-function Needs.isHungry(info) local h = vals(info); return h > Needs.HUNGER_LOW end
-function Needs.isStarving(info) local h = vals(info); return h > Needs.HUNGER_STARVING end
-function Needs.isHurt(info) local _, he = vals(info); return he < Needs.HEALTH_LOW end
+-- Les états que le serveur a calculés (description « dst » chez le joueur, champ srv), ou nil : le jeu du joueur ne
+-- recompare pas des valeurs arrondies au centième (relecture 0.5, point 7).
+local function srv(info)
+    if type(info) == "table" and type(info.srv) == "table" then return info.srv end
+    return nil
+end
+
+function Needs.isHungry(info)
+    local f = srv(info); if f then return f.hungry == true end
+    local h = vals(info); return h > Needs.HUNGER_LOW
+end
+function Needs.isStarving(info)
+    local f = srv(info); if f then return f.starving == true end
+    local h = vals(info); return h > Needs.HUNGER_STARVING
+end
+function Needs.isHurt(info)
+    local f = srv(info); if f then return f.hurt == true end
+    local _, he = vals(info); return he < Needs.HEALTH_LOW
+end
 function Needs.isNervous(info) return type(info) == "table" and info.nervous == true end
-function Needs.isRestless(info) local _, _, s = vals(info); return Needs.moodOn() and s > Needs.STRESS_SLOW end
+function Needs.isRestless(info)
+    local f = srv(info); if f then return f.restless == true end
+    local _, _, s = vals(info); return Needs.moodOn() and s > Needs.STRESS_SLOW
+end
+
+-- Les états à envoyer au propriétaire (serveur), calculés ici une seule fois.
+function Needs.serverFlags(d)
+    return { hungry = Needs.isHungry(d), starving = Needs.isStarving(d), hurt = Needs.isHurt(d),
+             restless = Needs.isRestless(d) }
+end
 
 -- Endurance maximale (75 % s'il a faim).
 function Needs.maxStamina(info)
@@ -346,6 +401,11 @@ end
 
 -- Peut-il souffler ? Renvoie ok, clé du message.
 function Needs.canBreathe(info)
+    local f = srv(info)
+    if f and f.canBreathe ~= nil then
+        if f.canBreathe then return true, nil end
+        return false, "IGUI_DBL_TooHungryBreath"
+    end
     if Needs.isStarving(info) then return false, "IGUI_DBL_TooHungryBreath" end
     return true, nil
 end
@@ -370,8 +430,10 @@ function Needs.isMeat(item)
     if not ok or not food then return false, "IGUI_DBL_NotMeat" end
     local okt, ft = pcall(function() return item:getFoodType() end)
     if not okt or type(ft) ~= "string" or not Needs.MEAT_TYPES[ft] then return false, "IGUI_DBL_NotMeat" end
-    local okm, metal = pcall(function() return item:hasTag("base:hasmetal") end)
-    if okm and metal == true then return false, "IGUI_DBL_NotMeat" end
+    -- boîtes ouvertes : étiquette base:hasmetal. hasTag ne prend qu'un ItemTag (jar 42.22 : hasTag(ItemTag) et
+    -- hasTag(ItemTag[]), pas de chaîne ; relecture 0.5, point 2) : appelé sans pcall, une erreur se verrait
+    local metal = ItemTag and ItemTag.HAS_METAL
+    if metal ~= nil and item:hasTag(metal) then return false, "IGUI_DBL_NotMeat" end
     local okh, hc = pcall(function() return item:getHungerChange() end)
     if not okh or type(hc) ~= "number" or hc >= 0 then return false, "IGUI_DBL_NotMeat" end
     local okr, rotten = pcall(function() return item:isRotten() end)

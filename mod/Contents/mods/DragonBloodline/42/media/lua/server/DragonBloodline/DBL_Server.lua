@@ -84,7 +84,7 @@ local function pl(player)
     local id = DBL.netId(player) or -1
     local p = PL[id]
     if not p then
-        p = { rideMs = 0, rideBudget = RIDE_BURST, callMs = -1e12 }
+        p = { rideMs = 0, rideBudget = RIDE_BURST, callMs = -1e12, feedMs = -1e12 }
         PL[id] = p
     end
     return p
@@ -153,9 +153,19 @@ end
 -- 0.5 : et ses besoins (lien du propriétaire, faim, santé, humeur, nerveux, enfui, dernière caresse), arrondis ;
 -- envoyés seulement au propriétaire (comme la confiance des animaux du jeu, que le serveur n'envoie qu'au joueur
 -- concerné, recherche 08 § 4).
+-- 0.5 (relecture, point 7) : et les états calculés ici (sf), que le joueur n'a pas à recomparer sur des valeurs arrondies.
+local function serverFlags(d)
+    local f = Needs.serverFlags(d)
+    f.canFly = Dragon.canTakeOff(d)
+    f.canBreathe = (Needs.canBreathe(d))
+    return f
+end
+
 local function needsKey(d)
-    return string.format("%d/%.2f/%.2f/%d/%s/%s/%s", math.floor(Needs.bondOf(d) + 0.5), d.hunger or 0, d.health or 1,
-        math.floor((d.stress or 0) + 0.5), tostring(d.nervous == true), tostring(d.fled == true), tostring(d.petAt))
+    local f = serverFlags(d)
+    return string.format("%d/%.2f/%.2f/%d/%s/%s/%s/%s%s%s%s%s%s", math.floor(Needs.bondOf(d) + 0.5), d.hunger or 0, d.health or 1,
+        math.floor((d.stress or 0) + 0.5), tostring(d.nervous == true), tostring(d.fled == true), tostring(d.petAt),
+        tostring(f.hungry), tostring(f.starving), tostring(f.hurt), tostring(f.restless), tostring(f.canFly), tostring(f.canBreathe))
 end
 
 function Server.sendStats(d, force)
@@ -183,6 +193,7 @@ function Server.sendStats(d, force)
         args.fl = d.fled == true
         args.pa = d.petAt
         args.fu = d.fledUntil
+        args.sf = serverFlags(d)
     end
     DBL.toClients("dst", args, p)
 end
@@ -544,6 +555,11 @@ function H.hello(player, args)
     end
     local d = Server.ensureDragon(player)
     if d then
+        -- besoins figés pendant que son propriétaire n'était pas là (multijoueur, relecture 0.5, point 5)
+        if DBL.mode() == "server" and Needs.has(d) and d.needsAt ~= nil and DBL.hours() > d.needsAt then
+            DBL.log(string.format("needs of dragon #%d frozen for %.1f game hour(s) (owner away)", d.id, DBL.hours() - d.needsAt))
+            Needs.freezeFor(d, DBL.hours() - d.needsAt)
+        end
         Skill.grantStart(player, DBL.account(player))
         Server.sendStats(d, true)
     end
@@ -976,7 +992,7 @@ function H.name(player, args)
         reply(player, "name", false, "IGUI_DBL_NotLanded")
         return
     end
-    if d.state == "landed" and DBL.dist2(player:getX(), player:getY(), d.x, d.y) > 8 + slack() then
+    if d.state == "landed" and DBL.dist2(player:getX(), player:getY(), d.x, d.y) > Dragon.RENAME_DIST + slack() then
         reply(player, "name", false, "IGUI_DBL_TooFar")
         return
     end
@@ -1053,7 +1069,11 @@ end
 function H.feed(player, args)
     local d = dragonOf(args)
     local ok, why = careCheck(player, d, Needs.feedOthers())
-    local item = ok and itemOf(player, Net.num(args.it)) or nil
+    -- au plus un repas toutes les 2,5 s par joueur (l'action dure ≈ 3 s ; un jeu modifié en enverrait des dizaines)
+    local P = pl(player)
+    local nowMs = getTimestampMs()
+    if ok and nowMs - P.feedMs < Needs.FEED_EVERY_MS then ok, why = false, "IGUI_DBL_FeedTooSoon" end
+    local item = ok and itemOf(player, Net.itemId(args.it)) or nil
     if ok and not item then ok, why = false, "IGUI_DBL_NoSuchMeat" end
     if ok then ok, why = Needs.isMeat(item) end
     if ok and (d.hunger or 0) < Needs.HUNGER_MIN_FEED then ok, why = false, "IGUI_DBL_NotHungry" end
@@ -1062,17 +1082,21 @@ function H.feed(player, args)
         DBL.log(string.format("feed by %s on dragon #%s refused (%s)", who(player), tostring(args.i), tostring(why)))
         return
     end
+    P.feedMs = nowMs
     local value = Needs.feedValue(item)
     local name = item:getFullType()
     removeItem(player, item)
-    d.hunger = math.max(0, (d.hunger or 0) - value)
-    Needs.addBond(d, DBL.account(player), Needs.BOND_FEED)
-    Needs.addStress(d, -Needs.STRESS_FEED)
-    if DBL.isRider(player) then Skill.addXp(player, Skill.XP_FEED, "feed") end
+    local before = d.hunger or 0
+    d.hunger = math.max(0, before - value)
+    -- lien, humeur et XP au prorata de la faim retirée : 0,1 de faim = le gain plein (relecture 0.5, point 3)
+    local k = math.min(1, (before - d.hunger) / Needs.FEED_FULL)
+    Needs.addBond(d, DBL.account(player), Needs.BOND_FEED * k)
+    Needs.addStress(d, -Needs.STRESS_FEED * k)
+    if DBL.isRider(player) and k > 0 then Skill.addXp(player, Skill.XP_FEED * k, "feed") end
     Server.sendStats(d, true)
     reply(player, "feed", true, "IGUI_DBL_Fed")
-    DBL.log(string.format("dragon #%d fed by %s with %s: hunger -%.3f -> %.2f, bond %.0f", d.id, who(player), tostring(name),
-        value, d.hunger, Needs.bondOf(d, DBL.account(player))))
+    DBL.log(string.format("dragon #%d fed by %s with %s: hunger -%.3f -> %.2f, rewards x%.2f, bond %.1f", d.id, who(player),
+        tostring(name), before - d.hunger, d.hunger, k, Needs.bondOf(d, DBL.account(player))))
 end
 
 -- Point d'entrée de toutes les demandes (multijoueur : OnClientCommand ; solo : appel direct, DBL_Net.lua).
@@ -1260,45 +1284,77 @@ function Server.flee(d, nowH)
     DBL.log(string.format("dragon #%d fled to its nest (health 0), back in %.0f game hours", d.id, Needs.FLEE_H))
 end
 
--- Lien >= 80 : il griffe un zombie collé à son cavalier posé, toutes les 3 s. Le serveur choisit le zombie ; le jeu
+-- Lien >= 80 : il griffe un zombie collé à son cavalier posé, ou à son propriétaire à pied à moins de 2 cases de lui
+-- posé (relecture 0.5, point 8), toutes les 3 s. Le serveur choisit le zombie ; le jeu
 -- qui le contrôle le tue (message « claw », comme les zombies du souffle, recherche 07 § 2) ; en solo, ici.
-function Server.defend(d, rider)
-    local zs = zombiesNear(rider:getX(), rider:getY(), math.floor(rider:getZ()), Needs.DEFEND_DIST)
+function Server.defend(d, who)
+    local zs = zombiesNear(who:getX(), who:getY(), math.floor(who:getZ()), Needs.DEFEND_DIST)
     local z = zs[1]
     if not z then return false end
     local zx, zy, zz = z:getX(), z:getY(), z:getZ()
     if DBL.mode() == "server" then
-        DBL.toNear("claw", { i = d.id, z = z:getOnlineID() }, d.x, d.y, Net.NEAR, nil)
+        local n = DBL.toNear("claw", { i = d.id, z = z:getOnlineID() }, d.x, d.y, Net.NEAR, nil)
+        DBL.log(string.format("claw: dragon #%d (bond %.0f) asks the player who controls zombie %s to kill it "
+            .. "(next to %s at %.1f,%.1f ; sent to %d player(s))", d.id, Needs.bondOf(d), tostring(z:getOnlineID()),
+            DBL.userName(who) or "?", zx, zy, n or 0))
     else
         local ok = pcall(function() z:Kill(nil) end)
         if not ok then pcall(function() z:setHealth(0) end) end
+        DBL.log(string.format("claw: dragon #%d kills a zombie next to %s", d.id, tostring(DBL.userName(who) or "the player")))
     end
     DBL.toNear("ev", { i = d.id, e = "attack", k = "claw", x = zx, y = zy, z = zz }, d.x, d.y, Net.NEAR, nil)
-    DBL.log(string.format("dragon #%d claws a zombie next to its rider %s", d.id, tostring(d.rn or d.r)))
     return true
 end
 
 -- Toutes les 0,5 s, pour chaque dragon à soi : zombies collés et feux sous lui (dragon posé), défense du cavalier.
+-- Besoins figés : en multijoueur, son propriétaire n'est pas connecté (relecture 0.5, point 5).
+local function frozen(d)
+    return DBL.mode() == "server" and DBL.playerByAccount(d.owner) == nil
+end
+
+-- Peut-il s'enfuir maintenant ? Pas en l'air avec un cavalier ou un passager (il les lâcherait) : il se pose d'abord
+-- (relecture 0.5, point 9).
+local function canFleeNow(d)
+    if onGround(d) or d.state == "away" then return true end
+    return d.r == nil and d.p == nil and d.state ~= "mounted"
+end
+
 function Server.needsTick(d, dt, nowMs)
-    if not Needs.has(d) or d.fled then return end
+    if not Needs.has(d) or d.fled or frozen(d) then return end
     local r = rt(d)
     if onGround(d) then
         local gz = d.ground or 0
+        -- temps réel (relecture 0.5, point 6) : zombies collés (santé), zombies autour (humeur)
         local close = zombiesNear(d.x, d.y, gz, Needs.ZOMBIE_DIST)
         if #close > 0 then Needs.hurt(d, Needs.ZOMBIE_HIT_S * #close * dt) end
+        local around = zombiesNear(d.x, d.y, gz, Needs.STRESS_ZOMBIE_DIST)
+        if #around > 0 then Needs.addStress(d, Needs.STRESS_ZOMBIE_S * #around * dt) end
         if burningUnder(d) then
-            if Needs.hurt(d, Needs.FIRE_HIT_S * dt) > 0 and nowMs - r.fireMs > SELF_FIRE_MS then
+            -- le lien ne baisse que pour SES feux (un souffle de ce dragon dans la minute), pas un feu de camp
+            -- ni le Molotov d'un autre (relecture 0.5, point 10) ; la blessure, elle, vient de tout feu
+            if Needs.hurt(d, Needs.FIRE_HIT_S * dt) > 0 and nowMs - r.fireMs > SELF_FIRE_MS
+                and nowMs - r.breathMs < SELF_FIRE_MS then
                 Needs.addBond(d, d.owner, -Needs.BOND_SELF_FIRE)
-                DBL.log(string.format("dragon #%d burned by fire under it: bond -%d", d.id, Needs.BOND_SELF_FIRE))
+                DBL.log(string.format("dragon #%d burned by its own fire: bond -%d", d.id, Needs.BOND_SELF_FIRE))
             end
             r.fireMs = nowMs
         end
-        if d.state == "mounted" and d.r ~= nil and Needs.defends(d) and nowMs - r.defendMs >= Needs.DEFEND_EVERY_S * 1000 then
-            local rider = DBL.playerByNetId(d.r)
-            if rider and Server.defend(d, rider) then r.defendMs = nowMs end
+        if Needs.defends(d) and nowMs - r.defendMs >= Needs.DEFEND_EVERY_S * 1000 then
+            local who = nil
+            if d.state == "mounted" and d.r ~= nil then
+                who = DBL.playerByNetId(d.r)
+            elseif d.state == "landed" then
+                local owner = DBL.playerByAccount(d.owner)
+                if owner and not owner:isDead() and Sim.seatedOn(owner) == nil
+                    and DBL.dist2(owner:getX(), owner:getY(), d.x, d.y) <= Needs.DEFEND_OWNER_DIST
+                    and math.floor(owner:getZ()) == gz then
+                    who = owner
+                end
+            end
+            if who and Server.defend(d, who) then r.defendMs = nowMs end
         end
     end
-    if (d.health or 1) <= 0 and onGround(d) then
+    if (d.health or 1) <= 0 and canFleeNow(d) then
         if Needs.updateFlags(d, DBL.hours()) == "fled" then Server.flee(d, DBL.hours()) end
     end
 end
@@ -1308,29 +1364,58 @@ end
 function Server.needsMinute(d, nowH)
     Needs.ensure(d)
     if not Needs.has(d) then return end
-    local owner = DBL.playerByAccount(d.owner)
-    if owner and not owner:isDead() and d.state ~= "away"
-        and (isRiderOf(d, owner) or DBL.dist2(owner:getX(), owner:getY(), d.x, d.y) <= Needs.SEEN_DIST) then
-        d.seenAt = nowH
+    -- propriétaire déconnecté (multijoueur) : rien ne change pour son dragon (relecture 0.5, point 5)
+    if frozen(d) then
+        Needs.freezeFor(d, nowH - (d.needsAt or nowH))
+        return
     end
+    local owner = DBL.playerByAccount(d.owner)
+    -- multijoueur : première minute depuis que son propriétaire est (re)venu (un nouvel objet joueur sur le serveur),
+    -- ou depuis le démarrage : le temps d'avant est figé, même si cette minute passe avant son « hello » (serveur
+    -- resté vide sans s'arrêter : aucun tic pendant ce temps-là)
+    local r = rt(d)
+    if DBL.mode() == "server" and r.ownerObj ~= owner then
+        r.ownerObj = owner
+        local gap = nowH - (d.needsAt or nowH)
+        if gap > 2 / 60 then
+            DBL.log(string.format("needs of dragon #%d frozen for %.1f game hour(s) (owner back)", d.id, gap))
+            Needs.freezeFor(d, gap)
+        end
+    end
+    local seen = owner and not owner:isDead() and d.state ~= "away"
+        and (isRiderOf(d, owner) or DBL.dist2(owner:getX(), owner:getY(), d.x, d.y) <= Needs.SEEN_DIST)
     local grounded = onGround(d) or d.state == "away"
     local zombies = 0
     if onGround(d) then zombies = #zombiesNear(d.x, d.y, d.ground or 0, Needs.STRESS_ZOMBIE_DIST) end
+    local atNest = d.state == "away"
     -- repos : posé (ou monté au sol) ou au nid, sans zombie autour ; enfui (blessé), il ne guérit pas : il revient
     -- à 0,3 au bout de 12 heures (DBL_Needs.updateFlags)
-    local ctx = { resting = grounded and zombies == 0 and not d.fled, zombies = zombies, night = Needs.isNight() }
+    local ctx = { resting = grounded and zombies == 0 and not d.fled, zombies = zombies, night = Needs.isNight(), atNest = atNest }
+    -- rattrapage : les heures rattrapées prennent un contexte neutre (pas les zombies de maintenant : relecture 0.5,
+    -- point 11), la dernière minute le contexte du moment ; un tic normal (une minute, deux au plus si le serveur
+    -- a pris du retard) est tout entier « du moment »
+    local okH, hourNow = pcall(function() return getGameTime():getHour() end)
     local elapsed = math.min(nowH - (d.needsAt or nowH), Needs.CATCHUP_MAX_H)
+    local liveH = (elapsed <= 2 / 60) and elapsed or 1 / 60
+    local catchH = elapsed - liveH
     local t = nowH - elapsed
-    while elapsed > 1e-9 do
-        local chunk = math.min(1, elapsed)
+    while catchH > 1e-9 do
+        local chunk = math.min(1, catchH)
         t = t + chunk
-        Needs.pass(d, chunk, t, ctx)
-        elapsed = elapsed - chunk
+        local night = ctx.night
+        if okH and type(hourNow) == "number" then
+            local h = (hourNow - (nowH - t)) % 24
+            night = h >= 21 or h < 6
+        end
+        Needs.pass(d, chunk, t, { resting = grounded and not d.fled, zombies = 0, night = night, atNest = atNest })
+        catchH = catchH - chunk
     end
+    if liveH > 1e-9 then Needs.pass(d, liveH, nowH, ctx) end
     d.needsAt = nowH
+    if seen then d.seenAt = nowH end              -- après le rattrapage : les heures rattrapées restent une absence
     if (d.stamina or 1) > Needs.maxStamina(d) then d.stamina = Needs.maxStamina(d) end   -- faim > 0,5 : 75 % au plus
-    -- en vol, il ne s'enfuit pas (il tomberait avec son cavalier) : la fuite attend qu'il se pose
-    if not (d.state == "mounted" and not onGround(d)) then
+    -- en l'air avec quelqu'un sur lui, il ne s'enfuit pas (il les lâcherait) : la fuite attend qu'il se pose
+    if canFleeNow(d) then
         local ev = Needs.updateFlags(d, nowH)
         if ev == "fled" then
             Server.flee(d, nowH)

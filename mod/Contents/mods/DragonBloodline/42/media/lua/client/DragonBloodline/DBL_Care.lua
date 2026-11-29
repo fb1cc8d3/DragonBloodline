@@ -8,8 +8,8 @@
 -- XP (DBL_Server.lua). Ces actions n'ont pas de « complete » : le jeu ne les rejoue pas sur le serveur (40 actions
 -- du jeu font de même, par exemple ISPlantInfoAction) ; c'est notre message qui porte la demande.
 --
--- La fiche : la fenêtre la plus simple possible en attendant que le joueur choisisse son aspect sur une page de
--- variantes (lignes « nom : valeur », comme ISAnimalUI). Ses données viennent de Dragon.sheetData (DBL_Dragon.lua).
+-- La fiche : la fiche B choisie par le joueur (comme ISAnimalUI, avec des barres) ; ses données viennent de
+-- Dragon.sheetData (DBL_Dragon.lua). Les moodles du dragon (jauges C) sont dans DBL_Moodles.lua.
 
 require "DragonBloodline/DBL_Core"
 require "DragonBloodline/DBL_Net"
@@ -26,7 +26,6 @@ local Needs = DBL.Needs
 local Skill = DBL.Skill
 
 Care.ACTION_TIME = 150          -- durée des actions (comme ISFeedAnimalFromHand : 150, ≈ 3 s)
-Care.SHEET_MAX_DIST = 30        -- la fiche se ferme quand le dragon n'est plus à 30 cases (ou plus affiché)
 
 -- ---------------------------------------------------------------- actions chronométrées
 local function dragonNear(id)
@@ -104,74 +103,226 @@ function Care.feed(player, id, item)
     ISTimedActionQueue.add(A:new(player, d, "feed", item))
 end
 
--- ---------------------------------------------------------------- fiche du dragon
+-- ---------------------------------------------------------------- fiche du dragon (fiche B, choisie par le joueur)
+-- Comme la fiche des animaux du jeu (ISAnimalUI) avec les barres du poulailler (ISHutchUI) : l'image du dragon à
+-- gauche, son nom souligné, puis des lignes « étiquette : valeur » (Robe, Forme), des barres (Lien, Satiété, Santé,
+-- Calme, Endurance), les cases du souffle, le niveau du cavalier, le caractère (niveau 5), l'état en rouge ; boutons
+-- Renommer et Nourrir. Mesures et couleurs du jeu : dragon_ui/INTEGRATION.md § 1-2. Tout vient de Dragon.sheetData
+-- (aucun seuil calculé ici) ; les tailles suivent la police (FONT_HGT_SMALL / FONT_HGT_MEDIUM).
+Care.AV_W, Care.AV_H = 220, 140             -- avatar (taille fixe, comme la maquette)
+Care.BAR_W = 200                            -- barre : ISHutchUI PROGRESS_WIDTH
+Care.SHEET_MAX_DIST = 5                     -- comme ISAnimalUI.maxDist
+Care.TONES = {                              -- couleurs des barres (ISHutchUI fgBar, fgBarOrange, fgBarRed) et du souffle
+    ok = { r = 0, g = 0.6, b = 0, a = 0.7 }, warn = { r = 1, g = 0.3, b = 0, a = 0.7 }, bad = { r = 1, g = 0, b = 0, a = 0.7 },
+    fire = { r = 1, g = 0.62, b = 0.12, a = 0.8 }, ash = { r = 0.45, g = 0.43, b = 0.42, a = 0.8 },
+}
+Care.sheets = Care.sheets or {}             -- une fiche par joueur local (écran partagé)
+
+local function fontH(font)
+    local ok, h = pcall(function() return getTextManager():getFontHeight(font) end)
+    if ok and type(h) == "number" and h > 0 then return h end
+    return (font == UIFont.Medium) and 29 or 19
+end
+
+-- L'image 2D du dragon à l'arrêt pour l'avatar (celle de sa forme).
+function Care.avatarPath(info)
+    local sn = DBL.Robes.shapeName(info)
+    if sn == "base" then return "media/textures/DragonBloodline/DBL_idle_1_0.png" end
+    return "media/textures/DragonBloodline/" .. sn .. "/DBL_idle_1_0.png"
+end
+
 local function sheetClass()
     if Care.Sheet then return Care.Sheet end
-    if not ISCollapsableWindow then return nil end
-    local S = ISCollapsableWindow:derive("DBLDragonSheet")
+    local base = ISCollapsableWindowJoypad or ISCollapsableWindow
+    if not base then return nil end
+    local S = base:derive("DBLDragonSheet")
 
-    function S:createChildren()
-        ISCollapsableWindow.createChildren(self)
-    end
-
-    -- Les lignes de la fiche (Dragon.sheetData), ou nil si le dragon n'est plus là.
+    -- les données de la fiche (Dragon.sheetData), ou nil si le dragon n'est plus là
     function S:data()
         local d = DBL.viewDragon(self.dragonId)
-        local info = d and Dragon.info(d)
-        if not info then return nil end
-        return Dragon.sheetData(info, Skill.tier(self.player))
+        if not d then return nil end
+        local info = Dragon.info(d) or d
+        -- le dragon d'un autre (option « Nourrir le dragon d'un autre ») : seulement sa robe et sa forme, comme en
+        -- multijoueur où ses besoins ne vont qu'à son dragonnier (en solo, la table du dragon les a tous)
+        if not DBL.Sim.isOwner(self.player, d) then info = { id = d.id, robe = info.robe, state = d.state } end
+        return Dragon.sheetData(info, Skill.tier(self.player)), d
+    end
+
+    function S:createChildren()
+        base.createChildren(self)
+        local fh = fontH(UIFont.Small)
+        self.renameBtn = ISButton:new(0, 0, 70, fh, getText("ContextMenu_RenameBag"), self, S.onRename)
+        self.feedBtn = ISButton:new(0, 0, 70, fh, getText("ContextMenu_Feed"), self, S.onFeed)
+        for _, b in ipairs({ self.renameBtn, self.feedBtn }) do
+            b:initialise()
+            b.backgroundColor = { r = 0, g = 0, b = 0, a = 1 }
+            b.borderColor = { r = 1, g = 1, b = 1, a = 0.1 }
+            self:addChild(b)
+        end
+        if self.insertNewLineOfButtons then
+            self:insertNewLineOfButtons(self.renameBtn)
+            self:insertNewLineOfButtons(self.feedBtn)
+        end
+    end
+
+    function S:onRename()
+        if Care.onRename then Care.onRename(self.player, self.dragonId) end
+    end
+
+    -- Nourrir : un petit menu sous le bouton, une entrée par viande
+    function S:onFeed()
+        local d = DBL.viewDragon(self.dragonId)
+        if not d then return end
+        local pn = self.player:getPlayerNum()
+        local menu = ISContextMenu.get(pn, self.feedBtn:getAbsoluteX(), self.feedBtn:getAbsoluteY() + self.feedBtn:getHeight())
+        for _, it in ipairs(Needs.meatsOf(self.player)) do
+            menu:addOption(it:getDisplayName(), self.player, Care.feed, d.id, it)
+        end
+    end
+
+    -- boutons grisés avec la même raison que le menu clic droit
+    function S:updateButtons(data, d)
+        local block = Care.careBlock(self.player, d)
+        self.renameBtn.enable = d.state == "landed"
+        self.renameBtn:setTooltip(d.state ~= "landed" and getText("IGUI_DBL_CareFlying") or nil)
+        local why = block
+        if not why and #Needs.meatsOf(self.player) == 0 then why = "IGUI_DBL_NoMeat" end
+        if not why and not data.foreign and (data.values.hunger or 0) < Needs.HUNGER_MIN_FEED then why = "IGUI_DBL_NotHungry" end
+        self.feedBtn.enable = why == nil
+        self.feedBtn:setTooltip(why and getText(why) or nil)
+        self.renameBtn:setVisible(not data.foreign)
     end
 
     function S:prerender()
         local d = DBL.viewDragon(self.dragonId)
         local p = self.player
-        if not d or not p or p:isDead() or DBL.dist2(p:getX(), p:getY(), d.x, d.y) > Care.SHEET_MAX_DIST then
+        if not d or not p or p:isDead() or DBL.dist2(p:getX(), p:getY(), d.x, d.y) > Care.SHEET_MAX_DIST + (self.mounted and 30 or 0) then
             self:close()
             return
         end
-        ISCollapsableWindow.prerender(self)
+        base.prerender(self)
+        if self.isCollapsed then return end
+        -- avatar : cadre gris, fond de l'avatar du jeu teinté 0,4, puis l'image du dragon à l'arrêt
+        local th = self:titleBarHeight()
+        local avX, avY = 25, th + 10
+        self:drawRectBorder(avX - 2, avY - 2, Care.AV_W + 4, Care.AV_H + 4, 1, 0.3, 0.3, 0.3)
+        local bg = getTexture("media/ui/avatarBackgroundWhite.png")
+        if bg then self:drawTextureScaled(bg, avX, avY, Care.AV_W, Care.AV_H, 1, 0.4, 0.4, 0.4) end
+        local info = Dragon.info(d) or d
+        local tex = getTexture(Care.avatarPath(info))
+        if tex then self:drawTextureScaledAspect(tex, avX + 3, avY + 3, Care.AV_W - 6, Care.AV_H - 6, 1, 1, 1, 1) end
     end
 
     function S:render()
-        ISCollapsableWindow.render(self)
+        base.render(self)
         if self.isCollapsed then return end
-        local data = self:data()
+        local data, d = self:data()
         if not data then return end
+        self.lastData = data
         local tm = getTextManager()
-        local fh = tm:getFontHeight(UIFont.Small)
-        local labelW = 0
-        for _, r in ipairs(data.rows) do labelW = math.max(labelW, tm:MeasureStringX(UIFont.Small, r.label)) end
-        local x = 12 + labelW
-        local y = self:titleBarHeight() + 10
-        local valueW = 0
-        for _, r in ipairs(data.rows) do
-            self:drawTextRight(r.label, x, y, 1, 1, 1, 1, UIFont.Small)
-            if r.alert then
-                self:drawText(r.value, x + 10, y, 1, 0.2, 0.2, 1, UIFont.Small)
-            else
-                self:drawText(r.value, x + 10, y, 1, 1, 1, 0.5, UIFont.Small)
-            end
-            valueW = math.max(valueW, tm:MeasureStringX(UIFont.Small, r.value))
-            y = y + fh + 4
+        local fhS, fhM = fontH(UIFont.Small), fontH(UIFont.Medium)
+        local th = self:titleBarHeight()
+        local avX, avY = 25, th + 10
+        local nx = avX + Care.AV_W + 30
+        -- le nom, souligné
+        local name = data.name or getText("IGUI_DBL_YourDragon")
+        self:drawText(name, nx, avY, 1, 1, 1, 1, UIFont.Medium)
+        self:drawRect(nx, avY + fhM, tm:MeasureStringX(UIFont.Medium, name) + 2, 1, 1, 0.4, 0.4, 0.4)
+        -- lignes : texte (Robe, Forme), barres, souffle, cavalier, caractère, état
+        local lines = {}
+        local function rowOf(key) for _, r in ipairs(data.rows) do if r.key == key then return r end end end
+        for _, k in ipairs({ "Robe", "Shape" }) do
+            local r = rowOf(k)
+            if r then table.insert(lines, { label = getText("IGUI_DBL_Bar_" .. (k == "Shape" and "Shape" or "Robe")), text = r.value }) end
         end
-        -- la fenêtre suit son contenu (comme ISAnimalUI)
-        local w, h = math.max(220, x + 10 + valueW + 14), y + 8
+        for _, b in ipairs(data.bars) do table.insert(lines, { label = b.label, bar = b }) end
+        if not data.foreign then
+            table.insert(lines, { label = getText("IGUI_DBL_Bar_Breath"), breath = data.breath })
+            table.insert(lines, { label = getText("IGUI_DBL_Bar_Rider"), text = getText("IGUI_DBL_Bar_RiderLevel", tostring(data.level)) })
+            local t = rowOf("Temper")
+            if t then table.insert(lines, { label = getText("IGUI_DBL_Bar_Temper"), text = t.value }) end
+        end
+        local state = rowOf("State")
+        if state then table.insert(lines, { label = getText("IGUI_DBL_Bar_State"), text = state.value, alert = state.alert }) end
+        local labelW = 0
+        for _, l in ipairs(lines) do labelW = math.max(labelW, tm:MeasureStringX(UIFont.Small, l.label)) end
+        local xOff = avX + Care.AV_W + 37 + labelW
+        local y = avY + fhM + 10
+        local satietyY = y
+        for _, l in ipairs(lines) do
+            self:drawTextRight(l.label, xOff, y, 1, 1, 1, 1, UIFont.Small)
+            local bx = xOff + 10
+            if l.bar then
+                if l.bar.key == "Satiety" then satietyY = y end
+                self:drawProgressBar(bx, y, Care.BAR_W, fhS, l.bar.frac, Care.TONES[l.bar.tone] or Care.TONES.ok)
+                for _, t in ipairs(l.bar.ticks or {}) do
+                    local tx = math.floor(bx + Care.BAR_W * t + 0.5)
+                    self:drawRect(tx, y, 1, 4, 0.7, 1, 1, 1)
+                    self:drawRect(tx, y + fhS - 4, 1, 4, 0.7, 1, 1, 1)
+                end
+                self:drawText(l.bar.text, bx + 7, y, 1, 1, 1, 1, UIFont.Small)
+            elseif l.breath then
+                local br = l.breath
+                if not br.on then
+                    self:drawProgressBar(bx, y, Care.BAR_W, fhS, 0, Care.TONES.fire)
+                    self:drawText(getText("IGUI_DBL_Bar_NoBreathYet"), bx + 7, y, 1, 1, 1, 0.5, UIFont.Small)
+                else
+                    local max = math.max(1, br.max or 1)
+                    local cw = math.floor((Care.BAR_W - 4 * (max - 1)) / max)
+                    for k = 1, max do
+                        local cx = bx + (k - 1) * (cw + 4)
+                        self:drawProgressBar(cx, y, cw, fhS, (k <= (br.n or 0)) and 1 or 0, br.blocked and Care.TONES.ash or Care.TONES.fire)
+                    end
+                    local txt = br.blocked and getText("IGUI_DBL_LabelNoFire") or (tostring(br.n) .. " / " .. tostring(max))
+                    self:drawText(txt, bx + 7, y, 1, 1, 1, 1, UIFont.Small)
+                end
+            elseif l.alert then
+                self:drawText(l.text, bx, y, 1, 0.2, 0.2, 1, UIFont.Small)
+            else
+                self:drawText(l.text, bx, y, 1, 1, 1, 0.5, UIFont.Small)
+            end
+            y = y + fhS + 4
+        end
+        -- boutons, à droite des barres ; la fenêtre suit son contenu (setWidth / setHeight seulement si ça change)
+        local bx = xOff + Care.BAR_W + 20
+        self.renameBtn:setX(bx); self.renameBtn:setY(avY + 4)
+        self.feedBtn:setX(bx); self.feedBtn:setY(satietyY)
+        if d then self:updateButtons(data, d) end
+        local w = math.max(680, bx + math.max(self.renameBtn:getWidth(), self.feedBtn:getWidth()) + 10)
+        local h = math.max(avY + Care.AV_H + 30, y + 30)
         if self:getWidth() ~= w then self:setWidth(w) end
         if self:getHeight() ~= h then self:setHeight(h) end
     end
 
+    function S:onJoypadDown(button, joypadData)
+        if button == Joypad.BButton and not (self.renameBtn.joypadFocused or self.feedBtn.joypadFocused) then
+            self:close()
+            return
+        end
+        if base.onJoypadDown then base.onJoypadDown(self, button, joypadData) end
+    end
+
+    function S:onGainJoypadFocus(joypadData)
+        if base.onGainJoypadFocus then base.onGainJoypadFocus(self, joypadData) end
+        if self.restoreJoypadFocus then self:restoreJoypadFocus() end
+    end
+
     function S:close()
-        Care.sheet = nil
-        ISCollapsableWindow.close(self)
+        local pn = self.player and self.player:getPlayerNum() or 0
+        Care.sheets[pn] = nil
+        if self.prevFocus ~= nil and getJoypadData and getJoypadData(pn) then setJoypadFocus(pn, self.prevFocus) end
+        base.close(self)
         self:removeFromUIManager()
     end
 
     function S:new(x, y, player, id)
-        local o = ISCollapsableWindow.new(self, x, y, 260, 240)
+        local o = base.new(self, x, y, 680, 500)
         o.player = player
         o.dragonId = id
+        o.title = nil
+        o.mounted = DBL.Ride and DBL.Ride.dragonId == id
+        if o.setResizable then o:setResizable(false) end
         o.resizable = false
-        o:setTitle(getText("IGUI_DBL_SheetTitle"))
         return o
     end
 
@@ -181,11 +332,20 @@ end
 
 function Care.openSheet(player, id)
     local S = sheetClass()
-    if not S then return nil end
-    if Care.sheet then Care.sheet:close() end
-    local w = S:new(getCore():getScreenWidth() / 2 - 130, getCore():getScreenHeight() / 2 - 160, player, id)
+    if not S or not player then return nil end
+    local pn = player:getPlayerNum()
+    if Care.sheets[pn] then Care.sheets[pn]:close() end
+    local x = (getPlayerScreenLeft and getPlayerScreenLeft(pn) or 0) + 100
+    local y = (getPlayerScreenTop and getPlayerScreenTop(pn) or 0) + 100
+    local w = S:new(x, y, player, id)
     w:initialise()
     w:addToUIManager()
+    if w.setInfo then w:setInfo(getText("IGUI_DBL_SheetInfo")) end
+    if getJoypadData and getJoypadData(pn) then
+        w.prevFocus = getJoypadFocus(pn)
+        setJoypadFocus(pn, w)
+    end
+    Care.sheets[pn] = w
     Care.sheet = w
     return w
 end
@@ -239,6 +399,28 @@ function Care.fillMenu(player, context, own, onRename)
         end
     end
     local ren = sub:addOption(getText("ContextMenu_DBL_RenameRobe", DBL.Robes.displayName(info)), player, onRename, own.id)
-    if own.state ~= "landed" then gray(ren, "IGUI_DBL_CareFlying") end
+    Care.onRename = onRename
+    if own.state ~= "landed" then gray(ren, "IGUI_DBL_CareFlying")
+    elseif DBL.dist2(player:getX(), player:getY(), own.x, own.y) > Dragon.RENAME_DIST then gray(ren, "IGUI_DBL_TooFar") end
+    return sub
+end
+
+-- Option « Nourrir le dragon d'un autre » : le dragon posé d'un autre dragonnier, sous-menu réduit (Info, Nourrir).
+-- Ce joueur ne connaît pas sa faim (« dst » va au propriétaire seul) : « il n'a pas faim » vient du serveur.
+function Care.fillOthersMenu(player, context, d)
+    local top = context:addOption(getText("IGUI_DBL_OtherDragon", DBL.Robes.displayName(d)), nil, nil)
+    local sub = ISContextMenu:getNew(context)
+    context:addSubMenu(top, sub)
+    sub:addOption(getText("ContextMenu_DBL_Info"), player, Care.openSheet, d.id)
+    local feed = sub:addOption(getText("ContextMenu_DBL_Feed"), nil, nil)
+    local block = Care.careBlock(player, d)
+    local meats = Needs.meatsOf(player)
+    if block then gray(feed, block)
+    elseif #meats == 0 then gray(feed, "IGUI_DBL_NoMeat")
+    else
+        local fsub = ISContextMenu:getNew(sub)
+        sub:addSubMenu(feed, fsub)
+        for _, it in ipairs(meats) do fsub:addOption(it:getDisplayName(), player, Care.feed, d.id, it) end
+    end
     return sub
 end

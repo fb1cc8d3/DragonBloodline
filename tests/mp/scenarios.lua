@@ -1852,6 +1852,11 @@ return function(opts)
         H:check(H:runUntil(function() return ownLandedNear(N) end, 70, 0.2), "N : son dragon n'est pas posé près de lui")
         srv().restUntil = H:worldHours() + 1000
         local dd = srv()
+        -- posé près de N (pas au nid) : 2 heures de jeu rattrapées, faim +0,0275
+        local hl = dd.hunger
+        H.worldHours0 = H.worldHours0 + 2
+        H:run(3)
+        H:check(math.abs(dd.hunger - hl - 0.33 / 12) < 0.003, string.format("posé : faim de 2 heures (%.4f)", dd.hunger - hl))
         -- N le nourrit (commande, comme l'action du menu) : le serveur retire la viande, chez lui et chez N
         H:walkTo(N, dd.x + 1.5, dd.y, 10)
         local steakN, steakNs, uidN = Stubs.giveItem(H, N, { ft = "Base.Steak", foodType = "Beef", hunger = -0.4 })
@@ -1861,15 +1866,24 @@ return function(opts)
         H:run(1.0)
         say("nourri par N : faim %.3f -> %.3f, lien %.0f -> %.0f, viande chez N : %s, sur le serveur : %s", hu0, dd.hunger, b0,
             SNeeds.bondOf(dd), tostring(lp(N):getInventory():contains(steakN)), tostring(S.players[43]:getInventory():contains(steakNs)))
-        H:check(math.abs(dd.hunger - (hu0 - 0.04)) < 0.002 and SNeeds.bondOf(dd) == b0 + 3, "nourrir : faim et lien (serveur)")
+        -- (numéro d'objet réaliste, > 1e7 : relecture 0.5, point 1 ; un steak retire 0,04 de faim : 0,4 du gain plein, point 3)
+        H:check(uidN > 1e7, "banc : numéro d'objet irréaliste")
+        H:check(math.abs(dd.hunger - (hu0 - 0.04)) < 0.002 and math.abs(SNeeds.bondOf(dd) - (b0 + 1.2)) < 0.01,
+            "nourrir : faim et lien au prorata (serveur)")
         H:check(not lp(N):getInventory():contains(steakN) and not S.players[43]:getInventory():contains(steakNs),
             "nourrir : la viande n'est pas retirée (serveur et jeu de N)")
         H:check(haloSince(N, t1, "IGUI_DBL_Fed") and xpOf("joueurN", nil, t1) >= 1, "nourrir : pas de réponse ou pas d'XP")
         H:check(math.abs(mine().hunger - dd.hunger) < 0.006, "nourrir : N n'a pas la nouvelle faim (dst)")
+        -- un deuxième repas en moins de 2,5 s : refusé (limite de fréquence) ; plus tard, la même viande : refusée
         local t2 = H.now
         N.env.sendClientCommand(lp(N), NET, "feed", { i = id, it = uidN })
         H:run(0.6)
-        H:check(haloSince(N, t2, "IGUI_DBL_NoSuchMeat") and SNeeds.bondOf(dd) == b0 + 3, "la même viande donnée deux fois")
+        H:check(haloSince(N, t2, "IGUI_DBL_FeedTooSoon") and math.abs(SNeeds.bondOf(dd) - (b0 + 1.2)) < 0.01, "repas en moins de 2,5 s accepté")
+        H:run(2.0)
+        local t2b = H.now
+        N.env.sendClientCommand(lp(N), NET, "feed", { i = id, it = uidN })
+        H:run(0.6)
+        H:check(haloSince(N, t2b, "IGUI_DBL_NoSuchMeat") and math.abs(SNeeds.bondOf(dd) - (b0 + 1.2)) < 0.01, "la même viande donnée deux fois")
         -- B (pas le dragonnier) : ni nourrir ni caresser le dragon de N (option décochée)
         H:walkTo(B, dd.x - 1.5, dd.y, 30)
         local steakB, steakBs, uidB = Stubs.giveItem(H, B, { ft = "Base.Steak", foodType = "Beef", hunger = -0.4 })
@@ -1884,8 +1898,13 @@ return function(opts)
         local t4 = H.now
         B.env.sendClientCommand(lp(B), NET, "feed", { i = id, it = uidB })
         H:run(0.6)
-        H:check(haloSince(B, t4, "IGUI_DBL_Fed") and not lp(B):getInventory():contains(steakB) and SNeeds.bondOf(dd, "joueurB") == 3
-            and SNeeds.bondOf(dd) == b0 + 3 and xpOf("joueurB", nil, t4) == 0, "option : B nourrit le dragon de N (lien de B 3, pas d'XP)")
+        H:check(haloSince(B, t4, "IGUI_DBL_Fed") and not lp(B):getInventory():contains(steakB)
+            and math.abs(SNeeds.bondOf(dd, "joueurB") - 1.2) < 0.01 and math.abs(SNeeds.bondOf(dd) - (b0 + 1.2)) < 0.01
+            and xpOf("joueurB", nil, t4) == 0, "option : B nourrit le dragon de N (lien de B 1,2, pas d'XP)")
+        -- B ne connaît de ce dragon que sa robe et sa forme (pas de besoins dans sa copie : fiche « dragon d'un autre »)
+        local bv = B.env.DragonBloodline.viewDragon(id)
+        local bsheet = B.env.DragonBloodline.Dragon.sheetData(B.env.DragonBloodline.Dragon.info(bv) or bv, 8)
+        H:check(bsheet and bsheet.foreign == true and #bsheet.bars == 0, "fiche de B : les besoins du dragon de N")
         sandbox("FeedOthers", false)
         -- les besoins ne partent qu'au propriétaire : aucun « dst » de ce dragon chez un autre, rien dans « st »
         for _, e in ipairs(H.net:find({ dir = "S>C", cmd = "dst" })) do
@@ -1921,6 +1940,15 @@ return function(opts)
         -- monté au sol : affamé, le serveur refuse le souffle et le décollage
         H:press(N, KEY.action)
         H:check(H:runUntil(function() return seated(N) end, 3), "N ne monte pas sur son dragon")
+        -- états calculés par le serveur (relecture 0.5, point 7) : affamé à 0,802, envoyé « 0,80 » ; N le voit affamé
+        local NN = N.env.DragonBloodline
+        dd.hunger = 0.802
+        H:run(1.0)
+        local mn = mine()
+        H:check(mn.srv and mn.srv.starving == true and mn.srv.canFly == false and mn.srv.canBreathe == false
+            and NN.Needs.isStarving(mn) and NN.Dragon.takeOffBlock(mn) == "IGUI_DBL_TooHungryFly" and not NN.Needs.canBreathe(mn)
+            and NN.Dragon.sheetData(mn, 8).flags.starving, string.format("affamé (0,802 sur le serveur, %.3f chez N) : N ne le voit pas "
+            .. "affamé (états du serveur)", mn.hunger or -1))
         dd.hunger = 0.9
         H:run(1.0)
         local t8, ch8 = H.now, dd.charges
@@ -1933,6 +1961,10 @@ return function(opts)
         H:check(zz <= zg + 0.02, string.format("affamé : le serveur le laisse décoller (z %.2f -> %.2f)", zg, zz))
         dd.hunger = 0
         -- blessé (< 0,5) : vitesse permise × 0,8 sur le serveur
+        -- blessé à 0,497 (envoyé « 0,50 ») : N le voit blessé (état du serveur)
+        dd.health = 0.497
+        H:run(1.0)
+        H:check(NN.Needs.isHurt(mine()) and mine().srv.hurt == true, "blessé à 0,497 : N ne le voit pas blessé (états du serveur)")
         dd.health = 0.4
         H:check(math.abs(Server.maxSpeed(8, dd) - 7 * 1.8 * 0.8) < 1e-6, "blessé : vitesse permise par le serveur")
         local x9, _, _, _, u9, w9 = Server.limitRide(dd, S.players[43], dd.x + 40, dd.y, dd.z, { u = 40, w = 0, g = dd.ground }, 1.0, st)
@@ -1954,7 +1986,7 @@ return function(opts)
         H:run(1.0)
         H:check(B.env.DragonBloodline.viewDragon(id).cp == true, "lien 60 : passager toujours refusé")
         -- santé à 0, posé : il s'enfuit au nid ; N descend ; l'appel est refusé
-        dd.health = 0.003
+        dd.health = 0.001                              -- (temps réel : 1/600 par seconde et par zombie collé)
         local zf = H.world:addZombie(dd.x + 0.4, dd.y, 0, "N")
         local t10 = H.now
         H:run(1.5)
@@ -1966,7 +1998,29 @@ return function(opts)
         H:press(N, KEY.action)
         H:run(1.0)
         H:check(haloSince(N, t11, "IGUI_DBL_FledAway") and dd.state == "away", "enfui : il vient au sifflet")
+        -- N se déconnecte : besoins figés (relecture 0.5, point 5) ; 30 heures de jeu passent (plus que sa fuite)
+        dd.hunger, dd.stress = 0.6, 20
+        H:run(3)
+        local f0 = { hunger = dd.hunger, health = dd.health, bond = SNeeds.bondOf(dd), stress = dd.stress, left = dd.fledUntil - H:worldHours() }
         H:disconnect(N)
+        H:run(6)                                       -- (le serveur a vu qu'il est parti)
+        H.worldHours0 = H.worldHours0 + 30
+        H:run(6)
+        say("N hors ligne 30 h : faim %.3f -> %.3f, santé %.3f, lien %.1f -> %.1f, enfui %s", f0.hunger, dd.hunger, dd.health, f0.bond,
+            SNeeds.bondOf(dd), tostring(dd.fled))
+        H:check(math.abs(dd.hunger - f0.hunger) < 0.002 and dd.health == f0.health and math.abs(SNeeds.bondOf(dd) - f0.bond) < 0.01
+            and math.abs(dd.stress - f0.stress) < 0.5 and dd.fled and math.abs(dd.fledUntil - H:worldHours() - f0.left) < 0.1,
+            "propriétaire déconnecté : son dragon a eu faim, a perdu du lien ou est revenu de sa fuite")
+        -- il revient juste après 30 autres heures sans aucun tic du serveur (serveur resté vide, sans pause) : ce temps-là
+        -- ne compte pas non plus, même si la minute du serveur passe avant son « hello » ; sa fuite reprend où elle en était
+        H.worldHours0 = H.worldHours0 + 30
+        local N2 = H:connect("N2", { id = 43, user = "joueurN", x = 70.5, y = 140.5, z = 0, trait = true, level = 8 })
+        H:run(5)
+        say("retour de N après 30 h sans tic : faim %.3f, santé %.3f, enfui %s, fuite encore %.2f h (avant : %.2f h)", dd.hunger,
+            dd.health, tostring(dd.fled), (dd.fledUntil or 0) - H:worldHours(), f0.left)
+        H:check(ownDragon("joueurN") == dd and math.abs(dd.hunger - f0.hunger) < 0.005 and dd.health == f0.health and dd.fled
+            and math.abs(dd.fledUntil - H:worldHours() - f0.left) < 0.1, "retour de N : le temps hors ligne a compté")
+        H:disconnect(N2)
         sandbox("HungerRate", 0); sandbox("DragonDamage", 0); sandbox("Mood", false); sandbox("Progression", false)
         return "besoins tenus par le serveur (rattrapage d'un jour), envoyés au propriétaire seul ; nourrir (viande retirée chez lui "
             .. "et chez N, une seule fois), caresser, refus pour B (option : B nourrit) ; nerveux, affamé, blessé, lien 80 et 60, fuite au nid"

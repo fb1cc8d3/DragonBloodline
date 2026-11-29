@@ -109,6 +109,15 @@ function Net.id(v)
     return i
 end
 
+-- Un numéro d'objet du jeu (InventoryItem.getID), ou nil : un entier de 32 bits, souvent bien au-delà de 1e7
+-- (InventoryItemFactory.CreateItem : Rand.Next(2146250223) + 1233423 ; relecture 0.5, point 1). Un Double transporte
+-- exactement un entier de 32 bits.
+function Net.itemId(v)
+    if type(v) ~= "number" or v ~= v then return nil end
+    if v ~= math.floor(v) or v < -2147483648 or v > 2147483647 then return nil end
+    return v
+end
+
 -- ---------------------------------------------------------------- envoyer
 -- Du joueur vers le serveur. En solo : appel direct du serveur (même machine), avec le joueur.
 function DBL.toServer(cmd, args)

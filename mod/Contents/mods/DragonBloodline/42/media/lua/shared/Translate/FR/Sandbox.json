@@ -33,7 +33,7 @@
     "Sandbox_DragonBloodline_Robes": "Robes des dragons",
     "Sandbox_DragonBloodline_Robes_tooltip": "Chaque dragon (le tien comme les sauvages) reçoit à sa création une robe tirée au hasard, qui change ses couleurs, sa forme et ses caractéristiques : Rouille des collines (4 dragons sur 10, la forme habituelle, endurance qui baisse 20 pour cent moins vite), Noir de gouffre (3 sur 10, massif et plus grand, souffle qui porte 15 pour cent plus loin et enflamme un zombie de plus, endurance 10 pour cent plus courte), Gris de rivière (1 sur 4, élancé au long cou, vole 15 pour cent plus vite, endurance 10 pour cent plus courte), Pie calcaire (rare, 1 sur 20, vieux bélier aux cornes enroulées, une charge de souffle de plus). Décochée : tous les dragons ont la robe et la forme Rouille, sans aucune caractéristique de robe (comme avant la 0.4.2). Les dragons d'avant cette version sont des Rouilles.",
     "Sandbox_DragonBloodline_HungerRate": "Faim de ton dragon",
-    "Sandbox_DragonBloodline_HungerRate_tooltip": "Multiplie la vitesse à laquelle ton dragon a faim (le temps qui passe, le vol, le souffle). 0 = il n'a jamais faim. Il mange la viande de ton inventaire, crue ou cuite (clic droit sur lui, Nourrir). Affamé, il ne souffle plus et ne décolle plus.",
+    "Sandbox_DragonBloodline_HungerRate_tooltip": "Multiplie la vitesse à laquelle ton dragon a faim (le temps qui passe, le vol, le souffle). 0 = il n'a jamais faim. Il mange la viande de ton inventaire, crue ou cuite (clic droit sur lui, Nourrir). Affamé, il ne souffle plus et ne décolle plus. Au nid, il chasse un peu seul (sa faim ne dépasse pas la moitié) ; en multijoueur, quand son dragonnier n'est pas connecté, ses besoins ne bougent pas.",
     "Sandbox_DragonBloodline_DragonDamage": "Blessures de ton dragon",
     "Sandbox_DragonBloodline_DragonDamage_tooltip": "Multiplie ce qui blesse ton dragon : zombies collés à lui quand il est posé, feux sous lui, famine. 0 = il est invulnérable. Il guérit au repos (posé ou au nid).",
     "Sandbox_DragonBloodline_BondRate": "Lien avec ton dragon",
@@ -43,5 +43,5 @@
     "Sandbox_DragonBloodline_Mood": "Humeur de ton dragon",
     "Sandbox_DragonBloodline_Mood_tooltip": "Cochée : ton dragon peut être stressé (zombies autour de lui, faim, longue absence) : il vient deux fois moins vite, et très nerveux il refuse d'être monté un moment. Les caresses, la nourriture et le repos le calment. Décochée : il reste toujours calme.",
     "Sandbox_DragonBloodline_FeedOthers": "Nourrir le dragon d'un autre",
-    "Sandbox_DragonBloodline_FeedOthers_tooltip": "Multijoueur. Cochée : un joueur peut nourrir le dragon d'un autre (il gagne son propre lien avec lui). Seul son dragonnier peut le caresser, le monter et le renommer."
+    "Sandbox_DragonBloodline_FeedOthers_tooltip": "Multijoueur. Cochée : un joueur peut nourrir le dragon d'un autre (clic droit sur le dragon posé, Dragon d'un autre, Nourrir) et gagne son propre lien avec lui. Seul son dragonnier peut le caresser, le monter et le renommer."
 }

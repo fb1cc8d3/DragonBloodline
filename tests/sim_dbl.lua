@@ -103,6 +103,7 @@ getCore = function() return {
     getKey = function(self, n) return KEYMAP[n] or 0 end,
     getScreenWidth = function() return 1920 end, getScreenHeight = function() return 1080 end,
     isOption3DGroundItem = function() return opt3D end,
+    getOptionMoodleSize = function() return moodleSizeOpt or 7 end,     -- (global : limite des 200 locales)
 } end
 local daylight = 0.8
 getClimateManager = function() return { getDayLightStrength = function() return daylight end,
@@ -123,6 +124,83 @@ local function newMenu()
     return m
 end
 ISContextMenu = { getNew = function(self, parent) return newMenu() end }
+-- petit menu ouvert sous un bouton (ISContextMenu.get(joueur, x, y)) : le dernier ouvert est gardé
+popupMenus = {}                     -- global : le bloc principal du banc est à 200 variables locales
+ISContextMenu.get = function(pn, x, y)
+    assert(type(pn) == "number" and type(x) == "number" and type(y) == "number", "ISContextMenu.get(joueur, x, y)")
+    local m = newMenu()
+    table.insert(popupMenus, m)
+    return m
+end
+-- écran du joueur (écran partagé) et manette : un seul joueur, sans manette
+getPlayerScreenLeft = function(pn) return 0 end
+getPlayerScreenTop = function(pn) return 0 end
+getPlayerScreenWidth = function(pn) return 1920 end
+getPlayerScreenHeight = function(pn) return 1080 end
+getJoypadData = function(pn) return nil end
+getJoypadFocus = function(pn) return nil end
+setJoypadFocus = function(pn, ui) end
+Joypad = { BButton = 2 }
+getMouseX = function() return 0 end
+getMouseY = function() return 0 end
+-- élément d'interface du jeu (ISUIElement), pour les moodles du dragon : le banc le dessine lui-même (draw) et
+-- garde ce qui est dessiné dans e.frame (textures avec leur teinte, rectangles, textes)
+ISUIElement = {}
+ISUIElement.__index = ISUIElement
+function ISUIElement:derive(name)
+    local c = setmetatable({ Type = name }, { __index = self })
+    c.__index = c
+    return c
+end
+function ISUIElement.new(cls, x, y, w, h)
+    for _, v in ipairs({ x, y, w, h }) do assert(type(v) == "number", "ISUIElement:new(x, y, w, h)") end
+    return setmetatable({ x = x, y = y, width = w, height = h }, cls)
+end
+function ISUIElement:initialise() end
+function ISUIElement:instantiate()
+    self.javaObject = { consume = true, setConsumeMouseEvents = function(j, v) j.consume = v end }
+end
+function ISUIElement:addToUIManager() assert(self.javaObject, "addToUIManager avant instantiate"); self.shown = true end
+function ISUIElement:removeFromUIManager() self.shown = false end
+function ISUIElement:setAlwaysOnTop(v) self.onTop = v end
+local function uiFrame(e) e.frame = e.frame or { tex = {}, rects = {}, texts = {} }; return e.frame end
+function ISUIElement:drawTextureScaled(t, x, y, w, h, a, r, g, b)
+    assert(t ~= nil, "drawTextureScaled sans texture")
+    for _, v in ipairs({ x, y, w, h, a, r, g, b }) do assert(type(v) == "number", "drawTextureScaled(t, x, y, w, h, a, r, g, b)") end
+    table.insert(uiFrame(self).tex, { path = t.path, x = x, y = y, w = w, h = h, a = a, r = r, g = g, b = b })
+end
+function ISUIElement:drawRect(x, y, w, h, a, r, g, b)
+    for _, v in ipairs({ x, y, w, h, a, r, g, b }) do assert(type(v) == "number", "drawRect(x, y, w, h, a, r, g, b)") end
+    table.insert(uiFrame(self).rects, { x = x, y = y, w = w, h = h, r = r, g = g, b = b })
+end
+function ISUIElement:drawRectBorder(x, y, w, h, a, r, g, b)
+    for _, v in ipairs({ x, y, w, h, a, r, g, b }) do assert(type(v) == "number", "drawRectBorder(x, y, w, h, a, r, g, b)") end
+end
+function ISUIElement:drawText(t, x, y, r, g, b, a, font)
+    assert(type(t) == "string" and type(x) == "number" and type(y) == "number", "drawText(texte, x, y, r, g, b, a, police)")
+    table.insert(uiFrame(self).texts, t)
+end
+-- colonne des moodles du cavalier (UIManager.getMoodleUI) : en haut à droite
+UIManager = { getMoodleUI = function(pn) return { isVisible = function() return true end,
+    getAbsoluteX = function() return 1860 end, getAbsoluteY = function() return 120 end } end }
+-- bouton du jeu (ISButton) : le banc l'actionne lui-même (click)
+ISButton = {}
+ISButton.__index = ISButton
+function ISButton:new(x, y, w, h, title, target, onclick)
+    local b = setmetatable({ x = x, y = y, w = w, h = h, title = title, target = target, onclick = onclick, enable = true,
+                             visible = true }, ISButton)
+    return b
+end
+function ISButton:initialise() end
+function ISButton:setX(v) self.x = v end
+function ISButton:setY(v) self.y = v end
+function ISButton:getWidth() return self.w end
+function ISButton:getHeight() return self.h end
+function ISButton:getAbsoluteX() return self.x end
+function ISButton:getAbsoluteY() return self.y end
+function ISButton:setTooltip(t) self.tooltip = t end
+function ISButton:setVisible(v) self.visible = v end
+function ISButton:click() assert(self.enable, "bouton grisé actionné"); self.onclick(self.target, self) end
 -- l'option dont le texte commence par pattern (sous-menus compris), ou nil
 local function findOpt(menu, pattern)
     for _, o in ipairs(menu.opts) do
@@ -174,12 +252,24 @@ local BOOST_MULT = { [0] = 0.25, [1] = 1.0, [2] = 1.33, [3] = 1.66 }
 -- texte dessiné (TextManager.DrawStringCentre) : le texte du dragon monté
 UIFont = { Small = "Small", Medium = "Medium" }
 local labels = {}
+labelLine = nil                     -- morceaux de la ligne A dessinés pendant l'image en cours
+labelPieces = {}                    -- (global, limite des 200 locales) morceaux de la dernière ligne A dessinée
 getTextManager = function() return {
     DrawStringCentre = function(self, font, x, y, text, r, g, b, a)
         assert(font == UIFont.Small and type(x) == "number" and type(y) == "number" and type(text) == "string",
             "DrawStringCentre(police, x, y, texte, r, g, b, a)")
         for _, v in ipairs({ r, g, b, a }) do assert(type(v) == "number" and v >= 0 and v <= 1, "couleur") end
         table.insert(labels, text)
+    end,
+    -- ligne A (0.5) : morceaux colorés, chacun avec son ombre noire ; une ligne par image (labels), ses couleurs
+    -- (labelColors : texte -> rouge orangé ?)
+    DrawString = function(self, font, x, y, text, r, g, b, a)
+        assert(font == UIFont.Small and type(x) == "number" and type(y) == "number" and type(text) == "string",
+            "DrawString(police, x, y, texte, r, g, b, a)")
+        for _, v in ipairs({ r, g, b, a }) do assert(type(v) == "number" and v >= 0 and v <= 1, "couleur") end
+        if r == 0 and g == 0 and b == 0 then return end           -- l'ombre
+        labelLine = labelLine or {}
+        table.insert(labelLine, { text = text, alert = (g < 0.6) })
     end,
     MeasureStringX = function() return 100 end,
     getFontHeight = function() return 14 end,
@@ -280,16 +370,23 @@ end
 instanceof = function(o, cls) return type(o) == "table" and o._class == cls end
 -- 0.5 : objets de nourriture (Food) : type d'aliment du script (FoodType), valeur nourrissante (HungerChange, négative),
 -- pourri, étiquettes ; et l'inventaire du joueur (ItemContainer : getAllEvalRecurse, getItemWithIDRecursiv, Remove)
-local itemUid = 1000
+-- numéros d'objets comme ceux du jeu (InventoryItemFactory.CreateItem : 1 233 423 à 2 147 483 645 ; relecture 0.5,
+-- point 1) ; opts.uid pour en imposer un (négatif, par exemple)
+local itemUid = 734512908
+-- ItemTag : hasTag ne prend qu'un ItemTag (jar 42.22), jamais une chaîne (relecture 0.5, point 2)
+ItemTag = { HAS_METAL = setmetatable({ name = "base:hasmetal" }, { __tostring = function() return "ItemTag.HAS_METAL" end }) }
 local function newFood(ft, foodType, hunger, opts)
     opts = opts or {}
-    itemUid = itemUid + 1
+    itemUid = itemUid + 104729
     local it = { _class = opts.class or "Food", ft = ft, foodType = foodType, hunger = hunger, rotten = opts.rotten == true,
-                 tags = opts.tags or {}, uid = itemUid }
+                 tags = opts.tags or {}, uid = opts.uid or itemUid }
     function it:getFoodType() return self.foodType end
     function it:getHungerChange() return self.hunger end
     function it:isRotten() return self.rotten end
-    function it:hasTag(t) return self.tags[t] == true end
+    function it:hasTag(t)
+        assert(type(t) == "table", "hasTag : un ItemTag attendu (jar 42.22 : hasTag(ItemTag)), pas « " .. tostring(t) .. " »")
+        return self.tags[t] == true
+    end
     function it:getID() return self.uid end
     function it:getFullType() return self.ft end
     function it:getDisplayName() return "DisplayName_" .. self.ft end
@@ -301,7 +398,12 @@ local function newInventory()
     local function list(t) return { size = function() return #t end, get = function(_, i) return t[i + 1] end } end
     function inv:AddItem(it) table.insert(self.items, it); it.container = self; return it end
     function inv:contains(it, deep) for _, v in ipairs(self.items) do if v == it then return true end end return false end
-    function inv:getItemWithID(id) for _, v in ipairs(self.items) do if v.uid == id then return v end end return nil end
+    -- (le jeu prend un int : un nombre à virgule venu de Lua y est tronqué, comme un cast Java)
+    function inv:getItemWithID(id)
+        if type(id) == "number" and id ~= math.floor(id) then id = (id >= 0) and math.floor(id) or -math.floor(-id) end
+        for _, v in ipairs(self.items) do if v.uid == id then return v end end
+        return nil
+    end
     function inv:getItemWithIDRecursiv(id) return self:getItemWithID(id) end
     function inv:getAllEvalRecurse(fn)
         local out = {}
@@ -365,14 +467,41 @@ function ISCollapsableWindow.new(cls, x, y, w, h)
     return o
 end
 function ISCollapsableWindow:initialise() end
-function ISCollapsableWindow:createChildren() end
-function ISCollapsableWindow:addToUIManager() table.insert(windows, self); self.shown = true end
+function ISCollapsableWindow:createChildren() self.children = self.children or {} end
+-- addToUIManager instancie la fenêtre (createChildren une fois, comme ISUIElement:instantiate)
+function ISCollapsableWindow:addToUIManager()
+    table.insert(windows, self); self.shown = true
+    if not self.instantiated then self.instantiated = true; self:createChildren() end
+end
+function ISCollapsableWindow:addChild(c) self.children = self.children or {}; table.insert(self.children, c) end
+function ISCollapsableWindow:setInfo(t) self.info = t end
+function ISCollapsableWindow:setResizable(v) self.resizable = v end
+-- dessin : le banc garde les textures, les rectangles et les barres (ISUIElement:drawProgressBar)
+function ISCollapsableWindow:drawRect(x, y, w, h, a, r, g, b)
+    for _, v in ipairs({ x, y, w, h, a, r, g, b }) do assert(type(v) == "number", "drawRect(x, y, w, h, a, r, g, b)") end
+    self.rects = self.rects or {}; table.insert(self.rects, { x = x, y = y, w = w, h = h })
+end
+function ISCollapsableWindow:drawRectBorder(x, y, w, h, a, r, g, b)
+    for _, v in ipairs({ x, y, w, h, a, r, g, b }) do assert(type(v) == "number", "drawRectBorder(x, y, w, h, a, r, g, b)") end
+end
+function ISCollapsableWindow:drawTextureScaled(t, x, y, w, h, a, r, g, b)
+    assert(t ~= nil, "drawTextureScaled sans texture"); self.textures = self.textures or {}; table.insert(self.textures, t)
+end
+function ISCollapsableWindow:drawTextureScaledAspect(t, x, y, w, h, a, r, g, b)
+    assert(t ~= nil, "drawTextureScaledAspect sans texture"); self.textures = self.textures or {}; table.insert(self.textures, t)
+end
+function ISCollapsableWindow:drawProgressBar(x, y, w, h, f, fg)
+    assert(type(f) == "number" and f >= 0 and f <= 1 and type(fg) == "table" and fg.r and fg.a, "drawProgressBar(x, y, w, h, f, couleur)")
+    self.pbars = self.pbars or {}; table.insert(self.pbars, { w = w, f = f, fg = fg })
+end
+ISCollapsableWindowJoypad = ISCollapsableWindow:derive("ISCollapsableWindowJoypad")
+function ISCollapsableWindowJoypad:insertNewLineOfButtons(b) self.joyButtons = self.joyButtons or {}; table.insert(self.joyButtons, b) end
 function ISCollapsableWindow:removeFromUIManager() self.shown = false end
 function ISCollapsableWindow:close() self.closed = true end
 function ISCollapsableWindow:setTitle(t) self.title = t end
 function ISCollapsableWindow:titleBarHeight() return 16 end
 function ISCollapsableWindow:prerender() end
-function ISCollapsableWindow:render() self.drawn = {} end
+function ISCollapsableWindow:render() self.drawn = {}; self.pbars = {}; self.rects = {} end
 function ISCollapsableWindow:getWidth() return self.width end
 function ISCollapsableWindow:getHeight() return self.height end
 function ISCollapsableWindow:setWidth(w) self.width = w end
@@ -500,6 +629,11 @@ getTexture = function(p)
         return nil
     end
     if p:match("^Fire_0[23]_%d+$") then return texture(p, 82, 113, 128, 256, 28, 143) end   -- images du jeu (Tiles2x)
+    if p:sub(1, 25) == "media/ui/DragonBloodline/" then           -- icônes du mod (moodles du dragon) : doivent exister
+        local w, h = pngSize(ROOT .. "/../" .. p:sub(7))
+        assert(w, "icône du mod absente : " .. p)
+        return texture(p, w, h)
+    end
     return texture(p, 64, 64)
 end
 
@@ -745,7 +879,14 @@ local function step(dt)
     renderCalls = {}
     REND.frameDraws = 0
     fireDrawn = false
+    labelLine = nil
     fire("OnPreUIDraw")
+    if labelLine then
+        local parts = {}
+        for _, p in ipairs(labelLine) do table.insert(parts, p.text) end
+        table.insert(labels, table.concat(parts))
+        labelPieces = labelLine
+    end
     -- DBL_Render appelle DBL.Fire.draw() à la fin de son dessin ; sinon le banc l'appelle ici
     if DBL and DBL.Fire and not fireDrawn then DBL.Fire.draw() end
     assert(not REND.additive, "mode additif laissé actif après le dessin")
@@ -800,6 +941,7 @@ local realPrint = print
 print = function(s) realPrint("   " .. tostring(s)) end
 require "DragonBloodline/DBL_Client"
 require "DragonBloodline/DBL_Fire"        -- le jeu charge tous les fichiers de lua/client
+require "DragonBloodline/DBL_Moodles"
 require "DragonBloodline/DBL_Server"      -- puis ceux de lua/server (en solo aussi, au chargement de la partie)
 print = realPrint
 DBL = DragonBloodline
@@ -1895,7 +2037,7 @@ keepLanded(mine)
 -- ---------------------------------------------------------------- nourrir (menu, action, serveur)
 local steak = player.inv:AddItem(newFood("Base.Steak", "Beef", -0.4))
 local rotten = player.inv:AddItem(newFood("Base.Chicken", "Poultry", -0.33, { rotten = true }))
-local can = player.inv:AddItem(newFood("Base.CannedChiliOpen", "Meat", -0.16, { tags = { ["base:hasmetal"] = true } }))
+local can = player.inv:AddItem(newFood("Base.CannedChiliOpen", "Meat", -0.16, { tags = { [ItemTag.HAS_METAL] = true } }))
 local apple = player.inv:AddItem(newFood("Base.Apple", "Fruits", -0.15))
 mine.hunger = 0.5
 player.x, player.y = mine.x + 1.5, mine.y
@@ -1910,14 +2052,18 @@ local x0, b0, h1 = #xpCalls, bond(), #halos
 local o = feedOpt.sub.opts[1]
 o.f(o.a, o.b, o.c)
 assert(doActions() == 1, "action Nourrir pas faite")
-print(string.format("nourri d'un steak : faim %.3f, lien %.0f, inventaire %d objets", mine.hunger, bond(), #player.inv.items))
-assert(near(mine.hunger, 0.46, 1e-6) and bond() == b0 + 3 and not player.inv:contains(steak)
-    and hasHalo(h1, "IGUI_DBL_Fed") and xpSince(x0, "addXp") == 1, "nourrir : faim -0,04, lien +3, viande retirée par le serveur, XP")
+print(string.format("nourri d'un steak (numéro %d) : faim %.3f, lien %.2f, inventaire %d objets", steak:getID(), mine.hunger,
+    bond(), #player.inv.items))
+-- un steak retire 0,04 : lien, humeur et XP au prorata (0,1 de faim = le gain plein : × 0,4 ; relecture 0.5, point 3)
+local _, xpN = xpSince(x0, "addXp")
+assert(steak:getID() > 1e7 and near(mine.hunger, 0.46, 1e-6) and near(bond(), b0 + 1.2) and not player.inv:contains(steak)
+    and hasHalo(h1, "IGUI_DBL_Fed") and xpSince(x0, "addXp") == 1, "nourrir : faim -0,04, lien +1,2, viande retirée par le serveur, XP")
 -- messages forgés : la même viande (déjà mangée), une pomme, de la viande pourrie, une boîte, rien à manger
-local function forgedFeed(it, key)
+local function forgedFeed(it, key, id)
+    run(2.6)                                        -- (au plus un repas toutes les 2,5 s)
     local h = #halos
     local hu = mine.hunger
-    Server.handle("feed", player, { i = mine.id, it = it and it:getID() or 99999 })
+    Server.handle("feed", player, { i = mine.id, it = id or (it and it:getID()) or 99999 })
     assert(mine.hunger == hu and hasHalo(h, key), "nourrir : message forgé accepté (" .. key .. ")")
 end
 forgedFeed(steak, "IGUI_DBL_NoSuchMeat")
@@ -1925,6 +2071,32 @@ forgedFeed(apple, "IGUI_DBL_NotMeat")
 forgedFeed(rotten, "IGUI_DBL_MeatRotten")
 forgedFeed(can, "IGUI_DBL_NotMeat")
 forgedFeed(nil, "IGUI_DBL_NoSuchMeat")
+-- un numéro à virgule : le jeu le tronquerait en celui d'une vraie viande ; le serveur le refuse
+local s3 = player.inv:AddItem(newFood("Base.Steak", "Beef", -0.4))
+forgedFeed(nil, "IGUI_DBL_NoSuchMeat", s3:getID() + 0.5)
+assert(player.inv:contains(s3), "nourrir : numéro à virgule accepté (tronqué en celui d'une viande)")
+player.inv:Remove(s3)
+-- un poulet entier (−0,16) : le gain plein ; un objet au numéro négatif (le jeu en a) ; un lardon (−0,001) : presque rien
+local chicken = player.inv:AddItem(newFood("Base.ChickenWhole", "Poultry", -1.6, { uid = -2147480000 }))
+run(2.6)
+b0, x0 = bond(), #xpCalls
+Server.handle("feed", player, { i = mine.id, it = chicken:getID() })
+local _, xpC = xpSince(x0, "addXp")
+print(string.format("poulet entier : faim %.4f, lien +%.3f, XP %.2f (steak %.2f)", mine.hunger, bond() - b0, xpC or 0, xpN or 0))
+assert(not player.inv:contains(chicken) and near(mine.hunger, 0.30, 0.003) and near(bond(), b0 + 3)
+    and xpC > xpN * 2, "nourrir d'un poulet entier (numéro négatif) : faim -0,16, lien +3 (gain plein), XP pleine")
+local bits = player.inv:AddItem(newFood("Base.BaconBits", "Bacon", -0.01))
+local bits2 = player.inv:AddItem(newFood("Base.BaconBits", "Bacon", -0.01))
+run(2.6)
+b0 = bond()
+Server.handle("feed", player, { i = mine.id, it = bits:getID() })
+local h2 = #halos
+Server.handle("feed", player, { i = mine.id, it = bits2:getID() })     -- tout de suite après : trop tôt
+print(string.format("un lardon : lien +%.3f ; un deuxième tout de suite : %s", bond() - b0, tostring(player.inv:contains(bits2))))
+assert(not player.inv:contains(bits) and near(bond(), b0 + 0.03, 1e-6) and player.inv:contains(bits2)
+    and hasHalo(h2, "IGUI_DBL_FeedTooSoon"), "nourrir : un lardon au prorata (+0,03), un deuxième repas en moins de 2,5 s refusé")
+player.inv:Remove(bits2)
+mine.hunger = 0.5
 local steak2 = player.inv:AddItem(newFood("Base.Steak", "Beef", -0.4))
 mine.hunger = 0.01
 forgedFeed(steak2, "IGUI_DBL_NotHungry")
@@ -1940,7 +2112,7 @@ assert(tipOf(feedOpt) == "IGUI_DBL_CareTooFar", "menu : Nourrir grisé, trop loi
 player.x = mine.x + 1.5
 Care.feed(player, mine.id, steak2)
 player.x = mine.x + 6
-assert(doActions() == 0 and player.inv:contains(steak2) and mine.hunger == 0.5, "action Nourrir faite de trop loin")
+assert(doActions() == 0 and player.inv:contains(steak2) and near(mine.hunger, 0.5, 0.003), "action Nourrir faite de trop loin")
 player.x = mine.x + 1.5
 -- pas de viande, pas faim : grisé avec la raison
 player.inv:Remove(steak2)
@@ -1983,25 +2155,42 @@ assert(hasHalo(h1, "IGUI_DBL_NotLanded"), "caresser un dragon en vol : accepté 
 mine.state = "landed"
 -- ---------------------------------------------------------------- fiche du dragon
 setBond(35)
+do
 local w = Care.openSheet(player, mine.id)
 w:prerender(); w:render()
 local seen = {}
 for _, dd in ipairs(w.drawn) do seen[dd.t] = true end
-assert(seen["IGUI_DBL_Sheet_Bond"] and seen["IGUI_DBL_SheetOutOf100(35)"] and seen["IGUI_DBL_Sheet_Hunger"] and seen["IGUI_DBL_Sheet_Health"]
-    and seen["IGUI_DBL_Sheet_Mood"] and seen["IGUI_DBL_Sheet_Stamina"] and seen["IGUI_DBL_Sheet_Skill"], "fiche : lignes du niveau 8 (chiffres)")
+-- fiche B (niveau 8) : barres avec le mot et le chiffre, souffle en cases, cavalier ; avatar = image de sa forme
+assert(seen["IGUI_DBL_Bar_Bond"] and seen["IGUI_DBL_Bond_Familiar  35"] and seen["IGUI_DBL_Bar_Satiety"]
+    and seen["IGUI_DBL_Bar_Health"] and seen["IGUI_DBL_Bar_Calm"] and seen["IGUI_DBL_Bar_Stamina"]
+    and seen["IGUI_DBL_Bar_Breath"] and seen["IGUI_DBL_Bar_Rider"] and seen["IGUI_DBL_Bar_RiderLevel(8)"],
+    "fiche B : barres du niveau 8 (mot et chiffre)")
+local nBars = 0
+for _, b in ipairs(w.pbars) do if b.w == Care.BAR_W then nBars = nBars + 1 end end
+assert(nBars == 5 and #w.pbars == 5 + w.lastData.breath.max and w.lastData.breath.max >= 1, "fiche B : 5 barres et une case par souffle (" .. #w.pbars .. ")")
+assert(math.abs(w.pbars[1].f - 0.35) < 1e-9 and w.pbars[1].fg == Care.TONES.warn, "fiche B : barre du lien à 35 (orangée)")
+local avatarSeen = false
+for _, t in ipairs(w.textures or {}) do if t.path == Care.avatarPath(mine) then avatarSeen = true end end
+assert(avatarSeen, "fiche B : l'avatar est l'image du dragon à l'arrêt")
+assert(w.renameBtn.enable and w.feedBtn.enable == false and w.feedBtn.tooltip == "IGUI_DBL_NotHungry",
+    "fiche B : Renommer actif, Nourrir grisé (pas faim)")
 local low = DBL.Dragon.sheetData(mine, 2)
+local function barOf(data, key) for _, b in ipairs(data.bars) do if b.key == key then return b end end end
 local function rowOf(data, key) for _, r in ipairs(data.rows) do if r.key == key then return r end end end
-assert(rowOf(low, "Bond").value == "IGUI_DBL_Bond_Familiar" and rowOf(low, "Hunger").value == "IGUI_DBL_Hunger_Full"
-    and not rowOf(low, "Temper"), "fiche au niveau 2 : des mots, pas le caractère")
+assert(barOf(low, "Bond").text == "IGUI_DBL_Bond_Familiar" and barOf(low, "Satiety").text == "IGUI_DBL_Hunger_Full"
+    and barOf(low, "Bond").frac == 0.25 and #barOf(low, "Bond").ticks == 0 and not rowOf(low, "Temper"),
+    "fiche au niveau 2 : des mots, des barres par quarts, pas le caractère")
 SV.Robes = true
 mine.robe = "N"
 assert(rowOf(DBL.Dragon.sheetData(mine, 5), "Temper").value == "IGUI_DBL_Temper_moody" and not rowOf(DBL.Dragon.sheetData(mine, 4), "Temper"),
     "fiche : le caractère de la robe à partir du niveau 5")
+assert(#barOf(DBL.Dragon.sheetData(mine, 5), "Bond").ticks == 4, "fiche : les crans des paliers à partir du niveau 5")
 mine.robe = "R"
 SV.Robes = false
 Sim.sendHome(mine)
 w:prerender()
 assert(w.closed, "fiche restée ouverte, le dragon parti au nid")
+end
 -- ---------------------------------------------------------------- paliers du lien
 -- < 20 : il ne vient qu'une fois sur deux au sifflet
 setBond(10)
@@ -2090,14 +2279,7 @@ zB.x, zB.fire = 300, false
 landDismount()
 keepLanded(mine)
 player.x, player.y = mine.x + 2.5, mine.y
--- zombies collés au dragon posé : -0,01 par seconde chacun ; l'humeur monte
-mine.stress = 0
-local za, zb = newZombie(mine.x + 0.5, mine.y, 0), newZombie(mine.x - 0.5, mine.y, 0)
-run(5)
-print(string.format("deux zombies collés 5 s : santé %.3f, humeur %.1f", mine.health, mine.stress))
-assert(near(mine.health, 0.9, 0.02) and mine.stress > 5, "zombies collés : santé -0,01/s chacun, humeur en hausse")
-za.x, zb.x = 300, 300
--- feux sous lui : -0,02 par seconde, lien -2 une fois par épisode
+-- feux sous lui juste après son souffle (ses flammes) : -0,02 par seconde, lien -2 une fois par épisode
 local sq = getCell():getGridSquare(mine.x, mine.y, 0)
 sq:getProperties():set(IsoFlagType.burning)
 mine.health, b0 = 1, bond()
@@ -2105,8 +2287,35 @@ run(2)
 local bAfter = bond()
 run(2)
 sq:getProperties():unset(IsoFlagType.burning)
-print(string.format("feu sous lui 4 s : santé %.3f, lien %.1f -> %.1f", mine.health, b0, bond()))
-assert(near(mine.health, 0.92, 0.02) and near(bAfter, b0 - 2) and near(bond(), b0 - 2), "feux sous lui : santé -0,02/s, lien -2 une fois")
+print(string.format("ses feux sous lui 4 s : santé %.3f, lien %.1f -> %.1f", mine.health, b0, bond()))
+assert(near(mine.health, 0.92, 0.02) and near(bAfter, b0 - 2) and near(bond(), b0 - 2), "ses feux sous lui : santé -0,02/s, lien -2 une fois")
+-- temps réel (relecture 0.5, point 6) : zombies collés au dragon posé, -1/600 de santé par seconde chacun
+-- (5 zombies : santé 0 en 2 minutes réelles) ; chaque blessure fait monter l'humeur (0,05 de santé : +2)
+mine.health, mine.stress = 1, 0
+local zc5 = {}
+for k = 1, 5 do zc5[k] = newZombie(mine.x + 0.7 * math.cos(k * 1.2566), mine.y + 0.7 * math.sin(k * 1.2566), 0) end
+run(30)
+for _, z in ipairs(zc5) do z.x = 300 end
+print(string.format("cinq zombies collés 30 s : santé %.3f (0 en %.0f s réelles), humeur %.1f", mine.health,
+    30 / math.max(1e-9, 1 - mine.health), mine.stress))
+assert(near(mine.health, 0.75, 0.01) and mine.stress > 14.5 and mine.stress < 17.5,
+    "5 zombies collés : santé -1/600 par seconde chacun (0 en 2 minutes réelles), humeur +16 en 30 s")
+-- lien 80 : il griffe aussi un zombie collé à son propriétaire à pied, à moins de 2 cases de lui posé (point 8)
+local bSave = bond()
+setBond(80)
+player.x, player.y = mine.x + 1.5, mine.y
+local zo = newZombie(player.x + 0.6, player.y, 0)
+run(3.3)
+local clawNear = zo.dead
+zo.x = 300
+player.x = mine.x + 3
+local zo2 = newZombie(player.x + 0.6, player.y, 0)
+run(3.5)
+assert(clawNear and not zo2.dead, "lien 80 : propriétaire à pied à 1,5 case pas défendu, ou à 3 cases défendu")
+zo2.x, zo2.dead = 300, true
+setBond(bSave)
+player.x, player.y = mine.x + 2.5, mine.y
+mine.stress = 0
 -- repos : +0,1 par heure de jeu, × 1,5 repu
 mine.health, mine.hunger = 0.5, 0
 advance(1)
@@ -2119,10 +2328,10 @@ mine.hunger = 0
 player.x, player.y = mine.x + 2, mine.y
 press(Keyboard.KEY_LEFT)                            -- (posé à côté : on monte)
 assert(DBL.Ride.isMounted(), "pas remonté sur son dragon")
-mine.health = 0.003
+mine.health = 0.001
 local zf = newZombie(mine.x + 0.4, mine.y, 0)
 h1 = #halos
-run(1)
+run(1.5)
 zf.x = 300
 print(string.format("santé à 0 : état %s, enfui %s, monté %s", mine.state, tostring(mine.fled), tostring(DBL.Ride.isMounted())))
 assert(mine.state == "away" and mine.fled and not DBL.Ride.isMounted() and hasHalo(h1, "IGUI_DBL_DragonFled"),
@@ -2142,10 +2351,10 @@ while not DBL.Ride.nearestLanded(player, 6) and t < 45 do run(0.5); t = t + 0.5 
 keepLanded(mine)
 -- option « Le dragon peut mourir »
 SV.DragonCanDie = true
-mine.health = 0.003
+mine.health = 0.001
 local zd = newZombie(mine.x + 0.4, mine.y, 0)
 h1 = #halos
-run(1)
+run(1.5)
 zd.x = 300
 assert(mineD() == nil and hasHalo(h1, "IGUI_DBL_DragonDied"), "option « peut mourir » : il ne meurt pas")
 SV.DragonCanDie = false
@@ -2157,14 +2366,33 @@ t = 0
 while not DBL.Ride.nearestLanded(player, 6) and t < 45 do run(0.5); t = t + 0.5 end
 keepLanded(mine)
 -- ---------------------------------------------------------------- humeur
--- zombies près de lui posé : +2 par zombie par minute de jeu
+-- zombies autour de lui posé (< 6 cases) : temps réel (relecture 0.5, point 6), +0,04 par zombie par seconde
+-- (10 zombies : nerveux, > 60, en 2 min 30 réelles) ; le temps rattrapé ne compte pas les zombies de maintenant
+-- (point 11 : contexte neutre pour les heures rattrapées)
 advance(1 / 60)                                     -- (mise à jour des besoins juste avant : needsAt = maintenant)
-mine.stress = 0
+mine.stress, mine.health, mine.hunger = 0, 0.5, 0
 local zs3 = { newZombie(mine.x + 4, mine.y, 0), newZombie(mine.x - 4, mine.y, 0), newZombie(mine.x, mine.y + 4, 0) }
-advance(10 / 60)
-print(string.format("trois zombies à 4 cases, 10 minutes : humeur %.1f", mine.stress))
-assert(near(mine.stress, 60, 1.5), "zombies près de lui : humeur +2 par zombie par minute")
+advance(2)
+print(string.format("trois zombies à 4 cases, 2 heures rattrapées : humeur %.2f, santé %.3f", mine.stress, mine.health))
+assert(mine.stress < 0.5 and near(mine.health, 0.8, 0.005),
+    "rattrapage : les zombies de maintenant comptés sur les heures rattrapées (pas de repos, ou humeur)")
+mine.health = 1
 for _, z in ipairs(zs3) do z.x = 300 end
+local zs10 = {}
+for k = 1, 10 do zs10[k] = newZombie(mine.x + 4 * math.cos(k * 0.6283), mine.y + 4 * math.sin(k * 0.6283), 0) end
+mine.stress = 0
+run(150)
+for _, z in ipairs(zs10) do z.x = 300 end
+print(string.format("dix zombies à 4 cases, 150 s réelles : humeur %.1f", mine.stress))
+assert(near(mine.stress, 60, 1.5), "zombies autour de lui : humeur +0,04 par zombie par seconde réelle (10 : 60 en 150 s)")
+-- un feu qui n'est pas le sien (pas de souffle de ce dragon dans la minute) : blessé, le lien ne baisse pas (point 10)
+local sqF = getCell():getGridSquare(mine.x, mine.y, 0)
+sqF:getProperties():set(IsoFlagType.burning)
+mine.health, b0 = 1, bond()
+run(2)
+sqF:getProperties():unset(IsoFlagType.burning)
+assert(mine.health < 0.985 and near(bond(), b0), "un feu qui n'est pas le sien : lien -2")
+mine.health = 1
 -- repos : -5 par heure
 mine.stress = 50
 advance(2)
@@ -2256,14 +2484,301 @@ old.owner, old.state, old.homeX, old.homeY, old.x, old.y = "ancien", "away", 0, 
 old.stamina, old.charges = 1, 3
 advance(1 / 60)
 print(string.format("dragon d'une partie 0.4 : lien %s, faim %.4f, santé %s", tostring(Needs.bondOf(old)), old.hunger or -1, tostring(old.health)))
-assert(Needs.bondOf(old) == 40 and old.hunger < 0.001 and old.health == 1 and old.stress == 0 and old.needsAt ~= nil,
-    "partie 0.4 : lien 40, repu (pas de rattrapage du temps d'avant)")
+assert(Needs.bondOf(old) == 60 and old.hunger < 0.001 and old.health == 1 and old.stress == 0 and old.needsAt ~= nil,
+    "partie 0.4 : lien 60 (dragon déjà connu, relecture 0.5 point 12), repu (pas de rattrapage du temps d'avant)")
 DBL.removeDragon(old)
 -- sauvages : pas de besoins
 local wild = DBL.newDragon(true)
 advance(1 / 60)
 assert(wild.hunger == nil and wild.bond == nil, "un dragon sauvage a des besoins")
 DBL.removeDragon(wild)
+SV.HungerRate, SV.DragonDamage, SV.Mood = 0, 0, false
+end)()
+
+-- ------------------------------------------------------------------ scénario 12 : interface du dragon (0.5)
+-- Fiche B (barres), moodles C (colonne d'icônes), ligne A (au-dessus du cavalier) : tout vient de Dragon.sheetData,
+-- vérifié ici à chaque seuil ; puis les points de la relecture 0.5 qui ne sont pas déjà vus au scénario 11.
+;(function()
+print("== scénario 12 : interface du dragon (fiche B, moodles C, ligne A) et relecture 0.5")
+local Needs, Care, Sim, Server, Dragon, Mo = DBL.Needs, DBL.Care, DBL.Sim, DBL.Server, DBL.Dragon, DBL.Moodles
+local SV = SandboxVars.DragonBloodline
+SV.Robes, SV.Progression, SV.WildDragons = false, true, 0
+SV.HungerRate, SV.DragonDamage, SV.BondRate, SV.Mood, SV.DragonCanDie, SV.FeedOthers = 1.0, 1.0, 1.0, true, false, false
+worldHours = 3000 + 12
+local function near(a, b, tol) return math.abs(a - b) <= (tol or 1e-6) end
+local function tipOf(o) return o and o.notAvailable and o.toolTip and o.toolTip.description or nil end
+local function advance(h) worldHours = worldHours + h; run(0.034) end
+local function keepLanded(d) d.restUntil = worldHours + 1000; d.called = true end
+-- seuils de la spécification (dragon_ui/INTEGRATION.md) = constantes du mod
+assert(Needs.BOND_FICKLE == 20 and Needs.BOND_STAMINA == 40 and Needs.BOND_PASSENGER == 60 and Needs.BOND_DEFEND == 80
+    and Needs.HUNGER_LOW == 0.5 and Needs.HUNGER_STARVING == 0.8 and Needs.HEALTH_LOW == 0.5 and Needs.STRESS_SLOW == 60
+    and Needs.STRESS_NERVOUS == 80 and Dragon.LOW == 0.25 and Dragon.TAKEOFF_MIN == 0.30, "seuils de l'interface changés")
+-- ---------------------------------------------------------------- fiche B : barres, à chaque seuil
+local function fake(t)
+    local d = { id = 99, owner = "sp", robe = "R", state = "landed", bond = { sp = 50 }, hunger = 0, health = 1, stress = 0,
+                stamina = 1, charges = 3, chargesMax = 3 }
+    for k, v in pairs(t or {}) do d[k] = v end
+    return d
+end
+local function barOf(data, key) for _, b in ipairs(data.bars) do if b.key == key then return b end end end
+local function toneOf(key, t, level) return barOf(Dragon.sheetData(fake(t), level or 8), key).tone end
+local cases = {
+    { "Bond", { bond = { sp = 19 } }, "bad" }, { "Bond", { bond = { sp = 20 } }, "warn" }, { "Bond", { bond = { sp = 39 } }, "warn" },
+    { "Bond", { bond = { sp = 40 } }, "ok" }, { "Bond", { bond = { sp = 100 } }, "ok" },
+    { "Satiety", { hunger = 0.5 }, "ok" }, { "Satiety", { hunger = 0.51 }, "warn" }, { "Satiety", { hunger = 0.8 }, "warn" },
+    { "Satiety", { hunger = 0.81 }, "bad" },
+    { "Health", { health = 0.5 }, "ok" }, { "Health", { health = 0.49 }, "warn" }, { "Health", { health = 0.2 }, "warn" },
+    { "Health", { health = 0.19 }, "bad" },
+    { "Calm", { stress = 60 }, "ok" }, { "Calm", { stress = 61 }, "warn" }, { "Calm", { stress = 80 }, "warn" },
+    { "Calm", { stress = 81 }, "bad" }, { "Calm", { stress = 10, nervous = true }, "bad" },
+    { "Stamina", { stamina = 0.5 }, "ok" }, { "Stamina", { stamina = 0.49 }, "warn" }, { "Stamina", { stamina = 0.26 }, "warn" },
+    { "Stamina", { stamina = 0.25 }, "bad" }, { "Stamina", { stamina = 0.9, tired = true }, "bad" },
+}
+for _, c in ipairs(cases) do
+    local got = toneOf(c[1], c[2])
+    assert(got == c[3], string.format("fiche B : barre %s, couleur %s au lieu de %s", c[1], tostring(got), c[3]))
+end
+local d8 = Dragon.sheetData(fake({ bond = { sp = 35 }, hunger = 0.6, stamina = 0.6 }), 8)
+local keys8 = {}
+for _, b in ipairs(d8.bars) do table.insert(keys8, b.key) end
+assert(table.concat(keys8, " ") == "Bond Satiety Health Calm Stamina", "fiche B : barres dans l'ordre (" .. table.concat(keys8, " ") .. ")")
+assert(barOf(d8, "Bond").text == "IGUI_DBL_Bond_Familiar  35" and near(barOf(d8, "Bond").frac, 0.35)
+    and barOf(d8, "Satiety").text == "IGUI_DBL_Hunger_Hungry  IGUI_DBL_SheetPercent(40)" and near(barOf(d8, "Satiety").frac, 0.4)
+    and barOf(d8, "Stamina").text == "IGUI_DBL_Stamina_Winded  IGUI_DBL_SheetPercent(60)", "fiche B au niveau 8 : mot et chiffre")
+assert(#barOf(d8, "Bond").ticks == 4 and #barOf(d8, "Stamina").ticks == 2 and near(barOf(d8, "Stamina").ticks[1], 0.25),
+    "fiche B au niveau 5 et plus : crans des paliers")
+local d2 = Dragon.sheetData(fake({ bond = { sp = 35 }, hunger = 0.6 }), 2)
+assert(barOf(d2, "Bond").text == "IGUI_DBL_Bond_Familiar" and barOf(d2, "Bond").frac == 0.25 and #barOf(d2, "Bond").ticks == 0
+    and barOf(d2, "Satiety").frac == 0.5, "fiche B sous le niveau 3 : un mot, une barre par quarts, pas de crans")
+assert(barOf(Dragon.sheetData(fake({ bond = { sp = 35 } }), 3), "Bond").frac == 0.35, "fiche B au niveau 3 : la barre exacte")
+assert(d2.breath.on and d2.breath.n == 3 and d2.breath.max == 3 and not d2.breath.blocked
+    and not Dragon.sheetData(fake(), 1).breath.on, "fiche B : souffle en cases à partir du niveau 2")
+assert(Dragon.sheetData(fake({ hunger = 0.9 }), 8).breath.blocked, "fiche B : affamé, les cases du souffle pas grisées")
+SV.Mood = false
+assert(barOf(Dragon.sheetData(fake(), 8), "Calm") == nil, "option Humeur décochée : barre Calme montrée")
+SV.Mood = true
+-- ---------------------------------------------------------------- moodles C : ordre fixe, seulement ce qui pose problème
+local function ids(t, level)
+    local out = {}
+    for _, m in ipairs(Dragon.sheetData(fake(t), level or 8).moodles) do table.insert(out, m.id .. ":" .. m.tone) end
+    return table.concat(out, " ")
+end
+local mcases = {
+    { {}, "head:neutral" },
+    { { stamina = 0.6 }, "head:neutral stamina:bad1" }, { { stamina = 0.4 }, "head:neutral stamina:bad2" },
+    { { stamina = 0.25 }, "head:neutral stamina:bad3" }, { { tired = true }, "head:neutral stamina:bad3" },
+    { { hunger = 0.6 }, "head:neutral hunger:bad2" }, { { hunger = 0.9 }, "head:neutral hunger:bad4" },
+    { { health = 0.4, stress = 70 }, "head:neutral hurt:bad2 nervous:bad1" },
+    { { health = 0.2, stress = 85 }, "head:neutral hurt:bad3 nervous:bad2" },
+    { { health = 0.05 }, "head:neutral hurt:bad4" }, { { nervous = true, stress = 85 }, "head:neutral too_nervous:bad3" },
+    { { bond = { sp = 19 } }, "head:neutral bond:bad1" }, { { bond = { sp = 60 } }, "head:neutral bond:good" },
+    { { bond = { sp = 85 } }, "head:neutral bond:good" },
+    { { stamina = 0.4, hunger = 0.6, health = 0.4, stress = 70, bond = { sp = 85 } },
+        "head:neutral stamina:bad2 hunger:bad2 hurt:bad2 nervous:bad1 bond:good" },
+    { { fled = true, fledUntil = worldHours + 4.5, hunger = 0.9, health = 0 }, "head:neutral fled:bad4" },
+}
+for _, c in ipairs(mcases) do
+    local got = ids(c[1])
+    assert(got == c[2], "moodles : « " .. got .. " » au lieu de « " .. c[2] .. " »")
+end
+local fledM = Dragon.sheetData(fake({ fled = true, fledUntil = worldHours + 4.5 }), 8).moodles[2]
+assert(fledM.tip == "IGUI_DBL_Moodle_Fled" and fledM.args[1] == "5", "moodle « enfui » : heures restantes (" .. tostring(fledM.args[1]) .. ")")
+local head = Dragon.sheetData(fake({ charges = 1 }), 8).moodles[1]
+assert(head.tip == "IGUI_DBL_Moodle_Head" and head.args[1] == "1" and head.args[2] == "3", "moodle tête : charges du souffle")
+SV.Mood = false
+assert(ids({ stress = 90, nervous = true }) == "head:neutral", "option Humeur décochée : moodle de nervosité montré")
+SV.Mood = true
+assert(Dragon.sheetData(fake({ bond = { sp = 50 }, health = 0.95 }), 8).moodles[2] == nil
+    and Dragon.sheetData(fake({ health = 0.9 }), 8).label[1] ~= nil, "moodles : un petit bobo (santé 0,9) montré")
+-- ---------------------------------------------------------------- moodles C : logique de l'élément
+assert(Mo.moodleSize(1) == 32 and Mo.moodleSize(2) == 48 and Mo.moodleSize(6) == 128 and Mo.moodleSize(7, 19) == 48
+    and Mo.moodleSize(7, 30) == 80, "moodles : taille selon l'option du jeu")
+assert(Mo.texDir(32) == 32 and Mo.texDir(80) == 96 and Mo.texDir(200) == 128, "moodles : dossier d'icônes selon la taille")
+local nIcons = 0
+for _, dir in ipairs(Mo.DIRS) do
+    for _, layer in ipairs({ "Fond", "Cadre" }) do
+        local w, h = pngSize(ROOT .. "/../" .. Mo.layerPath(dir, layer):sub(7))
+        assert(w == dir and h == dir, "icône " .. Mo.layerPath(dir, layer) .. " absente ou pas en " .. dir .. " px")
+        nIcons = nIcons + 1
+    end
+    for id in pairs(Mo.TEX) do
+        local robes = (id == "head") and { "R", "N", "G", "P" } or { "R" }
+        for _, r in ipairs(robes) do
+            local p = Mo.texPath(dir, id, r)
+            local w, h = pngSize(ROOT .. "/../" .. p:sub(7))
+            assert(w == dir and h == dir, "icône " .. p .. " absente ou pas en " .. dir .. " px")
+            nIcons = nIcons + 1
+        end
+    end
+end
+assert(nIcons == 5 * 13, "icônes des moodles : " .. nIcons .. " au lieu de 65")
+local dMild = Dragon.sheetData(fake({ hunger = 0.6, stamina = 0.6 }), 8)
+local dBad = Dragon.sheetData(fake({ hunger = 0.9 }), 8)
+local dFled = Dragon.sheetData(fake({ fled = true }), 8)
+assert(Mo.visible(dMild, true, false) == dMild.moodles and Mo.visible(dMild, false, false) == nil
+    and Mo.visible(dBad, false, false) == dBad.moodles and Mo.visible(dFled, false, false) == dFled.moodles
+    and Mo.visible(dBad, true, true) == nil and Mo.visible(Dragon.sheetData({ robe = "R" }, 8), true, false) == nil,
+    "moodles : visibles en selle, à pied seulement si grave ou enfui, jamais pour un passager ni le dragon d'un autre")
+local st = {}
+local function track(t, ms) local n = Mo.track(st, Dragon.sheetData(fake(t), 8).moodles, ms); return table.concat(n, " ") end
+assert(track({ hunger = 0.6 }, 1000) == "hunger" and track({ hunger = 0.6 }, 1100) == "" and track({ hunger = 0.9 }, 1200) == "hunger"
+    and track({ hunger = 0.6 }, 1300) == "" and track({}, 1400) == "" and st.prev.hunger == nil and track({ hunger = 0.6 }, 1500) == "hunger",
+    "moodles : un moodle qui apparaît ou empire (et lui seul) tremble et montre sa bulle")
+assert(st.fx.hunger.shakeUntil == 1500 + Mo.SHAKE_MS and st.fx.hunger.bubbleUntil == 1500 + Mo.BUBBLE_MS, "moodles : durées des effets")
+local title, lines = Mo.splitTip("Affamé / Il ne souffle plus et ne décolle plus. Donne-lui de la viande.")
+local longest = 0
+for _, l in ipairs(lines) do longest = math.max(longest, #l) end
+assert(title == "Affamé" and #lines >= 2 and longest <= Mo.TIP_CHARS + 2 and table.concat(lines, " ") == "Il ne souffle plus et ne décolle plus. Donne-lui de la viande.",
+    "moodles : bulle (titre et lignes de 28 caractères)")
+-- ---------------------------------------------------------------- l'élément en jeu : colonne dessinée, ligne A
+freshRider(60.5, 140.5, 8)
+mine = mineD()
+local e = Mo.elements[0]
+assert(e and e.shown and e.javaObject.consume == false, "moodles : élément pas créé à OnCreatePlayer (ou il prend les clics)")
+local function frame() e.frame = { tex = {}, rects = {}, texts = {} }; e:draw(); return e.frame end
+local function texOf(fr, part) for _, t in ipairs(fr.tex) do if t.path:find(part, 1, true) then return t end end end
+moodleSizeOpt = 2                                  -- option du jeu : moodles de 48 px
+local fr = frame()
+assert(#fr.tex == 0, "moodles : colonne montrée, dragon au nid et sans problème")
+callMount()
+keepLanded(mine)
+mine.hunger, mine.health = 0.9, 1
+local labels0 = #labels
+fr = frame()
+local hungerTex = texOf(fr, "/48/DBL_Moodle_faim.png")
+local fonds = {}
+for _, t in ipairs(fr.tex) do if t.path:find("DBL_MoodleFond", 1, true) then table.insert(fonds, t) end end
+assert(hungerTex and texOf(fr, "/48/DBL_Moodle_tete_R.png") and #fonds == 2 and hungerTex.w == 48 and hungerTex.x == 1860 - 12 - 48,
+    "moodles : en selle, tête et faim (48 px, à gauche de la colonne du cavalier)")
+local bad4 = Mo.TONES.bad4
+assert(near(fonds[2].r, bad4[1]) and near(fonds[2].g, bad4[2]) and near(fonds[1].r, Mo.HEAD.R[1]),
+    "moodles : fond teinté (rouge foncé pour affamé, couleur de la robe pour la tête)")
+local bubbleSeen = false
+for _, t in ipairs(fr.texts) do if t == "IGUI_DBL_Moodle_Hunger_2" then bubbleSeen = true end end
+assert(bubbleSeen, "moodles : pas de bulle quand un moodle apparaît")
+local nameSeen = false
+for k = labels0 + 1, #labels do if labels[k] == Dragon.displayName(mine) then nameSeen = true end end
+assert(nameSeen or Dragon.displayName(mine) == nil, "moodles : nom du dragon au-dessus de la colonne")
+-- ligne A : morceaux en rouge orangé pour ce qui est grave (endurance basse, pas de feu, affamé)
+mine.stamina = 0.18
+run(0.1)
+local alerts, plain = {}, {}
+for _, pc in ipairs(labelPieces) do
+    local k = pc.text:match("^[%w_]+")                -- (les séparateurs « - » n'ont pas de clé)
+    if k and pc.alert then alerts[k] = true elseif k then plain[k] = true end
+end
+assert(alerts.IGUI_DBL_LabelStamina and alerts.IGUI_DBL_LabelNoFire and alerts.IGUI_DBL_LabelStarving and not plain.IGUI_DBL_LabelCharges,
+    "ligne A : endurance, pas de feu, affamé en rouge orangé")
+mine.stamina, mine.hunger = 1, 0.6
+run(0.1)
+alerts, plain = {}, {}
+for _, pc in ipairs(labelPieces) do
+    local k = pc.text:match("^[%w_]+")                -- (les séparateurs « - » n'ont pas de clé)
+    if k and pc.alert then alerts[k] = true elseif k then plain[k] = true end
+end
+assert(plain.IGUI_DBL_LabelHungry and plain.IGUI_DBL_LabelCharges and plain.IGUI_DBL_LabelStamina and not alerts.IGUI_DBL_LabelHungry
+    and not alerts.IGUI_DBL_LabelStamina, "ligne A : faim simple et endurance pleine en couleur parchemin")
+mine.hunger = 0
+landDismount()
+keepLanded(mine)
+-- à pied : la colonne seulement quand c'est grave
+mine.hunger = 0.6
+fr = frame()
+assert(#fr.tex == 0, "moodles : à pied, colonne montrée pour une faim simple")
+mine.health = 0.05
+fr = frame()
+assert(texOf(fr, "DBL_Moodle_blesse.png"), "moodles : à pied, colonne cachée alors qu'il est très blessé")
+mine.health, mine.hunger = 1, 0
+moodleSizeOpt = nil
+-- ---------------------------------------------------------------- Renommer : grisé au-delà de ce que le serveur accepte
+player.x, player.y = mine.x + Dragon.RENAME_DIST + 1.5, mine.y
+local menu = newMenu()
+fire("OnFillWorldObjectContextMenu", 0, menu, {}, false)
+local ren = findOpt(menu, "^ContextMenu_DBL_RenameRobe")
+assert(tipOf(ren) == "IGUI_DBL_TooFar", "Renommer pas grisé à " .. (Dragon.RENAME_DIST + 1.5) .. " cases (" .. tostring(tipOf(ren)) .. ")")
+local name0 = mine.name
+Server.handle("name", player, { i = mine.id, n = "Loin" })
+assert(mine.name == name0, "Renommer accepté par le serveur au-delà de Dragon.RENAME_DIST")
+player.x = mine.x + Dragon.RENAME_DIST - 1
+menu = newMenu()
+fire("OnFillWorldObjectContextMenu", 0, menu, {}, false)
+ren = findOpt(menu, "^ContextMenu_DBL_RenameRobe")
+assert(ren and not ren.notAvailable, "Renommer grisé à " .. (Dragon.RENAME_DIST - 1) .. " cases")
+-- ---------------------------------------------------------------- au nid : il chasse un peu seul (relecture 0.5, point 5)
+Sim.sendHome(mine)
+advance(1 / 60)
+mine.hunger, mine.health = 0.3, 1
+advance(24)
+assert(mine.state == "away" and mine.hunger == Needs.HUNGER_NEST and mine.health == 1, "au nid : faim pas plafonnée à 0,5 ("
+    .. mine.hunger .. ")")
+mine.hunger = 0.95
+local b0 = Needs.bondOf(mine)
+advance(2)
+print(string.format("au nid, affamé (0,95) 2 h : faim %.3f, santé %.2f, lien %.1f -> %.1f", mine.hunger, mine.health, b0, Needs.bondOf(mine)))
+assert(mine.hunger < 0.95 and mine.health == 1 and near(Needs.bondOf(mine), b0, 0.01), "au nid : affamé, il perd santé ou lien")
+mine.hunger = 0
+-- ---------------------------------------------------------------- états du serveur (relecture 0.5, point 7)
+-- chez le joueur en multijoueur, la description reçue porte les états calculés par le serveur : ils l'emportent
+local sv = fake({ hunger = 0, health = 1, stamina = 1, srv = { hungry = true, starving = true, hurt = false, restless = false,
+                                                              canFly = false, canBreathe = false } })
+local dsv = Dragon.sheetData(sv, 8)
+assert(Needs.isStarving(sv) and dsv.flags.starving and barOf(dsv, "Satiety").tone == "bad" and dsv.breath.blocked
+    and Dragon.takeOffBlock(sv) == "IGUI_DBL_TooHungryFly" and not (Needs.canBreathe(sv)), "états du serveur ignorés")
+local sv2 = fake({ hunger = 0.9, srv = { hungry = false, starving = false, hurt = false, restless = false, canFly = true, canBreathe = true } })
+assert(not Needs.isStarving(sv2) and Dragon.takeOffBlock(sv2) == nil and (Needs.canBreathe(sv2)), "états du serveur : recalculés chez le joueur")
+-- le serveur le dit trop fatigué pour décoller (son endurance à lui), la copie du joueur est pleine : il ne décolle pas
+local sv3 = fake({ stamina = 1, srv = { hungry = false, starving = false, hurt = false, restless = false, canFly = false, canBreathe = true } })
+assert(Dragon.takeOffBlock(sv3) == "IGUI_DBL_TooTired", "états du serveur : décollage décidé chez le joueur")
+-- ---------------------------------------------------------------- le dragon d'un autre (option, relecture 0.5, point 4)
+local d2 = DBL.newDragon(false)
+d2.owner, d2.state, d2.x, d2.y, d2.z, d2.ground = "autre", "landed", player.x + 1, player.y, 0, 0
+d2.robe = "R"
+Needs.ensure(d2)
+d2.hunger = 0.5
+keepLanded(d2)
+player.x = d2.x + 1.5
+local bOther = Needs.bondOf(d2, "autre")
+local steak = player.inv:AddItem(newFood("Base.Steak", "Beef", -0.4))
+menu = newMenu()
+fire("OnFillWorldObjectContextMenu", 0, menu, {}, false)
+assert(findOpt(menu, "^IGUI_DBL_OtherDragon") == nil, "option décochée : menu du dragon d'un autre")
+SV.FeedOthers = true
+menu = newMenu()
+fire("OnFillWorldObjectContextMenu", 0, menu, {}, false)
+local other = findOpt(menu, "^IGUI_DBL_OtherDragon")
+assert(other and other.sub and #other.sub.opts == 2 and other.sub.opts[1].text == "ContextMenu_DBL_Info"
+    and other.sub.opts[2].text == "ContextMenu_DBL_Feed" and other.sub.opts[2].sub and findOpt(menu, "^ContextMenu_DBL_Pet") == nil,
+    "option cochée : sous-menu du dragon d'un autre (Info, Nourrir), sans Caresser ni Renommer")
+local meatOpt = other.sub.opts[2].sub.opts[1]
+meatOpt.f(meatOpt.a, meatOpt.b, meatOpt.c)
+assert(doActions() == 1, "nourrir le dragon d'un autre : pas d'action")
+print(string.format("dragon d'un autre nourri : faim %.2f, lien du joueur %.1f", d2.hunger, Needs.bondOf(d2, "sp")))
+-- (un steak : -0,4 de faim pour un humain, -0,04 pour le dragon : 0,4 du gain plein, lien +1,2)
+assert(not player.inv:contains(steak) and near(d2.hunger, 0.46, 0.003) and near(Needs.bondOf(d2, "sp"), 1.2, 0.01)
+    and near(Needs.bondOf(d2, "autre"), bOther, 0.01), "nourrir le dragon d'un autre : faim, lien du joueur (de 0 à 1,2)")
+-- sa fiche : seulement la robe et la forme
+local ws = Care.openSheet(player, d2.id)
+ws:prerender(); ws:render()
+local seen = {}
+for _, dd in ipairs(ws.drawn) do seen[dd.t] = true end
+assert(ws.lastData.foreign and seen["IGUI_DBL_SheetForeign"] and #ws.pbars == 0 and not ws.renameBtn.visible,
+    "fiche du dragon d'un autre : ses besoins montrés (ou Renommer)")
+ws:close()
+SV.FeedOthers = false
+DBL.removeDragon(d2)
+-- ---------------------------------------------------------------- fuite pendant un atterrissage avec passager (point 9)
+-- santé à 0 pendant qu'il se pose doucement avec le passager (cavalier parti) : il se pose d'abord, puis s'enfuit
+local d3 = DBL.newDragon(false)
+d3.owner, d3.state, d3.x, d3.y, d3.z, d3.ground, d3.p = "sp3", "landing", 300.5, 300.5, 4, 0, 77
+Needs.ensure(d3)
+d3.health = 0
+Server.needsTick(d3, 0.5, getTimestampMs())
+Server.needsMinute(d3, DBL.hours())
+assert(not d3.fled and d3.p == 77 and d3.state == "landing", "santé à 0 en l'air avec un passager : il le lâche en l'air")
+d3.state, d3.z = "landed", 0
+Server.needsTick(d3, 0.5, getTimestampMs())
+assert(d3.fled and d3.p == nil and d3.state == "away", "santé à 0, posé avec le passager : pas de fuite (ou passager gardé)")
+DBL.removeDragon(d3)
 SV.HungerRate, SV.DragonDamage, SV.Mood = 0, 0, false
 end)()
 

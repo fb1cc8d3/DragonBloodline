@@ -379,13 +379,22 @@ function H.claw(args)
     local list = cell:getZombieList()
     for i = 0, list:size() - 1 do
         local z = list:get(i)
-        if z and not z:isDead() and z:getOnlineID() == id and not z:isRemoteZombie() then
-            local ok = pcall(function() z:Kill(nil) end)
-            if not ok then pcall(function() z:setHealth(0) end) end
-            DBL.log("zombie " .. tostring(id) .. " clawed by dragon #" .. tostring(args.i))
+        if z and z:getOnlineID() == id then
+            if z:isDead() then
+                DBL.log("claw: zombie " .. tostring(id) .. " already dead here (dragon #" .. tostring(args.i) .. ")")
+            elseif z:isRemoteZombie() then
+                DBL.log("claw: zombie " .. tostring(id) .. " is controlled by another player: left to them (dragon #"
+                    .. tostring(args.i) .. ")")
+            else
+                local ok = pcall(function() z:Kill(nil) end)
+                if not ok then pcall(function() z:setHealth(0) end) end
+                DBL.log("claw: zombie " .. tostring(id) .. " killed here (we control it ; dragon #" .. tostring(args.i)
+                    .. ", Kill " .. (ok and "ok" or "failed: setHealth(0)") .. ", dead now: " .. tostring(z:isDead()) .. ")")
+            end
             return
         end
     end
+    DBL.log("claw: zombie " .. tostring(id) .. " not loaded here (dragon #" .. tostring(args.i) .. ")")
 end
 
 -- Souffle d'un autre cavalier : flammes, lumières, sons, et les zombies choisis par le serveur que CE jeu contrôle.
@@ -434,6 +443,10 @@ function H.dst(args)
         m.fled = args.fl == true
         m.petAt = Net.num(args.pa)
         m.fledUntil = Net.num(args.fu)
+        -- les états calculés par le serveur (relecture 0.5, point 7) : DBL_Needs les lit avant de recomparer
+        local sf = type(args.sf) == "table" and args.sf or {}
+        m.srv = { hungry = sf.hungry == true, starving = sf.starving == true, hurt = sf.hurt == true,
+                  restless = sf.restless == true, canFly = sf.canFly ~= false, canBreathe = sf.canBreathe ~= false }
     end
     DBL.logEvery("dst", 5000, string.format("own dragon #%d: stamina %.0f/100%s, %d/%d charge(s)", id, m.stamina * 100,
         m.tired and " (exhausted)" or "", m.charges, m.chargesMax or 0))

@@ -1134,42 +1134,51 @@ end
 -- ---------------------------------------------------------------- texte du dragon monté (0.4)
 -- « Vieille-Rouille  -  endurance 73 %  -  feu 2/3 » au-dessus du cavalier, tant qu'il est en selle. nil si ce jeu ne
 -- connaît pas encore son dragon. 0.5 : et ce qui ne va pas (« a faim » / « affamé », « blessé », « nerveux »),
--- d'après Dragon.sheetData (les jauges dessinées attendent le choix du joueur sur une page de variantes).
+-- d'après Dragon.sheetData (morceaux et alertes : ligne A, dessinée par Ride.drawLabel).
 -- Séparateur en ASCII : un caractère non ASCII écrit dans le code Lua (« · ») s'affichait « ? » en jeu (test de
 -- la 0.4.0) ; les textes avec accents passent par les traductions (JSON), qui, elles, s'affichent bien.
 function Ride.label(d)
     local info = Dragon.info(d)
     if not info then return nil end
-    local parts = {}
-    local name = Dragon.displayName(info)
-    -- « Suie (Noir de gouffre) » : le nom et la robe, traduite (DBL_Robes.lua)
-    if name then table.insert(parts, getText("IGUI_DBL_LabelName", name, Robes.displayName(info))) end
-    table.insert(parts, getText("IGUI_DBL_LabelStamina", tostring(math.floor((info.stamina or 1) * 100 + 0.5))))
-    table.insert(parts, getText("IGUI_DBL_LabelCharges", tostring(info.charges or 0),
-        tostring(info.chargesMax or Dragon.chargesMax(info))))
-    if info.tired then table.insert(parts, getText("IGUI_DBL_LabelTired")) end
-    local f = Dragon.sheetData(info, 0).flags
-    if f.starving then table.insert(parts, getText("IGUI_DBL_LabelStarving"))
-    elseif f.hungry then table.insert(parts, getText("IGUI_DBL_LabelHungry")) end
-    if f.hurt then table.insert(parts, getText("IGUI_DBL_LabelHurt")) end
-    if f.restless or f.nervous then table.insert(parts, getText("IGUI_DBL_LabelNervous")) end
-    local alert = f.starving or f.hungry or f.hurt or f.restless or f.nervous
-    return table.concat(parts, "  -  "), info, alert
+    local data = Dragon.sheetData(info, 0)
+    local parts, alert = {}, false
+    for _, p in ipairs(data.label) do
+        table.insert(parts, p.text)
+        alert = alert or p.alert
+    end
+    return table.concat(parts, "  -  "), info, alert, data.label
 end
 
+-- Ligne A (choisie par le joueur) : un morceau par chose, chacun sa couleur (parchemin ; rouge orangé ce qui est grave :
+-- endurance basse ou épuisé, « pas de feu », affamé, blessé, très nerveux), avec une ombre noire. Pour chaque joueur
+-- local en selle (aujourd'hui le joueur 0 : un seul cavalier par ordinateur).
+Ride.LABEL_SEP = "  -  "
 function Ride.drawLabel()
     if not Ride.dragonId then return end
     local player = getSpecificPlayer(0)
     local d = Ride.getDragon()
     if not player or not d or player:isDead() then return end
-    local text, info, alert = Ride.label(d)
+    local text, info, alert, pieces = Ride.label(d)
     if not text then return end
     local x, y, z = player:getX(), player:getY(), player:getZ()
     local sx = isoToScreenX(0, x, y, z)
-    local sy = isoToScreenY(0, x, y, z + 1.2)
-    local r, g, b = 1.0, 0.92, 0.75                 -- couleur parchemin ; rouge orangé sous 25 % ou épuisé
-    if info.tired or (info.stamina or 1) <= Dragon.LOW or alert then r, g, b = 1.0, 0.45, 0.3 end
-    getTextManager():DrawStringCentre(UIFont.Small, sx, sy - 20, text, r, g, b, 0.9)
+    local sy = isoToScreenY(0, x, y, z + 1.2) - 20
+    local tm = getTextManager()
+    local total = 0
+    for k, p in ipairs(pieces) do
+        total = total + tm:MeasureStringX(UIFont.Small, p.text)
+        if k > 1 then total = total + tm:MeasureStringX(UIFont.Small, Ride.LABEL_SEP) end
+    end
+    local cx = sx - total / 2
+    local function put(s, r, g, b)
+        tm:DrawString(UIFont.Small, cx + 1, sy + 1, s, 0, 0, 0, 0.8)
+        tm:DrawString(UIFont.Small, cx, sy, s, r, g, b, 0.9)
+        cx = cx + tm:MeasureStringX(UIFont.Small, s)
+    end
+    for k, p in ipairs(pieces) do
+        if k > 1 then put(Ride.LABEL_SEP, 1.0, 0.92, 0.75) end
+        if p.alert then put(p.text, 1.0, 0.45, 0.3) else put(p.text, 1.0, 0.92, 0.75) end
+    end
 end
 
 Events.OnPlayerUpdate.Add(pin)
