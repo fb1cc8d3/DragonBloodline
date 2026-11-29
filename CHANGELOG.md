@@ -35,8 +35,8 @@ Tests :
     automatique au-dessus des toits (`feet must clear level 3`) ; posé et descendu sans dégâts
   - ✅ cases créées autour du cavalier en vol (`air squares created …`) : 1 874 en 3 min de vol
   - ✅ souffle : vrais feux sur l'herbe, des maisons (rez-de-chaussée et toits), 2 à 4 zombies enflammés par souffle
-  - ⏳ à confirmer par le joueur : le cavalier reste visible en vol haut (le journal ne peut pas le dire) ; le
-    passager en multijoueur
+  - ✅ le cavalier reste visible en vol haut (confirmé par le joueur)
+  - ⏳ le passager en multijoueur
   - Remarque : environ 600 cases créées par minute de vol ; coût en mémoire ⏳ à surveiller (on pourrait n'en
     créer qu'au-dessus de 2 étages du sol, ou une seule case au lieu de 3 × 3)
 
