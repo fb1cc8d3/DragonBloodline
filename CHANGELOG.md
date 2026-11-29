@@ -2,6 +2,65 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.4.0 — 2026-11-29
+
+**L'univers du dragon, première partie.** Demande du joueur : « améliorer le lore du dragon ; il pourrait avoir des
+caractéristiques un peu comme les autres animaux, avec une genre de compétence à acquérir ; le dragon est tellement
+cheaté que 4 points ce n'est pas cher ; mets plusieurs agents ». Quatre recherches
+([08](docs/recherche/08_animaux_du_jeu.md) animaux du jeu, [09](docs/recherche/09_competence_et_cout_du_trait.md)
+compétence et coût des traits, [10](docs/recherche/10_dragon_actuel_equilibrage.md) le dragon de la 0.3.2 et ses
+abus, [11](docs/recherche/11_univers_histoire.md) l'univers), puis une page de choix (quatre choix, trois versions
+chacun) : le joueur a choisi **1C, 2C, 3B, 4B** ([plan](docs/plan_0.4.md)). Deux agents ont écrit la mécanique et
+l'histoire en parallèle, un troisième trois styles d'icônes (choix du joueur : objets « Marque du Creux », métier
+« tête grise », [recherche 12](docs/recherche/12_icones.md)) ; puis une relecture neuve (10 problèmes, tous corrigés).
+
+- **Métier « Dragonnier »** (−8 points, comme Vétéran) : il donne le trait, renommé « Présenté au Creux », +2 en
+  Dressage de dragon et +1 en Élevage. Le trait ne se choisit plus seul ; un personnage qui l'avait le garde (et
+  reçoit une fois le niveau 2 de départ).
+- **Compétence « Dressage de dragon »** (`media/perks.txt`, catégorie Activités agricoles, 0 à 10) : XP donnée par
+  le serveur en volant, en enflammant des zombies (4 au plus par souffle), en atterrissant en douceur, en appelant
+  son dragon ; gardée en réserve en multijoueur quand le joueur est en plein ciel (le jeu refuse l'XP à un joueur
+  hors du monde) et versée dès qu'il y revient. Paliers : 2 étages au début, 3 au niveau 1, le souffle au niveau 2,
+  la course au niveau 3, 5 étages et le passager au niveau 4, les vrais incendies au niveau 5, 7 étages au niveau 7,
+  souffle plus fréquent au niveau 8 ; vérifiés aussi par le serveur. Option « Progression » décochée : tout comme au
+  niveau 10.
+- **Ton dragon** : un seul par compte, avec un nom tiré au hasard (30 noms, FR et EN) qu'on peut changer (clic droit
+  > Renommer) ; il rentre à son nid au lieu de disparaître et revient de là quand on siffle (100 cases au plus) ;
+  seul son propriétaire le monte (un passager derrière lui) ; les dragons sauvages ne se montent plus. Parties 0.3 :
+  le dragon de famille qu'on montait est adopté ; en multijoueur, jamais par le numéro en ligne d'un autre.
+- **Endurance en vol** : environ 5 minutes de vol au début (moins vite vidée avec le niveau), montée et course × 2,
+  souffle −5 % ; avertissement à 25 %, atterrissage forcé à 0 (le serveur le fait descendre), pas de décollage sous
+  30 % ; remonte posé ou au nid. Pourcentage affiché au-dessus du cavalier.
+- **Souffle à charges** : 3 charges, une de plus toutes les 20 minutes de jeu ; délai de 6 s, 4 s puis 3 s selon le
+  niveau ; 6 zombies enflammés au plus par souffle (petites flammes au sol comprises) ; jamais un zombie sous un toit
+  ou dans un bâtiment ; direction du souffle vérifiée par le serveur.
+- **Histoire « Les Familles du Creux »** : Lettre de Mémé donnée au Dragonnier à sa création (elle nomme son dragon,
+  dans la langue de chaque joueur), Page de Bible de famille, Carnet du nid, Note du dossier BRAISE (à lire avec
+  « Inspecter ») ; Manuel du dragonnier vol. 1 à 3 (livres de compétence, niveaux 3-4, 5-6, 7-8, × 5, 8, 12) ;
+  butin rare (Coalfield, fermes, armée, bunker de March Ridge, librairies) ; 4 conseils d'écran de chargement.
+- **Options** : Progression, XP du Dressage de dragon, multiplicateur d'XP du jeu pour la compétence (obligatoire),
+  charges et recharge du souffle, zombies par souffle, objets de l'histoire dans le butin.
+- **Multijoueur** : le serveur décide du niveau, de l'XP, de l'endurance, des charges, du propriétaire, du nom, du
+  sol sous le dragon et des objets donnés ; nouveaux messages (`docs/multijoueur.md` § 11).
+- **Corrigé en chemin** : le cône des vrais incendies sautait des cases quand le cap était en diagonale (un arbre droit
+  devant ne brûlait pas).
+- README mis à jour (devenir Dragonnier, compétence, ton dragon, endurance, souffle, histoire, où trouver les objets
+  avec les chances, sources) ; outils des icônes dans `docs/outils/icones/`.
+
+Tests :
+- ✅ bancs hors jeu : solo (`real` et données d'essai, nouveaux scénarios 6 à 9), multijoueur (`--real`, scénarios j à p,
+  graines 1 à 12, latences hautes), `--selftest`, histoire (`tests/sim_lore.lua`) : OK ; 51 versions cassées sur 51
+  attrapées (`tests/mutations_04.py`) ; `check_readme.py` : 0 erreur
+- ⏳ en jeu, à tester :
+  - créer un personnage avec le métier Dragonnier (icône, description, Lettre de Mémé dans l'inventaire, nom du dragon
+    dans la lettre) ; la compétence dans la fenêtre des compétences, au niveau 2
+  - les paliers (altitude, souffle, passager) et la montée de niveau en volant ; aucune erreur si l'administrateur
+    coupe le multiplicateur global d'XP
+  - l'endurance (avertissement, atterrissage forcé), les charges du souffle, 6 zombies au plus, rien sous un toit
+  - renommer son dragon ; le dragon qui rentre au nid et revient au sifflet
+  - lire les objets de l'histoire ; un Manuel du dragonnier
+  - une partie de la 0.3 chargée en 0.4 ; le multijoueur
+
 ## 0.3.2 — 2026-11-29
 
 **Le joueur monté reste visible en plein ciel.** Trouvé avec Knox Parachute (test en jeu du 2026-11-29 : au-dessus
