@@ -51,9 +51,20 @@ Tests :
 - ✅ bancs hors jeu : solo (`real` et données d'essai, nouveaux scénarios 6 à 9), multijoueur (`--real`, scénarios j à p,
   graines 1 à 12, latences hautes), `--selftest`, histoire (`tests/sim_lore.lua`) : OK ; 51 versions cassées sur 51
   attrapées (`tests/mutations_04.py`) ; `check_readme.py` : 0 erreur
+- Test en jeu du 2026-11-29 (42.22.2, solo, `-debug`, nouveau personnage Dragonnier ; `console.txt`) :
+  - ✅ aucune erreur ; la compétence `DBL_DragonHandling` est chargée par le jeu ; personnage au niveau 2
+  - ✅ à la création : son dragon créé à son nid (100 cases) et la Lettre de Mémé donnée avec le nom de ce dragon
+  - ✅ appel depuis le nid (100 cases), posé, monté ; 50 s de vol jusqu'à z = 3,8 ; montée au-dessus d'un toit
+  - ✅ XP donnée par le serveur : +2 l'appel, +1 toutes les 10 s de vol, +3 l'atterrissage en douceur, +1 et +3 pour
+    les zombies brûlés
+  - ✅ souffle au niveau 2 : 3 charges (2, 1, 0), une revenue un peu moins d'une minute réelle plus tard ; sans vrai
+    incendie (niveau 5 pas atteint) ; 1 puis 3 zombies enflammés ; endurance 92 → 74 %, remontée à 86 % posé
+  - ✅ renommer son dragon (réponse du serveur « ok »)
+  - Remarque : en solo, le journal dit « 0 set on fire here » : c'est le serveur (même machine) qui enflamme ; ce
+    compteur ne sert qu'en multijoueur
 - ⏳ en jeu, à tester :
-  - créer un personnage avec le métier Dragonnier (icône, description, Lettre de Mémé dans l'inventaire, nom du dragon
-    dans la lettre) ; la compétence dans la fenêtre des compétences, au niveau 2
+  - l'écran de création (icône et description du métier), la lecture de la Lettre de Mémé, la compétence dans la
+    fenêtre des compétences (à confirmer par le joueur)
   - les paliers (altitude, souffle, passager) et la montée de niveau en volant ; aucune erreur si l'administrateur
     coupe le multiplicateur global d'XP
   - l'endurance (avertissement, atterrissage forcé), les charges du souffle, 6 zombies au plus, rien sous un toit
