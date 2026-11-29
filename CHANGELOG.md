@@ -28,8 +28,9 @@ Tests :
   - ✅ aucune erreur ; dragon du personnage : Gris de rivière (forme Élancé) ; appel depuis le nid, posé, monté,
     43 s de vol, 3 souffles (charges 2, 1, 0), atterrissage doux (+3 XP), descente
   - ✅ **Caresser** : réponse du serveur « ok », lien 30 → 33, humeur 0, +2 XP de Dressage
-  - ⏳ à confirmer par le joueur : le clic gauche dans le monde, la colonne des moodles, la fiche (Info) ; pas encore
-    essayé : nourrir, faim, blessures, nervosité
+  - ✅ le clic gauche dans le monde marche de nouveau ; les icônes « Écailles » de la colonne des moodles s'affichent
+    (confirmé par le joueur)
+  - ⏳ la fiche (Info) ; nourrir, faim, blessures, nervosité
 
 ## 0.5.0 — 2026-11-29
 
