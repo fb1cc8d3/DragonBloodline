@@ -1,6 +1,6 @@
 """api.py Class.method [Class.method ...] : signatures Umbrella (paramètres) ; Class = nom court."""
 import os, re, sys
-ROOT = "/Users/user/Documents/Dev/Repo/Projet/KnoxVisitor-RayGun/tools/Umbrella/library"
+ROOT = os.path.expanduser("~/Documents/Dev/Repo/Projet/KnoxVisitor-RayGun/tools/Umbrella/library")
 idx = {}
 for d, _, fs in os.walk(ROOT):
     for f in fs:
