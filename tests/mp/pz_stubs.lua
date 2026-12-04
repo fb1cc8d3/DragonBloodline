@@ -293,6 +293,9 @@ function Player.m:setNoClip(v, forced)
         self._proc.stats.noclipRefused = self._proc.stats.noclipRefused + 1
     end
 end
+-- collisions du jeu (champ IsoMovingObject.collidable, vrai au départ ; 0.6 : coupées en selle, DBL_Ride.lua)
+function Player.m:setCollidable(v) self._collidable = v == true end
+function Player.m:isCollidable() return self._collidable ~= false end
 function Player.m:setIgnoreMovement(v) self._ignore = v == true end
 function Player.m:isIgnoreMovement() return self._ignore end
 function Player.m:setBlockMovement(v) self._block = v == true end

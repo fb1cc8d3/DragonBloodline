@@ -10,6 +10,8 @@
     "UI_DBL_KeyFire_tooltip": "Monté sur un dragon : il crache du feu devant lui et enflamme les zombies.",
     "UI_DBL_KeyAction": "Dragon : appeler / monter / descendre",
     "UI_DBL_KeyAction_tooltip": "Dragonnier : siffle ton dragon, monte sur lui quand il est posé à côté de toi, ou descends une fois posé.",
+    "UI_DBL_TestLog": "Journal de test (console.txt)",
+    "UI_DBL_TestLog_tooltip": "Écrit les lignes de test du mod ([DragonBloodline]) dans ~/Zomboid/console.txt, même sans -debug : pour les essais en jeu et les rapports de bug. Le serveur d'une partie à plusieurs n'écrit ses propres lignes qu'avec -debug.",
     "UI_prof_DBL_DragonRider": "Dragonnier",
     "UI_profdesc_DBL_DragonRider": "Ta famille garde des dragons dans les gouffres du comté depuis plus de deux siècles.<br>Tu as été présenté au Creux à sept ans : tu connais le sifflet, la selle et le feu.<br>Tu commences avec une lettre de ta grand-mère.",
     "UI_quick_tip_DBL_1": "Un dragon sauvage ne te suit jamais sous un toit ni dans une voiture.",

@@ -187,8 +187,7 @@ function Render.rotation(d)
     local M = modelOf(d) or {}
     local hx, hy = heading(d)
     local r = (M.yawOffsetDeg or 0) + (M.yawSign or 1) * math.deg(math.atan2(hy, hx))
-    r = r % 360
-    if r < 0 then r = r + 360 end
+    r = DBL.wrap(r, 360)              -- (« % » du jeu garde le signe : DBL.wrap, DBL_Core.lua)
     if r >= 360 then r = 0 end        -- (un cap de -1e-14 degré donne 360 après l'arrondi)
     return r
 end

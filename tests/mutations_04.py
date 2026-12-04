@@ -6,7 +6,8 @@
 # Résultat : une ligne par mutation (« attrapée » + le message d'échec du banc) et <sortie>/result.json.
 # Le 2026-11-29 : 33 mutations, 33 attrapées ; après la relecture : voir le rapport M2 ; robes (0.4.2) : rapport M3 ;
 # formes des robes (0.4.3, bancs « solo-real » et « mp-real » : avec les données du mod) : rapport M4 ;
-# besoins de ton dragon (0.5) : rapport M5 ; relecture 0.5 et interface (fiche B, moodles C, ligne A) : rapport M6.
+# besoins de ton dragon (0.5) : rapport M5 ; relecture 0.5 et interface (fiche B, moodles C, ligne A) : rapport M6 ;
+# 0.6 stabilisation (vol en solo sans debug, journal de test, « % » de Kahlua, relecture) : rapport R_stabilisation.
 import os, shutil, subprocess, sys, json
 WT, OUT = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2])
 ONLY = set(int(a) for a in sys.argv[3:])
@@ -283,6 +284,16 @@ M = [
  ("ligne A : affamé pas en rouge orangé", DR, ("    if f.starving then piece(getText(\"IGUI_DBL_LabelStarving\"), true)", "    if f.starving then piece(getText(\"IGUI_DBL_LabelStarving\"), false)"), SOLO, None),
  ("ligne A : pas de « pas de feu »", DR, ("    if out.breath.blocked then piece(getText(\"IGUI_DBL_LabelNoFire\"), true)\n    else piece", "    if false then\n    else piece"), SOLO, None),
  ("ligne A : tout en parchemin", R, ("        if p.alert then put(p.text, 1.0, 0.45, 0.3) else put(p.text, 1.0, 0.92, 0.75) end", "        put(p.text, 1.0, 0.92, 0.75)"), SOLO, None),
+ # ---- 0.6 stabilisation (R_stabilisation.md)
+ ("0.6 solo sans debug : collisions du jeu pas coupées en selle", R, ("    if player.setCollidable then player:setCollidable(on) end", "    do end"), SOLO, None),
+ ("0.6 solo sans debug : collisions pas rendues après la descente", R, ("    player:setNoClip(Ride.wasNoClip, true)\n    gameCollisions(player, true)\n", "    player:setNoClip(Ride.wasNoClip, true)\n"), SOLO, None),
+ ("0.6 journal de test : option ignorée", CO, ("    return o ~= nil and o.getValue ~= nil and o:getValue() == true", "    return false"), SOLO, None),
+ ("0.6 journal écrit sans debug ni l'option", CO, ("    if getDebug() then return true end\n    local o", "    do return true end\n    local o"), SOLO, None),
+ ("0.6 erreurs rattrapées muettes sans debug", CO, ("    print(\"[DragonBloodline] ERROR \" .. tostring(msg))", "    DBL.log(\"ERROR \" .. tostring(msg))"), SOLO, None),
+ ("0.6 « % » de Kahlua : cap vers le nord en images 2D", CO, ("    return DBL.wrap(i, 8)", "    return i % 8"), LORE, None),
+ ("0.6 « % » de Kahlua : heure des heures rattrapées", SV, ("DBL.wrap(hourNow - (nowH - t), 24)", "(hourNow - (nowH - t)) % 24"), LORE, None),
+ ("0.6 OnZombieUpdate écouté à pied", R, ("    Ride.hookZombies(Ride.dragonId ~= nil or Ride.passengerOf ~= nil)", "    Ride.hookZombies(true)"), SOLO, None),
+ ("0.6 OnZombieUpdate jamais écouté", R, ("    Ride.hookZombies(Ride.dragonId ~= nil or Ride.passengerOf ~= nil)", "    Ride.hookZombies(false)"), SOLO, None),
 ]
 os.makedirs(OUT, exist_ok=True)
 res = []

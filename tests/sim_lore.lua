@@ -713,5 +713,35 @@ do
     say("%d fichiers Lua relus", nFiles)
 end
 
+-- ---------------------------------------------------------------- 7. opérateur « % » (0.6)
+-- Dans le Lua du jeu (Kahlua), « a % b » garde le signe de a (KahluaThread.primitiveMath : a - (int)(a / b) * b) :
+-- -1 % 8 y vaut -1, et 7 en Lua 5 (les bancs ne peuvent pas le voir). Le mod utilise DBL.wrap pour un nombre qui peut
+-- être négatif ; « % » n'est permis que sur ces nombres toujours positifs (compteurs, temps d'animation).
+print("== 7. opérateur « % » seulement sur des nombres positifs (Kahlua garde le signe)")
+do
+    local ALLOWED = { "Ride.stoodUp % 20", "Ride.inRoom % 20", "Ride.noSquare % 40",   -- compteurs
+                      "math.floor(a.t * info.fps) % info.n",                            -- temps d'animation (>= 0)
+                      "warm.i % #list", "f % cols", "floor(p.age * 30)) % 30", "p.seed % 8" }   -- index, âge, tirage
+    local p = io.popen('find "' .. ROOT .. '" -name "*.lua" -not -path "*/Translate/*"')
+    local bad, uses = {}, 0
+    for f in p:lines() do
+        local n = 0
+        for line in io.lines(f) do
+            n = n + 1
+            local code = line:gsub('"[^"]*"', '""'):gsub("'[^']*'", "''"):gsub("%-%-.*$", "")
+            if code:find("%", 1, true) then
+                uses = uses + 1
+                local ok = false
+                for _, a in ipairs(ALLOWED) do if code:find(a, 1, true) then ok = true end end
+                if not ok then table.insert(bad, f:gsub("^.*/lua/", "") .. ":" .. n) end
+            end
+        end
+    end
+    p:close()
+    check(#bad == 0, "« % » sur un nombre qui peut être négatif (Kahlua garde le signe : utiliser DBL.wrap) : "
+        .. table.concat(bad, ", "))
+    say("%d usage(s) de « %% », tous sur des nombres positifs", uses)
+end
+
 print(failures == 0 and "OK" or ("ÉCHEC : " .. failures .. " vérification(s)"))
 os.exit(failures == 0 and 0 or 1)

@@ -15,7 +15,10 @@ math.atan2 = function(y, x) return math.atan(y, x) end   -- Kahlua a atan2 (Lua 
 local handlers = {}
 Events = setmetatable({}, { __index = function(t, k)
     local e = { Add = function(f) handlers[k] = handlers[k] or {}; table.insert(handlers[k], f) end,
-                Remove = function() end }
+                Remove = function(f)
+                    local l = handlers[k] or {}
+                    for i = #l, 1, -1 do if l[i] == f then table.remove(l, i) end end
+                end }
     rawset(t, k, e); return e end })
 local function fire(name, ...)
     for _, f in ipairs(handlers[name] or {}) do f(...) end
@@ -53,6 +56,9 @@ local function say(s) print("   | " .. s) end
 getDebug = function() return true end
 isClient = function() return false end
 isServer = function() return false end
+-- triches du jeu (no-clip forcé…) : seulement en mode debug ou en multijoueur (PlayerCheats.set / isSet →
+-- isCheatAllowed : Core.debug, GameClient.client ou GameServer.server ; vérifié dans le jar 42.22.2)
+function cheatsAllowed() return getDebug() or isClient() or isServer() end   -- (global : limite des 200 locales)
 -- réseau (0.3) : en solo, le mod appelle directement le serveur et le joueur (DBL_Net.lua) ; les fonctions
 -- réseau du jeu ne doivent jamais servir (en solo, sendServerCommand ne fait rien, getOnlinePlayers est vide)
 local netCalls = 0                -- compté aussi quand l'erreur est rattrapée par un pcall du mod
@@ -92,8 +98,14 @@ SandboxVars = { DragonBloodline = { WildDragons = 1, PassHours = 4.0, AttackChan
 local md = {}
 ModData = { getOrCreate = function(tag) md[tag] = md[tag] or {}; return md[tag] end }
 Keyboard = { KEY_UP = 200, KEY_DOWN = 208, KEY_LEFT = 203, KEY_RIGHT = 205 }
+testLogTick = false                 -- (global : limite des 200 locales) option du joueur « Journal de test » (0.6)
 PZAPI = { ModOptions = { create = function()
-    return { addKeyBind = function(self, id, name, key) return { getValue = function() return key end } end }
+    return { addKeyBind = function(self, id, name, key) return { getValue = function() return key end } end,
+             addTickBox = function(self, id, name, v, tip)
+                 assert(id == "testlog" and v == false and type(name) == "string" and type(tip) == "string",
+                     "addTickBox(id, nom, défaut décoché, info-bulle)")
+                 return { getValue = function() return testLogTick end }
+             end }
 end } }
 local keys = {}
 isKeyDown = function(k) return keys[k] == true end
@@ -781,8 +793,15 @@ local function newPlayer(rider)
                  setCut = function() end, setScratched = function() end, setBurned = function() end }
     end } end
     function p:StopAllActionQueue() end
-    function p:isNoClip() return self.noclip end
-    function p:setNoClip(v, forced) assert(forced == true, "setNoClip sans isForced"); self.noclip = v end
+    function p:isNoClip() return self.noclip and cheatsAllowed() end
+    function p:setNoClip(v, forced)
+        assert(forced == true, "setNoClip sans isForced")
+        if cheatsAllowed() then self.noclip = v end                    -- PlayerCheats.set : rien en solo sans debug
+    end
+    -- collisions du jeu (champ IsoMovingObject.collidable, vrai au départ)
+    p.collidable = true
+    function p:setCollidable(v) self.collidable = v == true end
+    function p:isCollidable() return self.collidable end
     function p:setIgnoreMovement(v) self.ign = v end
     function p:setBlockMovement(v) self.block = v end
     function p:isBlockMovement() return self.block == true end
@@ -877,6 +896,13 @@ local function step(dt)
     clockMs = clockMs + dt * 1000
     worldHours = worldHours + dt / 150      -- 1 h de jeu = 150 s réelles (journée d'1 h)
     fire("OnPlayerUpdate", player)
+    -- règles du jeu 42.22.2 (0.6) : IsoPlayer.updateInternal2 remet collidable à vrai à chaque image (@1425), sauf
+    -- si les déplacements sont ignorés (retour @1314) ; puis IsoMovingObject.postupdate fait ses collisions (DoCollide
+    -- @667 → IsoGridSquare.testCollideAdjacent, sautées seulement en no-clip @15) si le personnage est collidable
+    if not player.ign then player.collidable = true end
+    if player.collidable and not player:isNoClip() and DBL and DBL.Ride and (DBL.Ride.dragonId or DBL.Ride.passengerOf) then
+        stats.gameCollide = (stats.gameCollide or 0) + 1        -- collisions du jeu sur le personnage en selle
+    end
     -- règle du jeu (PlayerSitOnGroundState.execute) : assis + touche de déplacement → il se relève,
     -- sauf si les déplacements sont bloqués (IsoPlayer.pressedMovement renvoie false)
     if player.path then player.moving = true end                       -- marche automatique en cours
@@ -2743,9 +2769,13 @@ print("   remonter pendant une marche automatique : chemin annulé, isMoving rem
 -- Test en jeu de la 0.5.2 : un zombie arrivé exactement sur la position du cavalier (no-clip) faisait lever une
 -- erreur au jeu à chaque image (LungeState, vecteur nul). Il doit être décalé sur le côté.
 do
+    -- 0.6 : OnZombieUpdate (un appel Lua par zombie et par image) écouté seulement en selle
+    run(0.1)
+    assert(#(handlers.OnZombieUpdate or {}) == 0, "à pied : OnZombieUpdate écouté (un appel Lua par zombie et par image)")
     press(Keyboard.KEY_LEFT)
     assert(DBL.Ride.isMounted(), "zombie collé : pas monté")
     run(1)
+    assert(#(handlers.OnZombieUpdate or {}) == 1, "en selle : OnZombieUpdate pas écouté (zombie collé jamais décalé)")
     local zc = zombies[1]
     zc.x, zc.y, zc.z, zc.remote = player.x, player.y, 0, false
     fire("OnZombieUpdate", zc)
@@ -2760,6 +2790,8 @@ do
     zc.x, zc.y = player.x, player.y
     fire("OnZombieUpdate", zc)
     assert(zc.x == player.x and zc.y == player.y, "zombie collé : déplacé alors que le joueur est à pied")
+    run(0.1)
+    assert(#(handlers.OnZombieUpdate or {}) == 0, "descendu : OnZombieUpdate toujours écouté")
     zc.x, zc.y, zc.z = 101, 90, 0
 end
 print("   zombie collé au cavalier posé : décalé sur le côté (seulement les siens, seulement monté)")
@@ -2853,6 +2885,55 @@ Server.needsTick(d3, 0.5, getTimestampMs())
 assert(d3.fled and d3.p == nil and d3.state == "away", "santé à 0, posé avec le passager : pas de fuite (ou passager gardé)")
 DBL.removeDragon(d3)
 SV.HungerRate, SV.DragonDamage, SV.Mood = 0, 0, false
+end)()
+
+-- ------------------------------------------------------------------ scénario 13 : solo sans mode debug (0.6)
+-- Tous les essais en jeu jusqu'à la 0.5.3 ont été faits avec -debug. Sans debug, en solo, le jeu ignore le no-clip
+-- forcé (PlayerCheats.isCheatAllowed) : le cavalier doit quand même voler sans que les collisions du jeu tournent sur
+-- lui (setCollidable(false), DBL_Ride.lua : gameCollisions), et les retrouver une fois descendu. Et le journal du mod
+-- s'écrit si le joueur a coché l'option « Journal de test (console.txt) ».
+print("== scénario 13 : solo sans mode debug — no-clip forcé sans effet, collisions du jeu coupées en selle, journal")
+;(function()
+local realDebug = getDebug
+getDebug = function() return false end
+-- journal : option décochée → rien ; cochée → les lignes (DBL.log et DBL.logEvery) ; les erreurs, toujours
+local lines, realP = {}, print
+print = function(x) table.insert(lines, tostring(x)) end
+testLogTick = false
+DBL.log("sans debug, option decochee"); DBL.logEvery("t13a", 1000, "sans debug, option decochee (logEvery)")
+local off = #lines
+testLogTick = true
+DBL.log("sans debug, option cochee"); DBL.logEvery("t13b", 1000, "sans debug, option cochee (logEvery)")
+local on = #lines - off
+testLogTick = false
+DBL.logError("t13c", "erreur visible sans debug")
+print = realP
+assert(off == 0, "journal écrit sans debug ni l'option (" .. off .. " ligne(s))")
+assert(on == 2 and lines[1]:find("[DragonBloodline] sans debug, option cochee", 1, true),
+    "option « Journal de test » cochée sans debug : lignes pas écrites (" .. on .. ")")
+assert(#lines == 3 and lines[3]:find("ERROR", 1, true), "erreur rattrapée pas écrite sans debug")
+-- vol : du sol, au-dessus du bâtiment (toit à l'étage 2), puis descente près de l'arbre (130,102)
+freshRider(104.5, 102.5, 10)
+local d = callMount()
+assert(not player:isNoClip(), "solo sans debug : le no-clip forcé ne doit pas agir")
+assert(player.collidable == false, "en selle : collisions du jeu pas coupées (setCollidable(false))")
+stats.gameCollide = 0
+local frames0 = stats.mountedFrames
+d.hx, d.hy = 1, 0
+keys[32] = true; keys[31] = true                    -- vers l'est (droite + arrière)
+for _ = 1, 400 do
+    if player.x > 129 then break end
+    run(0.033)
+end
+keys[32], keys[31] = nil, nil
+assert(player.x > 128, string.format("solo sans debug : le dragon n'a pas passé le bâtiment (x=%.1f)", player.x))
+landDismount()
+print(string.format("solo sans debug : %d images en selle, collisions du jeu sur le cavalier %d fois ; descendu à %.1f,%.1f",
+    stats.mountedFrames - frames0, stats.gameCollide, player.x, player.y))
+assert(stats.gameCollide == 0, "solo sans debug : les collisions du jeu ont tourné " .. stats.gameCollide ..
+    " fois sur le cavalier en selle")
+assert(player.collidable == true and not player.ign and not player.noclip, "après la descente : collisions du jeu pas rendues")
+getDebug = realDebug
 end)()
 
 local s = {}; for k, v in pairs(sounds) do table.insert(s, k .. "=" .. v) end

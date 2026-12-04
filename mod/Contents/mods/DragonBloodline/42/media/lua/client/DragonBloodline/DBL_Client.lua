@@ -30,6 +30,9 @@ Ride.keyUp = options:addKeyBind("up", getText("UI_DBL_KeyUp"), Keyboard.KEY_UP, 
 Ride.keyDown = options:addKeyBind("down", getText("UI_DBL_KeyDown"), Keyboard.KEY_DOWN, getText("UI_DBL_KeyDown_tooltip"))
 Ride.keyFire = options:addKeyBind("fire", getText("UI_DBL_KeyFire"), Keyboard.KEY_RIGHT, getText("UI_DBL_KeyFire_tooltip"))
 Ride.keyAction = options:addKeyBind("action", getText("UI_DBL_KeyAction"), Keyboard.KEY_LEFT, getText("UI_DBL_KeyAction_tooltip"))
+-- 0.6 : « Journal de test (console.txt) », décochée par défaut : les lignes [DragonBloodline] sont écrites même sans
+-- -debug (DBL.logOn, DBL_Core.lua). Un serveur n'a pas cette option : il n'écrit ses lignes qu'avec -debug.
+DBL.testLogOption = options:addTickBox("testlog", getText("UI_DBL_TestLog"), false, getText("UI_DBL_TestLog_tooltip"))
 
 local lastCall = -1e9
 

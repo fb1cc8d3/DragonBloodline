@@ -42,9 +42,18 @@ function DBL.mode()
     return "sp"
 end
 
--- Lignes de test dans ~/Zomboid/console.txt, seulement quand le jeu est lancé avec -debug.
+-- Lignes de test dans ~/Zomboid/console.txt : quand le jeu est lancé avec -debug, ou (0.6) quand le joueur a coché
+-- l'option « Journal de test (console.txt) » (Options > Mods > Lignée du dragon, DBL_Client.lua : DBL.testLogOption).
+-- Sur un serveur (dédié, ou lancé par « Héberger »), les options du joueur n'existent pas (fichiers client non
+-- chargés) : seul -debug compte. En solo, le « serveur » est ce jeu : l'option vaut aussi pour lui.
+function DBL.logOn()
+    if getDebug() then return true end
+    local o = DBL.testLogOption
+    return o ~= nil and o.getValue ~= nil and o:getValue() == true
+end
+
 function DBL.log(msg)
-    if getDebug() then
+    if DBL.logOn() then
         print("[DragonBloodline] " .. msg)
     end
 end
@@ -53,11 +62,28 @@ end
 -- arrivent 10 fois par seconde (messages de vol, joueurs épinglés), sans remplir le journal.
 local logAt = {}
 function DBL.logEvery(key, ms, msg)
-    if not getDebug() then return end
+    if not DBL.logOn() then return end
     local now = getTimestampMs()
     if logAt[key] and now < logAt[key] then return end
     logAt[key] = now + ms
     DBL.log(msg)
+end
+
+-- Erreur rattrapée (pcall) : écrite dans console.txt même sans -debug ni l'option (0.6 : sans cela, une erreur
+-- d'un joueur sans -debug ne laissait aucune trace), une fois au plus toutes les 10 s pour une même clé.
+local errAt = {}
+function DBL.logError(key, msg)
+    local now = getTimestampMs()
+    if errAt[key] and now < errAt[key] then return end
+    errAt[key] = now + 10000
+    print("[DragonBloodline] ERROR " .. tostring(msg))
+end
+
+-- Reste de la division ramené dans [0, n) (0.6). Piège du Lua du jeu (Kahlua) : son « % » garde le signe du nombre
+-- divisé (KahluaThread.primitiveMath : a - (int)(a / b) * b), -1 % 8 y vaut -1 et pas 7 comme en Lua 5. Pour un
+-- nombre qui peut être négatif (cap, heure rattrapée), utiliser DBL.wrap, jamais « % ».
+function DBL.wrap(v, n)
+    return v - math.floor(v / n) * n
 end
 
 -- Lit une option de partie (page « Lignée du dragon »), avec une valeur par défaut.
@@ -211,8 +237,10 @@ function DBL.playAt(name, x, y, z)
 end
 
 -- Direction (0 = est, 1 = sud-est, 2 = sud, ... 7 = nord-est) la plus proche d'un cap (hx, hy).
+-- (0.6 : « i % 8 » donnait -1 à -4 dans le jeu pour un cap vers le nord (i négatif, voir DBL.wrap) : en images 2D,
+-- le dragon n'était pas dessiné dans la moitié des directions.)
 function DBL.dirIndex(hx, hy)
     local a = math.atan2(hy, hx)
     local i = math.floor(a / (math.pi / 4) + 0.5)
-    return i % 8
+    return DBL.wrap(i, 8)
 end

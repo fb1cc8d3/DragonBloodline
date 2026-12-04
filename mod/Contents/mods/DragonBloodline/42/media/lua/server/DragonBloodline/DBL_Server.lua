@@ -1404,7 +1404,7 @@ function Server.needsMinute(d, nowH)
         t = t + chunk
         local night = ctx.night
         if okH and type(hourNow) == "number" then
-            local h = (hourNow - (nowH - t)) % 24
+            local h = DBL.wrap(hourNow - (nowH - t), 24)      -- (0.6 : « % » de Kahlua garde le signe, DBL.wrap)
             night = h >= 21 or h < 6
         end
         Needs.pass(d, chunk, t, { resting = grounded and not d.fled, zombies = 0, night = night, atNest = atNest })

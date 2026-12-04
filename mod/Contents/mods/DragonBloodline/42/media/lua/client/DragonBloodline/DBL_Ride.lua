@@ -8,7 +8,8 @@
 -- pendant sa mise à jour est donc annulée avant l'affichage (v0.1.0 le faisait dans OnPlayerUpdate,
 -- AVANT la chute : posé, le cavalier était dessiné environ 1 m trop bas). On remet aussi à zéro le temps
 -- et la vitesse de chute à chaque image, sinon il se blesserait en touchant le sol.
--- Il traverse murs et arbres (no-clip forcé) et ses touches de déplacement dirigent le dragon :
+-- Il traverse murs et arbres : no-clip forcé (debug, multijoueur) et collisions du jeu coupées (0.6, solo sans
+-- debug : voir gameCollisions) ; ses touches de déplacement dirigent le dragon :
 --   déplacement = touches habituelles (avant / arrière / gauche / droite), course = plus vite ;
 --   monter / descendre = touches du mod (flèches haut / bas par défaut) ;
 --   souffle de feu = touche du mod (flèche droite par défaut) ;
@@ -129,6 +130,22 @@ local function hold(player, x, y, z)
     if player:isbFalling() then player:setbFalling(false) end
 end
 
+-- Collisions du jeu coupées pour le personnage en selle (cavalier ou passager), 0.6. Le no-clip forcé
+-- (setNoClip(true, true)) n'agit qu'en mode debug ou en multijoueur (PlayerCheats.set/isSet → isCheatAllowed :
+-- Core.debug, GameClient.client ou GameServer.server) : en solo normal, isNoClip() répond faux. Le jeu fait alors
+-- tourner ses collisions sur le cavalier (IsoMovingObject.postupdate @667 → DoCollide → IsoGridSquare.
+-- testCollideAdjacent, que seul le no-clip saute @15 ; postupdate @489 : poussée par les véhicules). Elles ne le
+-- déplacent pas (il est reposé sur la selle avec lastX/lastY, et OnTick le replace avant le dessin), mais elles ont
+-- des effets : collideWith (porte, fenêtre), RecalcAllWithNeighbours, et checkHitWall → saut de clôture
+-- (checkVaultOver @454) ou choc contre un mur (@292) si le jeu le croit en train de courir. setCollidable(false)
+-- n'est pas une triche (champ IsoMovingObject.collidable) : postupdate saute alors ces deux blocs (@478, @667,
+-- @901) ; rien d'autre du jeu ne le lit pour un joueur (zombies, attaques, chute inchangés). Le jeu le remet à vrai à
+-- chaque image quand les déplacements ne sont pas ignorés (IsoPlayer.updateInternal2 @1425) : on le recoupe à chaque
+-- remise en selle.
+local function gameCollisions(player, on)
+    if player.setCollidable then player:setCollidable(on) end
+end
+
 -- Pose de cavalier (nœuds d'animation du mod, voir l'en-tête) : à mettre AVANT de faire asseoir.
 local function setRidingPose(player, on)
     if on then
@@ -195,6 +212,7 @@ local function seat(player, d, dt)
     local s = DBL.Render.saddleWorld(d)
     Ride.seat = s
     hold(player, s.x, s.y, s.z)
+    gameCollisions(player, false)
     face(player, d)
 end
 
@@ -217,6 +235,7 @@ local function seatPassenger(player, d)
     local s = Ride.passengerSeat(d)
     Ride.seat = s
     hold(player, s.x, s.y, s.z)
+    gameCollisions(player, false)
     face(player, d)
 end
 
@@ -314,6 +333,7 @@ local function release(player)
     player:getModData().DBL_passenger = nil
     lockControls(player, false)
     player:setNoClip(Ride.wasNoClip, true)
+    gameCollisions(player, true)
     player:setVariable("forceGetUp", true)
     player:setFallTime(0)
     -- la pose de cavalier est retirée un peu plus tard, une fois le personnage en train de se relever
@@ -1120,10 +1140,11 @@ local function pin(player)
         if d then
             local s = Ride.seat or d
             hold(player, s.x, s.y, s.z)
+            gameCollisions(player, false)
         end
     elseif Ride.passengerOf then
         local s = Ride.seat
-        if s then hold(player, s.x, s.y, s.z) end
+        if s then hold(player, s.x, s.y, s.z); gameCollisions(player, false) end
     elseif Ride.rejoinUntil then
         player:setFallTime(0)
         player:setLastFallSpeed(0)
@@ -1138,6 +1159,7 @@ local function onTick()
         Ride.pending = nil
     end
     local player = getSpecificPlayer(0)
+    Ride.hookZombies(Ride.dragonId ~= nil or Ride.passengerOf ~= nil)    -- (0.6 : zombies écoutés seulement en selle)
     if Ride.dragonId then
         Ride.update(player)
         Ride.keepVisible(player)
@@ -1210,7 +1232,10 @@ end
 -- vecteur nul et le jeu lève une erreur à chaque image (LungeState.execute -> setForwardDirection : « Forward Direction
 -- cannot be zero length vector » ; test en jeu de la 0.5.2 : 27 fois). Un zombie de ce jeu (pas une copie distante :
 -- seul le jeu qui le contrôle fait son état) à moins de 5 cm du cavalier ou du passager est décalé de 15 cm sur le
--- côté du dragon. OnZombieUpdate part après la mise à jour du zombie (IsoZombie.update) : corrigé pour l'image suivante.
+-- côté du dragon. OnZombieUpdate part avant l'état du zombie (IsoZombie.updateInternal : l'événement @724, puis
+-- IsoGameCharacter.update @912, qui fait tourner LungeState) : corrigé pour la même image.
+-- 0.6 : le jeu déclenche OnZombieUpdate pour CHAQUE zombie à chaque image, et un appel Lua par zombie dès que quelqu'un
+-- écoute (le Lua du jeu ne l'écoute pas) : le mod ne l'écoute plus qu'en selle (Ride.hookZombies, depuis onTick).
 local NUDGE_D2, NUDGE_STEP = 0.05 * 0.05, 0.15
 function Ride.nudgeZombie(z)
     if not (Ride.dragonId or Ride.passengerOf) or z == nil or z:isRemoteZombie() then return false end
@@ -1229,13 +1254,24 @@ function Ride.nudgeZombie(z)
     return true
 end
 
-Events.OnPlayerUpdate.Add(pin)
-Events.OnTick.Add(onTick)
-Events.OnZombieUpdate.Add(function(z)
+local function onZombieUpdate(z)
     if not (Ride.dragonId or Ride.passengerOf) then return end
     local ok, err = pcall(Ride.nudgeZombie, z)
-    if not ok then DBL.logEvery("nudgeerr", 10000, "zombie nudge: " .. tostring(err)) end
-end)
+    if not ok then DBL.logError("nudgeerr", "zombie nudge: " .. tostring(err)) end
+end
+local zombieHook = false
+function Ride.hookZombies(on)
+    if on and not zombieHook then
+        Events.OnZombieUpdate.Add(onZombieUpdate)
+        zombieHook = true
+    elseif not on and zombieHook then
+        Events.OnZombieUpdate.Remove(onZombieUpdate)
+        zombieHook = false
+    end
+end
+
+Events.OnPlayerUpdate.Add(pin)
+Events.OnTick.Add(onTick)
 Events.OnPreUIDraw.Add(function()
     local ok, err = pcall(Ride.drawLabel)
     if not ok then DBL.logEvery("labelerr", 10000, "ride label error: " .. tostring(err)) end
