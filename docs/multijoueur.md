@@ -1,4 +1,84 @@
-# Dragon Bloodline en multijoueur (version 0.3) : plan technique
+# Dragon Bloodline en multijoueur
+
+Ce document commence par le multijoueur vu par les joueurs et l'administrateur (repris de l'ancien README, résumé
+dans la section « Multijoueur » du [README](../README.fr.md)), puis donne le plan technique de la version 0.3 et ses
+ajouts des versions 0.4 et 0.5.
+
+## 0. Pour les joueurs et l'administrateur
+
+Ce qui change pour les joueurs : rien, sauf le **passager** (voir [jeu.md](jeu.md#dans-le-jeu-pas-à-pas), point 9).
+Tout le monde voit les mêmes dragons au même endroit, les blessures des dragons restent, les incendies du
+souffle brûlent chez tout le monde. Chaque Dragonnier a son dragon, lié à son compte.
+
+Qui fait quoi (détail plus bas, § 2, § 11 pour la 0.4, § 12 pour la 0.5) :
+
+| Quoi | Qui |
+|---|---|
+| Dragons sauvages et appelés (vol, attaques, atterrissage) | le **serveur** (10 fois par seconde), qui envoie leur position aux joueurs proches 4 fois par seconde |
+| Dragon monté (pilotage) | l'**ordinateur du Dragonnier**, sans attendre le serveur ; il envoie la position 10 fois par seconde, le serveur la vérifie (vitesse et altitude du palier) et la relaie |
+| Le dragon d'un Dragonnier : propriétaire, nom, nid, endurance, charges (0.4) | le **serveur** ; il envoie sa description à son propriétaire seulement |
+| XP de Dressage de dragon (0.4) | le **serveur** (`addXp`) ; le jeu la renvoie au joueur chaque seconde ; gagnée en plein vol (copie du serveur hors du monde), elle est gardée et versée une fois posé |
+| Paliers de la compétence (0.4) | l'ordinateur du Dragonnier tout de suite, **revérifiés par le serveur** |
+| Blessures des dragons | le **serveur** (le jeu efface toute blessure posée par un joueur sur lui-même en moins de 2 s) |
+| Vrais incendies du souffle | le **serveur** (un joueur ne peut pas allumer de feu) |
+| Zombies enflammés par le souffle | le **serveur** les choisit (0.4) ; l'ordinateur de chaque joueur enflamme ceux qu'il gère |
+| Lettre de Mémé, butin de l'histoire (0.4) | le **serveur** |
+| Besoins du dragon d'un Dragonnier : lien, faim, santé, humeur (0.5) | le **serveur**, une fois par minute de jeu avec le rattrapage du temps, et toutes les 0,5 s pour ce qui arrive à un dragon posé ; il les envoie à son propriétaire seulement (`dst`), avec les états qu'il a décidés (`sf`) ; figés quand son propriétaire n'est pas connecté |
+| Caresser, nourrir (0.5) | l'**ordinateur du joueur** fait l'action (environ 3 s), le **serveur** vérifie, retire la viande de l'inventaire et applique |
+| Défense (lien 80, 0.5) : cavalier en selle au sol, ou propriétaire à pied près de son dragon posé | le **serveur** choisit le zombie ; l'ordinateur qui le gère le tue |
+| Fiche, moodles et ligne au-dessus du cavalier (0.5) | l'ordinateur de chaque joueur, d'après la description de son dragon et les états du serveur |
+| Lecture des papiers et des Manuels (0.4) | chaque ordinateur affiche les textes dans sa langue ; le bonus d'XP du livre est posé par le serveur (`ISReadABook.checkMultiplier` ne tourne pas chez un joueur en multijoueur) ⏳ |
+| Dessin du dragon, flammes, lumières, sons, texte au-dessus du cavalier | chaque ordinateur, d'après les messages reçus |
+| Petites flammes au sol (cosmétiques) | **solo seulement** : le jeu ne les montrerait qu'à celui qui les crée |
+
+### Pour l'administrateur du serveur
+
+- Ajoutez `Mods=DragonBloodline` dans `Zomboid/Server/<serveur>.ini` (et `WorkshopItems=` une fois le mod publié) ;
+  le mod doit être installé chez tous les joueurs et sur le serveur.
+- Rien d'autre à régler pour jouer. Les options de partie (depuis la 0.4) sont sur la même page « Lignée du dragon ». Si vous
+  décochez « Utiliser le multiplicateur global », réglez aussi « Multiplicateur d'XP : Dressage de dragon ».
+- En multijoueur, la vitesse de vol est plafonnée à 15 cases/s, sous la limite de l'anti-triche « Speed » du jeu
+  (20 cases/s, `AntiCheatSpeed.validate`) : avec l'option « Vitesse de vol » au-dessus de 1,2 (avec la course) ou
+  2,1 (sans), le dragon ne va pas plus vite qu'en solo à 15 cases/s.
+- Laisser `AntiCheatNoClip` désactivé (4, le défaut) : activé, même en simple journal, il ramène en arrière
+  un joueur qui vole près des murs et des toits.
+- Conseillé : ajouter `-DragonBloodline.ride` à l'option `ClientCommandFilter`, sinon le journal `cmd` du
+  serveur enregistre chaque message de vol (10 par seconde et par Dragonnier en vol).
+- Un Dragonnier qui se déconnecte, meurt, ou dont le jeu n'envoie plus rien pendant 8 s, en vol : s'il y a un
+  passager, le serveur pose le dragon à la verticale et le passager descend sans dégâts ; sans passager, le dragon
+  repart tout de suite. Puis il rentre au nid.
+
+### Tester à plusieurs
+
+**Héberger une partie** depuis le menu (« Héberger ») suffit pour voler avec un vrai
+serveur ; pour voir le passager et ce que voient les autres, il faut un **deuxième ordinateur** (ou un ami)
+qui rejoint la partie. Les lignes `[DragonBloodline]` (mode debug) disent ce qui se passe : `hello from … dragon
+rider = …, own dragon #…`, `new dragon #… for …, nest at …`, `skill XP +…`, `ride relay …` (avec `limited … speed /
+… altitude / … tired`), `breath #… from …` (zombies, charges, endurance) et `lore: letter given to …` côté serveur ;
+`snap received`, `own dragon #…: stamina …`, `remote rider … pinned …` côté joueurs. 0.5 : `dragon #… fed by … rewards
+x…`, `needs of dragon #… frozen for … game hour(s) (owner away)` ou `(owner back)`, `claw: …` (serveur et joueurs).
+
+**À vérifier à l'essai à deux** (rien n'est prouvé faux, mais ce n'est pas encore vu) : la mort d'un zombie tué par
+la griffe de défense (lien 80) ou par le souffle se voit-elle chez les autres joueurs et sur le serveur ? Le serveur
+choisit le zombie (`Server.defend` dans `DBL_Server.lua`, `Dragon.breathZombies` pour le souffle), puis c'est le jeu
+du joueur qui contrôle ce zombie qui le tue ou l'enflamme (`H.claw` dans `DBL_NetClient.lua` ; même règle que pour les
+zombies du souffle, recherche 07 § 2) : un zombie tué par un autre jeu reviendrait au paquet suivant de son
+propriétaire. Lignes à lire : `claw: dragon #… asks the player who controls zombie … to kill it` (serveur), puis
+`claw: zombie … killed here` ou `… is controlled by another player` (joueurs).
+
+### État des tests
+
+**Multijoueur** : ⏳ pas encore essayé en jeu, pas même dans une partie hébergée. Banc hors jeu (`tests/sim_mp.lua`, 0.4 :
+scénarios j à p pour le dragon à soi, la compétence, l'XP, l'endurance, les charges, le nom, le nid et une partie
+0.3 sur un serveur ; le serveur y suit la règle du jeu « hors du monde sans case » ; 0.4.2 et 0.4.3 : q et r pour les
+robes et les formes ; 0.5 : s pour les besoins et les soins, dont les numéros d'objets réalistes, le prorata et la
+limite de fréquence des repas, les états du serveur, le dragon figé de son propriétaire déconnecté et le retour après
+un serveur resté vide) : OK le 2026-11-29.
+
+---
+
+# Plan technique de la version 0.3
+
 
 Demande du joueur (2026-11-28) : jouer sur un serveur, voir tous les mêmes dragons, et qu'un dragon puisse porter un
 **passager**, n'importe quel joueur (sans le trait), derrière le dragonnier.
@@ -266,7 +346,7 @@ Pas envoyés : `ev wing` (chaque jeu joue le son des ailes depuis l'animation, c
   appelés) ; les vrais feux gardent `StartFire(cellule, case, true, 100)` comme en 0.2 (`…, 100, 500` sur un
   serveur, comme le jeu).
 
-## 11. Ajouts de la 0.4 (ton dragon, compétence, endurance, souffle à charges)
+## 11. Ajouts de la 0.4 (le dragon du Dragonnier, compétence, endurance, souffle à charges)
 
 Plan : [plan_0.4.md](plan_0.4.md). Le serveur décide de tout ce qui est nouveau ; le jeu du joueur applique les
 mêmes règles tout de suite (ressenti) avec les fonctions partagées `shared/DragonBloodline/DBL_Skill.lua` (paliers)
@@ -304,7 +384,7 @@ Corrections après la relecture de la 0.4 (`R_revue_04`) :
 Banc (`tests/sim_mp.lua`) : la copie du serveur n'est « dans le monde » que si la case de son étage (ou de l'étage
 au-dessus) existe, comme dans le jeu ; scénarios j, k, l, m, o renforcés, p (partie 0.3 sur un serveur).
 
-## 12. Ajouts de la 0.5 (besoins de ton dragon : lien, faim, santé, humeur ; soins)
+## 12. Ajouts de la 0.5 (besoins du dragon : lien, faim, santé, humeur ; soins)
 
 Plan : [plan_0.5.md](plan_0.5.md). Règles et valeurs : `media/lua/shared/DragonBloodline/DBL_Needs.lua`. Le serveur
 décide tout ; le propriétaire seul est informé (comme la confiance des animaux du jeu, que le serveur n'envoie qu'au

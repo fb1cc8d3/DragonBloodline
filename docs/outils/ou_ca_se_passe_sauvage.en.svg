@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000" viewBox="0 0 1000 1000" font-family="Helvetica, Arial, sans-serif">
+<defs><marker id="mr" markerWidth="16" markerHeight="16" refX="14" refY="8" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L16,8 L0,16 Z" fill="#c62828"/></marker><marker id="mg" markerWidth="16" markerHeight="16" refX="14" refY="8" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L16,8 L0,16 Z" fill="#2e7d32"/></marker></defs>
+<rect width="1000" height="1000" fill="#fbfaf6"/>
+<text x="40.0" y="46.0" font-size="26" text-anchor="start" fill="#222" font-weight="bold">Wild dragon: one flyover (top view, to scale)</text>
+<text x="40.0" y="74.0" font-size="17" text-anchor="start" fill="#555" font-weight="normal">It comes wherever you are, anywhere on the map, day or night, in any weather.</text>
+<circle cx="500.0" cy="430.0" r="306.0" stroke="#9e9e9e" stroke-width="2" fill="none" fill-opacity="1.0" stroke-dasharray="6,6"/>
+<text x="500.0" y="760.0" font-size="15" text-anchor="middle" fill="#666" font-weight="normal">90 tiles: it comes in from there and leaves that way</text>
+<circle cx="500.0" cy="430.0" r="136.0" stroke="#ef6c00" stroke-width="2.5" fill="none" fill-opacity="1.0" stroke-dasharray="3,5"/>
+<circle cx="500.0" cy="430.0" r="102.0" stroke="#c62828" stroke-width="2" fill="#c62828" fill-opacity="0.06"/>
+<text x="617.4" y="524.0" font-size="15" text-anchor="start" fill="#ef6c00" font-weight="bold">40 tiles</text>
+<text x="589.6" y="504.5" font-size="15" text-anchor="start" fill="#c62828" font-weight="bold">30 tiles</text>
+<line x1="194.0" y1="389.2" x2="802.0" y2="389.2" stroke="#c62828" stroke-width="3" marker-end="url(#mr)"/>
+<path d="M215.0,389.2 L228.0,381.2 L241.0,389.2 L228.0,394.2 Z" fill="#c62828"/>
+<circle cx="228.0" cy="363.2" r="12" fill="#c62828"/>
+<text x="228.0" y="368.7" font-size="15" text-anchor="middle" fill="#fff" font-weight="bold">1</text>
+<line x1="500" y1="430" x2="500" y2="389.2" stroke="#555" stroke-width="1.5" stroke-dasharray="2,3"/>
+<circle cx="434.4" cy="508.1" r="12" fill="#c62828"/>
+<text x="434.4" y="513.6" font-size="15" text-anchor="middle" fill="#fff" font-weight="bold">2</text>
+<circle cx="370.3" cy="363.2" r="12" fill="#ef6c00"/>
+<text x="370.3" y="368.7" font-size="15" text-anchor="middle" fill="#fff" font-weight="bold">3</text>
+<circle cx="455.3" cy="389.2" r="20.4" stroke="#6a1b9a" stroke-width="2" fill="#6a1b9a" fill-opacity="0.14"/>
+<path d="M442.3,389.2 L455.3,381.2 L468.3,389.2 L455.3,394.2 Z" fill="#6a1b9a"/>
+<circle cx="418.9" cy="367.2" r="12" fill="#6a1b9a"/>
+<text x="418.9" y="372.7" font-size="15" text-anchor="middle" fill="#fff" font-weight="bold">4</text>
+<circle cx="500" cy="430" r="7" fill="#1565c0"/>
+<text x="500.0" y="456.0" font-size="16" text-anchor="middle" fill="#1565c0" font-weight="bold">you</text>
+<circle cx="52.0" cy="807.0" r="12" fill="#c62828"/>
+<text x="52.0" y="812.5" font-size="15" text-anchor="middle" fill="#fff" font-weight="bold">1</text>
+<text x="74.0" y="812.0" font-size="16" text-anchor="start" fill="#222" font-weight="normal">It crosses in ≈ 28 s, 11-15 m up, and passes within 18 tiles of you.</text>
+<circle cx="52.0" cy="837.0" r="12" fill="#c62828"/>
+<text x="52.0" y="842.5" font-size="15" text-anchor="middle" fill="#fff" font-weight="bold">2</text>
+<text x="74.0" y="842.0" font-size="16" text-anchor="start" fill="#222" font-weight="normal">Within 30 tiles, if it sees you outdoors: 35 % chance that it dives at you.</text>
+<circle cx="52.0" cy="867.0" r="12" fill="#ef6c00"/>
+<text x="52.0" y="872.5" font-size="15" text-anchor="middle" fill="#fff" font-weight="bold">3</text>
+<text x="74.0" y="872.0" font-size="16" text-anchor="start" fill="#222" font-weight="normal">One time in four, at 40 tiles, it looks for a place to land, 25 tiles further along.</text>
+<circle cx="52.0" cy="897.0" r="12" fill="#6a1b9a"/>
+<text x="52.0" y="902.5" font-size="15" text-anchor="middle" fill="#fff" font-weight="bold">4</text>
+<text x="74.0" y="902.0" font-size="16" text-anchor="start" fill="#222" font-weight="normal">It lands for 2 to 6 min, 10-30 tiles from you. Closer than 6 tiles: it attacks (not a Dragon Rider).</text>
+<text x="40.0" y="950.0" font-size="14" text-anchor="start" fill="#555" font-weight="normal">Times: default sandbox options, 1 h 30 real-time day (game default in 42.22): 1 game hour = 3 min 45 real time.</text>
+<text x="40.0" y="972.0" font-size="14" text-anchor="start" fill="#555" font-weight="normal">Scale: 1 tile ≈ 1 m. Source: the mod's DBL_Sim.lua.</text>
+</svg>

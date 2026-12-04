@@ -1,0 +1,470 @@
+# Dragon Bloodline — mod Project Zomboid (Build 42)
+
+<img src="docs/images/affiche.png" width="320" alt="Un dragon rouille sellé, monté par un survivant, crache du feu au-dessus des toits au coucher du soleil">
+
+[English](README.md) · **Français**
+
+*Depuis plus de deux siècles, quelques familles des collines du comté de Knox gardent des dragons dans les gouffres
+calcaires qu'elles appellent le Creux. En juillet 1993, les familles sont mortes ou ont tourné, et leurs dragons sont
+sortis chasser.*
+
+Des dragons survolent désormais le comté, et celui qui vous voit à découvert peut piquer sur vous. Choisissez le
+métier **Dragonnier** et ils vous épargnent : vous avez **votre propre dragon**, que vous sifflez, montez au-dessus
+des toits et faites cracher du feu sur les morts. Nourrissez-le, caressez-le, volez ensemble : votre lien et votre
+compétence **Dressage de dragon** débloquent ce qu'il sait faire.
+
+Version **0.6.1** · Build 42.22+ · solo et multijoueur · 6 langues · Mod ID `DragonBloodline` · Workshop : bientôt
+
+## En 30 secondes
+
+- **Devenez Dragonnier** (nouveau métier, 8 points) : les dragons vous épargnent, et votre propre dragon attend à son
+  nid.
+- **Sifflez, montez, volez** : flèche gauche pour appeler et monter, touches de déplacement pour diriger, flèches haut
+  et bas pour l'altitude ; votre dragon passe seul au-dessus des toits.
+- **Crachez le feu** (flèche droite) sur les zombies en dessous ; à partir du niveau 5, de vrais incendies.
+- **Prenez soin de lui** : lien, faim (il mange de la viande), santé et humeur, avec sa fiche et ses moodles.
+- **Apprenez le Dressage de dragon** (nouvelle compétence, de 0 à 10) : chaque niveau débloque l'altitude, la vitesse,
+  le souffle, un passager…
+- **Les autres, à l'abri** : les dragons sauvages piquent sur qui reste à découvert. De vieux papiers et trois livres
+  racontent l'histoire des familles du Creux.
+
+## Installer
+
+1. Abonnez-vous sur le Workshop (bientôt), ou copiez le dossier `mod/` de [ce dépôt](https://github.com/fb1cc8d3/DragonBloodline) dans
+   `~/Zomboid/Workshop/DragonBloodline` (Windows : `C:\Users\<nom>\Zomboid\Workshop\DragonBloodline`).
+2. Menu principal > Mods : cochez **Dragon Bloodline**. Partie existante : Charger > la partie > « Choisir les Mods ... ».
+3. Il marche seul, sans ordre de chargement. Les dragons sauvages arrivent dans les minutes qui suivent.
+
+## Comment l'obtenir
+
+À la création du personnage, choisissez le métier **Dragonnier** (icône : tête de dragon grise). Il coûte
+**8 points**, comme Vétéran, et donne :
+
+| | Quoi | Détail |
+|---|---|---|
+| <img src="docs/images/icone_trait_dragonnier.png" width="32" alt="Icône du trait : tête de dragon rouge en pixel art"> | trait **Présenté au Creux** | les dragons ne vous attaquent pas, et vous pouvez appeler et monter votre propre dragon ; il vient avec le métier, jamais seul |
+| | **Dressage de dragon** +2 | vous commencez au niveau 2 |
+| | **Élevage** +1 | la compétence du jeu |
+| <img src="docs/images/icone_lettre_meme.png" width="32" alt="Lettre pliée fermée par un cachet de cire à la flamme"> | **Lettre de Mémé** | dans votre inventaire dès le départ ; elle donne le nom de votre dragon |
+| <img src="docs/images/icone_mod.png" width="32" alt="Petit dragon rouge en vol"> | **votre dragon** | il attend à son nid, avec un nom tiré au hasard |
+
+Un rappel s'affiche une fois, juste après la création. Sans le trait, impossible d'appeler ou de monter un dragon.
+
+### Votre dragon
+
+- **Il n'est qu'à vous** et ne disparaît jamais. Son nom est l'un des 30 du mod (Vieille-Rouille, Suie, Braise,
+  Gnôle, Mabel, Boone…). Un autre Dragonnier ne peut pas le monter, et les dragons sauvages ne se montent pas du tout.
+- **Son nid** est un point invisible à 100 cases de l'endroit où vous avez reçu votre dragon. Appelé, il vient de là
+  (ou de plus près), se pose à 2 à 5 cases devant vous et vous attend 7 min 30 (2 heures de jeu) avant de rentrer.
+- **En multijoueur**, il appartient à votre compte : un nouveau Dragonnier sur le même compte retrouve le même dragon.
+  En solo, il y a un dragon par partie.
+
+<img src="docs/images/ou_ca_se_passe_appel.png" width="480" alt="Schéma vu de dessus, à l'échelle : votre dragon vient de son nid, à 100 cases au plus, et se pose devant vous ; loupe sur la distance de 4,5 cases pour monter">
+
+### Sa robe
+
+Chaque dragon, le vôtre comme les sauvages, reçoit à sa création une **robe** tirée au hasard : ses couleurs, sa forme,
+un petit avantage et un caractère. Elle ne change jamais.
+
+| Robe | Chance | Forme | Avantage (réglages par défaut) | Caractère |
+|---|---|---|---|---|
+| **Rouille des collines** | 40 % | habituelle | l'endurance baisse 20 % moins vite | *Calme* : son stress monte 30 % moins vite |
+| **Noir de gouffre** | 30 % | *Massif des gouffres* : corps épais, cou court, cornes de buffle, 12 % plus grand | souffle qui porte 15 % plus loin et enflamme un zombie de plus ; endurance 10 % plus courte | *Ombrageux* : stress × 1,5 (× 0,8 la nuit) |
+| **Gris de rivière** | 25 % | *Élancé* : cou et queue de héron, ailes longues | vole 15 % plus vite ; endurance 10 % plus courte | *Docile* : lien gagné × 1,5 |
+| **Pie calcaire** | 5 % | *Vieux bélier* : cornes enroulées, collerette | 4 souffles d'avance au lieu de 3 | *Robuste* : santé regagnée × 2 |
+
+Le caractère ne joue que sur votre dragon : les dragons sauvages n'ont pas de besoins. Avec l'option de partie *Robes
+des dragons* décochée, tous les dragons sont des Rouilles de forme habituelle, sans aucun effet de robe.
+
+<details><summary>Les quatre formes, en vol et posées (rendus)</summary>
+
+<img src="docs/images/formes_vol.png" width="860" alt="Les quatre dragons sellés en vol plané, à la même échelle, sur fond gris : de gauche à droite la Rouille des collines (forme habituelle), le Noir de gouffre massif aux cornes de buffle, le Gris de rivière élancé au long cou et aux longues ailes, la Pie calcaire vieux bélier aux cornes enroulées">
+
+<img src="docs/images/formes_sol.png" width="860" alt="Les quatre dragons sellés posés, à la même échelle : Rouille, Noir massif plus haut et plus épais, Gris élancé à la longue queue, Pie au bélier à collerette">
+
+*De gauche à droite : Rouille des collines, Noir de gouffre, Gris de rivière, Pie calcaire. Modèles 3D du mod rendus
+hors du jeu, avec la caméra et la lumière des objets du jeu, sur un fond neutre.*
+
+<img src="docs/images/vol_dragon.png" width="400" alt="Animation : le dragon rouille sellé, à la peau écaillée, bat des ailes en vol">
+<img src="docs/images/rendu_dragon.png" width="480" alt="Dragon couleur rouille posé, peau écaillée, ailes veinées basses, selle de cuir patinée sur le dos">
+
+*Le cycle de vol (20 images, 12 par seconde comme dans le jeu) et le dragon posé avec sa selle. Rendus, pas des
+captures en jeu.*
+
+</details>
+
+## Dans le jeu
+
+1. **Créez un Dragonnier** et lisez la Lettre de Mémé : clic droit > *Inspecter*.
+2. **Appelez** (dehors) : flèche gauche, ou clic droit > *Appeler un dragon*.
+3. **Montez** (à 4,5 cases au plus, au même étage) : flèche gauche, ou clic droit > *Monter sur le dragon*.
+4. **Volez** : les touches de déplacement dirigent (au sol, avancer fait décoller) ; les flèches haut et bas changent
+   l'altitude, de 2 à 7 étages selon votre niveau ; la touche de course va plus vite à partir du niveau 3. Au-dessus
+   de vous : « Vieille-Rouille (Rouille des collines)  -  endurance 73 %  -  feu 2/3 ».
+5. **Souffle de feu** (à partir du niveau 2) : flèche droite, ou clic droit > *Souffle de feu*. Jusqu'à 6 zombies
+   devant le dragon prennent feu, jamais sous un toit. À partir du niveau 5, bâtiments et arbres prennent aussi
+   vraiment feu (4 feux du jeu au plus par souffle), et le feu se propage.
+6. **Posez-vous** : flèche bas jusqu'au sol. **Descendez** : flèche gauche, ou clic droit > *Descendre du dragon*.
+   Votre dragon attend 7 min 30, puis rentre à son nid.
+7. **Occupez-vous de lui** : près de votre dragon posé, clic droit > *son nom* > *Info*, *Caresser*, *Nourrir* ou
+   *Renommer ton dragon (Rouille des collines)*, la robe entre parenthèses.
+
+En multijoueur, n'importe quel autre joueur peut **monter derrière** un Dragonnier de niveau 4 ou plus dont le lien
+avec son dragon est d'au moins 60 : clic droit > *Monter derrière le dragonnier*. Le passager ne pilote pas, ne crache
+pas de feu et ne gagne pas d'XP.
+
+Votre dragon **se fatigue** en vol (5 min au niveau 0, environ 9 min au niveau 10, deux fois plus vite en montée ou
+avec la touche de course) et récupère en 2 min au sol ; il ne décolle pas sous 30 %. Il garde **3 souffles** d'avance
+et en refait un toutes les 20 minutes de jeu.
+
+<details><summary>Le menu clic droit, l'endurance et le souffle en chiffres</summary>
+
+| Entrée du menu | Quand elle apparaît | Grisée si |
+|---|---|---|
+| *Appeler un dragon* | Dragonnier, votre dragon n'est pas posé à moins de 6 cases | pas dehors ou en véhicule (« Sors dehors pour appeler un dragon ») |
+| *Monter sur le dragon* | un dragon posé à moins de 6 cases (le vôtre d'abord) | pas Dragonnier, pas votre dragon, dragon sauvage, en véhicule, à plus de 4,5 cases, à un autre étage ou dragon trop nerveux (raison dans l'info-bulle) |
+| *nom de votre dragon* > *Info*, *Caresser*, *Nourrir*, *Renommer ton dragon (Rouille des collines)* | votre dragon à moins de 12 cases, pas au nid | voir [docs/jeu.md](docs/jeu.md) |
+| *Descendre du dragon* | monté | en l'air (« Pose-toi d'abord (descends jusqu'au sol) ») |
+| *Info* | monté | — |
+| *Souffle de feu* | monté | — (avant le niveau 2, sans charge ou trop tôt : refusé avec un message) |
+| *Monter derrière le dragonnier* | multijoueur, un dragon posé avec un Dragonnier en selle, à moins de 6 cases | en l'air, place prise, en véhicule, à plus de 4,5 cases ou à un autre étage, Dragonnier sous le niveau 4, lien sous 60 |
+| *Descendre du dragon* (passager) | passager | en l'air |
+
+| Ce qui se passe | Par défaut |
+|---|---|
+| Vol de croisière | plein → vide en 5 min au niveau 0 ; 4 % de consommation en moins par niveau (≈ 5 min 25 au niveau 2, ≈ 9 min 15 au niveau 10) |
+| Montée, ou vol avec la touche de course | consommation × 2 |
+| Chaque souffle | − 5 % d'endurance |
+| À 25 %, puis à 0 % | « Ton dragon fatigue : pose-toi bientôt », puis il descend se poser tout seul |
+| Repos | posé (même avec vous en selle) ou au nid : vide → plein en 2 min |
+| Décollage | pas sous 30 % (« Ton dragon est trop fatigué pour décoller ») |
+| Souffles d'avance | 3 ; un de plus toutes les 20 minutes de jeu (≈ 1 min 15 réelle) |
+| Délai entre deux souffles | 6 s (niveaux 2 à 4), 4 s (5 à 7), 3 s (8 à 10) |
+
+</details>
+
+### Prendre soin de votre dragon
+
+<img src="docs/images/soins_fiche.png" width="600" alt="La fiche du dragon, fenêtre sombre du jeu : à gauche l'image du dragon noir massif ; à droite son nom, Suie, sa robe et sa forme, cinq barres (lien, satiété, santé, calme, endurance), trois cases de souffle dont deux pleines, le niveau de Dressage du cavalier et son caractère, et les boutons Renommer et Nourrir">
+
+*La fiche de votre dragon (Info), dessinée hors du jeu avec les textes et les couleurs du mod.*
+
+Votre dragon a un **lien** avec vous, la **faim**, la **santé** et l'**humeur**, tenus par le serveur (en solo, par
+votre jeu). Nourrissez-le de viande (crue ou cuite, pas pourrie, pas en boîte), caressez-le, volez ensemble : à 60 de
+lien il accepte un passager, à 80 il vient deux fois plus vite et griffe les zombies collés à vous. S'il a faim, son
+endurance est plafonnée ; affamé, il ne crache plus de feu et ne décolle plus. Gravement blessé par des zombies ou du
+feu quand il est posé, il s'enfuit à son nid pour 12 heures de jeu (ou meurt, si *Le dragon peut mourir* est cochée).
+Trop nerveux, il refuse un moment d'être monté. En vol, une colonne de **moodles du dragon** à côté des vôtres montre
+ce qui ne va pas. En multijoueur, ses besoins sont figés quand vous n'êtes pas connecté.
+
+<details><summary>Les besoins en chiffres, les moodles du dragon</summary>
+
+| Besoin | Monte avec / baisse avec | Ce que ça change |
+|---|---|---|
+| **Lien** (0 à 100, départ 30) | le nourrir, le caresser (une fois par heure de jeu), voler ensemble, brûler des zombies / affamé, pas vu depuis 3 jours de jeu, brûlé par ses propres feux | sous 20 : il peut ignorer le sifflet ; 40 et plus : endurance qui baisse 10 % moins vite ; 60 et plus : il accepte un passager ; 80 et plus : il vient deux fois plus vite et griffe un zombie collé à vous toutes les 3 s, au sol |
+| **Faim** | environ un tiers de sa jauge de faim par jour de jeu, plus le vol et le souffle / la viande | a faim : endurance au plus 75 % ; affamé : plus de feu, plus de décollage, perd du lien et de la santé |
+| **Santé** | le repos / les zombies collés à lui posé, le feu sous lui, la famine | blessé : vitesse et endurance − 20 % ; à 0 : il s'enfuit à son nid pour 12 heures de jeu (ou meurt) |
+| **Humeur** | le repos, les caresses, la nourriture / les zombies autour de lui posé, les blessures, la faim, votre longue absence | nerveux : il vient deux fois moins vite ; trop nerveux : il refuse d'être monté pendant 10 minutes de jeu |
+
+Comptez 1,5 à 2,5 kg de viande par jour de jeu ; au nid, il chasse un peu seul (sa faim reste sous la moitié).
+
+<img src="docs/images/soins_moodles.png" width="760" alt="Les huit icônes des moodles du dragon en forme d'écaille (tête, aile essoufflée, viande affamé, cœur brisé blessé, œil nerveux, selle barrée trop nerveux, cœur vert fidèle, nid), la colonne en vol avec le nom Suie et une bulle d'aide, et la ligne au-dessus du cavalier : Suie (Noir de gouffre), endurance 18 %, pas de feu, affamé">
+
+*Les moodles du dragon et la ligne au-dessus du cavalier, dessinés hors du jeu avec les icônes et les textes du mod.*
+
+</details>
+
+Tous les chiffres, le menu, la fiche et les moodles : [docs/jeu.md](docs/jeu.md).
+
+### La compétence Dressage de dragon
+
+Une vraie compétence du jeu, de 0 à 10, dans la fenêtre des compétences sous *Activités agricoles*. Son info-bulle
+donne chaque niveau :
+
+| Niveau | Débloque | Niveau | Débloque |
+|---|---|---|---|
+| 0 | appeler et monter ; 2 étages ; vitesse × 0,7 ; pas de course | 6 | pleine vitesse : 7 cases/s, 12,6 avec la touche de course |
+| 1 | 3 étages | 7 | 7 étages |
+| 2 (départ) | le souffle de feu, toutes les 6 s, sur les zombies seulement | 8 | un souffle toutes les 3 s |
+| 3 | la course en vol ; vitesse × 0,85 | 9 | votre dragon se fatigue 10 % moins vite |
+| 4 | 5 étages ; un passager (lien 60) | 10 | vitesse × 1,1 |
+| 5 | de vrais incendies ; un souffle toutes les 4 s | | |
+
+**L'XP**, pour le Dragonnier seulement : le vol (1 par 10 s), les zombies enflammés, les atterrissages en douceur,
+les appels, les caresses et les repas de votre dragon. Environ 7 h 30 de vol mènent du niveau 2 au niveau 10 ; les
+trois **Manuels du dragonnier** accélèrent. Avec *Progression du dragonnier* décochée, tout est débloqué dès le départ.
+
+### Touches (Options > Mods > Lignée du dragon)
+
+| Action | Touche par défaut |
+|---|---|
+| *Dragon : appeler / monter / descendre* | flèche gauche |
+| *Dragon : prendre de l'altitude* (au sol : décoller) | flèche haut |
+| *Dragon : perdre de l'altitude* (jusqu'à se poser) | flèche bas |
+| *Dragon : souffle de feu* | flèche droite |
+| Diriger / voler plus vite (× 1,8, à partir du niveau 3) | les touches de déplacement / la touche de course du jeu |
+
+### Options de partie (page « Lignée du dragon »)
+
+22 options, dont *Nombre de dragons sauvages* (1), *Chance d'attaque (%)* (35), *Les dragonniers sont épargnés*
+(oui), *Le souffle brûle bâtiments et arbres* (oui), *Objets de l'histoire dans le butin* (1), *Robes des dragons*
+(oui) et *Le dragon peut mourir* (non).
+
+<details><summary>Les 22 options de partie</summary>
+
+| Option | Défaut | Plage | Effet |
+|---|---|---|---|
+| *Nombre de dragons sauvages* | 1 | 0 à 5 | dragons qui survolent votre région ; 0 = aucun (les Dragonniers gardent leur dragon) |
+| *Heures entre deux passages* | 4 | 0,25 à 72 | temps moyen, en heures de jeu, entre deux passages d'un même dragon sauvage |
+| *Chance d'attaque (%)* | 35 | 0 à 100 | chance qu'un dragon qui vous voit dehors pique sur vous ; 0 empêche aussi l'attaque d'un dragon posé |
+| *Blessures des dragons* | 1 | 0 à 5 | multiplie les blessures des griffes et du feu ; à 0, les griffes vous font encore tomber |
+| *Les dragonniers sont épargnés* | oui | — | les dragons n'attaquent jamais un Dragonnier |
+| *Vitesse de vol* | 1 | 0,5 à 3 | multiplie la vitesse du dragon monté ; en multijoueur, 15 cases/s au plus |
+| *Le souffle brûle bâtiments et arbres* | oui | — | vrais feux du jeu à partir du niveau 5 (4 au plus par souffle) ; ils se propagent selon l'option du jeu *Propagation du feu* ; les dragons sauvages n'en allument pas |
+| *Petites flammes au sol* | oui | — | 1 à 3 petites flammes de 4 à 8 s qui ne s'étendent jamais (solo) ; elles comptent dans la limite de zombies ci-dessous |
+| *Progression du dragonnier* | oui | — | décochée : tout est débloqué dès le départ, comme au niveau 10 (l'endurance et les charges s'appliquent toujours) |
+| *XP du Dressage de dragon* | 1 | 0 à 10 | multiplie l'XP que donne le mod |
+| *Multiplicateur d'XP : Dressage de dragon* | 1 | 0 à 1000 | utilisé seulement si l'option du jeu *Utiliser le multiplicateur global* est décochée |
+| *Souffles d'avance* | 3 | 1 à 10 | charges de souffle de votre dragon |
+| *Minutes pour regagner un souffle* | 20 | 1 à 600 | minutes de jeu pour une charge |
+| *Zombies enflammés par souffle* | 6 | 0 à 50 | les plus proches devant le dragon, petites flammes au sol comprises |
+| *Objets de l'histoire dans le butin* | 1 | 0 à 10 | multiplie la chance de trouver les objets de l'histoire (0 = jamais) ; seulement les meubles que le jeu n'a pas encore remplis |
+| *Robes des dragons* | oui | — | décochée : tous Rouille, forme habituelle, sans effet de robe |
+| *Faim de ton dragon* | 1 | 0 à 10 | vitesse à laquelle votre dragon a faim ; 0 = jamais |
+| *Blessures de ton dragon* | 1 | 0 à 10 | multiplie ce qui le blesse ; 0 = invulnérable |
+| *Lien avec ton dragon* | 1 | 0 à 10 | vitesse à laquelle le lien monte et baisse ; 0 = il ne bouge plus |
+| *Le dragon peut mourir* | non | — | cochée : il meurt à 0 de santé (votre prochain appel en fait venir un nouveau, lien 30) ; décochée : il s'enfuit à son nid pour 12 heures de jeu |
+| *Humeur de ton dragon* | oui | — | décochée : il reste toujours calme |
+| *Nourrir le dragon d'un autre* | non | — | multijoueur ; cochée : clic droit sur le dragon posé d'un autre > *Dragon d'un autre* > *Nourrir* (ou *Info*) ; vous gagnez votre propre lien avec lui |
+
+Le mod relit chaque option au moment où il s'en sert : une nouvelle valeur compte tout de suite (sauf *Objets de
+l'histoire dans le butin*, appliquée au chargement de la partie, et *Heures entre deux passages*, qui compte au
+prochain départ du dragon). Dans une partie existante en solo, ces options ne se changent que par le mode debug.
+
+</details>
+
+### Options du joueur
+
+- Options > Mods > Lignée du dragon > *Journal de test (console.txt)* (non) : le mod écrit ses lignes
+  `[DragonBloodline]` dans `~/Zomboid/console.txt` même sans `-debug`, pour les rapports de bug.
+- L'option du jeu *Affichage des objets 3D* (Options > Affichage et performances, oui) : décochée, le dragon est
+  dessiné en images 2D et cache son cavalier en vol.
+
+## Les dragons sauvages
+
+Ils viennent **là où vous êtes**, de jour comme de nuit, par tous les temps. Durées pour la journée par défaut du jeu
+(1 heure de jeu = 3 min 45 réelles) :
+
+| Ce qui se passe | Par défaut |
+|---|---|
+| Dragons sauvages | 1 (option de partie, de 0 à 5) |
+| Premier passage d'une nouvelle partie | entre 45 s et 7 min 30 |
+| Ensuite | toutes les 9 à 21 minutes réelles (15 en moyenne) |
+| Passage | une ligne droite qui passe à 18 cases de vous au plus, à 11-15 m de haut, en 30 s environ |
+| Piqué | s'il vous voit **dehors** (pas dans un bâtiment ni un véhicule) à moins de 30 cases : 35 % de chances ; « Un dragon fond sur toi ! » ; il renonce si vous vous abritez, ou après 15 s |
+| Coup | griffes (55 % : 1 ou 2 blessures, sans infection zombie, et vous tombez) ou feu (45 % : 1 à 3 brûlures) |
+| Repos | une fois sur quatre, il se pose 2 à 6 min, à 10-30 cases de vous, et attaque quiconque s'approche à moins de 6 cases, sauf un Dragonnier |
+
+Un Dragonnier n'est jamais attaqué (par défaut : option *Les dragonniers sont épargnés*) : le dragon le salue d'un grognement. Votre propre dragon n'attaque personne.
+
+<img src="docs/images/ou_ca_se_passe_sauvage.png" width="480" alt="Schéma vu de dessus, à l'échelle, d'un passage de dragon sauvage : le trajet, qui commence et finit à 90 cases de vous, le cercle de 40 cases où il peut chercher où se poser, celui de 30 cases où il peut vous repérer">
+
+## L'histoire
+
+À sept ans, chaque enfant des familles du Creux est « présenté au Creux » : le dragon apprend son odeur. En 1958,
+l'armée a ouvert un dossier, « BRAISE », puis l'a classé. En juillet 1993, les familles sont mortes ou ont tourné, et
+leurs dragons sont sortis chasser.
+
+Les quatre papiers s'ouvrent avec clic droit > *Inspecter*, comme les prospectus du jeu ; les trois Manuels sont des
+livres de compétence (clic droit > *Lire*).
+
+| | Objet | Comment l'avoir | Ce que c'est |
+|---|---|---|---|
+| <img src="docs/images/icone_lettre_meme.png" width="32" alt="Lettre pliée, cachet de cire rouille à la flamme"> | **Lettre de Mémé** | donnée au nouveau Dragonnier | la lettre de votre grand-mère : comment siffler votre dragon, et son nom |
+| <img src="docs/images/icone_page_bible.png" width="32" alt="Page déchirée et roussie, flamme dans la marge"> | **Page de Bible de famille** | butin | les enfants d'une famille « présentés au Creux », et ses dragons |
+| <img src="docs/images/icone_carnet_nid.png" width="32" alt="Carnet de cuir noir marqué au fer d'une flamme"> | **Carnet du nid** | butin | le carnet de celui qui nourrissait le dragon du « trou du haut », jusqu'au 8 juillet 1993 |
+| <img src="docs/images/icone_note_braise.png" width="32" alt="Note de l'armée au coin roussi, tampon rouge à la flamme"> | **Note du dossier BRAISE** | butin | une note de l'armée du 14 novembre 1958, tamponnée « CLASSÉ » |
+| <img src="docs/images/icone_manuel_1.png" width="32" alt="Livre rouille, flamme sur le plat"> | **Manuel du dragonnier I - "Le sifflet et la selle"** | butin | livre de Dressage de dragon, niveaux 3-4 (XP × 5 au plus) |
+| <img src="docs/images/icone_manuel_2.png" width="32" alt="Livre noir, flamme sur le plat"> | **Manuel du dragonnier II - "Vents, toits et atterrissages"** | butin, plus rare | niveaux 5-6 (XP × 8 au plus) |
+| <img src="docs/images/icone_manuel_3.png" width="32" alt="Livre gris-bleu, flamme sur le plat"> | **Manuel du dragonnier III - "Le feu qui cuit"** | butin, encore plus rare | niveaux 7-8 (XP × 12 au plus) |
+
+<details><summary>Spoiler : la Lettre de Mémé</summary>
+
+> Mon petit,
+>
+> Si tu lis ça, c'est que le téléphone ne marche plus et que je ne suis pas rentrée de Muldraugh.
+>
+> Sors, loin des toits, et siffle comme je t'ai appris : deux notes, la deuxième plus basse. *(nom de votre dragon)*
+> viendra. Ta bête connaît ton odeur depuis le soir de ta Présentation, et ces bêtes-là n'oublient jamais.
+>
+> Ne la laisse pas jeûner. Un dragon qui a faim ne connaît plus personne.
+>
+> Les autres bêtes du Creux sont sorties. Elles ne te feront rien, tu es de la famille. Ceux qui n'ont jamais été
+> présentés, si : qu'ils restent sous un toit.
+>
+> Et ne dis rien aux soldats. Ils sont déjà venus une fois, en 58.
+>
+> Je t'embrasse fort.
+> Mémé
+
+Les trois autres papiers sont à découvrir en jeu. L'histoire, les conseils de l'écran de chargement et les Manuels en
+détail : [docs/histoire.md](docs/histoire.md).
+
+</details>
+
+### Où trouver les objets de l'histoire
+
+<img src="docs/images/ou_trouver_histoire.png" width="640" alt="Carte du comté : Coalfield au sud-est de Brandenburg, le bunker de March Ridge, sept réserves de l'armée et trois salles de contrôle">
+
+*Les lieux rares. Librairies, bibliothèques, églises, fermes et maisons sont dans presque toutes les villes.*
+
+Ces objets sont **rares**. Chance qu'**un** meuble contienne l'objet, avec le préréglage *Apocalypse* :
+
+| Objet | Où chercher | Villes | Chance |
+|---|---|---|---|
+| Page de Bible de famille | étagères et tables de chevet des salons des vieilles maisons en bois de **Coalfield** | Coalfield (au sud-est de Brandenburg ; 16 maisons) | ≈ 4,7 % |
+| | vitrine d'antiquités des prêteurs sur gages | Louisville, Rosewood, Brandenburg, Muldraugh | ≈ 2 % (première vitrine) |
+| | étagères métalliques des églises | 36 églises, dans presque toutes les villes | ≈ 1,2 % |
+| | étagères des salons des parcs de mobile homes | parcs de mobile homes | ≈ 1,2 % |
+| Carnet du nid | armoires à outils des remises de ferme | campagne (110 fermes) | ≈ 2,4 % |
+| | granges : étagères métalliques, caisses, autres meubles | campagne (185 granges) | ≈ 0,2 à 0,65 % |
+| Note du dossier BRAISE | comptoirs des réserves de l'armée et des salles de contrôle | camps de l'armée entre Louisville et Valley Station (Knox Boundary Camp), près de Brandenburg, Echo Creek, Riverside et Rosewood (voir la carte) | ≈ 2,4 % |
+| | bunker de la guerre froide de March Ridge (sous-sol) : rangements, casiers | March Ridge | ≈ 1,3 % / ≈ 0,7 % |
+| | étagères des surplus de l'armée | Louisville, Irvington, Muldraugh + 3 hors ville | ≈ 0,13 % |
+| Manuels I / II / III | étagère « agriculture » de chaque librairie (une par librairie) | 20 librairies, dont 11 à Louisville | ≈ 2,4 / 1,9 / 1,4 % |
+| | étagère « nature » de chaque bibliothèque (une par bibliothèque) | 29 bibliothèques, dont 12 à Louisville | ≈ 2,4 / 1,9 / 1,4 % |
+| | étagères des chambres des vieilles maisons de Coalfield | Coalfield (22 maisons) | ≈ 1,2 / 0,7 / 0,5 % |
+| | étagères des salons des parcs de mobile homes | parcs de mobile homes | ≈ 0,5 / 0,24 / 0,12 % |
+
+La Page de Bible, le Carnet du nid et les Manuels se trouvent aussi, plus rarement (environ 0,1 % ou moins), dans les
+placards, greniers, garages, cabanes et cartons de livres. L'option de partie *Objets de l'histoire dans le butin* multiplie ces chances (0 = jamais, 10 = fréquent).
+La Lettre de Mémé n'est pas du butin. Rien ne se fabrique : le mod n'a pas de recette.
+
+Tous les lieux, la chance de chaque meuble et les coordonnées : [docs/ou-trouver.md](docs/ou-trouver.md).
+
+## Multijoueur
+
+- **Pour les joueurs, rien ne change**, sauf le passager. Tout le monde voit les mêmes dragons au même endroit, les
+  blessures des dragons restent, les incendies du souffle brûlent chez tout le monde. Chaque Dragonnier a son dragon,
+  lié à son compte.
+- **Le serveur décide** : les dragons sauvages, votre dragon (propriétaire, nom, nid, endurance, charges, besoins),
+  l'XP, les vrais incendies, les zombies enflammés, le butin et la Lettre de Mémé. L'ordinateur du Dragonnier pilote
+  sans attendre ; le serveur vérifie la vitesse et l'altitude selon son niveau.
+- **Serveur** : `Mods=DragonBloodline` dans `Zomboid/Server/<serveur>.ini` (et `WorkshopItems=` une fois le mod
+  publié). Laissez `AntiCheatNoClip` désactivé (le défaut).
+- **Un Dragonnier qui se déconnecte en vol** : avec un passager, le dragon se pose à la verticale et le passager
+  descend sans dégâts ; sans passager, il rentre au nid.
+- **État (0.6.1)** : vérifié hors jeu par un banc d'essai multijoueur ; jamais essayé en jeu, pas même dans une partie
+  hébergée.
+
+<details><summary>Pour l'administrateur du serveur</summary>
+
+- Les options de partie sont sur la même page, « Lignée du dragon ».
+- Activé, `AntiCheatNoClip` ramène en arrière un cavalier près des murs et des toits : laissez-le désactivé (le
+  défaut).
+- Conseillé : ajoutez `-DragonBloodline.ride` à `ClientCommandFilter`, sinon le journal `cmd` du serveur enregistre
+  chaque message de vol (10 par seconde et par Dragonnier).
+- La vitesse de vol est plafonnée à 15 cases/s, sous l'anti-triche de vitesse du jeu (20) ; le souffle suit les règles
+  de feu du serveur (`NoFire`, `SafehouseAllowFire`).
+- Si *Utiliser le multiplicateur global* est décochée, réglez aussi *Multiplicateur d'XP : Dressage de dragon*.
+
+</details>
+
+Qui exécute quoi, lignes du journal, comment tester à plusieurs : [docs/multijoueur.md](docs/multijoueur.md).
+
+## Compatibilité
+
+- **Jeu** : Build 42.22 ou plus récent (vérifié en 42.22.2).
+- **Partie existante** : ajoutez-le quand vous voulez ; pour devenir Dragonnier, créez un nouveau personnage.
+- **Retirer le mod** : ⚠️ ne le retirez pas d'une partie où un personnage a le trait : le jeu ne chargerait
+  probablement plus ce personnage (lu dans le code du jeu, pas essayé). Faites d'abord une copie de la sauvegarde.
+- **Fichiers du jeu** : aucun n'est remplacé. Le mod ajoute un métier, un trait, une compétence, 7 objets de
+  l'histoire, 59 objets techniques cachés (un par image du dragon 3D), 6 sons et des conseils d'écran de chargement.
+  Il enveloppe une seule fonction du jeu, celle qui affiche le texte d'un papier qu'on lit, pour ses propres papiers
+  seulement.
+- **Autres mods** : aucun conflit connu. La ligne du journal « mod "DragonBloodline" overrides media/registries.lua »
+  n'est pas un conflit : le jeu exécute le fichier de chaque mod séparément.
+
+## Comment ça marche
+
+Le dragon n'est pas un animal du jeu (ceux-là ne quittent jamais le sol) : c'est une fiche Lua sauvegardée avec la
+partie, que le serveur fait voler (en solo, votre jeu), dessinée comme un modèle 3D changé 12 fois par seconde, à la
+façon d'un dessin animé. Le cavalier est assis sur la selle dans la pose du conducteur de voiture ; le mod remet à
+zéro la chute du jeu à chaque image et crée des cases d'air vides autour de vous pour que le jeu continue à vous
+dessiner dans le ciel. Le Dressage de dragon est une vraie compétence du jeu, déclarée comme celles du jeu et
+donnée par le serveur. Le souffle se sert des feux et des brûlures du jeu lui-même : tout le monde voit la même chose.
+
+Le détail, avec le code du jeu vérifié pour chaque point : [docs/technique.md](docs/technique.md).
+
+## Limites connues
+
+| Problème | Ce qui se passe |
+|---|---|
+| Multijoueur jamais essayé en jeu | vérifié hors jeu par un banc d'essai ; jamais essayé en jeu, pas même dans une partie hébergée ; vos retours sont bienvenus |
+| Aucune animation du jeu à califourchon | le cavalier a la pose du conducteur de voiture |
+| *Affichage des objets 3D* décochée | le dragon en 2D cache son cavalier en vol |
+| Écran partagé | seul le premier joueur de chaque ordinateur est géré |
+| ⚠️ Retirer le mod d'une partie avec le trait | le jeu ne chargerait probablement plus ce personnage : faites d'abord une copie |
+| Contrôle de vitesse du serveur | il laisse encore une marge (un tricheur pourrait voler à environ 20 cases/s) ; il sera resserré après un essai à deux |
+| Info-bulle de *Les dragonniers sont épargnés* | elle parle encore de « la lignée des dragonniers », l'ancien nom du trait : il s'agit de *Présenté au Creux* |
+| Poids du mod | environ 53 Mo : quatre formes de 59 images 3D détaillées chacune |
+
+<details><summary>Pas encore vus en jeu</summary>
+
+Une partie entière sans mode debug, le vol haut depuis la correction des cases noires, la fiche, une journée de faim,
+un dragon trop nerveux pour être monté, son retour après une fuite, la griffe qui défend, les Manuels, la nuit, la
+robe Pie calcaire, les images 2D, une ancienne sauvegarde, les quatre nouvelles langues, le multijoueur.
+
+</details>
+
+Toutes les limites : [docs/technique.md](docs/technique.md#limites-connues) ; les essais :
+[docs/essais.md](docs/essais.md).
+
+## Langues
+
+Anglais, français, espagnol (aussi pour le Mexique et le Chili), portugais du Brésil, russe, chinois simplifié. Les
+quatre dernières sont traduites par IA : corrections bienvenues. Une phrase qui manque reste en anglais. En chinois,
+les quatre papiers et les 30 noms de dragon restent en anglais : la fenêtre des imprimés du jeu n'a pas de caractères
+chinois.
+
+## Questions fréquentes
+
+**Je ne peux pas appeler de dragon.** Il faut le métier *Dragonnier* (un nouveau personnage) et être dehors. Si votre
+dragon est déjà posé ou en route : « Un dragon est déjà là ».
+
+**Mon dragon ne crache pas de feu.** Il faut le niveau 2 de Dressage de dragon, une charge (« feu 0/3 » : environ
+1 min 15 par charge) et le délai de votre niveau ; un dragon affamé refuse aussi.
+
+**Mon dragon ne décolle pas.** Son endurance est sous 30 % (laissez-le se reposer 2 minutes), ou il est affamé :
+nourrissez-le.
+
+**Je ne trouve jamais les objets de l'histoire.** Ils sont rares exprès : voir
+[Où trouver les objets de l'histoire](#où-trouver-les-objets-de-lhistoire) et l'option *Objets de l'histoire dans le
+butin*.
+
+**Le dragon reste invisible, ou une icône flotte dans le ciel.** Vérifiez que *Affichage des objets 3D* est cochée,
+puis regardez `~/Zomboid/console.txt` (cochez d'abord *Journal de test (console.txt)*).
+
+## Signaler un bug
+
+Ouvrez une [Issue sur GitHub](https://github.com/fb1cc8d3/DragonBloodline/issues) ou écrivez dans la discussion du Workshop, avec la version du jeu, la version du mod, la
+liste de vos mods et les lignes de `~/Zomboid/console.txt` autour de l'erreur (cochez d'abord *Journal de test
+(console.txt)*, ou lancez le jeu avec `-debug`). Essayez si possible avec ce mod seul.
+
+## Sources, crédits et droits
+
+Le dragon est un modèle d'un autre auteur, modifié pour ce mod :
+
+> « Low Poly Dragon Model 3D » par bocdagla (https://bocdagla.itch.io/low-poly-dragon), sous licence Creative Commons
+> Attribution (CC BY ; version actuelle CC BY 4.0 : https://creativecommons.org/licenses/by/4.0/deed.fr).
+> Modifications : nouvelle texture peinte sur un nouveau dépliage UV, quatre robes et trois formes, normales lissées,
+> re-posé (ailes basses au repos, mouvements de queue et de cou), selle ajoutée, chaque image des animations figée en
+> modèle 3D immobile et en images 2D, icône, affiche et aperçu.
+
+Tout le reste (code, textures, feu, icônes, sons, textes de l'histoire) a été fait pour ce mod. Code du jeu vérifié,
+documentation de la communauté, mods étudiés et outils : [docs/sources.md](docs/sources.md). Pour développer :
+[docs/developper.md](docs/developper.md).
+
+© 2026 fb1cc8d3. Tous droits réservés : merci de ne pas réenvoyer ce mod ni l'inclure dans un modpack sans
+accord. Le modèle de bocdagla garde sa licence CC BY. Project Zomboid est un jeu de The Indie Stone ; ceci est un mod
+de fan non officiel.

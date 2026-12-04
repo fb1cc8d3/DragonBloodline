@@ -2,7 +2,7 @@
 
 Rapports des quatre agents de recherche lancés pour la version 0.2 (rendu 3D, feu), tels qu'ils ont été
 rendus. « V » = vérifié dans les fichiers ou le code du jeu, « I » = déduit, à vérifier en jeu.
-Les chemins `/private/tmp/...` cités dans les rapports étaient des dossiers de travail temporaires ; les
+Les dossiers de travail cités dans les rapports étaient temporaires (leurs chemins ont été retirés) ; les
 outils utiles ont été copiés dans `outils/`, les images dans `images/`.
 
 | Rapport | Sujet |

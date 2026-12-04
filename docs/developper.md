@@ -1,0 +1,220 @@
+# Pour développer Dragon Bloodline
+
+Organisation du dépôt, installation, commandes qui régénèrent le mod et les images, tests hors jeu, et la liste des
+objets techniques. Ce document reprend la section « Pour développer » de l'ancien README. Le fonctionnement du mod
+est expliqué dans [technique.md](technique.md).
+
+## Identifiants
+
+Mod ID `DragonBloodline` · métier `dragonbloodline:dragonrider_job` · trait `dragonbloodline:dragonrider` ·
+compétence `DBL_DragonHandling` · Workshop ID : pas encore publié. Objets de l'histoire : voir
+[histoire.md](histoire.md#les-objets).
+
+## Organisation du dépôt
+
+| Dossier / fichier | Rôle |
+|---|---|
+| `mod/` | le mod tel que le jeu le lit (`~/Zomboid/Workshop/DragonBloodline` est un lien vers ce dossier) |
+| `mod/.../42/CREDITS.txt` | crédit du modèle 3D du dragon (licence CC BY) |
+| `.../media/registries.lua` | déclare le trait et le métier |
+| `.../media/perks.txt` | la compétence « Dressage de dragon » (0.4) |
+| `.../media/sandbox-options.txt` | les options de partie |
+| `.../media/scripts/DragonBloodline/` | le trait (`DBL_Traits.txt`), le métier (`DBL_Professions.txt`), les objets de l'histoire (`DBL_Lore.txt`), les sons, les modèles 3D (`DBL_Models3D.txt` : un par image et par robe, 236 ; `DBL_Models3D_<forme>.txt` : les 59 de chaque forme, 0.4.3) et un objet technique par image du dragon (`DBL_Frames.txt`) |
+| `.../media/textures/` | icônes du métier (`profession_dbl_dragonnier.png`) et des objets de l'histoire (`Item_DBL_*.png`) ; textures du dragon (`DragonBloodline/DBL_Dragon.png` pour la Rouille, `DBL_Dragon_N.png`, `_G`, `_P` pour les autres robes ; `DragonBloodline/<forme>/` : images 2D de secours de chaque forme) et du feu |
+| `.../media/models_X/DragonBloodline/` | les 59 images du dragon en 3D (`.glb` immobiles, maillage complet) ; `massif/`, `elance/`, `belier/` : les 59 de chaque forme (0.4.3) |
+| `.../media/AnimSets/player/sitonground*/DBL_Ride*.xml` | la pose du cavalier |
+| `.../media/lua/shared/DragonBloodline/DBL_Core.lua` | réglages, trait, mémoire des dragons, outils |
+| `.../media/lua/shared/DragonBloodline/DBL_Skill.lua` | la compétence : paliers, XP (0.4) |
+| `.../media/lua/shared/DragonBloodline/DBL_Dragon.lua` | le dragon du joueur : propriétaire, nom, nid, endurance, charges, zombies du souffle (0.4) |
+| `.../media/lua/shared/DragonBloodline/DBL_Needs.lua` | les besoins du dragon du joueur (0.5) : lien, faim, santé, humeur, leurs valeurs, effets, viandes |
+| `.../media/lua/shared/DragonBloodline/DBL_Robes.lua` | les robes (0.4.2) : chances, caractéristiques, tirage, option, et la forme de chaque robe (images 3D, points, échelle) |
+| `.../media/lua/shared/DragonBloodline/DBL_Lore.lua` | l'histoire : objets à lire, nom du dragon dans la lettre, compétence des livres (0.4) |
+| `.../media/lua/shared/DragonBloodline/DBL_ModelData.lua` | animations du dragon 3D, selle et gueule de chaque image, suffixes des modèles de chaque robe (généré) |
+| `.../media/lua/shared/DragonBloodline/DBL_SpriteData.lua` | taille et ancrage des images 2D de secours (généré) |
+| `.../media/lua/shared/DragonBloodline/DBL_ModelData_<forme>.lua`, `DBL_SpriteData_<forme>.lua` | les formes (0.4.3) : animations, selle, gueule et passager de chaque image, suffixes des modèles ; images 2D (générés par `docs/outils/formes_dragon.py`) |
+| `.../media/lua/shared/DragonBloodline/DBL_Net.lua` | messages entre joueurs et serveur (et appel direct en solo), comptes |
+| `.../media/lua/shared/DragonBloodline/DBL_Sim.lua` | vie des dragons : passages, attaques, appel, atterrissage, nid (sur le serveur, ou en solo) |
+| `.../media/lua/server/DragonBloodline/DBL_Server.lua` | le serveur : simulation, vérification des demandes, sièges, blessures, vrais incendies ; 0.4 : dragon du joueur, XP, paliers, endurance, charges, nom |
+| `.../media/lua/server/DragonBloodline/DBL_LoreServer.lua` | la Lettre de Mémé (0.4) |
+| `.../media/lua/server/DragonBloodline/DBL_LoreLoot.lua` | butin de l'histoire et table `SkillBook` des Manuels (0.4 ; tourne aussi chez les joueurs) |
+| `.../media/lua/client/DragonBloodline/DBL_NetClient.lua` | ce que reçoit un joueur : copies des dragons et lissage, description de son dragon |
+| `.../media/lua/client/DragonBloodline/DBL_World.lua` | animations des dragons |
+| `.../media/lua/client/DragonBloodline/DBL_Ride.lua` | monter, voler, souffle de feu, descendre, passager, joueurs montés des autres, texte du dragon monté |
+| `.../media/lua/client/DragonBloodline/DBL_Render.lua` | dessin du dragon en 3D (ou en 2D), ombre au sol |
+| `.../media/lua/client/DragonBloodline/DBL_Fire.lua` | le souffle : flammes, braises, fumée, lumières, petites flammes au sol |
+| `.../media/lua/client/DragonBloodline/DBL_Client.lua` | touches, menu clic droit (dont « Renommer »), messages |
+| `.../media/lua/client/DragonBloodline/DBL_Care.lua` | s'occuper de son dragon (0.5) : sous-menu (et celui du dragon d'un autre), actions Caresser et Nourrir, fiche du dragon (B, avec des barres) |
+| `.../media/lua/client/DragonBloodline/DBL_Moodles.lua` | les moodles du dragon (0.5) : colonne d'icônes à côté de celles du joueur, bulle d'aide |
+| `.../media/ui/DragonBloodline/Moodles/<32\|48\|64\|96\|128>/` | les icônes des moodles du dragon (style « Écailles ») : fond, cadre et 11 motifs, dont la tête de chaque robe |
+| `.../media/lua/client/DragonBloodline/DBL_LoreClient.lua` | affichage des papiers de l'histoire (0.4) |
+| `make_dragon3d.py` (+ `dragon_peinture.py`, `robes_def.py`) | prend le dragon de bocdagla (`sources/`), lui donne un dépliage UV et une texture peinte (écailles, ventre, ailes veinées, poussière, ombres cuites) pour chaque robe (palettes et motifs de `robes_def.py` ; la Rouille est la peinture de la 0.3.1), lisse les normales, ajoute la selle et les mouvements de queue, fige chaque image des animations en `.glb`, écrit les scripts de modèle (un par image et par robe), les données Lua et les images 2D de secours (Rouille) |
+| `make_fire.py` | textures du feu |
+| `make_assets.py` | sons, icône du trait, icône et affiche du mod, ombre |
+| `docs/outils/formes_dragon.py` | les formes des robes (0.4.3) : massif, élancé, vieux bélier (maillages, selle refaite, données, images 2D), preuve que la forme actuelle reste identique, contrôle, rendus du README |
+| `docs/outils/robes/` | étude des robes (0.4.2, [recherche 13](recherche/13_robes.md)) : les 12 versions (`robes_versions.py`), peinture et contrôle (`robes.py`), rendus sur fond neutre (`rendu.py`, `robes_planches.py`), démonstration de forme (`forme.py`), image du README (`image_readme.py`, `planche.swift`) ; fichiers écrits dans `$DBL_ROBES_WORK` (sinon un dossier temporaire) |
+| `docs/outils/icones/` | icônes de la 0.4 : `style_c.py` (objets, style « Marque du Creux »), `style_a.py` (métier, tête grise) et les deux autres styles proposés |
+| `docs/outils/ui/` | interface de la 0.5 (Swift) : maquettes de la fiche et des jauges (`main.swift`), icônes des moodles dans les trois styles proposés (`icones_main/`), images du README sur fond neutre (`readme_main/`) |
+| `sources/bocdagla_low_poly_dragon/` | le modèle d'origine et sa licence |
+| `tests/sim_dbl.lua` | banc d'essai hors jeu (solo) : simule le jeu et déroule les scénarios |
+| `tests/sim_mp.lua` (+ `tests/mp/`) | banc d'essai hors jeu multijoueur : un serveur et plusieurs joueurs, chacun dans son propre Lua, reliés par un faux réseau qui suit les règles du jeu (voir `tests/mp/LISEZMOI.md`) |
+| `tests/sim_lore.lua` | banc d'essai de l'histoire (0.4) : scripts des objets, traductions des 8 dossiers de langue (0.6 : mêmes clés, `Mod.json`, pas de papiers en chinois, hauteur des papiers mesurée avec les polices du jeu), « % » de Kahlua sur des nombres positifs, listes de butin vraiment tirées, lettre donnée une fois par le serveur, livres |
+| `tests/mutations_04.py` | casse une à une 263 règles des 0.4 à 0.6 (dont les corrections des relectures, les robes, les formes, les besoins et l'interface du dragon) dans une copie du Lua et des scripts, et vérifie que le banc échoue sur une vérification (les formes avec les données du mod : bancs `solo-real` et `mp-real`) |
+| `docs/` | cette documentation (sommaire : [README.md](README.md)) : plans ([plan_0.4.md](plan_0.4.md), [plan_0.5.md](plan_0.5.md)), recherches ([recherche/](recherche/README.md)), conventions du modèle 3D ([modele3d.md](modele3d.md)), images du README et des docs (`docs/images/`) et leurs outils (`docs/outils/`) |
+
+## Installation et tests
+
+Installation pour le développement : `ln -s "$PWD/mod" ~/Zomboid/Workshop/DragonBloodline`.
+
+Régénérer les fichiers du mod, puis tester hors jeu :
+
+```sh
+python3 -I make_dragon3d.py mod/Contents/mods/DragonBloodline/42 .   # 4 robes (≈ 1 min) ; puis les formes et l'allègement (plus bas)
+git diff --stat -- mod/Contents/mods/DragonBloodline/42/media/textures/DragonBloodline/DBL_Dragon.png   # rien : la Rouille ne change pas
+python3 -I make_fire.py mod/Contents/mods/DragonBloodline/42
+python3 -I make_assets.py mod/Contents/mods/DragonBloodline mod
+python3 -I -B docs/outils/icones/style_c.py <dossier>   # puis copier les Item_DBL_*.png dans media/textures/
+python3 -I -B docs/outils/icones/style_a.py <dossier>   # puis copier profession_dbl_dragonnier.png
+L=mod/Contents/mods/DragonBloodline/42/media/lua
+lua tests/sim_dbl.lua $L real
+lua tests/sim_mp.lua $L --real
+lua tests/sim_lore.lua $L
+python3 -I tests/mutations_04.py "$PWD" <dossier de sortie hors du dépôt>   # chemin absolu du dépôt
+```
+
+L'interface du dragon (0.5) : icônes des moodles et images du README, avec les scripts Swift de `docs/outils/ui/`
+(macOS ; police Noto Sans, licence OFL, à mettre dans `$DBL_UI_DIR/fonts/`, pas dans le dépôt) :
+
+```sh
+cd docs/outils/ui
+export DBL_UI_DIR=<dossier de travail hors du dépôt>
+swiftc -O base.swift ui.swift fiche.swift jauges.swift icones.swift icones_main/main.swift -o /tmp/dbl_icones && /tmp/dbl_icones
+#   puis copier $DBL_UI_DIR/icones/ecaille/<taille>/ dans media/ui/DragonBloodline/Moodles/<taille>/
+swiftc -O base.swift ui.swift fiche.swift jauges.swift icones.swift readme_main/main.swift -o /tmp/dbl_readme && /tmp/dbl_readme
+#   docs/images/soins_fiche.png et soins_moodles.png (textes et icônes lus dans le mod)
+DBL_README_LANG=EN /tmp/dbl_readme   # version anglaise (0.6.1) : soins_fiche.en.png et soins_moodles.en.png, textes de Translate/EN
+```
+
+Les maquettes (`main.swift`) se dessinent sur un fond neutre, ou sur `DBL_UI_FOND` (une image 1920 × 1080 à soi) : une
+capture d'écran de joueur reste privée, jamais dans le dépôt ni dans le README ; `mesure_ui.py` mesure des copies
+locales de textures du jeu, qui ne vont jamais dans le dépôt non plus.
+
+Les robes (0.4.2) : une robe = une palette (et un motif) dans `robes_def.py`, une ligne de `ROBES_JEU` (lettre, palette,
+nom de texture) et une ligne de `Robes.LIST` dans `DBL_Robes.lua` (chance et caractéristiques) ; `make_dragon3d.py`
+peint la texture, écrit les scripts de modèle de la robe (un par image) et son suffixe (`robeModels` de `DBL_ModelData.lua`). La
+texture de la Rouille doit rester identique octet pour octet (contrôle ci-dessus, ou `cmp` avec la version
+précédente).
+
+Les formes (0.4.3) sont faites par `docs/outils/formes_dragon.py` (Python standard ; il n'utilise que
+`make_dragon3d.py`, `dragon_peinture.py` et le modèle de `sources/`) ; les textures des robes doivent être faites avant
+(`make_dragon3d.py`) :
+
+```sh
+python3 -I -B docs/outils/formes_dragon.py . <sortie> generer      # massif elance belier (≈ 1 min 15 sur 8 cœurs)
+python3 -I -B docs/outils/formes_dragon.py . <sortie> verifier     # preuve, avant l'allègement : la forme actuelle redonne les 59 .glb du mod
+python3 -I -B docs/outils/formes_dragon.py . <sortie> controle     # trous, triangles retournés, croisements
+python3 -I -B docs/outils/formes_dragon.py . <sortie> rendus       # images du README (formes_4_vol.png, formes_4_sol.png)
+M=mod/Contents/mods/DragonBloodline/42/media
+for d in models_X scripts lua textures; do cp -R <sortie>/$d/ $M/$d/; done   # puis les 5 bancs
+```
+
+L'allègement de la 0.6.0 (version D) n'est plus appliqué depuis la 0.6.1 : le mod livre les 59 images complètes de
+`make_dragon3d.py` et `formes_dragon.py`. Pour fabriquer ou comparer une version allégée :
+
+```sh
+python3 -I -B docs/outils/leger/versions_legeres.py . appliquer D            # maillages allégés relus dans docs/outils/leger/blender/
+python3 -I -B docs/outils/leger/versions_legeres.py . verifier <sortie>      # preuve : D refait = le mod, octet pour octet ; puis les 5 bancs
+```
+
+Une forme = une entrée de `Robes.SHAPES` (table d'images 3D, images 2D, échelle, hauteur du cavalier, recul du
+passager) et le champ `shape` de sa robe dans `Robes.LIST` (`DBL_Robes.lua`) ; son `robeModels` donne le suffixe de
+ses modèles. L'échelle d'une forme est dans ses fichiers : `scale = 1.0`, pas de `setWorldScale` en plus.
+
+### Images du README et des docs
+
+Régénérer les images (`O` = `docs/outils`, `M` = `mod/Contents/mods/DragonBloodline/42`) :
+
+```sh
+O=docs/outils; M=mod/Contents/mods/DragonBloodline/42
+cp $M/poster.png docs/images/affiche.png
+python3 -I -B $O/png_tools.py upscale $M/media/ui/Traits/trait_dbl_dragonrider.png docs/images/icone_trait_dragonnier.png 4
+python3 -I -B $O/png_tools.py upscale $M/icon.png docs/images/icone_mod.png 2
+python3 -I -B $O/png_tools.py upscale $M/media/textures/profession_dbl_dragonnier.png docs/images/icone_metier_dragonnier.png 2
+for p in LettreMeme:lettre_meme PageBible:page_bible CarnetNid:carnet_nid NoteBraise:note_braise Manuel1:manuel_1 Manuel2:manuel_2 Manuel3:manuel_3; do
+  python3 -I -B $O/png_tools.py upscale $M/media/textures/Item_DBL_${p%%:*}.png docs/images/icone_${p##*:}.png 4
+done
+python3 -I -B $O/dragon_imgs.py . docs/images still idle 0 340 96 rendu_dragon.png 3
+python3 -I -B $O/dragon_imgs.py . docs/images anim fly 340 64 vol_dragon.png 3
+python3 -I -B $O/dragon_imgs.py . docs/images anim attack 340 64 attaque_dragon.png 3
+python3 -I -B $O/png_tools.py sheet docs/images/sprites_2d.png $M/media/textures/DragonBloodline/DBL_fly_1_{0..7}.png --scale 1 --cols 4 --gap 12 --bg 64784e
+python3 -I -B $O/dragon_imgs.py . docs/images sprite2d fly 1 vol_2d.png 278
+qlmanage -t -s 1000 -o docs/images $O/ou_ca_se_passe_sauvage.svg $O/ou_ca_se_passe_appel.svg $O/ou_ca_se_passe_sauvage.en.svg $O/ou_ca_se_passe_appel.en.svg   # puis retirer « .svg » du nom des PNG
+python3 -I -B $O/robes/robes.py . prep && python3 -I -B $O/robes/robes.py . paint R1 N3 G1 P3
+python3 -I -B $O/robes/robes_planches.py panels R1 N3 G1 P3 && python3 -I -B $O/robes/image_readme.py docs/images/robes.png
+python3 -I -B $O/formes_dragon.py . <sortie> rendus && cp <sortie>/rendus/formes_4_vol.png docs/images/formes_vol.png && cp <sortie>/rendus/formes_4_sol.png docs/images/formes_sol.png
+```
+
+La carte `docs/images/ou_trouver_histoire.png` est dessinée par `pz_map.py` (outil de documentation de l'auteur,
+hors dépôt) à partir des fichiers de carte du jeu :
+`pz_map.py --overview --by-label --width 900 --point 3454,8208,0,"Coalfield : Bible et Manuels" --point
+9958,12626,-4,"Bunker de March Ridge : note BRAISE"` + une option `--point x,y,z,"Reserve de l'armee : note BRAISE"`
+par réserve (12536,4240 ; 13436,4076 ; 14542,4013 ; 15588,3911 ; 1504,5524 ; 2618,10928 ; 5546,12468,−16) et
+`--point x,y,0,"Salle de controle : note BRAISE"` par salle (4835,6279 ; 7170,12568 ; 12705,4392)
+`--out ou_trouver_histoire.png`. La version anglaise `ou_trouver_histoire.en.png` (README anglais, 0.6.1) est faite
+de la même façon, avec les mêmes points, des légendes en anglais (« Coalfield: Bible page and Manuals », « March
+Ridge bunker: EMBER memo », « Army storage: EMBER memo », « Control room: EMBER memo ») et l'option `--lang en`.
+`pz_map.py` coupe le libellé aux virgules et retire les espaces : écrivez « et » / « and » plutôt qu'une virgule ; sa
+police pixel n'a pas d'accents (légendes sans accents). Les coordonnées et les
+chances (et les tableaux d'adresses de [ou-trouver.md](ou-trouver.md)) viennent de `pz_where.py --loot
+$M/media/lua/server/DragonBloodline/DBL_LoreLoot.lua` et de `loot_chance.py --mod-loot … --item
+DragonBloodline.<objet> --scripts $M/media/scripts`.
+
+`dragon_imgs.py` importe `make_dragon3d.py` sans le modifier, et `gif_writer.py` (animations APNG) ;
+`png_tools.py` et `gif_writer.py` viennent du skill `pz-mod-docs` de l'auteur, copiés dans `docs/outils/`.
+Les deux schémas « Où ça se passe » sont des SVG (`docs/outils/`) dessinés d'après le code du mod : le passage d'un
+dragon sauvage d'après `DBL_Sim.lua`, l'appel de votre dragon (mis à jour en 0.4) d'après `DBL_Sim.lua` et
+`DBL_Dragon.lua` ; ils sont convertis en PNG par Quick Look de macOS. Depuis la 0.6.1, chaque schéma a une version
+anglaise (`.en.svg` → `.en.png`) pour le README anglais, et le texte français vouvoie.
+
+## Les 59 objets techniques `DragonBloodline.DBLF_<anim>_<NN>`
+
+Une image du dragon 3D chacun. Ils ne servent qu'à `Render3DItem` (`DBL_Frames.txt` : `ItemType = base:normal`,
+`Weight = 0`, `Icon = DBL_Dragon`, `WorldStaticModel = DragonBloodline.DBLF_<anim>_<NN>` → modèle
+`models_X/DragonBloodline/DBLF_<anim>_<NN>.glb`, texture `DBL_Dragon` ; pour les autres robes, le mod donne à
+l'exemplaire le modèle `DBLF_<anim>_<NN>_N`, `_G` ou `_P`, même maillage, texture `DBL_Dragon_N`, `_G` ou `_P` ; pour
+les formes, le maillage du sous-dossier de la forme). Aucune table de butin ni recette ne les cite : un joueur ne les
+trouve jamais dans le monde ; depuis la 0.6 ils sont cachés (`Hidden = true`) : ils n'apparaissent plus dans la liste
+des objets du mode debug.
+
+Depuis la 0.6.1 (maillage complet revenu ; la 0.6.0 en avait 48 : repos en 8 images, attaque en 8), d'après
+`DBL_Frames.txt` et `DBL_ModelData.lua` :
+
+| Animation | Objets | Images | Vitesse | Usage |
+|---|---|---|---|---|
+| vol (`fly`) | `DBLF_fly_00` à `DBLF_fly_19` | 20 | 12 par s, en boucle | passage, appel, montée, vol monté |
+| plané (`glide`) | `DBLF_glide_00`, `DBLF_glide_01` | 2 | 1 par s, en boucle | piqué, descente |
+| décollage (`takeoff`) | `DBLF_takeoff_00` à `DBLF_takeoff_09` | 10 | 10,8 par s | décollage, à l'envers pour se poser |
+| repos (`idle`) | `DBLF_idle_00` à `DBLF_idle_15` | 16 | 3,2 par s, en boucle | posé |
+| attaque (`attack`) | `DBLF_attack_00` à `DBLF_attack_10` | 11 | 10,91 par s, une fois | coup de griffes ou de feu |
+
+<details><summary>Liste complète des 59 objets</summary>
+
+DragonBloodline.DBLF_fly_00, DragonBloodline.DBLF_fly_01, DragonBloodline.DBLF_fly_02, DragonBloodline.DBLF_fly_03,
+DragonBloodline.DBLF_fly_04, DragonBloodline.DBLF_fly_05, DragonBloodline.DBLF_fly_06, DragonBloodline.DBLF_fly_07,
+DragonBloodline.DBLF_fly_08, DragonBloodline.DBLF_fly_09, DragonBloodline.DBLF_fly_10, DragonBloodline.DBLF_fly_11,
+DragonBloodline.DBLF_fly_12, DragonBloodline.DBLF_fly_13, DragonBloodline.DBLF_fly_14, DragonBloodline.DBLF_fly_15,
+DragonBloodline.DBLF_fly_16, DragonBloodline.DBLF_fly_17, DragonBloodline.DBLF_fly_18, DragonBloodline.DBLF_fly_19,
+DragonBloodline.DBLF_glide_00, DragonBloodline.DBLF_glide_01, DragonBloodline.DBLF_takeoff_00,
+DragonBloodline.DBLF_takeoff_01, DragonBloodline.DBLF_takeoff_02, DragonBloodline.DBLF_takeoff_03,
+DragonBloodline.DBLF_takeoff_04, DragonBloodline.DBLF_takeoff_05, DragonBloodline.DBLF_takeoff_06,
+DragonBloodline.DBLF_takeoff_07, DragonBloodline.DBLF_takeoff_08, DragonBloodline.DBLF_takeoff_09,
+DragonBloodline.DBLF_idle_00, DragonBloodline.DBLF_idle_01, DragonBloodline.DBLF_idle_02,
+DragonBloodline.DBLF_idle_03, DragonBloodline.DBLF_idle_04, DragonBloodline.DBLF_idle_05,
+DragonBloodline.DBLF_idle_06, DragonBloodline.DBLF_idle_07, DragonBloodline.DBLF_idle_08,
+DragonBloodline.DBLF_idle_09, DragonBloodline.DBLF_idle_10, DragonBloodline.DBLF_idle_11,
+DragonBloodline.DBLF_idle_12, DragonBloodline.DBLF_idle_13, DragonBloodline.DBLF_idle_14,
+DragonBloodline.DBLF_idle_15, DragonBloodline.DBLF_attack_00, DragonBloodline.DBLF_attack_01,
+DragonBloodline.DBLF_attack_02, DragonBloodline.DBLF_attack_03, DragonBloodline.DBLF_attack_04,
+DragonBloodline.DBLF_attack_05, DragonBloodline.DBLF_attack_06, DragonBloodline.DBLF_attack_07,
+DragonBloodline.DBLF_attack_08, DragonBloodline.DBLF_attack_09, DragonBloodline.DBLF_attack_10.
+
+</details>

@@ -20,7 +20,7 @@ peut les ajuster s'il le justifie dans son rapport.
 > repas vont au prorata de la faim retirée (0,1 = gain plein) avec un repas toutes les 2,5 s au plus, le dragon d'un
 > joueur déconnecté est figé, au nid sa faim ne dépasse pas 0,5, un dragon d'une partie d'avant la 0.5 commence au
 > lien 60, et la griffe défend aussi le propriétaire à pied à 2 cases. Interface choisie par le joueur : fiche B,
-> moodles C et ligne A, icônes « Écailles ». Les valeurs à jour sont dans le [README](../README.md#soccuper-de-ton-dragon-05)
+> moodles C et ligne A, icônes « Écailles ». Les valeurs à jour sont dans [jeu.md](jeu.md#prendre-soin-de-votre-dragon-05)
 > et `DBL_Needs.lua` ; ce plan garde les valeurs de départ.
 
 ## Les quatre besoins

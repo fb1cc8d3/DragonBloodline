@@ -6,16 +6,28 @@
 //   cd docs/outils/ui && swiftc -O base.swift ui.swift fiche.swift jauges.swift icones.swift readme_main/main.swift \
 //       -o /tmp/dbl_readme && /tmp/dbl_readme
 // Sortie : docs/images/soins_fiche.png et docs/images/soins_moodles.png (ou DBL_README_OUT).
+// Version anglaise (README anglais, 0.6.1) : DBL_README_LANG=EN → textes de Translate/EN, soins_fiche.en.png et
+// soins_moodles.en.png. Sans DBL_README_LANG : français, images identiques à celles d'avant.
 import AppKit
 
 let OUTR = ENV["DBL_README_OUT"] ?? (REPO + "/docs/images")
+let LANG = ENV["DBL_README_LANG"] ?? "FR"
+let SUFFIX = LANG == "FR" ? "" : "." + LANG.lowercased()
+// textes écrits par le jeu lui-même (boutons de la fiche : ContextMenu_RenameBag, ContextMenu_Feed du jeu) et légendes
+let FIXED: [String: [String: String]] = [
+    "FR": ["rename": "Renommer", "feed": "Nourrir", "inflight": "En vol, à bout de souffle et affamé (taille réelle) :",
+           "above": "Au-dessus du cavalier :"],
+    "EN": ["rename": "Rename", "feed": "Feed", "inflight": "In flight, spent and starving (actual size):",
+           "above": "Above the rider:"],
+]
+func FX(_ k: String) -> String { FIXED[LANG]?[k] ?? FIXED["FR"]![k]! }
 func savePNG2(_ img: CGImage, _ path: String) {
     try! NSBitmapImageRep(cgImage: img).representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: path))
 }
 
 // ---------------------------------------------------------------- textes du mod (getText : %1, %2 ; %% -> %)
 let TR: [String: String] = {
-    let data = try! Data(contentsOf: URL(fileURLWithPath: MOD + "/lua/shared/Translate/FR/IG_UI.json"))
+    let data = try! Data(contentsOf: URL(fileURLWithPath: MOD + "/lua/shared/Translate/" + LANG + "/IG_UI.json"))
     return (try! JSONSerialization.jsonObject(with: data)) as! [String: String]
 }()
 func T(_ key: String, _ args: String...) -> String {
@@ -28,7 +40,7 @@ func pctS(_ v: Double) -> String { T("IGUI_DBL_SheetPercent", String(Int((v * 10
 // ---------------------------------------------------------------- le dragon montré (état choisi pour voir les trois couleurs)
 // Suie, Noir de gouffre (Massif des gouffres), lien 62, faim 0,62 (a faim), santé 0,85, stress 45, endurance 0,8,
 // souffle 2/3, lu par un cavalier de niveau 5 (chiffres, crans des paliers et caractère de la robe).
-let NAME = "Suie", ROBE = T("IGUI_DBL_Robe_N"), SHAPE = T("IGUI_DBL_Shape_massif")
+let NAME = T("IGUI_DBL_DragonName2"), ROBE = T("IGUI_DBL_Robe_N"), SHAPE = T("IGUI_DBL_Shape_massif")
 let BOND = 62.0, HUNGER = 0.62, HEALTH = 0.85, STRESS = 45.0, STAMINA = 0.8, CHARGES = 2, CHARGES_MAX = 3, LEVEL = 5
 
 // Couleurs des barres (DBL_Care.lua, Care.TONES = ISHutchUI)
@@ -88,7 +100,7 @@ avatar(fc, x0 + avX, y0 + avY)
 let nx = x0 + avX + AV_W + 30
 fc.text(NAME, nx, y0 + avY, MEDIUM, WHITE)
 fc.rect(nx, y0 + avY + MEDIUM.lineH, textW(NAME, MEDIUM) + 2, 1, BORDER)
-gameButton(fc, x0 + btnX, y0 + avY + 4, "Renommer")
+gameButton(fc, x0 + btnX, y0 + avY + 4, FX("rename"))
 var y = y0 + avY + MEDIUM.lineH + 10
 let bx = x0 + xOff + 10
 for l in lines {
@@ -103,7 +115,7 @@ for l in lines {
             fc.rect(tx, y, 1, 4, C(1, 1, 1, 0.7)); fc.rect(tx, y + SMALL.lineH - 4, 1, 4, C(1, 1, 1, 0.7))
         }
         fc.text(b.text, bx + 7, y, SMALL, WHITE)
-        if b.label == T("IGUI_DBL_Bar_Satiety") { gameButton(fc, x0 + btnX, y, "Nourrir") }
+        if b.label == T("IGUI_DBL_Bar_Satiety") { gameButton(fc, x0 + btnX, y, FX("feed")) }
     case .breath:
         let cw = ((BAR_W - 4 * CGFloat(CHARGES_MAX - 1)) / CGFloat(CHARGES_MAX)).rounded(.down)
         for k in 0..<CHARGES_MAX { progressBar(fc, bx + CGFloat(k) * (cw + 4), y, cw, SMALL.lineH, k < CHARGES ? 1 : 0, FIRE) }
@@ -112,7 +124,7 @@ for l in lines {
     y += SMALL.lineH + 4
 }
 try? FileManager.default.createDirectory(atPath: OUTR, withIntermediateDirectories: true)
-savePNG2(fc.makeImage(), OUTR + "/soins_fiche.png")
+savePNG2(fc.makeImage(), OUTR + "/soins_fiche" + SUFFIX + ".png")
 
 // ---------------------------------------------------------------- 2. moodles du mod (3 couches : fond teinté, cadre, motif)
 let DIR = MOD + "/ui/DragonBloodline/Moodles/48"
@@ -196,17 +208,17 @@ func column(_ c: Canvas, _ colX: CGFloat, _ topY: CGFloat) {
     c.text(parts[0], bxx + 8, by + 5, SMALL, WHITE)
     for (k, l) in out.enumerated() { c.text(l, bxx + 8, by + 5 + CGFloat(k + 1) * fh, SMALL, C(0.8, 0.8, 0.8)) }
 }
-mc.text("En vol, à bout de souffle et affamé (taille réelle) :", 24, 182, sys(14, bold: true), PS3)
+mc.text(FX("inflight"), 24, 182, sys(14, bold: true), PS3)
 column(mc, 250, 236)
 // c) la ligne au-dessus du cavalier (DBL_Ride.drawLabel) : parchemin, rouge orangé pour ce qui est grave
 let pieces: [(String, Bool)] = [(T("IGUI_DBL_LabelName", NAME, ROBE), false), (T("IGUI_DBL_LabelStamina", "18"), true),
                                 (T("IGUI_DBL_LabelNoFire"), true), (T("IGUI_DBL_LabelStarving"), true)]
 var lx: CGFloat = 480
 let ly: CGFloat = 300
-mc.text("Au-dessus du cavalier :", 480, 182, sys(14, bold: true), PS3)
+mc.text(FX("above"), 480, 182, sys(14, bold: true), PS3)
 for (k, (s, alert)) in pieces.enumerated() {
     if k > 0 { mc.textShadow("  -  ", lx, ly, SMALL, PARCH.al(0.9)); lx += textW("  -  ", SMALL) }
     mc.textShadow(s, lx, ly, SMALL, (alert ? PARCH_ALERT : PARCH).al(0.9)); lx += textW(s, SMALL)
 }
-savePNG2(mc.makeImage(), OUTR + "/soins_moodles.png")
-print("README : soins_fiche.png \(fc.w)x\(fc.h), soins_moodles.png \(MW)x\(MH) dans " + OUTR)
+savePNG2(mc.makeImage(), OUTR + "/soins_moodles" + SUFFIX + ".png")
+print("README : soins_fiche\(SUFFIX).png \(fc.w)x\(fc.h), soins_moodles\(SUFFIX).png \(MW)x\(MH) dans " + OUTR)

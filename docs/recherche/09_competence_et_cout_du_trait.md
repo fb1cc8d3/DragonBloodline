@@ -2,7 +2,7 @@
 
 Recherche en lecture seule pour Dragon Bloodline 0.3.2. Rien n'a été modifié dans le dépôt.
 Abréviations : `<jeu>` = `~/Library/Application Support/Steam/steamapps/common/ProjectZomboid/Project Zomboid.app/Contents/Java` ;
-`<jarx>` = classes déjà extraites (`scratchpad/agent_render/jarx/zombie/…`) ; `<ws>` = `~/Library/Application Support/Steam/steamapps/workshop/content/108600`.
+`<jarx>` = classes déjà extraites du jar du jeu (dossier de travail temporaire, non conservé) ; `<ws>` = `~/Library/Application Support/Steam/steamapps/workshop/content/108600`.
 Les preuves « Classe.méthode NNN » renvoient au décalage dans le bytecode (désassemblé avec `jd.py`).
 
 ## 0. En bref
@@ -356,11 +356,11 @@ Garder l'identifiant `dragonbloodline:dragonrider` pour ne pas casser les person
   `network/GameServer` (`addXp`, `canModifyPlayerStats`, `doMinimumInit`), `network/NetworkPlayerManager`, `network/packets/PlayerXpPacket`,
   `network/anticheats/AntiCheatXPUpdate` ; `Lua/LuaManager$GlobalObject` (`addXp`, `addXpNoMultiplier`, `addXpMultiplier`, `SyncXp`) ;
   `SandboxOptions`, `SandboxOptions$MultiplierConfig` ; `GameWindow.initShared`, `core/Core.ResetLua` ; `characters/traits/CharacterTraitDefinition`,
-  `CharacterTraits`. Extraits du jar pour cette recherche (`scratchpad/dragon_univers/jar/`) : `scripting/objects/CharacterTraitDefinitionScript`,
+  `CharacterTraits`. Extraits du jar pour cette recherche (dossier de travail temporaire, non conservé) : `scripting/objects/CharacterTraitDefinitionScript`,
   `CharacterProfessionDefinitionScript`.
 - Umbrella : `library/java/zombie/characters/IsoGameCharacter.XP.lua` (noms des paramètres), `library/events.lua:91–96, 187–192`.
 - pz-scripts-data : `data/blocks/character_trait_definition.yaml`.
 - Workshop (données non fiables, seulement lues) : `<ws>/3813857786` (Fletcher), `<ws>/3816856700` (PoolPit).
 - Dragon Bloodline : `registries.lua`, `scripts/DragonBloodline/DBL_Traits.txt`, `lua/shared/DragonBloodline/DBL_Core.lua`, `DBL_Net.lua`, `DBL_Sim.lua`,
   `lua/server/DragonBloodline/DBL_Server.lua`, `lua/client/DragonBloodline/DBL_Ride.lua`. Retro Ray Gun : `RRG_Items.txt`, `RRG_Recipes.txt`.
-- Outils : `jd.py` et `xref.py` (`scratchpad/agent_render/`) ; tableaux des traits et métiers produits par un petit script Python `-I` (non conservé).
+- Outils : `jd.py` et `xref.py` (copiés dans `recherche/outils/`) ; tableaux des traits et métiers produits par un petit script Python `-I` (non conservé).

@@ -92,7 +92,7 @@ Il faut un ami avec le jeu, ou un 2e ordinateur. Le plan des mods Knox (`KnoxVis
 test_multijoueur.md`) explique comment héberger : on peut faire les deux le même jour.
 
 Avant :
-- [ ] Ton ami doit avoir **exactement la même version** du mod (environ 36 Mo : je te prépare un zip).
+- [ ] Ton ami doit avoir **exactement la même version** du mod (environ 53 Mo depuis la 0.6.1 : je te prépare un zip).
 - [ ] Héberger > Modifier les réglages : ajoute Dragon Bloodline **avant** DÉMARRER.
 - [ ] Lance avec `-debug` et mets-toi administrateur, pour avoir les lignes du serveur dans `coop-console.txt`.
 - [ ] Options de partie, page « Lignée du dragon », pour aller vite : décoche **« Progression du dragonnier »**

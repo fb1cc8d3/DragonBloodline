@@ -145,7 +145,7 @@ Play with `getWorld():getFreeEmitter(x,y,z):playSound(name)`.
 **Future true-3D dragon.** The PZ camera is fixed, so camera-facing sprites placed in the world are the same quads with depth added. Emit from the jaw, and reuse the same lights and permanent fires. The dragon model should hide the smoke and glow behind it.
 
 ## Files
-In `/private/tmp/claude-501/-Users-user-Documents-Dev-Repo-Projet/8a486827-f003-4893-819b-1dbb9eebb3dd/scratchpad/agent_fire/`:
+In a temporary working folder of the research agent (not kept; `fire_preview.png` and `textures_sheet.png` were copied to `images/`):
 - `fire_preview.png`: top is the current v0.1 at night, middle the proposed effect at night, bottom the proposed effect by day.
 - `textures_sheet.png`: the generated textures.
 - `vanilla_fire_frames.png`: the vanilla fire and smoke frames.

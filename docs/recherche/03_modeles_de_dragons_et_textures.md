@@ -1,6 +1,6 @@
 Licences were quoted from each source page today. "Measured" means I parsed the downloaded file with my own scripts. Nothing from the downloads was executed.
 
-Work folder: `/private/tmp/claude-501/-Users-user-Documents-Dev-Repo-Projet/8a486827-f003-4893-819b-1dbb9eebb3dd/scratchpad/agent_assets/`
+Work folder: a temporary working folder of the research agent (not kept; useful tools copied to `outils/`, images to `images/`):
 - `downloads/` holds one folder per asset.
 - `tools/` holds my scripts: `inspect_gltf.py`, `inspect_dae.py`, `safe_unzip.py` and `render_glb.py`.
 - `renders/` holds PNG views at the game's camera angle (30° elevation, 45° azimuth).
