@@ -9,8 +9,8 @@ d'origine du modèle, ternies). --texture-v-inverse : écrit la texture retourn�
 le jeu lisait les UV dans l'autre sens : dragon aux couleurs mélangées).
 
 Le jeu sait dessiner un objet en 3D n'importe où dans le monde (Render3DItem), mais seulement un objet
-SANS squelette. Ce script prend donc le dragon animé (squelette de 76 os, 6 animations), joue ses
-animations, et « fige » chaque image en un modèle 3D immobile (.glb) ; le jeu les enchaîne comme un
+SANS squelette. Ce script prend donc le dragon animé (squelette de 76 os, 6 animations), joue 5 de ses
+animations (pas la marche), et « fige » chaque image en un modèle 3D immobile (.glb) ; le jeu les enchaîne comme un
 dessin animé (flipbook). En chemin :
   - la queue fouette en vol et balance au repos, le cou bouge un peu (ajouté aux os avant le calcul) ;
   - une selle est ajoutée sur le dos (couverture, siège, sangles, étriers), collée à la peau du dragon
@@ -75,13 +75,15 @@ UV_DENSITY = {"peau": 1.0, "wingbone": 0.9, "membrane": 0.8, "horn": 1.4, "claw"
 # Animations produites : nom, animation source, nombre d'images, en boucle ?
 #   fly     vol battu (boucle)            glide   vol plané (ailes ouvertes)
 #   takeoff décollage (le Lua le joue à l'envers pour se poser)
-#   idle    posé, au repos (boucle)       walk    marche (boucle)       attack  coup de griffes et morsure
+#   idle    posé, au repos (boucle)       attack  coup de griffes et morsure
+# La marche (Walk_menacing_loop, 16 images) n'est plus livrée depuis la 0.6 : le Lua ne la choisit jamais
+# (DBL_World.lua, target) ; ses 4 x 16 .glb pesaient 10 Mo pour rien. Le clip sert toujours à la pose des ailes
+# au repos (WING_REST).
 ANIMS = [
     ("fly", "Flying_loop", 20, True),
     ("glide", "Flying_loop", 2, True),
     ("takeoff", "GroundToFly", 10, False),
     ("idle", "Idle_loop", 16, True),
-    ("walk", "Walk_menacing_loop", 16, True),
     ("attack", "Attack", 11, False),
 ]
 
@@ -1142,7 +1144,7 @@ def normalise(rig, raw, ref=None):
         idle0 = raw["idle"][0]
         Z0 = idle0[4][2]
         lift = {}
-        ground = {a: -min(f[6] for f in raw[a]) for a in raw if a in ("idle", "walk", "attack")}
+        ground = {a: -min(f[6] for f in raw[a]) for a in raw if a in ("idle", "attack")}
         for a in raw:
             if a in ground:
                 lift[a] = ground[a]
@@ -1594,6 +1596,8 @@ def item_scripts(frames):
          "    Dragon Bloodline : objets cachés, un par image du dragon 3D (fichier généré par make_dragon3d.py).",
          "    Ils ne servent qu'à dessiner le dragon avec Render3DItem (WorldStaticModel = le modèle de l'image).",
          "    Aucune table de butin ne les cite : ils n'apparaissent jamais dans le monde.",
+         "    Hidden = true (0.6) : absents de la liste des objets du mode debug et des listes du jeu, comme les",
+         "    objets techniques du jeu ; ni la création (InventoryItemFactory) ni le dessin 3D ne lisent ce drapeau.",
          "*/",
          f"module {MODULE}", "{"]
     for f in frames:
@@ -1602,6 +1606,7 @@ def item_scripts(frames):
               "        Weight = 0,",
               "        Icon = DBL_Dragon,",
               f"        WorldStaticModel = {MODULE}.{f.name},",
+              "        Hidden = true,",
               "    }", ""]
     L += ["}", ""]
     return "\n".join(L)
@@ -1727,8 +1732,7 @@ def preview_job(args):
 
 def preview_sheet(path, frames_by_anim, faces, slots, cols, pool):
     rows = [("fly", frames_by_anim["fly"][::2]), ("takeoff", frames_by_anim["takeoff"]),
-            ("idle", frames_by_anim["idle"][::2] + frames_by_anim["glide"]), ("walk", frames_by_anim["walk"][::2]),
-            ("attack", frames_by_anim["attack"])]
+            ("idle", frames_by_anim["idle"][::2] + frames_by_anim["glide"]), ("attack", frames_by_anim["attack"])]
     K = 20
     jobs = []
     for _, lst in rows:

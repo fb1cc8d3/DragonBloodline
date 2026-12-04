@@ -12,8 +12,8 @@ actuelle (Rouille des collines), passée par exactement le même chemin.
 --textures : dossier des textures des robes (DBL_Dragon.png, DBL_Dragon_N.png, _G, _P ; par défaut celles du mod).
 
 Sorties (dans <sortie>, rangées comme dans le dossier 42/media du mod) :
-  models_X/DragonBloodline/<forme>/DBLF_<anim>_<NN>.glb        les 75 images (mêmes noms que celles du mod)
-  scripts/DragonBloodline/DBL_Models3D_<forme>.txt             75 « model » DBLF_<anim>_<NN>_<lettre> (robe)
+  models_X/DragonBloodline/<forme>/DBLF_<anim>_<NN>.glb        les 59 images (mêmes noms que celles du mod)
+  scripts/DragonBloodline/DBL_Models3D_<forme>.txt             59 « model » DBLF_<anim>_<NN>_<lettre> (robe)
   lua/shared/DragonBloodline/DBL_ModelData_<forme>.lua         DragonBloodline.SHAPES_DATA.<forme> (comme MODEL)
   textures/DragonBloodline/<forme>/DBL_<anim>_<i>_<dir>.png    images 2D de secours (texture de la robe)
   lua/shared/DragonBloodline/DBL_SpriteData_<forme>.lua        DragonBloodline.SHAPES_SPRITES.<forme>
@@ -671,7 +671,7 @@ def generate(name, out, texdir=None, with_2d=True, pool=None):
     return meas
 
 
-# ---------------------------------------------------------------- contrôle des 75 images
+# ---------------------------------------------------------------- contrôle des 59 images
 def _read_glb(path):
     js, binc = M.read_glb(path)
     prim = js["meshes"][0]["primitives"][0]
@@ -744,7 +744,7 @@ def part_names(rig):
 
 
 def check(name, out):
-    """Compare les 75 images d'une forme à celles du mod : coutures (trous), triangles retournés, croisements
+    """Compare les 59 images d'une forme à celles du mod : coutures (trous), triangles retournés, croisements
     nouveaux (classés par pièces, ceux qui touchent la selle à part)."""
     from collections import Counter, defaultdict
     d, rig = base()
@@ -969,7 +969,7 @@ def rider_views(out, texdir):
 
 # ---------------------------------------------------------------- preuve : la forme actuelle reste identique
 def verify(out):
-    """Refait « base » par le même chemin que les formes et compare aux 75 .glb du mod (octet pour octet) et aux
+    """Refait « base » par le même chemin que les formes et compare aux 59 .glb du mod (octet pour octet) et aux
     points de selle et de gueule de son DBL_ModelData.lua."""
     tmp = os.path.join(out, "verif_base")
     meas = generate("base", tmp, with_2d=False)

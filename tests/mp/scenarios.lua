@@ -1535,7 +1535,8 @@ return function(opts)
         H:run(3)      -- (préchargement : au moins 4 s de jeu)
         -- préchargement : chaque jeu a dessiné toutes les images de toutes les robes (sinon un dragon d'une robe pas
         -- encore chargée serait invisible un moment : Render3DItem ne dessine rien tant que le modèle charge)
-        -- (0.4.3 : chaque robe dans sa forme : massif, elance, belier avec les données du mod)
+        -- (0.4.3 : chaque robe dans sa forme : massif, elance, belier avec les données du mod ; 0.6 : 59 images x 4
+        -- robes = 236 avec les données du mod, 26 x 4 = 104 avec celles d'essai : la marche n'est plus livrée)
         for _, c in ipairs(CL) do
             if c.connected then
                 local Rb = c.env.DragonBloodline.Robes
@@ -1549,7 +1550,7 @@ return function(opts)
                         end
                     end
                 end
-                H:check(missing == 0 and total == (opts.real and 300 or 120),
+                H:check(missing == 0 and total == (opts.real and 236 or 104),
                     string.format("%s n'a pas préchargé %d modèle(s) de robe sur %d", c.name, missing, total))
             end
         end
