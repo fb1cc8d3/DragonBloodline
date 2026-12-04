@@ -184,7 +184,7 @@ local function sheetClass()
     function S:updateButtons(data, d)
         local block = Care.careBlock(self.player, d)
         self.renameBtn.enable = d.state == "landed"
-        self.renameBtn:setTooltip(d.state ~= "landed" and getText("IGUI_DBL_CareFlying") or nil)
+        self.renameBtn:setTooltip(d.state ~= "landed" and getText(block or "IGUI_DBL_CareFlying") or nil)
         local why = block
         if not why and #Needs.meatsOf(self.player) == 0 then why = "IGUI_DBL_NoMeat" end
         if not why and not data.foreign and (data.values.hunger or 0) < Needs.HUNGER_MIN_FEED then why = "IGUI_DBL_NotHungry" end
@@ -367,6 +367,8 @@ end
 
 -- Pourquoi on ne peut pas s'occuper de ce dragon maintenant (clé du texte), ou nil.
 function Care.careBlock(player, d)
+    -- (0.6) en selle (fiche ouverte depuis le dragon posé) : « mets pied à terre », pas « ton dragon doit être posé »
+    if d.state == "mounted" and DBL.Ride and DBL.Ride.dragonId == d.id then return "IGUI_DBL_OnFoot" end
     if d.state ~= "landed" then return "IGUI_DBL_CareFlying" end
     if player:getVehicle() then return "IGUI_DBL_OnFoot" end
     if DBL.dist2(player:getX(), player:getY(), d.x, d.y) > Needs.CARE_DIST then return "IGUI_DBL_CareTooFar" end

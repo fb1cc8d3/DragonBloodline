@@ -303,6 +303,7 @@ M = [
  ("0.6 moodles montrés à un personnage sans le métier", MO, ("        if self.pn ~= 0 or not DBL.isRider(p) then return nil end\n", ""), SOLO, None),
  ("0.6 serveur : sol forgé pas borné", SV, ("        return math.max(0, math.min(DBL.MAX_ALT, claimed))", "        return claimed"), SOLO, None),
  ("0.6 « hello » répété : besoins figés", SV, ("DBL.hours() - d.needsAt > 2 / 60 then", "DBL.hours() > d.needsAt then"), MP, "u"),
+ ("0.6 XP pour avoir nourri le dragon d'un autre", SV, ("if DBL.isRider(player) and Sim.isOwner(player, d) and k > 0 then", "if DBL.isRider(player) and k > 0 then"), SOLO, None),
  ("0.6 dragon retiré : description gardée (moodles figés)", NC, ("        if NC.mine and NC.mine.id == id then NC.mine = nil end\n", ""), MP, "u"),
 ]
 os.makedirs(OUT, exist_ok=True)

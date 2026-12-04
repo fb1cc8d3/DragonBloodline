@@ -1103,7 +1103,9 @@ function H.feed(player, args)
     local k = math.min(1, (before - d.hunger) / Needs.FEED_FULL)
     Needs.addBond(d, DBL.account(player), Needs.BOND_FEED * k)
     Needs.addStress(d, -Needs.STRESS_FEED * k)
-    if DBL.isRider(player) and k > 0 then Skill.addXp(player, Skill.XP_FEED * k, "feed") end
+    -- XP : seulement pour son propre dragon (0.6 : le dragonnier qui nourrissait le dragon d'un autre la recevait aussi,
+    -- alors que l'option dit « sans XP de Dressage », README)
+    if DBL.isRider(player) and Sim.isOwner(player, d) and k > 0 then Skill.addXp(player, Skill.XP_FEED * k, "feed") end
     Server.sendStats(d, true)
     reply(player, "feed", true, "IGUI_DBL_Fed")
     DBL.log(string.format("dragon #%d fed by %s with %s: hunger -%.3f -> %.2f, rewards x%.2f, bond %.1f", d.id, who(player),

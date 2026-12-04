@@ -2859,8 +2859,10 @@ assert(other and other.sub and #other.sub.opts == 2 and other.sub.opts[1].text =
     and other.sub.opts[2].text == "ContextMenu_DBL_Feed" and other.sub.opts[2].sub and findOpt(menu, "^ContextMenu_DBL_Pet") == nil,
     "option cochée : sous-menu du dragon d'un autre (Info, Nourrir), sans Caresser ni Renommer")
 local meatOpt = other.sub.opts[2].sub.opts[1]
+local xpFeed0 = #xpCalls
 meatOpt.f(meatOpt.a, meatOpt.b, meatOpt.c)
 assert(doActions() == 1, "nourrir le dragon d'un autre : pas d'action")
+assert(#xpCalls == xpFeed0, "nourrir le dragon d'un autre : XP de Dressage donnée (l'option dit « sans XP »)")
 print(string.format("dragon d'un autre nourri : faim %.2f, lien du joueur %.1f", d2.hunger, Needs.bondOf(d2, "sp")))
 -- (un steak : -0,4 de faim pour un humain, -0,04 pour le dragon : 0,4 du gain plein, lien +1,2)
 assert(not player.inv:contains(steak) and near(d2.hunger, 0.46, 0.003) and near(Needs.bondOf(d2, "sp"), 1.2, 0.01)
@@ -3012,6 +3014,17 @@ unloaded[gkey] = true
 local _, _, _, gForged = DBL.Server.limitRide(d, player, d.x, d.y, d.z, { g = 9999999 }, 0.1, { fast = 0, alt = 0, tired = 0 })
 unloaded[gkey] = nil
 assert(gForged <= DBL.MAX_ALT, "serveur : sol forgé accepté là où il n'a pas la carte (" .. tostring(gForged) .. ")")
+-- fiche ouverte en selle, dragon posé : « mets pied à terre » (et pas « ton dragon doit être posé »)
+player.x = d.x + 1.5
+press(Keyboard.KEY_LEFT)
+assert(DBL.Ride.isMounted(), "fiche en selle : pas monté")
+w = Care.openSheet(player, d.id)
+w:prerender(); w:render()
+assert(not w.feedBtn.enable and w.feedBtn.tooltip == "IGUI_DBL_OnFoot" and w.renameBtn.tooltip == "IGUI_DBL_OnFoot",
+    "fiche en selle sur le dragon posé : raison « " .. tostring(w.feedBtn.tooltip) .. " »")
+w:close()
+press(Keyboard.KEY_LEFT)
+assert(not DBL.Ride.isMounted(), "fiche en selle : pas descendu")
 -- moodles : seulement pour un dragonnier (un nouveau personnage sans le métier, même compte « sp »)
 d.health = 0
 local e = Mo.elements[0]
