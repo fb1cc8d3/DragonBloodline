@@ -1596,6 +1596,8 @@ def item_scripts(frames):
          "    Dragon Bloodline : objets cachés, un par image du dragon 3D (fichier généré par make_dragon3d.py).",
          "    Ils ne servent qu'à dessiner le dragon avec Render3DItem (WorldStaticModel = le modèle de l'image).",
          "    Aucune table de butin ne les cite : ils n'apparaissent jamais dans le monde.",
+         "    Hidden = true (0.6) : absents de la liste des objets du mode debug et des listes du jeu, comme les",
+         "    objets techniques du jeu ; ni la création (InventoryItemFactory) ni le dessin 3D ne lisent ce drapeau.",
          "*/",
          f"module {MODULE}", "{"]
     for f in frames:
@@ -1604,6 +1606,7 @@ def item_scripts(frames):
               "        Weight = 0,",
               "        Icon = DBL_Dragon,",
               f"        WorldStaticModel = {MODULE}.{f.name},",
+              "        Hidden = true,",
               "    }", ""]
     L += ["}", ""]
     return "\n".join(L)
