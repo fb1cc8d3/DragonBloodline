@@ -1051,9 +1051,27 @@ return function(opts)
         local zForged = zMax
         H:check(zForged <= 2 + saddle() + 0.4, string.format("serveur : « ride » forgé à z 6,5 accepté au niveau 0 (z %.2f)", zForged))
         x0 = ownDragon("joueurD").x
-        forgeRide(D, id, x0 + 6, sd.y, sd.z)
-        H:run(0.4)
+        -- (0.6) on lit aussi ce que le serveur garde de chaque message (Server.limitRide) : le vrai message suivant
+        -- peut arriver dans le même tic que le faux et effacer le saut avant que la sonde ne le voie
+        -- ; et le faux message est renvoyé tant que le serveur ne l'a pas traité (arrivé après un vrai message plus
+        -- récent, il est jeté comme périmé : rien à vérifier)
+        local SV = S.env.DragonBloodline.Server
+        local limitRide0 = SV.limitRide
+        local forgedSeen = false
+        SV.limitRide = function(d0, p0, fx, ...)
+            local rx, ry, rz, rg, ru, rw = limitRide0(d0, p0, fx, ...)
+            if math.abs(fx - (x0 + 6)) < 0.01 then forgedSeen = true end
+            xDev = math.max(xDev, math.abs(rx - x0))
+            return rx, ry, rz, rg, ru, rw
+        end
+        for _ = 1, 8 do
+            forgeRide(D, id, x0 + 6, sd.y, sd.z)
+            H:run(0.4)
+            if forgedSeen then break end
+        end
+        SV.limitRide = limitRide0
         H:removeProbe(probe)
+        H:check(forgedSeen, "serveur : le faux message « ride » (saut de 6 cases) n'a jamais été traité")
         H:check(xDev < 3, string.format("serveur : saut de 6 cases en 0,1 s accepté (vitesse du niveau 0) : %.1f", xDev))
         -- vitesse annoncée : bornée à celle du palier ; sinon le regard devant pour les toits (3 + 0,9 × v cases)
         -- atteindrait le bâtiment à 17 cases et relèverait le plafond (relecture 0.4, point 6)
@@ -1550,7 +1568,7 @@ return function(opts)
                         end
                     end
                 end
-                H:check(missing == 0 and total == (opts.real and 236 or 104),
+                H:check(missing == 0 and total == (opts.real and 192 or 104),
                     string.format("%s n'a pas préchargé %d modèle(s) de robe sur %d", c.name, missing, total))
             end
         end
@@ -1625,7 +1643,8 @@ return function(opts)
         local v = U.dist2(x0, y0, lp(Hh)._x, lp(Hh)._y) / ((H.now - t0) / 1000)
         Hh.keys[17], Hh.keys[42] = nil, nil
         say("Gris de rivière, niveau 8, course : %.2f cases/s (Rouille : 12,6)", v)
-        H:check(v > 7 * 1.8 * 1.1 and v < 7 * 1.8 * 1.15 + 0.2, string.format("vitesse du Gris chez le joueur : %.2f", v))
+        -- (0.6) +0,35 : la position est lue entre deux images ; sur 2 s, une image de 50 ms de plus ou de moins fait ±0,36
+        H:check(v > 7 * 1.8 * 1.1 and v < 7 * 1.8 * 1.15 + 0.35, string.format("vitesse du Gris chez le joueur : %.2f", v))
         -- endurance : Gris 10 % plus courte, Rouille 20 % moins vite (consommation mesurée sur le serveur)
         local function drain(r)
             srv().robe = r
@@ -1892,7 +1911,7 @@ return function(opts)
         B.env.sendClientCommand(lp(B), NET, "feed", { i = id, it = uidB })
         B.env.sendClientCommand(lp(B), NET, "pet", { i = id })
         H:run(0.6)
-        H:check(haloSince(B, t3, "IGUI_DBL_NotYourDragon") and dd.hunger == hu3 and lp(B):getInventory():contains(steakB)
+        H:check(haloSince(B, t3, "IGUI_DBL_NotYourDragon") and math.abs(dd.hunger - hu3) < 0.001 and lp(B):getInventory():contains(steakB)
             and S.players[B.spec.id]:getInventory():contains(steakBs), "B a nourri ou caressé le dragon de N")
         -- option « Nourrir le dragon d'un autre » : B le nourrit (son propre lien, sans XP de Dressage)
         sandbox("FeedOthers", true)

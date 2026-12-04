@@ -2,6 +2,93 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.6.0 — 2026-12-04
+
+La version « stable » : jouer sans mode debug, un mod plus léger, quatre langues de plus, et les corrections d'une
+relecture complète. Rien de cette version n'a encore été vu en jeu ⏳ : la liste à cocher est dans
+[docs/essais_0.6.md](docs/essais_0.6.md).
+
+**Jouer sans mode debug**
+- **Vol en solo sans `-debug`** : sans le mode debug, le jeu refuse au personnage le « passage à travers les murs »
+  (vérifié dans le code du jeu : `PlayerCheats.isCheatAllowed`). Le mod coupe donc les collisions du personnage tant
+  qu'il est en selle (`setCollidable(false)`), puis les lui rend quand il descend. Ce n'est pas une triche du jeu :
+  plus de saut de clôture ni de choc contre un mur en vol bas.
+- **Nouvelle option du joueur « Journal de test (console.txt) »** (Options > Mods > Lignée du dragon), décochée : le
+  mod écrit ses lignes de test sans `-debug`, pour signaler un bug. Les erreurs du mod s'écrivent maintenant toujours
+  dans `console.txt`.
+
+**Un mod plus léger : 36,4 Mo au lieu de 64,0 Mo (−43 %)**
+- L'animation de marche du dragon était fabriquée mais jamais affichée : ses 64 modèles 3D ne sont plus livrés.
+- Les objets techniques qui portent les images du dragon 3D sont **cachés** : ils n'apparaissent plus dans la liste
+  des objets du mode debug. Vérifié dans le code du jeu : cela ne change ni leur création ni le dessin du dragon.
+- **Version « D », choisie sur la page de comparaison** :
+  - maillage du dragon simplifié dans **Blender** (environ −40 % de triangles, symétrie gardée ; cornes, griffes,
+    gueule, queue et selle protégées) ;
+  - 8 images au lieu de 16 pour le repos, et 8 au lieu de 11 pour l'attaque ;
+  - **le vol garde ses 20 images**.
+- Au démarrage, le jeu précharge **192 modèles du dragon au lieu de 300**. C'est aussi moins de mémoire.
+- Les outils et les fichiers Blender de cet allègement sont dans `docs/outils/leger/`. La version D se refait à
+  l'identique, octet pour octet.
+
+**Quatre langues de plus**
+- Espagnol (aussi pour le Mexique et le Chili), portugais du Brésil, russe et chinois simplifié. Le nom et la
+  description du mod sont traduits dans la liste des mods (français compris).
+- En chinois, les 4 papiers de l'histoire restent en anglais : les polices des papiers du jeu n'ont pas de
+  caractères chinois. Les noms du dragon restent aussi en anglais.
+- Traductions faites avec l'aide d'une IA ; les corrections sont bienvenues.
+
+**Corrections (relecture complète)**
+- Images 2D (objets 3D décochés) : le dragon disparaissait quand il volait vers le nord (le « % » du Lua du jeu
+  garde le signe).
+- Manette : après la fiche du dragon, les boutons restaient bloqués.
+- « Info » est grisée quand le dragon est trop loin pour sa fiche (5 cases).
+- Fiche ouverte en selle : « Mets pied à terre » au lieu de « Ton dragon doit être posé ».
+- Le cavalier ne tombe plus si son dragon disparaît en plein vol.
+- Multijoueur : les moodles d'un dragon mort disparaissent. Les moodles du dragon ne s'affichent que pour le premier
+  joueur d'un écran partagé, s'il est Dragonnier.
+- Nourrir le dragon d'un autre ne donne plus d'XP de Dressage, comme l'annonce l'option.
+- Moins de travail à chaque image : les zombies ne sont surveillés qu'en selle ; le serveur ne simule plus à chaque
+  tic les dragons au nid.
+- Serveur plus sûr : sol annoncé borné, « hello » répété sans effet sur les besoins, nom forgé trop long refusé.
+- Moins de cases créées très haut en vol bas au-dessus d'un toit plat.
+- L'état du dragon (faim, nervosité…) arrive au propriétaire au plus 0,25 s après la seconde d'attente.
+  - Un premier essai de la relecture ne le comparait plus qu'une fois par seconde, ce qui ajoutait jusqu'à 1 s de
+    retard.
+  - Le banc multijoueur l'a vu sur 3 graines sur 12. Corrigé avant la sortie.
+- Trois textes disaient faux, corrigés dans les 6 langues :
+  - le moodle « Mal en point » : le dragon peut aussi mourir si l'option de partie le permet ;
+  - la description de la compétence et celle de l'option d'XP : caresser et nourrir son dragon donnent aussi de l'XP.
+
+**Documentation**
+- README à jour : vol sans debug, journal de test, langues, XP, Manuels, sources, dragon allégé.
+- Page Steam récrite (elle datait de la 0.3).
+- Liste d'essais en jeu : [docs/essais_0.6.md](docs/essais_0.6.md).
+
+Tests :
+- ✅ bancs hors jeu :
+  - solo (`real` et données d'essai), histoire et 8 dossiers de langue : OK ;
+  - multijoueur `--real` : 20 graines sur 20 ;
+  - multijoueur avec données d'essai : 8 graines ;
+  - multijoueur, réseau lent (150 ms ± 100 ms) : 3 graines ;
+  - `--selftest` : OK.
+- ✅ contrôle des traductions : 0 erreur ; contrôle du README : 0 erreur.
+- ✅ la version D refaite par `docs/outils/leger/versions_legeres.py verifier` est identique au mod (201 fichiers).
+- Bancs adaptés :
+  - 192 modèles préchargés attendus ;
+  - la faim comparée à 0,001 près (une minute de jeu peut tomber pendant le contrôle) ;
+  - vitesse du Gris à ±0,35 case/s (position lue entre deux images ; 16 graines mesurées de 14,28 à 14,69 pour
+    14,49).
+- ⏳ tout en jeu : [docs/essais_0.6.md](docs/essais_0.6.md) (partie solo sans debug d'abord, puis à deux).
+
+**Vu en jeu par hasard, avec la 0.5.3** (2026-12-04, partie d'essai de Knox Visitor, solo, `-debug`, personnage sans
+le métier ; `console.txt`) :
+- ✅ **attaque d'un dragon sauvage**, jamais vue avant : un Gris de rivière passe, voit le joueur à 29 cases (tirage 16
+  sous 35 %), pique, griffe l'avant-bras droit, remonte puis repart vers son nid ; aucune erreur du mod
+- ✅ dans un **brouillard épais** (0,82) : le dragon est pâli comme le reste (lumière 0,88, opacité 0,55)
+- ✅ le soir, même monde rechargé : le même Gris voit le joueur à 29 cases (tirage 23 sous 35 %), pique et **crache
+  du feu** à 2,5 m (haut du torse, main gauche), remonte puis repart ; le feu ne prend pas au sol ; aucune erreur du
+  mod. Brûlures non vues : le joueur était en mode dieu.
+
 ## 0.5.3 — 2026-11-29
 
 Après le test en jeu de la 0.5.2 (journal du joueur).

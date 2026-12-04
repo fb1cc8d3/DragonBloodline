@@ -368,78 +368,6 @@ module DragonBloodline
         undoCoreScale = true,
     }
 
-    model DBLF_idle_08
-    {
-        mesh = DragonBloodline/DBLF_idle_08,
-        texture = DragonBloodline/DBL_Dragon,
-        static = true,
-        scale = 1.0,
-        undoCoreScale = true,
-    }
-
-    model DBLF_idle_09
-    {
-        mesh = DragonBloodline/DBLF_idle_09,
-        texture = DragonBloodline/DBL_Dragon,
-        static = true,
-        scale = 1.0,
-        undoCoreScale = true,
-    }
-
-    model DBLF_idle_10
-    {
-        mesh = DragonBloodline/DBLF_idle_10,
-        texture = DragonBloodline/DBL_Dragon,
-        static = true,
-        scale = 1.0,
-        undoCoreScale = true,
-    }
-
-    model DBLF_idle_11
-    {
-        mesh = DragonBloodline/DBLF_idle_11,
-        texture = DragonBloodline/DBL_Dragon,
-        static = true,
-        scale = 1.0,
-        undoCoreScale = true,
-    }
-
-    model DBLF_idle_12
-    {
-        mesh = DragonBloodline/DBLF_idle_12,
-        texture = DragonBloodline/DBL_Dragon,
-        static = true,
-        scale = 1.0,
-        undoCoreScale = true,
-    }
-
-    model DBLF_idle_13
-    {
-        mesh = DragonBloodline/DBLF_idle_13,
-        texture = DragonBloodline/DBL_Dragon,
-        static = true,
-        scale = 1.0,
-        undoCoreScale = true,
-    }
-
-    model DBLF_idle_14
-    {
-        mesh = DragonBloodline/DBLF_idle_14,
-        texture = DragonBloodline/DBL_Dragon,
-        static = true,
-        scale = 1.0,
-        undoCoreScale = true,
-    }
-
-    model DBLF_idle_15
-    {
-        mesh = DragonBloodline/DBLF_idle_15,
-        texture = DragonBloodline/DBL_Dragon,
-        static = true,
-        scale = 1.0,
-        undoCoreScale = true,
-    }
-
     model DBLF_attack_00
     {
         mesh = DragonBloodline/DBLF_attack_00,
@@ -506,33 +434,6 @@ module DragonBloodline
     model DBLF_attack_07
     {
         mesh = DragonBloodline/DBLF_attack_07,
-        texture = DragonBloodline/DBL_Dragon,
-        static = true,
-        scale = 1.0,
-        undoCoreScale = true,
-    }
-
-    model DBLF_attack_08
-    {
-        mesh = DragonBloodline/DBLF_attack_08,
-        texture = DragonBloodline/DBL_Dragon,
-        static = true,
-        scale = 1.0,
-        undoCoreScale = true,
-    }
-
-    model DBLF_attack_09
-    {
-        mesh = DragonBloodline/DBLF_attack_09,
-        texture = DragonBloodline/DBL_Dragon,
-        static = true,
-        scale = 1.0,
-        undoCoreScale = true,
-    }
-
-    model DBLF_attack_10
-    {
-        mesh = DragonBloodline/DBLF_attack_10,
         texture = DragonBloodline/DBL_Dragon,
         static = true,
         scale = 1.0,
@@ -899,78 +800,6 @@ module DragonBloodline
         undoCoreScale = true,
     }
 
-    model DBLF_idle_08_N
-    {
-        mesh = DragonBloodline/DBLF_idle_08,
-        texture = DragonBloodline/DBL_Dragon_N,
-        static = true,
-        scale = 1.0,
-        undoCoreScale = true,
-    }
-
-    model DBLF_idle_09_N
-    {
-        mesh = DragonBloodline/DBLF_idle_09,
-        texture = DragonBloodline/DBL_Dragon_N,
-        static = true,
-        scale = 1.0,
-        undoCoreScale = true,
-    }
-
-    model DBLF_idle_10_N
-    {
-        mesh = DragonBloodline/DBLF_idle_10,
-        texture = DragonBloodline/DBL_Dragon_N,
-        static = true,
-        scale = 1.0,
-        undoCoreScale = true,
-    }
-
-    model DBLF_idle_11_N
-    {
-        mesh = DragonBloodline/DBLF_idle_11,
-        texture = DragonBloodline/DBL_Dragon_N,
-        static = true,
-        scale = 1.0,
-        undoCoreScale = true,
-    }
-
-    model DBLF_idle_12_N
-    {
-        mesh = DragonBloodline/DBLF_idle_12,
-        texture = DragonBloodline/DBL_Dragon_N,
-        static = true,
-        scale = 1.0,
-        undoCoreScale = true,
-    }
-
-    model DBLF_idle_13_N
-    {
-        mesh = DragonBloodline/DBLF_idle_13,
-        texture = DragonBloodline/DBL_Dragon_N,
-        static = true,
-        scale = 1.0,
-        undoCoreScale = true,
-    }
-
-    model DBLF_idle_14_N
-    {
-        mesh = DragonBloodline/DBLF_idle_14,
-        texture = DragonBloodline/DBL_Dragon_N,
-        static = true,
-        scale = 1.0,
-        undoCoreScale = true,
-    }
-
-    model DBLF_idle_15_N
-    {
-        mesh = DragonBloodline/DBLF_idle_15,
-        texture = DragonBloodline/DBL_Dragon_N,
-        static = true,
-        scale = 1.0,
-        undoCoreScale = true,
-    }
-
     model DBLF_attack_00_N
     {
         mesh = DragonBloodline/DBLF_attack_00,
@@ -1037,33 +866,6 @@ module DragonBloodline
     model DBLF_attack_07_N
     {
         mesh = DragonBloodline/DBLF_attack_07,
-        texture = DragonBloodline/DBL_Dragon_N,
-        static = true,
-        scale = 1.0,
-        undoCoreScale = true,
-    }
-
-    model DBLF_attack_08_N
-    {
-        mesh = DragonBloodline/DBLF_attack_08,
-        texture = DragonBloodline/DBL_Dragon_N,
-        static = true,
-        scale = 1.0,
-        undoCoreScale = true,
-    }
-
-    model DBLF_attack_09_N
-    {
-        mesh = DragonBloodline/DBLF_attack_09,
-        texture = DragonBloodline/DBL_Dragon_N,
-        static = true,
-        scale = 1.0,
-        undoCoreScale = true,
-    }
-
-    model DBLF_attack_10_N
-    {
-        mesh = DragonBloodline/DBLF_attack_10,
         texture = DragonBloodline/DBL_Dragon_N,
         static = true,
         scale = 1.0,
@@ -1430,78 +1232,6 @@ module DragonBloodline
         undoCoreScale = true,
     }
 
-    model DBLF_idle_08_G
-    {
-        mesh = DragonBloodline/DBLF_idle_08,
-        texture = DragonBloodline/DBL_Dragon_G,
-        static = true,
-        scale = 1.0,
-        undoCoreScale = true,
-    }
-
-    model DBLF_idle_09_G
-    {
-        mesh = DragonBloodline/DBLF_idle_09,
-        texture = DragonBloodline/DBL_Dragon_G,
-        static = true,
-        scale = 1.0,
-        undoCoreScale = true,
-    }
-
-    model DBLF_idle_10_G
-    {
-        mesh = DragonBloodline/DBLF_idle_10,
-        texture = DragonBloodline/DBL_Dragon_G,
-        static = true,
-        scale = 1.0,
-        undoCoreScale = true,
-    }
-
-    model DBLF_idle_11_G
-    {
-        mesh = DragonBloodline/DBLF_idle_11,
-        texture = DragonBloodline/DBL_Dragon_G,
-        static = true,
-        scale = 1.0,
-        undoCoreScale = true,
-    }
-
-    model DBLF_idle_12_G
-    {
-        mesh = DragonBloodline/DBLF_idle_12,
-        texture = DragonBloodline/DBL_Dragon_G,
-        static = true,
-        scale = 1.0,
-        undoCoreScale = true,
-    }
-
-    model DBLF_idle_13_G
-    {
-        mesh = DragonBloodline/DBLF_idle_13,
-        texture = DragonBloodline/DBL_Dragon_G,
-        static = true,
-        scale = 1.0,
-        undoCoreScale = true,
-    }
-
-    model DBLF_idle_14_G
-    {
-        mesh = DragonBloodline/DBLF_idle_14,
-        texture = DragonBloodline/DBL_Dragon_G,
-        static = true,
-        scale = 1.0,
-        undoCoreScale = true,
-    }
-
-    model DBLF_idle_15_G
-    {
-        mesh = DragonBloodline/DBLF_idle_15,
-        texture = DragonBloodline/DBL_Dragon_G,
-        static = true,
-        scale = 1.0,
-        undoCoreScale = true,
-    }
-
     model DBLF_attack_00_G
     {
         mesh = DragonBloodline/DBLF_attack_00,
@@ -1568,33 +1298,6 @@ module DragonBloodline
     model DBLF_attack_07_G
     {
         mesh = DragonBloodline/DBLF_attack_07,
-        texture = DragonBloodline/DBL_Dragon_G,
-        static = true,
-        scale = 1.0,
-        undoCoreScale = true,
-    }
-
-    model DBLF_attack_08_G
-    {
-        mesh = DragonBloodline/DBLF_attack_08,
-        texture = DragonBloodline/DBL_Dragon_G,
-        static = true,
-        scale = 1.0,
-        undoCoreScale = true,
-    }
-
-    model DBLF_attack_09_G
-    {
-        mesh = DragonBloodline/DBLF_attack_09,
-        texture = DragonBloodline/DBL_Dragon_G,
-        static = true,
-        scale = 1.0,
-        undoCoreScale = true,
-    }
-
-    model DBLF_attack_10_G
-    {
-        mesh = DragonBloodline/DBLF_attack_10,
         texture = DragonBloodline/DBL_Dragon_G,
         static = true,
         scale = 1.0,
@@ -1961,78 +1664,6 @@ module DragonBloodline
         undoCoreScale = true,
     }
 
-    model DBLF_idle_08_P
-    {
-        mesh = DragonBloodline/DBLF_idle_08,
-        texture = DragonBloodline/DBL_Dragon_P,
-        static = true,
-        scale = 1.0,
-        undoCoreScale = true,
-    }
-
-    model DBLF_idle_09_P
-    {
-        mesh = DragonBloodline/DBLF_idle_09,
-        texture = DragonBloodline/DBL_Dragon_P,
-        static = true,
-        scale = 1.0,
-        undoCoreScale = true,
-    }
-
-    model DBLF_idle_10_P
-    {
-        mesh = DragonBloodline/DBLF_idle_10,
-        texture = DragonBloodline/DBL_Dragon_P,
-        static = true,
-        scale = 1.0,
-        undoCoreScale = true,
-    }
-
-    model DBLF_idle_11_P
-    {
-        mesh = DragonBloodline/DBLF_idle_11,
-        texture = DragonBloodline/DBL_Dragon_P,
-        static = true,
-        scale = 1.0,
-        undoCoreScale = true,
-    }
-
-    model DBLF_idle_12_P
-    {
-        mesh = DragonBloodline/DBLF_idle_12,
-        texture = DragonBloodline/DBL_Dragon_P,
-        static = true,
-        scale = 1.0,
-        undoCoreScale = true,
-    }
-
-    model DBLF_idle_13_P
-    {
-        mesh = DragonBloodline/DBLF_idle_13,
-        texture = DragonBloodline/DBL_Dragon_P,
-        static = true,
-        scale = 1.0,
-        undoCoreScale = true,
-    }
-
-    model DBLF_idle_14_P
-    {
-        mesh = DragonBloodline/DBLF_idle_14,
-        texture = DragonBloodline/DBL_Dragon_P,
-        static = true,
-        scale = 1.0,
-        undoCoreScale = true,
-    }
-
-    model DBLF_idle_15_P
-    {
-        mesh = DragonBloodline/DBLF_idle_15,
-        texture = DragonBloodline/DBL_Dragon_P,
-        static = true,
-        scale = 1.0,
-        undoCoreScale = true,
-    }
-
     model DBLF_attack_00_P
     {
         mesh = DragonBloodline/DBLF_attack_00,
@@ -2099,33 +1730,6 @@ module DragonBloodline
     model DBLF_attack_07_P
     {
         mesh = DragonBloodline/DBLF_attack_07,
-        texture = DragonBloodline/DBL_Dragon_P,
-        static = true,
-        scale = 1.0,
-        undoCoreScale = true,
-    }
-
-    model DBLF_attack_08_P
-    {
-        mesh = DragonBloodline/DBLF_attack_08,
-        texture = DragonBloodline/DBL_Dragon_P,
-        static = true,
-        scale = 1.0,
-        undoCoreScale = true,
-    }
-
-    model DBLF_attack_09_P
-    {
-        mesh = DragonBloodline/DBLF_attack_09,
-        texture = DragonBloodline/DBL_Dragon_P,
-        static = true,
-        scale = 1.0,
-        undoCoreScale = true,
-    }
-
-    model DBLF_attack_10_P
-    {
-        mesh = DragonBloodline/DBLF_attack_10,
         texture = DragonBloodline/DBL_Dragon_P,
         static = true,
         scale = 1.0,

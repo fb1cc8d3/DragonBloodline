@@ -57,6 +57,7 @@ local SPEED_MARGIN = 1.25       -- vitesse permise au palier × 1,25 (+ 1,5 case
 local ALT_MARGIN = 0.3          -- altitude permise au palier + 0,3 étage
 local SINK_MIN = 0.9            -- au-dessus de l'altitude permise (le sol a baissé), il redescend à 0,9 étage/s au moins
 local STATS_MS = 1000           -- description « dst » envoyée au propriétaire au plus une fois par seconde (sauf changement)
+local STATS_CHECK_MS = 250      -- (0.6) on regarde si elle a changé au plus 4 fois par seconde, pas à chaque tic
 local NEEDS_TICK = 0.5          -- 0.5 : blessures d'un dragon posé (zombies collés, feux sous lui), toutes les 0,5 s
 local SELF_FIRE_MS = 60000      -- un nouvel épisode « blessé par ses propres feux » (-2 de lien) après 60 s sans feu
 
@@ -70,7 +71,7 @@ local function rt(d)
               stat = { ok = 0, stale = 0, jump = 0, rate = 0, bad = 0, sent = 0, fast = 0, alt = 0, tired = 0 },
               -- vol monté (Server.mountedStep) : vitesses mesurées, temps en l'air, XP de vol
               air = false, airT = 0, flightAcc = 0, hs = 0, vs = 0, forced = false,
-              statsMs = -1e12, statsQ = 0,
+              statsMs = -1e12, statsCheckMs = -1e12, statsQ = 0,
               -- besoins (0.5) : vol ensemble (lien, faim), feux sous lui, défense du cavalier
               bondAcc = 0, fireMs = -1e12, defendMs = -1e12 }
         RT[d] = r
@@ -172,19 +173,19 @@ function Server.sendStats(d, force)
     if DBL.mode() ~= "server" or not d or d.owner == nil then return end
     local r = rt(d)
     local now = getTimestampMs()
-    -- (0.6 : le délai d'abord, puis la comparaison : avant, needsKey et playerByAccount tournaient à chaque tic)
-    if not force and now - r.statsMs < STATS_MS then return end
+    -- (0.6 : les délais d'abord, puis la comparaison : avant, needsKey et playerByAccount tournaient à chaque tic ;
+    -- un changement part dès que la dernière description a 1 s, après 0,25 s au plus)
+    if not force then
+        if now - r.statsMs < STATS_MS or now - r.statsCheckMs < STATS_CHECK_MS then return end
+        r.statsCheckMs = now
+    end
     local st = math.floor((d.stamina or 1) * 1000 + 0.5) / 1000
     local nk = Needs.has(d) and needsKey(d) or ""
     if not force and r.sentSt ~= nil and math.abs(st - r.sentSt) < 0.004 and r.sentCh == d.charges and r.sentNeeds == nk then
-        r.statsMs = now
         return
     end
     local p = DBL.playerByAccount(d.owner)
-    if not p then
-        r.statsMs = now
-        return
-    end
+    if not p then return end
     r.statsMs, r.sentSt, r.sentCh, r.sentNeeds = now, st, d.charges, nk
     r.statsQ = r.statsQ + 1
     local args = { i = d.id, q = r.statsQ, nk = d.nameId, nm = d.name, st = st, ti = d.tired == true,

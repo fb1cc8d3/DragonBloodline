@@ -367,78 +367,6 @@ module DragonBloodline
         Hidden = true,
     }
 
-    item DBLF_idle_08
-    {
-        ItemType = base:normal,
-        Weight = 0,
-        Icon = DBL_Dragon,
-        WorldStaticModel = DragonBloodline.DBLF_idle_08,
-        Hidden = true,
-    }
-
-    item DBLF_idle_09
-    {
-        ItemType = base:normal,
-        Weight = 0,
-        Icon = DBL_Dragon,
-        WorldStaticModel = DragonBloodline.DBLF_idle_09,
-        Hidden = true,
-    }
-
-    item DBLF_idle_10
-    {
-        ItemType = base:normal,
-        Weight = 0,
-        Icon = DBL_Dragon,
-        WorldStaticModel = DragonBloodline.DBLF_idle_10,
-        Hidden = true,
-    }
-
-    item DBLF_idle_11
-    {
-        ItemType = base:normal,
-        Weight = 0,
-        Icon = DBL_Dragon,
-        WorldStaticModel = DragonBloodline.DBLF_idle_11,
-        Hidden = true,
-    }
-
-    item DBLF_idle_12
-    {
-        ItemType = base:normal,
-        Weight = 0,
-        Icon = DBL_Dragon,
-        WorldStaticModel = DragonBloodline.DBLF_idle_12,
-        Hidden = true,
-    }
-
-    item DBLF_idle_13
-    {
-        ItemType = base:normal,
-        Weight = 0,
-        Icon = DBL_Dragon,
-        WorldStaticModel = DragonBloodline.DBLF_idle_13,
-        Hidden = true,
-    }
-
-    item DBLF_idle_14
-    {
-        ItemType = base:normal,
-        Weight = 0,
-        Icon = DBL_Dragon,
-        WorldStaticModel = DragonBloodline.DBLF_idle_14,
-        Hidden = true,
-    }
-
-    item DBLF_idle_15
-    {
-        ItemType = base:normal,
-        Weight = 0,
-        Icon = DBL_Dragon,
-        WorldStaticModel = DragonBloodline.DBLF_idle_15,
-        Hidden = true,
-    }
-
     item DBLF_attack_00
     {
         ItemType = base:normal,
@@ -508,33 +436,6 @@ module DragonBloodline
         Weight = 0,
         Icon = DBL_Dragon,
         WorldStaticModel = DragonBloodline.DBLF_attack_07,
-        Hidden = true,
-    }
-
-    item DBLF_attack_08
-    {
-        ItemType = base:normal,
-        Weight = 0,
-        Icon = DBL_Dragon,
-        WorldStaticModel = DragonBloodline.DBLF_attack_08,
-        Hidden = true,
-    }
-
-    item DBLF_attack_09
-    {
-        ItemType = base:normal,
-        Weight = 0,
-        Icon = DBL_Dragon,
-        WorldStaticModel = DragonBloodline.DBLF_attack_09,
-        Hidden = true,
-    }
-
-    item DBLF_attack_10
-    {
-        ItemType = base:normal,
-        Weight = 0,
-        Icon = DBL_Dragon,
-        WorldStaticModel = DragonBloodline.DBLF_attack_10,
         Hidden = true,
     }
 

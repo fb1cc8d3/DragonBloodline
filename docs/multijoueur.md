@@ -91,7 +91,7 @@ En solo, `DBL.view` est la table du serveur (pas de copie) ; en MP, c'est la tab
 | C→S | `board` / `leave` | `{i}` | **n'importe quel joueur** ; monter derrière : dragon monté et posé, siège arrière libre, 4,5 cases au plus ; descendre : dragon posé |
 | C→S | `breath` | `{i, x, y, z, a, b, r=portée, t={ {x,y,z,k}, … }}` | souffle du cavalier ; le serveur vérifie (cavalier de ce dragon, 3 s entre deux souffles, cibles ≤ 4 et à portée + 2 du dragon, option `BreathBurns`), relaie `breathFx` aux autres, allume les vrais feux |
 | S→C | `snap` | `{d = {états…}}` | après `hello` ; à tous après une remise à zéro |
-| S→C | `st` | `{d = {états proches…}, q}` | 4 Hz par joueur (dragons à moins de 200 cases, jamais `away`) + immédiat à chaque changement d'état |
+| S→C | `st` | `{d = {états proches…}, q}` | 4 Hz par joueur (dragons à moins de 200 cases, pas ceux au nid) + immédiat à chaque changement d'état ; un dragon qui rentre au nid (`away`) est envoyé **à tous** une fois (0.4 : il y est téléporté, loin de ceux qui le voyaient) ; le joueur retire une copie sans nouvelles depuis 5 s (`FORGET_MS`, sauf le dragon où il est assis) |
 | S→C | `rs` | état du dragon monté (comme `ride`) | relais à 10 Hz aux joueurs à moins de 200 cases, sauf le cavalier |
 | S→C | `ev` | `{i, e, x, y, z, t=onlineID cible}` | événements : `roar`, `growl`, `call`, `wing`, `dive`, `attack`, `takeoff`, `land` (sons, animation `attack`, texte au-dessus de la cible) |
 | S→C | `struck` | `{i, k="claw"/"fire", p={noms des parties}}` | **à la victime seulement** : renversement, texte, jet de flammes suivi |
@@ -108,7 +108,7 @@ ajouter `-DragonBloodline.ride` à `ClientCommandFilter` pour ne pas remplir le 
 
 ## 5. Le serveur (et le solo)
 
-- La simulation (`DBL_Sim`) avance chaque dragon non monté. Pour un dragon, le « joueur » est celui en ligne le plus
+- La simulation (`DBL_Sim`) avance chaque dragon non monté, sauf un dragon de Dragonnier au nid (0.6 : il attend le prochain appel, le serveur n'y compte que le temps). Pour un dragon, le « joueur » est celui en ligne le plus
   proche (vivant, pas en véhicule) ; la détection, la plongée et l'attaque utilisent ce joueur. `census` place les
   dragons sauvages autour d'un joueur en ligne au hasard. Les cases ne sont chargées qu'autour des joueurs :
   `floorZ`, `findLandingSpot`, `isExposed` acceptent une case nil.

@@ -41,6 +41,9 @@ En jeu :
 - [ ] Vole jusqu'à **épuiser l'endurance** : un avertissement, puis le dragon se pose seul.
 - [ ] Pose-toi au milieu de quelques zombies quelques secondes : pas d'erreur rouge à l'écran.
 - [ ] Quitte la partie en selle, recharge : tu es toujours en selle.
+- [ ] **Le dragon allégé** (version D) : zoom au maximum sur ton dragon posé, puis en vol. Les cornes, la queue et
+      la selle sont-elles toujours belles ? Le repos (8 images) et l'attaque (8 images) ne te gênent-ils pas ?
+      Dans le journal : `3D: preloading 192 dragon model frames`, et aucune ligne `3D model item missing`.
 
 ---
 
@@ -65,7 +68,7 @@ Le mode debug est permis ici : il rend le temps plus rapide à régler.
 
 - [ ] **De nuit** : le dragon est assombri comme le reste du monde, les flammes éclairent.
 - [ ] **Dans le brouillard** (menu debug > météo) : le dragon s'efface comme le reste.
-- [ ] **Un dragon sauvage attaque** un personnage qui n'est **pas** Dragonnier : nouvelle partie, personnage sans
+- [x] (vu le 2026-12-04 avec la 0.5.3, dans le brouillard : griffe à l'avant-bras) **Un dragon sauvage attaque** un personnage qui n'est **pas** Dragonnier : nouvelle partie, personnage sans
       le métier ; pour aller vite, règle à la création de la partie « Chance d'attaque (%) » à 100 et « Heures entre
       deux passages » à 0,25. Reste dehors : il pique, te fait tomber ou te griffe.
 - [ ] **La robe Pie** (forme « Vieux bélier »), la seule jamais vue : nouveaux Dragonniers jusqu'à en tomber sur une
@@ -85,8 +88,7 @@ Il faut un ami avec le jeu, ou un 2e ordinateur. Le plan des mods Knox (`KnoxVis
 test_multijoueur.md`) explique comment héberger : on peut faire les deux le même jour.
 
 Avant :
-- [ ] Ton ami doit avoir **exactement la même version** du mod (entre 32 et 53 Mo selon la version choisie : je te
-      prépare un zip).
+- [ ] Ton ami doit avoir **exactement la même version** du mod (environ 36 Mo : je te prépare un zip).
 - [ ] Héberger > Modifier les réglages : ajoute Dragon Bloodline **avant** DÉMARRER.
 - [ ] Lance avec `-debug` et mets-toi administrateur, pour avoir les lignes du serveur dans `coop-console.txt`.
 - [ ] Options de partie, page « Lignée du dragon », pour aller vite : décoche **« Progression du dragonnier »**

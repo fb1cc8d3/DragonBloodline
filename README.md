@@ -12,7 +12,7 @@ Pie calcaire au vieux bélier, chacune avec son avantage. Depuis la 0.5, **on s'
 animal du jeu : il a faim (de viande), il peut être blessé ou nerveux, et votre **lien** grandit à force de le
 caresser, de le nourrir et de voler ensemble ; sa **fiche** et ses **moodles** te disent comment il va.
 
-Version **0.5.3** · jeu 42.22 et plus · solo et **multijoueur** (tous les joueurs voient les mêmes dragons ; un
+Version **0.6.0** · jeu 42.22 et plus · solo et **multijoueur** (tous les joueurs voient les mêmes dragons ; un
 joueur peut monter derrière un Dragonnier). Le solo a été testé en jeu jusqu'à la 0.5.3 (42.22.2, toujours avec le
 mode debug). **La 0.6 n'est pas encore testée en jeu** ⏳, ni une partie sans mode debug, ni le multijoueur : elle
 passe les bancs d'essai hors jeu (solo, multijoueur, histoire et les 8 dossiers de langue, 263 mutations sur 263
@@ -61,7 +61,9 @@ directions (est, sud-est, sud, sud-ouest / ouest, nord-ouest, nord, nord-est).*
 
 <img src="apercu_dragon3d.png" width="720" alt="Planche de toutes les animations du dragon 3D et gros plans de la selle">
 
-*Les animations (vol, repos et marche : une image sur deux ; plané, décollage, attaque) et la selle de près.*
+*Les animations (vol et repos : une image sur deux ; plané, décollage, attaque) et la selle de près, avec le maillage
+complet de `make_dragon3d.py` ; depuis la 0.6, le mod livre un maillage allégé et moins d'images au repos et en
+attaque (voir « Le dragon allégé » dans [Comment ça marche](#comment-ça-marche)).*
 
 <img src="apercu_feu.png" width="480" alt="Textures du souffle de feu sur fond de nuit et de jour">
 
@@ -702,14 +704,16 @@ Vérifications faites dans le code du jeu 42.22.2 (classes et fichiers dans [Sou
 **Les robes (0.4.2)**
 
 - **Même maillage, une autre texture** : le jeu prend la texture dans le script de modèle (`ModelScript`), pas dans
-  l'objet ; le mod a donc un script `model` par image et par robe (300 blocs dans `DBL_Models3D.txt` : `DBLF_fly_00`
-  pour la Rouille, `DBLF_fly_00_N`, `_G`, `_P` pour les autres, même `mesh`, autre `texture`), et toujours 75 objets
-  cachés. Chaque exemplaire reçoit le modèle de sa robe par `item:setWorldStaticModel(nom)` (appel du Lua du jeu,
-  `ServerCommands.lua`) : `InventoryItem.getWorldStaticItem` lit d'abord `modData.worldStaticModel`. Le jeu ne charge
-  chaque `.glb` qu'une fois pour toutes les textures (`AssetManager.load`) ; seules 3 textures s'ajoutent (1,6 Mo).
+  l'objet ; le mod a donc un script `model` par image et par robe (192 blocs dans `DBL_Models3D.txt` depuis la 0.6 :
+  `DBLF_fly_00` pour la Rouille, `DBLF_fly_00_N`, `_G`, `_P` pour les autres, même `mesh`, autre `texture`), et
+  toujours un seul objet caché par image (48 depuis la 0.6). Chaque exemplaire reçoit le modèle de sa robe par
+  `item:setWorldStaticModel(nom)` (appel du Lua du jeu, `ServerCommands.lua`) : `InventoryItem.getWorldStaticItem` lit
+  d'abord `modData.worldStaticModel`. Le jeu ne charge chaque `.glb` qu'une fois pour toutes les textures
+  (`AssetManager.load`) ; seules 3 textures s'ajoutent (1,6 Mo).
 - **Préchargement de toutes les robes** : un modèle en cours de chargement n'est pas dessiné du tout ; sans
   préchargement, un dragon d'une robe pas encore vue serait invisible un instant. Le mod dessine donc au départ les
-  300 modèles (75 images × 4 robes), même règle qu'avant (4 s au moins, chaque modèle 3 fois au moins).
+  modèles de toutes les robes (192 depuis la 0.6 : 48 images × 4 robes), même règle qu'avant (4 s au moins, chaque
+  modèle 3 fois au moins).
 - **Tirage** : `Robes.roll` (`DBL_Robes.lua`), avec `ZombRand(100)` : 0-39 Rouille, 40-69 Noir, 70-94 Gris, 95-99
   Pie ; fait par le serveur (ou le jeu en solo) dans `DBL.newDragon`, gardé dans le dragon (`robe` = R, N, G ou P),
   envoyé à tous dans l'état des dragons (champ `ro` de `st`, des messages relayés du cavalier `rs`, et de la
@@ -723,19 +727,19 @@ Vérifications faites dans le code du jeu 42.22.2 (classes et fichiers dans [Sou
 
 **Les formes (0.4.3)**
 
-- **Une forme = un autre jeu de 75 maillages**, tirés du même modèle de bocdagla : os mis à l'échelle (épaisseur,
-  longueur) dans leur propre repère, au repos et dans chaque clé d'animation (le squelette s'allonge, les animations
-  restent les mêmes rotations, mêmes poids, aucun trou), cornes recoupées puis courbées, crête, échelle générale
-  (massif × 1,12), **selle refaite** sur la peau du corps déformé par la même fonction que la selle actuelle, avec les
-  mêmes UV : les textures des robes s'appliquent telles quelles. La forme actuelle, passée par le même chemin sans
-  déformation, redonne les 75 `.glb` du mod octet pour octet et ses 75 points (`docs/outils/formes_dragon.py
-  verifier`).
+- **Une forme = un autre jeu de maillages** (48 depuis la 0.6, 75 en 0.4.3), tirés du même modèle de bocdagla : os mis
+  à l'échelle (épaisseur, longueur) dans leur propre repère, au repos et dans chaque clé d'animation (le squelette
+  s'allonge, les animations restent les mêmes rotations, mêmes poids, aucun trou), cornes recoupées puis courbées,
+  crête, échelle générale (massif × 1,12), **selle refaite** sur la peau du corps déformé par la même fonction que la
+  selle actuelle, avec les mêmes UV : les textures des robes s'appliquent telles quelles. La forme actuelle, passée
+  par le même chemin sans déformation, redonne les 59 `.glb` complets de `make_dragon3d.py` octet pour octet et leurs
+  points (`docs/outils/formes_dragon.py verifier`, juste après `make_dragon3d.py`, avant l'allègement de la 0.6).
 - **Dans le mod** : `models_X/DragonBloodline/<forme>/DBLF_<anim>_<NN>.glb` (mêmes noms d'images, un sous-dossier par
   forme, comme les vêtements du jeu), un script de modèle par image (`DBL_Models3D_<forme>.txt` : `DBLF_fly_00_Nmassif`,
   `_Gelance`, `_Pbelier`, maillage de la forme, texture de la robe), la table de la forme
   (`DBL_ModelData_<forme>.lua` : `DragonBloodline.SHAPES_DATA.<forme>`, même contrat que `MODEL`, avec un point
   `passenger` par image) et ses images 2D (`DBL_SpriteData_<forme>.lua`, `textures/DragonBloodline/<forme>/`).
-  **Aucun nouvel objet** : les 75 objets cachés servent toujours, le modèle est choisi par exemplaire
+  **Aucun nouvel objet** : les objets cachés (un par image) servent toujours, le modèle est choisi par exemplaire
   (`setWorldStaticModel`, comme pour les robes).
 - **Tout passe par la forme du dragon** (`Robes.SHAPES`, `Robes.shapeOf`) : dessin 3D (`DBL_Render.lua` : modèle,
   points de l'image affichée, rotation, envergure de l'ombre), images 2D (dossier de la forme), animations
@@ -747,9 +751,31 @@ Vérifications faites dans le code du jeu 42.22.2 (classes et fichiers dans [Sou
   (images de repos posé, de vol sinon) ; le cône des zombies et des vrais feux part de là, chez le joueur
   (`Ride.breathe`, `Ride.burnTargets`) et sur le serveur quand le message n'a pas d'origine vraisemblable.
 - **Préchargement** : les maillages d'une forme ne sont pas partagés avec la forme actuelle ; le mod précharge les
-  300 modèles que le dessin demandera (75 images × 4 robes, chacune dans sa forme), même règle qu'avant.
+  modèles que le dessin demandera (192 depuis la 0.6 : 48 images × 4 robes, chacune dans sa forme), même règle
+  qu'avant.
 - **Option décochée** : toutes les robes reviennent à « R », donc à la forme actuelle. Une forme dont les fichiers
   manquent est remplacée par la forme actuelle (`Robes.shapeOfRobe`).
+
+**Le dragon allégé (0.6)** (version « D », choisie par le joueur sur une page de comparaison)
+
+- **Maillage simplifié dans Blender** (`docs/outils/leger/blender_decimer.py`, Blender 5.3 lancé sans fenêtre) :
+  - dragon : « Decimate Collapse » à 50 %, avec la symétrie gauche/droite ; cornes, griffes, yeux, gueule, queue et
+    peau sous la selle presque gardées ;
+  - selle : « Decimate Planar » à 15°, qui fond les faces presque à plat sans déplacer un seul sommet ;
+  - normales reprises du maillage complet ;
+  - Rouille : 3 292 → 1 958 triangles (4 478 → 3 267 sommets) ; autres formes : 3 682 → 2 350 à 2 466 triangles ;
+    toutes les images d'une forme gardent la même topologie, les mêmes UV et la même texture.
+- **Moins d'images au repos et en attaque** : repos 16 → 8 images (1,6 par seconde au lieu de 3,2), attaque 11 → 8
+  (7,6 au lieu de 10,9), mêmes instants des mêmes animations, mêmes durées. Le vol garde ses 20 images ; le plané et
+  le décollage ne changent pas.
+- **Résultat** : 48 images par forme, 192 modèles préchargés au lieu de 236, 24,9 Mo de `.glb` au lieu de 41,5. Le
+  mod passe de 53,0 Mo (0.6 sans cet allègement) à 36,4 Mo (64,0 Mo en 0.5.3). C'est aussi ce que le jeu garde en
+  mémoire : 32 octets par sommet plus les indices (`ImportedStaticMesh.processAiScene`).
+- **Fabrication** : `docs/outils/leger/versions_legeres.py` refait la version D à partir de `make_dragon3d.py` et de
+  `formes_dragon.py` (sans les modifier) et des maillages allégés gardés dans `docs/outils/leger/blender/` (`.blend`
+  et `_sortie.json` : Blender n'est relancé que si on les retire). Seuls changent les `.glb`, `DBL_Models3D*.txt`,
+  `DBL_Frames.txt` et `DBL_ModelData*.lua` ; les images 2D de secours et les textures restent les mêmes. Le Lua n'a
+  pas changé : la liste de préchargement suit `M.anims`.
 
 **Les besoins de ton dragon (0.5)**
 
@@ -969,7 +995,8 @@ Vérifications faites dans le code du jeu 42.22.2 (classes et fichiers dans [Sou
   serait simplement ignorée (`IsoGameCharacter$XP.load` saute une compétence inconnue). Ne pas sauvegarder en plein
   vol avant de le retirer (le personnage retomberait ⏳ non essayé). Faire une copie de la sauvegarde avant.
 - **Ce que le mod change dans le jeu de base** : aucun fichier du jeu remplacé. Il ajoute 3 nœuds d'animation
-  (actifs seulement en selle), 6 sons, 82 objets (75 techniques + 7 de l'histoire), 75 modèles, un métier, un trait,
+  (actifs seulement en selle), 6 sons, 55 objets (48 techniques, cachés, + 7 de l'histoire), 336 scripts de modèle (48 images × 4 robes,
+  plus 48 par forme), un métier, un trait,
   une compétence, une entrée de la table `SkillBook`, des objets dans 16 listes de butin et 4 conseils de
   chargement. Une seule fonction du jeu est enveloppée : `ISReadABook.displayPrintMedia`, pour les imprimés du mod
   seulement (les autres passent par la fonction d'origine).
@@ -1062,12 +1089,14 @@ un serveur resté vide) : OK le 2026-11-29.
 - Aucune animation du jeu n'est à califourchon : le cavalier a la pose du conducteur de voiture.
 - Sans l'option « Affichage des objets 3D », le dragon est en images 2D et cache le cavalier en vol.
 - Robes et formes (0.4.2, 0.4.3) : pas encore vues en jeu ⏳ (couleurs réelles, surtout des Noirs la nuit ; durée
-  du préchargement des 300 modèles, dont 225 maillages des formes : ligne « 3D: model frames preloaded » du journal ;
+  du préchargement des 192 modèles, dont 144 maillages des formes : ligne « 3D: model frames preloaded » du journal ;
   mémoire). Les motifs sont symétriques (même tache des deux côtés : la texture sert aux deux flancs).
 - Le cavalier garde la même pose sur toutes les formes : sur le massif, ses mollets entrent d'environ 0,1 case de plus
   dans les flancs ; sur l'élancé et le bélier, un peu moins qu'aujourd'hui.
-- Le mod pèse environ 62 Mo depuis la 0.4.3 (18 Mo en 0.4.2) : les trois formes ajoutent 3 × 75 maillages (40 Mo)
-  et 3 × 72 images 2D (5 Mo).
+- Le mod pèse environ 36 Mo depuis la 0.6 (64 Mo en 0.5.3, 18 Mo en 0.4.2) : les trois formes ajoutent 3 × 48
+  maillages allégés (19 Mo) et 3 × 72 images 2D (5 Mo).
+- Le dragon allégé (0.6) ⏳ pas encore vu en jeu : de très près, ses courbes sont un peu plus anguleuses (cou du Noir
+  massif, dessous des pattes), et posé, il bouge un peu « par à-coups » (8 images de repos).
 - Seuls les zombies collés à ton dragon posé, les feux sous lui et la famine le blessent (pas les armes des joueurs) ;
   il ne meurt que si l'option « Le dragon peut mourir » est cochée. Pas de soin par objet (bandage) : seulement le
   repos.
@@ -1145,9 +1174,9 @@ d'abord avec ce mod seul.
 | `.../media/registries.lua` | déclare le trait et le métier |
 | `.../media/perks.txt` | la compétence « Dressage de dragon » (0.4) |
 | `.../media/sandbox-options.txt` | les options de partie |
-| `.../media/scripts/DragonBloodline/` | le trait (`DBL_Traits.txt`), le métier (`DBL_Professions.txt`), les objets de l'histoire (`DBL_Lore.txt`), les sons, les modèles 3D (`DBL_Models3D.txt` : un par image et par robe, 300 ; `DBL_Models3D_<forme>.txt` : les 75 de chaque forme, 0.4.3) et un objet technique par image du dragon (`DBL_Frames.txt`) |
+| `.../media/scripts/DragonBloodline/` | le trait (`DBL_Traits.txt`), le métier (`DBL_Professions.txt`), les objets de l'histoire (`DBL_Lore.txt`), les sons, les modèles 3D (`DBL_Models3D.txt` : un par image et par robe, 192 ; `DBL_Models3D_<forme>.txt` : les 48 de chaque forme, 0.4.3) et un objet technique par image du dragon (`DBL_Frames.txt`) |
 | `.../media/textures/` | icônes du métier (`profession_dbl_dragonnier.png`) et des objets de l'histoire (`Item_DBL_*.png`) ; textures du dragon (`DragonBloodline/DBL_Dragon.png` pour la Rouille, `DBL_Dragon_N.png`, `_G`, `_P` pour les autres robes ; `DragonBloodline/<forme>/` : images 2D de secours de chaque forme) et du feu |
-| `.../media/models_X/DragonBloodline/` | les 75 images du dragon en 3D (`.glb` immobiles) ; `massif/`, `elance/`, `belier/` : les 75 de chaque forme (0.4.3) |
+| `.../media/models_X/DragonBloodline/` | les 48 images du dragon en 3D (`.glb` immobiles, maillage allégé depuis la 0.6) ; `massif/`, `elance/`, `belier/` : les 48 de chaque forme (0.4.3) |
 | `.../media/AnimSets/player/sitonground*/DBL_Ride*.xml` | la pose du cavalier |
 | `.../media/lua/shared/DragonBloodline/DBL_Core.lua` | réglages, trait, mémoire des dragons, outils |
 | `.../media/lua/shared/DragonBloodline/DBL_Skill.lua` | la compétence : paliers, XP (0.4) |
@@ -1184,7 +1213,7 @@ d'abord avec ce mod seul.
 | `tests/sim_dbl.lua` | banc d'essai hors jeu (solo) : simule le jeu et déroule les scénarios |
 | `tests/sim_mp.lua` (+ `tests/mp/`) | banc d'essai hors jeu multijoueur : un serveur et plusieurs joueurs, chacun dans son propre Lua, reliés par un faux réseau qui suit les règles du jeu (voir `tests/mp/LISEZMOI.md`) |
 | `tests/sim_lore.lua` | banc d'essai de l'histoire (0.4) : scripts des objets, traductions des 8 dossiers de langue (0.6 : mêmes clés, `Mod.json`, pas de papiers en chinois, hauteur des papiers mesurée avec les polices du jeu), « % » de Kahlua sur des nombres positifs, listes de butin vraiment tirées, lettre donnée une fois par le serveur, livres |
-| `tests/mutations_04.py` | casse une à une 243 règles des 0.4 et 0.5 (dont les corrections des relectures, les robes, les formes, les besoins et l'interface du dragon) dans une copie du Lua et des scripts, et vérifie que le banc échoue sur une vérification (les formes avec les données du mod : bancs `solo-real` et `mp-real`) |
+| `tests/mutations_04.py` | casse une à une 263 règles des 0.4 à 0.6 (dont les corrections des relectures, les robes, les formes, les besoins et l'interface du dragon) dans une copie du Lua et des scripts, et vérifie que le banc échoue sur une vérification (les formes avec les données du mod : bancs `solo-real` et `mp-real`) |
 | `docs/` | plan de la 0.4 ([docs/plan_0.4.md](docs/plan_0.4.md)), recherches ([docs/recherche/](docs/recherche/README.md)), conventions du modèle 3D ([docs/modele3d.md](docs/modele3d.md)), images du README (`docs/images/`) et leurs outils (`docs/outils/`) |
 
 Installation pour le développement : `ln -s "$PWD/mod" ~/Zomboid/Workshop/DragonBloodline`.
@@ -1192,7 +1221,7 @@ Installation pour le développement : `ln -s "$PWD/mod" ~/Zomboid/Workshop/Drago
 Régénérer les fichiers du mod, puis tester hors jeu :
 
 ```sh
-python3 -I make_dragon3d.py mod/Contents/mods/DragonBloodline/42 .   # 4 robes (≈ 1 min)
+python3 -I make_dragon3d.py mod/Contents/mods/DragonBloodline/42 .   # 4 robes (≈ 1 min) ; puis les formes et l'allègement (plus bas)
 git diff --stat -- mod/Contents/mods/DragonBloodline/42/media/textures/DragonBloodline/DBL_Dragon.png   # rien : la Rouille ne change pas
 python3 -I make_fire.py mod/Contents/mods/DragonBloodline/42
 python3 -I make_assets.py mod/Contents/mods/DragonBloodline mod
@@ -1223,7 +1252,7 @@ locales de textures du jeu, qui ne vont jamais dans le dépôt non plus.
 
 Les robes (0.4.2) : une robe = une palette (et un motif) dans `robes_def.py`, une ligne de `ROBES_JEU` (lettre, palette,
 nom de texture) et une ligne de `Robes.LIST` dans `DBL_Robes.lua` (chance et caractéristiques) ; `make_dragon3d.py`
-peint la texture, écrit les 75 scripts de modèle de la robe et son suffixe (`robeModels` de `DBL_ModelData.lua`). La
+peint la texture, écrit les scripts de modèle de la robe (un par image) et son suffixe (`robeModels` de `DBL_ModelData.lua`). La
 texture de la Rouille doit rester identique octet pour octet (contrôle ci-dessus, ou `cmp` avec la version
 précédente).
 
@@ -1233,11 +1262,19 @@ Les formes (0.4.3) sont faites par `docs/outils/formes_dragon.py` (Python standa
 
 ```sh
 python3 -I -B docs/outils/formes_dragon.py . <sortie> generer      # massif elance belier (≈ 1 min 15 sur 8 cœurs)
-python3 -I -B docs/outils/formes_dragon.py . <sortie> verifier     # preuve : la forme actuelle redonne les 75 .glb du mod
+python3 -I -B docs/outils/formes_dragon.py . <sortie> verifier     # preuve, avant l'allègement : la forme actuelle redonne les 59 .glb du mod
 python3 -I -B docs/outils/formes_dragon.py . <sortie> controle     # trous, triangles retournés, croisements
 python3 -I -B docs/outils/formes_dragon.py . <sortie> rendus       # images du README (formes_4_vol.png, formes_4_sol.png)
 M=mod/Contents/mods/DragonBloodline/42/media
 for d in models_X scripts lua textures; do cp -R <sortie>/$d/ $M/$d/; done   # puis les 5 bancs
+```
+
+Puis l'allègement de la 0.6 (version D), toujours en dernier : `make_dragon3d.py` et `formes_dragon.py` remettent les
+59 images complètes.
+
+```sh
+python3 -I -B docs/outils/leger/versions_legeres.py . appliquer D            # maillages allégés relus dans docs/outils/leger/blender/
+python3 -I -B docs/outils/leger/versions_legeres.py . verifier <sortie>      # preuve : D refait = le mod, octet pour octet ; puis les 5 bancs
 ```
 
 Une forme = une entrée de `Robes.SHAPES` (table d'images 3D, images 2D, échelle, hauteur du cavalier, recul du
@@ -1281,22 +1318,22 @@ DragonBloodline.<objet> --scripts $M/media/scripts`.
 Les deux schémas « Où ça se passe » sont des SVG (`docs/outils/`) dessinés d'après `DBL_World.lua` et (pour
 l'appel, mis à jour en 0.4) `DBL_Sim.lua` / `DBL_Dragon.lua`, convertis en PNG par Quick Look de macOS.
 
-<details><summary>Les 75 objets techniques <code>DragonBloodline.DBLF_&lt;anim&gt;_&lt;NN&gt;</code> : une image du dragon 3D chacun</summary>
+<details><summary>Les 48 objets techniques <code>DragonBloodline.DBLF_&lt;anim&gt;_&lt;NN&gt;</code> : une image du dragon 3D chacun</summary>
 
 Ils ne servent qu'à `Render3DItem` (`DBL_Frames.txt` : `ItemType = base:normal`, `Weight = 0`,
 `Icon = DBL_Dragon`, `WorldStaticModel = DragonBloodline.DBLF_<anim>_<NN>` → modèle
 `models_X/DragonBloodline/DBLF_<anim>_<NN>.glb`, texture `DBL_Dragon` ; pour les autres robes, le mod donne à
 l'exemplaire le modèle `DBLF_<anim>_<NN>_N`, `_G` ou `_P`, même maillage, texture `DBL_Dragon_N`, `_G` ou `_P`).
-Aucune table de butin ni recette ne les cite : un joueur ne les trouve jamais dans le monde.
+Aucune table de butin ni recette ne les cite : un joueur ne les trouve jamais dans le monde ; depuis la 0.6 ils
+sont cachés (`Hidden = true`) : ils n'apparaissent plus dans la liste des objets du mode debug.
 
 | Animation | Objets | Images | Vitesse | Usage |
 |---|---|---|---|---|
 | vol (`fly`) | `DBLF_fly_00` à `DBLF_fly_19` | 20 | 12 par s, en boucle | passage, appel, montée, vol monté |
 | plané (`glide`) | `DBLF_glide_00`, `DBLF_glide_01` | 2 | 1 par s, en boucle | piqué, descente |
 | décollage (`takeoff`) | `DBLF_takeoff_00` à `DBLF_takeoff_09` | 10 | 10,8 par s | décollage, à l'envers pour se poser |
-| repos (`idle`) | `DBLF_idle_00` à `DBLF_idle_15` | 16 | 3,2 par s, en boucle | posé |
-| marche (`walk`) | `DBLF_walk_00` à `DBLF_walk_15` | 16 | 9,6 par s, en boucle | jamais affichée |
-| attaque (`attack`) | `DBLF_attack_00` à `DBLF_attack_10` | 11 | 10,9 par s, une fois | coup de griffes ou de feu |
+| repos (`idle`) | `DBLF_idle_00` à `DBLF_idle_07` | 8 | 1,6 par s, en boucle | posé |
+| attaque (`attack`) | `DBLF_attack_00` à `DBLF_attack_07` | 8 | 7,6 par s, une fois | coup de griffes ou de feu |
 
 Liste complète : DragonBloodline.DBLF_fly_00, DragonBloodline.DBLF_fly_01, DragonBloodline.DBLF_fly_02,
 DragonBloodline.DBLF_fly_03, DragonBloodline.DBLF_fly_04, DragonBloodline.DBLF_fly_05,
@@ -1311,18 +1348,9 @@ DragonBloodline.DBLF_takeoff_05, DragonBloodline.DBLF_takeoff_06, DragonBloodlin
 DragonBloodline.DBLF_takeoff_08, DragonBloodline.DBLF_takeoff_09, DragonBloodline.DBLF_idle_00,
 DragonBloodline.DBLF_idle_01, DragonBloodline.DBLF_idle_02, DragonBloodline.DBLF_idle_03,
 DragonBloodline.DBLF_idle_04, DragonBloodline.DBLF_idle_05, DragonBloodline.DBLF_idle_06,
-DragonBloodline.DBLF_idle_07, DragonBloodline.DBLF_idle_08, DragonBloodline.DBLF_idle_09,
-DragonBloodline.DBLF_idle_10, DragonBloodline.DBLF_idle_11, DragonBloodline.DBLF_idle_12,
-DragonBloodline.DBLF_idle_13, DragonBloodline.DBLF_idle_14, DragonBloodline.DBLF_idle_15,
-DragonBloodline.DBLF_walk_00, DragonBloodline.DBLF_walk_01, DragonBloodline.DBLF_walk_02,
-DragonBloodline.DBLF_walk_03, DragonBloodline.DBLF_walk_04, DragonBloodline.DBLF_walk_05,
-DragonBloodline.DBLF_walk_06, DragonBloodline.DBLF_walk_07, DragonBloodline.DBLF_walk_08,
-DragonBloodline.DBLF_walk_09, DragonBloodline.DBLF_walk_10, DragonBloodline.DBLF_walk_11,
-DragonBloodline.DBLF_walk_12, DragonBloodline.DBLF_walk_13, DragonBloodline.DBLF_walk_14,
-DragonBloodline.DBLF_walk_15, DragonBloodline.DBLF_attack_00, DragonBloodline.DBLF_attack_01,
+DragonBloodline.DBLF_idle_07, DragonBloodline.DBLF_attack_00, DragonBloodline.DBLF_attack_01,
 DragonBloodline.DBLF_attack_02, DragonBloodline.DBLF_attack_03, DragonBloodline.DBLF_attack_04,
-DragonBloodline.DBLF_attack_05, DragonBloodline.DBLF_attack_06, DragonBloodline.DBLF_attack_07,
-DragonBloodline.DBLF_attack_08, DragonBloodline.DBLF_attack_09, DragonBloodline.DBLF_attack_10.
+DragonBloodline.DBLF_attack_05, DragonBloodline.DBLF_attack_06, DragonBloodline.DBLF_attack_07.
 </details>
 
 ## Sources et outils
@@ -1454,7 +1482,8 @@ les fonds de papier et les polices des imprimés (`paper_wrinkles_1.png`, `paper
 | `tests/sim_lore.lua` | banc d'essai de l'histoire (0.4) : scripts, traductions, icônes et listes du jeu, lettre en solo et en multijoueur, livres avec et sans la compétence |
 | `tests/mutations_04.py` | mutations des 0.4 à 0.6 : 263 règles cassées une à une dans une copie (Lua et scripts), 263 attrapées le 2026-12-04 (0.6 : vol sans debug, relecture, journal de test), aucune par une erreur Lua (avant : 243 le 2026-11-29, avec les robes, les formes, les besoins, la relecture de la 0.5 et l'interface du dragon) ; l'outil prend lui-même le chemin absolu du dépôt) |
 | `docs/outils/ui/` : `base.swift`, `ui.swift`, `fiche.swift`, `jauges.swift`, `icones.swift`, `main.swift`, `icones_main/main.swift`, `readme_main/main.swift`, `crop.swift`, `fond.swift`, `orient.swift`, `testfont.swift`, `mesure_ui.py`, `planche_sprites.py` | interface de la 0.5 : éléments du jeu redessinés d'après les valeurs lues dans son code (aucune texture copiée), maquettes des fiches et des jauges, icônes des moodles en couches séparées (3 styles ; choisi : « Écailles »), images du README ; police Noto Sans (licence OFL, Google Fonts), pas incluse |
-| `docs/outils/formes_dragon.py` | formes des robes (0.4.3) : `generer`, `verifier` (la forme actuelle redonne les 75 `.glb` du mod octet pour octet), `controle`, `rendus` (recherche 13 § 9) |
+| `docs/outils/formes_dragon.py` | formes des robes (0.4.3) : `generer`, `verifier` (la forme actuelle redonne les 59 `.glb` complets de `make_dragon3d.py` octet pour octet), `controle`, `rendus` (recherche 13 § 9) |
+| `docs/outils/leger/` : `versions_legeres.py`, `leger_commun.py`, `blender_decimer.py`, `comparer.py`, `mesurer.py` ; `blender/` | dragon allégé de la 0.6 : `versions_legeres.py` fabrique, applique et vérifie une version (A à D ; livrée : D), `blender_decimer.py` simplifie un maillage dans Blender 5.3 sans fenêtre (`blender -b --factory-startup`), `comparer.py` fait les images côte à côte de la page de choix, `mesurer.py` les tailles et les bancs sur une copie ; `blender/` : les maillages allégés (`.blend`, `_sortie.json`) |
 | `robes_def.py` ; `docs/outils/robes/` : `robes.py`, `robes_versions.py`, `rendu.py`, `robes_planches.py`, `forme.py`, `stats_tex.py`, `img.py`, `planche.swift`, `image_readme.py`, `chemins.py` | les quatre robes du jeu (palettes) ; étude des robes : 12 versions peintes, rendus avec la caméra et la lumière du jeu sur fond neutre, mesures des textures, démonstration de forme, image des robes du README (recherche 13) ; `ajuste_photo.py` et la capture d'écran du joueur, qui servaient aux incrustations, ne sont pas dans le dépôt |
 | `docs/recherche/outils/` : `disasm.py`, `jd.py`, `xref.py`, `find_ref.py`, `lvt.py` | lire le code du jeu (`projectzomboid.jar`) ; seuls des noms de classes et de méthodes sont cités ici, aucun code du jeu n'est recopié |
 | `docs/recherche/outils/` : `api.py`, `inspect_gltf.py`, `render_glb.py`, `xpose.py`, `xscan.py`, `gen_fire.py`, `sim_preview.py`, `pngio.py` | signatures Umbrella, modèles `.glb`, poses des animations du personnage, maquette du feu |

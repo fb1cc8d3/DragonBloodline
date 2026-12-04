@@ -366,78 +366,6 @@ module DragonBloodline
         undoCoreScale = true,
     }
 
-    model DBLF_idle_08_Pbelier
-    {
-        mesh = DragonBloodline/belier/DBLF_idle_08,
-        texture = DragonBloodline/DBL_Dragon_P,
-        static = true,
-        scale = 1.0,
-        undoCoreScale = true,
-    }
-
-    model DBLF_idle_09_Pbelier
-    {
-        mesh = DragonBloodline/belier/DBLF_idle_09,
-        texture = DragonBloodline/DBL_Dragon_P,
-        static = true,
-        scale = 1.0,
-        undoCoreScale = true,
-    }
-
-    model DBLF_idle_10_Pbelier
-    {
-        mesh = DragonBloodline/belier/DBLF_idle_10,
-        texture = DragonBloodline/DBL_Dragon_P,
-        static = true,
-        scale = 1.0,
-        undoCoreScale = true,
-    }
-
-    model DBLF_idle_11_Pbelier
-    {
-        mesh = DragonBloodline/belier/DBLF_idle_11,
-        texture = DragonBloodline/DBL_Dragon_P,
-        static = true,
-        scale = 1.0,
-        undoCoreScale = true,
-    }
-
-    model DBLF_idle_12_Pbelier
-    {
-        mesh = DragonBloodline/belier/DBLF_idle_12,
-        texture = DragonBloodline/DBL_Dragon_P,
-        static = true,
-        scale = 1.0,
-        undoCoreScale = true,
-    }
-
-    model DBLF_idle_13_Pbelier
-    {
-        mesh = DragonBloodline/belier/DBLF_idle_13,
-        texture = DragonBloodline/DBL_Dragon_P,
-        static = true,
-        scale = 1.0,
-        undoCoreScale = true,
-    }
-
-    model DBLF_idle_14_Pbelier
-    {
-        mesh = DragonBloodline/belier/DBLF_idle_14,
-        texture = DragonBloodline/DBL_Dragon_P,
-        static = true,
-        scale = 1.0,
-        undoCoreScale = true,
-    }
-
-    model DBLF_idle_15_Pbelier
-    {
-        mesh = DragonBloodline/belier/DBLF_idle_15,
-        texture = DragonBloodline/DBL_Dragon_P,
-        static = true,
-        scale = 1.0,
-        undoCoreScale = true,
-    }
-
     model DBLF_attack_00_Pbelier
     {
         mesh = DragonBloodline/belier/DBLF_attack_00,
@@ -504,33 +432,6 @@ module DragonBloodline
     model DBLF_attack_07_Pbelier
     {
         mesh = DragonBloodline/belier/DBLF_attack_07,
-        texture = DragonBloodline/DBL_Dragon_P,
-        static = true,
-        scale = 1.0,
-        undoCoreScale = true,
-    }
-
-    model DBLF_attack_08_Pbelier
-    {
-        mesh = DragonBloodline/belier/DBLF_attack_08,
-        texture = DragonBloodline/DBL_Dragon_P,
-        static = true,
-        scale = 1.0,
-        undoCoreScale = true,
-    }
-
-    model DBLF_attack_09_Pbelier
-    {
-        mesh = DragonBloodline/belier/DBLF_attack_09,
-        texture = DragonBloodline/DBL_Dragon_P,
-        static = true,
-        scale = 1.0,
-        undoCoreScale = true,
-    }
-
-    model DBLF_attack_10_Pbelier
-    {
-        mesh = DragonBloodline/belier/DBLF_attack_10,
         texture = DragonBloodline/DBL_Dragon_P,
         static = true,
         scale = 1.0,
