@@ -19,7 +19,7 @@
     "Sandbox_DragonBloodline_Progression": "Dragon rider progression",
     "Sandbox_DragonBloodline_Progression_tooltip": "The Dragon Handling skill unlocks altitude, speed, running in flight, fire breath and its delay, real fires and the passenger step by step (see the skills window). Unchecked: everything is unlocked from the start, as at level 10; the dragon's stamina and breath charges still apply.",
     "Sandbox_DragonBloodline_SkillXP": "Dragon Handling XP",
-    "Sandbox_DragonBloodline_SkillXP_tooltip": "Multiplies the skill XP given by the mod: flying your dragon, zombies set on fire, soft landings, calls. 1 = normal: about 7 h 30 of flight from level 2 (where a Dragon Rider starts) to level 10.",
+    "Sandbox_DragonBloodline_SkillXP_tooltip": "Multiplies the skill XP given by the mod: flying your dragon, zombies set on fire, soft landings, calls, petting and feeding your own dragon. 1 = normal: about 7 h 30 of flight from level 2 (where a Dragon Rider starts) to level 10.",
     "Sandbox_DragonBloodline_DragonHandlingXP": "XP multiplier: Dragon Handling",
     "Sandbox_DragonBloodline_DragonHandlingXP_tooltip": "Only used when the game option \"Use Global Multiplier\" is unchecked, like the game's per-skill multipliers.",
     "Sandbox_DragonBloodline_BreathCharges": "Breaths in reserve",

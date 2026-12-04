@@ -18,7 +18,7 @@
     "IGUI_DBL_NoRider": "Ninguém está montado neste dragão",
     "IGUI_DBL_RiderGone": "O cavaleiro foi embora: o dragão pousa",
     "IGUI_perks_DBL_DragonHandling": "Doma de Dragões",
-    "IGUI_perks_DBL_DragonHandling_Description": "Montar e guiar seu dragão. Aprende-se voando no seu dragão (só o cavaleiro), incendiando zumbis com o sopro, pousando suavemente depois de um voo de verdade e chamando seu dragão. No nível 0: chamar e montar seu dragão, voar até 2 andares acima do chão, velocidade x 0.7, sem correr em voo.",
+    "IGUI_perks_DBL_DragonHandling_Description": "Montar e guiar seu dragão. Aprende-se voando no seu dragão (só o cavaleiro), incendiando zumbis com o sopro, pousando suavemente depois de um voo de verdade, chamando seu dragão, e acariciando-o e alimentando-o. No nível 0: chamar e montar seu dragão, voar até 2 andares acima do chão, velocidade x 0.7, sem correr em voo.",
     "IGUI_perks_DBL_DragonHandling_Description1": "Nível 1: voar até 3 andares acima do chão.",
     "IGUI_perks_DBL_DragonHandling_Description2": "Nível 2: o sopro de fogo, um a cada 6 segundos. Ele incendeia zumbis, sem começar incêndios.",
     "IGUI_perks_DBL_DragonHandling_Description3": "Nível 3: correr em voo; velocidade x 0.85.",
@@ -181,7 +181,7 @@
     "IGUI_DBL_Moodle_Hunger_2": "Faminto / Não cospe mais fogo e se recusa a decolar. Pouse e alimente-o.",
     "IGUI_DBL_Moodle_Hurt_1": "Ferido / Mais lento, cansa mais rápido. Deixe-o descansar.",
     "IGUI_DBL_Moodle_Hurt_2": "Muito Ferido / Mantenha-o longe dos zumbis.",
-    "IGUI_DBL_Moodle_Hurt_3": "Em Mau Estado / No limite, vai fugir para o ninho.",
+    "IGUI_DBL_Moodle_Hurt_3": "Em Mau Estado / No limite, vai fugir para o ninho, ou morrer se a opção do jogo permitir.",
     "IGUI_DBL_Moodle_Nervous": "Nervoso / Vai vir duas vezes mais devagar. Faça carinho, deixe-o em paz.",
     "IGUI_DBL_Moodle_TooNervous": "Nervoso Demais / Recusa ser montado por alguns minutos.",
     "IGUI_DBL_Moodle_Fled": "No Ninho / Ferido, fugiu para a Grota. Volta em %1 h."

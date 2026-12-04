@@ -18,7 +18,7 @@
     "IGUI_DBL_NoRider": "Personne n'est en selle sur ce dragon",
     "IGUI_DBL_RiderGone": "Le dragonnier est parti : le dragon se pose",
     "IGUI_perks_DBL_DragonHandling": "Dressage de dragon",
-    "IGUI_perks_DBL_DragonHandling_Description": "Monter et diriger son dragon. S'apprend en volant sur son dragon (le cavalier seulement), en enflammant des zombies avec le souffle, en se posant en douceur après un vrai vol et en appelant son dragon. Au niveau 0 : appeler et monter son dragon, voler jusqu'à 2 étages au-dessus du sol, vitesse × 0,7, pas de course en vol.",
+    "IGUI_perks_DBL_DragonHandling_Description": "Monter et diriger son dragon. S'apprend en volant sur son dragon (le cavalier seulement), en enflammant des zombies avec le souffle, en se posant en douceur après un vrai vol, en appelant son dragon, en le caressant et en le nourrissant. Au niveau 0 : appeler et monter son dragon, voler jusqu'à 2 étages au-dessus du sol, vitesse × 0,7, pas de course en vol.",
     "IGUI_perks_DBL_DragonHandling_Description1": "Niveau 1 : voler jusqu'à 3 étages au-dessus du sol.",
     "IGUI_perks_DBL_DragonHandling_Description2": "Niveau 2 : le souffle de feu, un toutes les 6 secondes. Il enflamme les zombies, sans allumer d'incendie.",
     "IGUI_perks_DBL_DragonHandling_Description3": "Niveau 3 : la course en vol ; vitesse × 0,85.",
@@ -181,7 +181,7 @@
     "IGUI_DBL_Moodle_Hunger_2": "Affamé / Il ne crache plus de feu et refuse de décoller. Pose-toi et nourris-le.",
     "IGUI_DBL_Moodle_Hurt_1": "Blessé / Plus lent, moins endurant. Laisse-le se reposer.",
     "IGUI_DBL_Moodle_Hurt_2": "Gravement blessé / Éloigne-le des zombies.",
-    "IGUI_DBL_Moodle_Hurt_3": "Mal en point / À bout, il s'enfuira à son nid.",
+    "IGUI_DBL_Moodle_Hurt_3": "Mal en point / À bout, il s'enfuira à son nid, ou mourra si l'option de partie le permet.",
     "IGUI_DBL_Moodle_Nervous": "Nerveux / Il viendra deux fois moins vite. Caresse-le, laisse-le au calme.",
     "IGUI_DBL_Moodle_TooNervous": "Trop nerveux / Il refuse d'être monté pendant quelques minutes.",
     "IGUI_DBL_Moodle_Fled": "Au nid / Blessé, il s'est enfui au Creux. Il reviendra dans %1 h."

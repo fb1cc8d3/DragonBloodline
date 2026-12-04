@@ -19,7 +19,7 @@
     "Sandbox_DragonBloodline_Progression": "Progressão do Cavaleiro",
     "Sandbox_DragonBloodline_Progression_tooltip": "A habilidade Doma de Dragões libera aos poucos a altitude, a velocidade, correr em voo, o sopro de fogo e seu intervalo, os incêndios de verdade e o passageiro (veja a janela de habilidades). Desativado: tudo liberado desde o início, como no nível 10; a resistência do dragão e os sopros de reserva continuam valendo.",
     "Sandbox_DragonBloodline_SkillXP": "XP de Doma de Dragões",
-    "Sandbox_DragonBloodline_SkillXP_tooltip": "Multiplica o XP da habilidade dado pelo mod: voar no seu dragão, zumbis incendiados, pousos suaves, chamados. 1 = normal: cerca de 7 h 30 de voo do nível 2 (onde começa um cavaleiro de dragão) ao nível 10.",
+    "Sandbox_DragonBloodline_SkillXP_tooltip": "Multiplica o XP da habilidade dado pelo mod: voar no seu dragão, zumbis incendiados, pousos suaves, chamados, acariciar e alimentar o seu próprio dragão. 1 = normal: cerca de 7 h 30 de voo do nível 2 (onde começa um cavaleiro de dragão) ao nível 10.",
     "Sandbox_DragonBloodline_DragonHandlingXP": "Multiplicador de Doma de Dragões",
     "Sandbox_DragonBloodline_DragonHandlingXP_tooltip": "Usado só quando a opção do jogo \"Usar Multiplicador Global\" está desativada, como os multiplicadores por habilidade do jogo.",
     "Sandbox_DragonBloodline_BreathCharges": "Sopros de Reserva",

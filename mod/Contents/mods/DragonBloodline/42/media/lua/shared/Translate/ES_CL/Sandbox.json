@@ -19,7 +19,7 @@
     "Sandbox_DragonBloodline_Progression": "Progresión del jinete",
     "Sandbox_DragonBloodline_Progression_tooltip": "La habilidad Doma de dragones desbloquea poco a poco la altura, la velocidad, correr en vuelo, el aliento de fuego y su espera, los incendios de verdad y el pasajero (ver la ventana de habilidades). Desactivado: todo está desbloqueado desde el principio, como en el nivel 10; la resistencia del dragón y las llamaradas de reserva se siguen aplicando.",
     "Sandbox_DragonBloodline_SkillXP": "XP de Doma de dragones",
-    "Sandbox_DragonBloodline_SkillXP_tooltip": "Multiplica la XP de la habilidad que da el mod: volar en tu dragón, zombis incendiados, aterrizajes suaves, llamadas. 1 = normal: unas 7 h 30 de vuelo del nivel 2 (donde empieza un jinete de dragón) al nivel 10.",
+    "Sandbox_DragonBloodline_SkillXP_tooltip": "Multiplica la XP de la habilidad que da el mod: volar en tu dragón, zombis incendiados, aterrizajes suaves, llamadas, acariciar y alimentar a tu propio dragón. 1 = normal: unas 7 h 30 de vuelo del nivel 2 (donde empieza un jinete de dragón) al nivel 10.",
     "Sandbox_DragonBloodline_DragonHandlingXP": "Multiplicador de Doma de dragones",
     "Sandbox_DragonBloodline_DragonHandlingXP_tooltip": "Solo se usa si la opción del juego \"Usar multiplicador global\" está desactivada, como los multiplicadores por habilidad del juego.",
     "Sandbox_DragonBloodline_BreathCharges": "Llamaradas de reserva",

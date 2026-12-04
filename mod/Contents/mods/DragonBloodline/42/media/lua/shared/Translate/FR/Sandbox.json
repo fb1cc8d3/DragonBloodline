@@ -19,7 +19,7 @@
     "Sandbox_DragonBloodline_Progression": "Progression du dragonnier",
     "Sandbox_DragonBloodline_Progression_tooltip": "La compétence « Dressage de dragon » débloque peu à peu l'altitude, la vitesse, la course en vol, le souffle de feu et son délai, les vrais incendies et le passager (voir la fenêtre des compétences). Décochée : tout est débloqué dès le départ, comme au niveau 10 ; l'endurance du dragon et les charges du souffle s'appliquent toujours.",
     "Sandbox_DragonBloodline_SkillXP": "XP du Dressage de dragon",
-    "Sandbox_DragonBloodline_SkillXP_tooltip": "Multiplie l'XP de la compétence que donne le mod : vol sur son dragon, zombies enflammés, atterrissages en douceur, appels. 1 = normal : environ 7 h 30 de vol pour passer du niveau 2 (départ du Dragonnier) au niveau 10.",
+    "Sandbox_DragonBloodline_SkillXP_tooltip": "Multiplie l'XP de la compétence que donne le mod : vol sur son dragon, zombies enflammés, atterrissages en douceur, appels, caresses et repas de son propre dragon. 1 = normal : environ 7 h 30 de vol pour passer du niveau 2 (départ du Dragonnier) au niveau 10.",
     "Sandbox_DragonBloodline_DragonHandlingXP": "Multiplicateur d'XP : Dressage de dragon",
     "Sandbox_DragonBloodline_DragonHandlingXP_tooltip": "Utilisé seulement si l'option du jeu « Utiliser le multiplicateur global » est décochée, comme les multiplicateurs par compétence du jeu.",
     "Sandbox_DragonBloodline_BreathCharges": "Souffles d'avance",

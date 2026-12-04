@@ -18,7 +18,7 @@
     "IGUI_DBL_NoRider": "Nadie monta este dragón",
     "IGUI_DBL_RiderGone": "El jinete se ha ido: el dragón se posa",
     "IGUI_perks_DBL_DragonHandling": "Doma de dragones",
-    "IGUI_perks_DBL_DragonHandling_Description": "Montar y guiar a tu dragón. Se aprende volando en tu dragón (solo el jinete), prendiendo fuego a zombis con su aliento, aterrizando con suavidad tras un vuelo de verdad y llamando a tu dragón. En el nivel 0: llamar y montar a tu dragón, volar hasta 2 pisos sobre el suelo, velocidad x 0.7, sin correr en vuelo.",
+    "IGUI_perks_DBL_DragonHandling_Description": "Montar y guiar a tu dragón. Se aprende volando en tu dragón (solo el jinete), prendiendo fuego a zombis con su aliento, aterrizando con suavidad tras un vuelo de verdad, llamando a tu dragón, y acariciándolo y alimentándolo. En el nivel 0: llamar y montar a tu dragón, volar hasta 2 pisos sobre el suelo, velocidad x 0.7, sin correr en vuelo.",
     "IGUI_perks_DBL_DragonHandling_Description1": "Nivel 1: volar hasta 3 pisos sobre el suelo.",
     "IGUI_perks_DBL_DragonHandling_Description2": "Nivel 2: el aliento de fuego, uno cada 6 segundos. Prende fuego a los zombis, sin provocar incendios.",
     "IGUI_perks_DBL_DragonHandling_Description3": "Nivel 3: correr en vuelo; velocidad x 0.85.",
@@ -181,7 +181,7 @@
     "IGUI_DBL_Moodle_Hunger_2": "Famélico / Ya no escupe fuego y se niega a despegar. Aterriza y dale de comer.",
     "IGUI_DBL_Moodle_Hurt_1": "Herido / Más lento, se cansa antes. Déjalo descansar.",
     "IGUI_DBL_Moodle_Hurt_2": "Malherido / Mantenlo lejos de los zombis.",
-    "IGUI_DBL_Moodle_Hurt_3": "Maltrecho / Al límite, huirá a su nido.",
+    "IGUI_DBL_Moodle_Hurt_3": "Maltrecho / Al límite, huirá a su nido, o morirá si la opción de partida lo permite.",
     "IGUI_DBL_Moodle_Nervous": "Nervioso / Acudirá la mitad de rápido. Acarícialo, déjalo tranquilo.",
     "IGUI_DBL_Moodle_TooNervous": "Demasiado nervioso / Durante unos minutos no deja que lo monten.",
     "IGUI_DBL_Moodle_Fled": "En el nido / Herido, ha huido a la Hondonada. Volverá en %1 h."

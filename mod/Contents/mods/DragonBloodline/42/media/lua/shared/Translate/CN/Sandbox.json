@@ -19,7 +19,7 @@
     "Sandbox_DragonBloodline_Progression": "御龙人成长",
     "Sandbox_DragonBloodline_Progression_tooltip": "随着御龙技能提升, 你会逐步学会高度, 速度, 飞行中奔跑, 龙息及其间隔, 真正的火灾和乘客 (见技能窗口). 停用时: 从一出发就全部学会, 如同 Lv.10; 龙的耐力和龙息存量仍然有效.",
     "Sandbox_DragonBloodline_SkillXP": "御龙 XP",
-    "Sandbox_DragonBloodline_SkillXP_tooltip": "本模组提供的技能 XP 倍率: 乘自己的龙飞行, 点燃僵尸, 安然落地, 召龙. 1 = 正常: 从 Lv.2 (御龙人的起点) 到 Lv.10 大概需飞行7小时30分钟.",
+    "Sandbox_DragonBloodline_SkillXP_tooltip": "本模组提供的技能 XP 倍率: 乘自己的龙飞行, 点燃僵尸, 安然落地, 召龙, 摸摸和喂食自己的龙. 1 = 正常: 从 Lv.2 (御龙人的起点) 到 Lv.10 大概需飞行7小时30分钟.",
     "Sandbox_DragonBloodline_DragonHandlingXP": "御龙 XP 倍率",
     "Sandbox_DragonBloodline_DragonHandlingXP_tooltip": "只在游戏设置\"使用全局经验倍率\"停用时使用, 与游戏中各技能的经验倍率相同.",
     "Sandbox_DragonBloodline_BreathCharges": "龙息存量",

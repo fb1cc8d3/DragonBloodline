@@ -18,7 +18,7 @@
     "IGUI_DBL_NoRider": "此龙无人乘坐",
     "IGUI_DBL_RiderGone": "御龙人走了: 龙落地了",
     "IGUI_perks_DBL_DragonHandling": "御龙",
-    "IGUI_perks_DBL_DragonHandling_Description": "乘龙, 指引它飞行. 提升方法: 乘自己的龙飞行 (只限御龙人本人), 用龙息点燃僵尸, 在真正的飞行后安然落地, 以及召自己的龙. Lv.0: 召龙并乘上龙背, 最多飞到离地2层楼高, 速度 x 0.7, 飞行中不能奔跑.",
+    "IGUI_perks_DBL_DragonHandling_Description": "乘龙, 指引它飞行. 提升方法: 乘自己的龙飞行 (只限御龙人本人), 用龙息点燃僵尸, 在真正的飞行后安然落地, 召自己的龙, 以及摸摸它和喂它. Lv.0: 召龙并乘上龙背, 最多飞到离地2层楼高, 速度 x 0.7, 飞行中不能奔跑.",
     "IGUI_perks_DBL_DragonHandling_Description1": "Lv.1: 最多飞到离地3层楼高.",
     "IGUI_perks_DBL_DragonHandling_Description2": "Lv.2: 龙息, 每6秒一次. 能点燃僵尸, 但不会引起火灾.",
     "IGUI_perks_DBL_DragonHandling_Description3": "Lv.3: 飞行中可以奔跑; 速度 x 0.85.",
@@ -181,7 +181,7 @@
     "IGUI_DBL_Moodle_Hunger_2": "饿得要命 / 不再吐火, 也不肯起飞. 落地并喂它.",
     "IGUI_DBL_Moodle_Hurt_1": "挂彩 / 更慢, 更容易累. 等它歇一歇.",
     "IGUI_DBL_Moodle_Hurt_2": "挂彩很重 / 不要使它靠近僵尸.",
-    "IGUI_DBL_Moodle_Hurt_3": "情况很糟 / 撑不住就会逃回巢穴.",
+    "IGUI_DBL_Moodle_Hurt_3": "情况很糟 / 撑不住就会逃回巢穴, 也可能会死去 (看设定).",
     "IGUI_DBL_Moodle_Nervous": "焦躁 / 赶到的速度慢一半. 摸摸它, 等它平复下去.",
     "IGUI_DBL_Moodle_TooNervous": "太焦躁 / 几分钟里不肯被人乘.",
     "IGUI_DBL_Moodle_Fled": "在巢中 / 挂彩后逃回了山坳. %1 个钟头后恢复."
