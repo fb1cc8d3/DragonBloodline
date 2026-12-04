@@ -11,7 +11,6 @@ DragonBloodline.SHAPES_DATA.belier = {
         glide = { fps = 1.00, loop = true, frames = { "DragonBloodline.DBLF_glide_00", "DragonBloodline.DBLF_glide_01" } },
         takeoff = { fps = 10.80, loop = false, frames = { "DragonBloodline.DBLF_takeoff_00", "DragonBloodline.DBLF_takeoff_01", "DragonBloodline.DBLF_takeoff_02", "DragonBloodline.DBLF_takeoff_03", "DragonBloodline.DBLF_takeoff_04", "DragonBloodline.DBLF_takeoff_05", "DragonBloodline.DBLF_takeoff_06", "DragonBloodline.DBLF_takeoff_07", "DragonBloodline.DBLF_takeoff_08", "DragonBloodline.DBLF_takeoff_09" } },
         idle = { fps = 3.20, loop = true, frames = { "DragonBloodline.DBLF_idle_00", "DragonBloodline.DBLF_idle_01", "DragonBloodline.DBLF_idle_02", "DragonBloodline.DBLF_idle_03", "DragonBloodline.DBLF_idle_04", "DragonBloodline.DBLF_idle_05", "DragonBloodline.DBLF_idle_06", "DragonBloodline.DBLF_idle_07", "DragonBloodline.DBLF_idle_08", "DragonBloodline.DBLF_idle_09", "DragonBloodline.DBLF_idle_10", "DragonBloodline.DBLF_idle_11", "DragonBloodline.DBLF_idle_12", "DragonBloodline.DBLF_idle_13", "DragonBloodline.DBLF_idle_14", "DragonBloodline.DBLF_idle_15" } },
-        walk = { fps = 9.60, loop = true, frames = { "DragonBloodline.DBLF_walk_00", "DragonBloodline.DBLF_walk_01", "DragonBloodline.DBLF_walk_02", "DragonBloodline.DBLF_walk_03", "DragonBloodline.DBLF_walk_04", "DragonBloodline.DBLF_walk_05", "DragonBloodline.DBLF_walk_06", "DragonBloodline.DBLF_walk_07", "DragonBloodline.DBLF_walk_08", "DragonBloodline.DBLF_walk_09", "DragonBloodline.DBLF_walk_10", "DragonBloodline.DBLF_walk_11", "DragonBloodline.DBLF_walk_12", "DragonBloodline.DBLF_walk_13", "DragonBloodline.DBLF_walk_14", "DragonBloodline.DBLF_walk_15" } },
         attack = { fps = 10.91, loop = false, frames = { "DragonBloodline.DBLF_attack_00", "DragonBloodline.DBLF_attack_01", "DragonBloodline.DBLF_attack_02", "DragonBloodline.DBLF_attack_03", "DragonBloodline.DBLF_attack_04", "DragonBloodline.DBLF_attack_05", "DragonBloodline.DBLF_attack_06", "DragonBloodline.DBLF_attack_07", "DragonBloodline.DBLF_attack_08", "DragonBloodline.DBLF_attack_09", "DragonBloodline.DBLF_attack_10" } },
     },
     points = {
@@ -63,22 +62,6 @@ DragonBloodline.SHAPES_DATA.belier = {
         ["DragonBloodline.DBLF_idle_13"] = { saddle = { x = -0.002, y = 0.000, z = 0.777 }, mouth = { x = 2.528, y = 0.028, z = 0.690 }, passenger = { x = -0.602, y = 0.000, z = 0.755 } },
         ["DragonBloodline.DBLF_idle_14"] = { saddle = { x = -0.001, y = 0.001, z = 0.778 }, mouth = { x = 2.527, y = 0.060, z = 0.675 }, passenger = { x = -0.601, y = 0.001, z = 0.755 } },
         ["DragonBloodline.DBLF_idle_15"] = { saddle = { x = 0.000, y = 0.002, z = 0.778 }, mouth = { x = 2.525, y = 0.085, z = 0.660 }, passenger = { x = -0.600, y = 0.002, z = 0.755 } },
-        ["DragonBloodline.DBLF_walk_00"] = { saddle = { x = 0.026, y = 0.000, z = 0.864 }, mouth = { x = 3.201, y = 0.000, z = 0.840 }, passenger = { x = -0.574, y = 0.000, z = 0.813 } },
-        ["DragonBloodline.DBLF_walk_01"] = { saddle = { x = 0.027, y = 0.002, z = 0.864 }, mouth = { x = 3.196, y = -0.104, z = 0.847 }, passenger = { x = -0.573, y = 0.002, z = 0.814 } },
-        ["DragonBloodline.DBLF_walk_02"] = { saddle = { x = 0.027, y = 0.004, z = 0.864 }, mouth = { x = 3.182, y = -0.192, z = 0.867 }, passenger = { x = -0.573, y = 0.004, z = 0.816 } },
-        ["DragonBloodline.DBLF_walk_03"] = { saddle = { x = 0.027, y = 0.006, z = 0.864 }, mouth = { x = 3.166, y = -0.252, z = 0.892 }, passenger = { x = -0.573, y = 0.006, z = 0.818 } },
-        ["DragonBloodline.DBLF_walk_04"] = { saddle = { x = 0.027, y = 0.006, z = 0.864 }, mouth = { x = 3.158, y = -0.276, z = 0.905 }, passenger = { x = -0.573, y = 0.006, z = 0.820 } },
-        ["DragonBloodline.DBLF_walk_05"] = { saddle = { x = 0.027, y = 0.006, z = 0.864 }, mouth = { x = 3.166, y = -0.252, z = 0.892 }, passenger = { x = -0.573, y = 0.006, z = 0.823 } },
-        ["DragonBloodline.DBLF_walk_06"] = { saddle = { x = 0.027, y = 0.004, z = 0.864 }, mouth = { x = 3.182, y = -0.192, z = 0.867 }, passenger = { x = -0.573, y = 0.004, z = 0.823 } },
-        ["DragonBloodline.DBLF_walk_07"] = { saddle = { x = 0.027, y = 0.002, z = 0.864 }, mouth = { x = 3.196, y = -0.104, z = 0.847 }, passenger = { x = -0.573, y = 0.002, z = 0.823 } },
-        ["DragonBloodline.DBLF_walk_08"] = { saddle = { x = 0.026, y = 0.000, z = 0.864 }, mouth = { x = 3.201, y = 0.000, z = 0.840 }, passenger = { x = -0.574, y = 0.000, z = 0.822 } },
-        ["DragonBloodline.DBLF_walk_09"] = { saddle = { x = 0.027, y = -0.002, z = 0.864 }, mouth = { x = 3.198, y = 0.106, z = 0.840 }, passenger = { x = -0.573, y = -0.002, z = 0.819 } },
-        ["DragonBloodline.DBLF_walk_10"] = { saddle = { x = 0.027, y = -0.004, z = 0.864 }, mouth = { x = 3.192, y = 0.198, z = 0.840 }, passenger = { x = -0.573, y = -0.004, z = 0.817 } },
-        ["DragonBloodline.DBLF_walk_11"] = { saddle = { x = 0.027, y = -0.006, z = 0.864 }, mouth = { x = 3.185, y = 0.262, z = 0.840 }, passenger = { x = -0.573, y = -0.006, z = 0.815 } },
-        ["DragonBloodline.DBLF_walk_12"] = { saddle = { x = 0.027, y = -0.006, z = 0.864 }, mouth = { x = 3.182, y = 0.288, z = 0.840 }, passenger = { x = -0.573, y = -0.006, z = 0.814 } },
-        ["DragonBloodline.DBLF_walk_13"] = { saddle = { x = 0.027, y = -0.006, z = 0.864 }, mouth = { x = 3.185, y = 0.262, z = 0.840 }, passenger = { x = -0.573, y = -0.006, z = 0.814 } },
-        ["DragonBloodline.DBLF_walk_14"] = { saddle = { x = 0.027, y = -0.004, z = 0.864 }, mouth = { x = 3.192, y = 0.198, z = 0.840 }, passenger = { x = -0.573, y = -0.004, z = 0.813 } },
-        ["DragonBloodline.DBLF_walk_15"] = { saddle = { x = 0.027, y = -0.002, z = 0.864 }, mouth = { x = 3.198, y = 0.106, z = 0.840 }, passenger = { x = -0.573, y = -0.002, z = 0.813 } },
         ["DragonBloodline.DBLF_attack_00"] = { saddle = { x = 0.055, y = 0.001, z = 0.893 }, mouth = { x = 3.167, y = 0.000, z = 0.833 }, passenger = { x = -0.545, y = 0.001, z = 0.816 } },
         ["DragonBloodline.DBLF_attack_01"] = { saddle = { x = 0.033, y = 0.001, z = 0.893 }, mouth = { x = 3.141, y = 0.000, z = 0.837 }, passenger = { x = -0.567, y = 0.001, z = 0.813 } },
         ["DragonBloodline.DBLF_attack_02"] = { saddle = { x = -0.079, y = 0.001, z = 0.888 }, mouth = { x = 3.006, y = 0.000, z = 0.862 }, passenger = { x = -0.679, y = 0.001, z = 0.795 } },
@@ -96,6 +79,6 @@ DragonBloodline.SHAPES_DATA.belier = {
     wingspan = 8.0,        -- tiles, for the 2D ground shadow
     saddleHeightIdle = 0.779,  -- levels above the ground, idle pose
     passengerBack = 0.6,  -- tiles behind the saddle (passenger = the per-frame point)
-    passengerDrop = 0.054,  -- levels: mean saddle z - passenger z
+    passengerDrop = 0.056,  -- levels: mean saddle z - passenger z
     shape = "belier", scale = 1.0,
 }

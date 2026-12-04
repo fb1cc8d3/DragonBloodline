@@ -1,12 +1,12 @@
 -- Données d'essai pour tests/sim_dbl.lua (même forme que le DBL_ModelData.lua généré par make_dragon.py) :
--- 6 animations, une liste de noms d'objets 3D par animation, points selle / gueule de chaque image
+-- 5 animations, une liste de noms d'objets 3D par animation, points selle / gueule de chaque image
 -- (x = cases vers l'avant, y = cases vers la gauche du dragon, z = étages ; par rapport à l'origine du modèle).
 -- La selle bouge un peu d'une image à l'autre, pour vérifier que le cavalier la suit.
 DragonBloodline = DragonBloodline or {}
 local M = { anims = {}, points = {}, yawOffsetDeg = 90, yawSign = -1, wingspan = 8.0, saddleHeightIdle = 0.76 }
 local list = {
     { "fly", 12, true, 8 }, { "glide", 6, true, 2 }, { "takeoff", 12, false, 6 },
-    { "idle", 6, true, 4 }, { "walk", 8, true, 4 }, { "attack", 12, false, 6 },
+    { "idle", 6, true, 4 }, { "attack", 12, false, 6 },   -- (0.6 : plus de marche, comme le mod)
 }
 for _, a in ipairs(list) do
     local name, fps, loop, n = a[1], a[2], a[3], a[4]

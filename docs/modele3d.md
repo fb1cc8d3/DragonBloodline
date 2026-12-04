@@ -58,12 +58,13 @@ rouille par défaut ; seule la texture `DBL_Dragon.png` change (mêmes modèles,
 | `glide` | Flying_loop à 0 s (ailes à plat) | 2 | 1 | oui |
 | `takeoff` | GroundToFly (0,83 s) | 10 | 10,8 | non (à l'envers pour se poser) |
 | `idle` | Idle_loop (5 s) | 16 | 3,2 | oui |
-| `walk` | Walk_menacing_loop (1,67 s) | 16 | 9,6 | oui |
 | `attack` | Attack (0,92 s) | 11 | 10,9 | non |
 
-75 images, 3 292 triangles et 4 478 sommets chacune (dragon 2 004 triangles, selle 1 288), environ 164 Ko
-chacune, 12,3 Mo en tout (9,4 Mo avec les bandes de couleur : les coutures de l'atlas dédoublent des sommets) ;
-texture 0,56 Mo.
+La marche (`walk`, Walk_menacing_loop, 16 images) n'est plus livrée depuis la 0.6 : le Lua ne la choisissait jamais
+(`DBL_World.lua`, `target`), et ses 16 images × 4 formes pesaient 10 Mo.
+
+59 images, 3 292 triangles et 4 478 sommets chacune (dragon 2 004 triangles, selle 1 288), environ 164 Ko
+chacune, 9,7 Mo en tout (75 images et 12,3 Mo avant la 0.6) ; texture 0,56 Mo.
 
 ## Texture (`dragon_peinture.py`)
 
