@@ -1,0 +1,13 @@
+{
+    "ContextMenu_DBL_Mount": "Сесть на дракона",
+    "ContextMenu_DBL_Dismount": "Слезть с дракона",
+    "ContextMenu_DBL_Call": "Позвать дракона",
+    "ContextMenu_DBL_Breathe": "Огненное дыхание",
+    "ContextMenu_DBL_Board": "Сесть позади всадника",
+    "ContextMenu_DBL_Leave": "Слезть с дракона",
+    "ContextMenu_DBL_Rename": "Переименовать дракона",
+    "ContextMenu_DBL_RenameRobe": "Переименовать дракона (%1)",
+    "ContextMenu_DBL_Info": "Информация",
+    "ContextMenu_DBL_Pet": "Погладить",
+    "ContextMenu_DBL_Feed": "Кормить"
+}

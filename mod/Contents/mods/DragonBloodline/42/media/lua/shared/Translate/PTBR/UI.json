@@ -1,0 +1,21 @@
+{
+    "UI_trait_DBL_DragonRider": "Apresentado na Grota",
+    "UI_trait_DBL_DragonRiderDesc": "Você foi apresentado aos dragões da Grota quando tinha sete anos.<br>Você conhece o assobio da sua família: um dragão virá, e vai levar você.<br>Os dragões não atacam você. Os outros não têm essa sorte.",
+    "UI_DBL_ModOptions": "Dragon Bloodline",
+    "UI_DBL_KeyUp": "Dragão: Ganhar Altitude",
+    "UI_DBL_KeyUp_tooltip": "Montado em um dragão: ganhar altitude (no chão: decolar).",
+    "UI_DBL_KeyDown": "Dragão: Perder Altitude",
+    "UI_DBL_KeyDown_tooltip": "Montado em um dragão: perder altitude, até pousar.",
+    "UI_DBL_KeyFire": "Dragão: Sopro de Fogo",
+    "UI_DBL_KeyFire_tooltip": "Montado em um dragão: ele cospe fogo para a frente e incendeia os zumbis.",
+    "UI_DBL_KeyAction": "Dragão: Chamar / Montar / Descer",
+    "UI_DBL_KeyAction_tooltip": "Cavaleiro de dragão: assobie para chamar seu dragão, monte nele quando ele pousar ao seu lado, ou desça depois de pousar.",
+    "UI_DBL_TestLog": "Registro de Teste (console.txt)",
+    "UI_DBL_TestLog_tooltip": "Grava as linhas de teste do mod ([DragonBloodline]) em ~/Zomboid/console.txt, mesmo sem -debug: para testes no jogo e relatórios de bugs. Um servidor multijogador só grava as próprias linhas se for iniciado com -debug.",
+    "UI_prof_DBL_DragonRider": "Cavaleiro de Dragão",
+    "UI_profdesc_DBL_DragonRider": "Sua família cria dragões nos sumidouros do condado há mais de dois séculos.<br>Você foi apresentado na Grota aos sete anos: conhece o assobio, a sela e o fogo.<br>Você começa com uma carta da sua avó.",
+    "UI_quick_tip_DBL_1": "Um dragão selvagem nunca segue você para debaixo de um teto nem para dentro de um carro.",
+    "UI_quick_tip_DBL_2": "Os cavaleiros de dragão assobiam duas notas, a segunda mais grave.",
+    "UI_quick_tip_DBL_3": "O Manual do Cavaleiro de Dragão às vezes aparece em livrarias, bibliotecas e velhas casas de fazenda.",
+    "UI_quick_tip_joke_DBL_1": "Em 1882, a destilaria de Coalfield \"explodiu\". Oficialmente."
+}

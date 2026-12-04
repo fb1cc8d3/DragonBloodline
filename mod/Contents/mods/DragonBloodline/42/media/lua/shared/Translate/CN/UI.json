@@ -1,0 +1,21 @@
+{
+    "UI_trait_DBL_DragonRider": "山坳引见",
+    "UI_trait_DBL_DragonRiderDesc": "你七岁那年在山坳被引见于龙.<br>你懂得自家的口哨: 一吹, 便有龙飞至, 背着你飞.<br>龙不会动你. 旁人可就不走运了.",
+    "UI_DBL_ModOptions": "Dragon Bloodline",
+    "UI_DBL_KeyUp": "龙: 爬升",
+    "UI_DBL_KeyUp_tooltip": "在龙背上: 爬升 (在地面上: 起飞).",
+    "UI_DBL_KeyDown": "龙: 下降",
+    "UI_DBL_KeyDown_tooltip": "在龙背上: 下降, 直到落地.",
+    "UI_DBL_KeyFire": "龙: 吐火",
+    "UI_DBL_KeyFire_tooltip": "在龙背上: 龙向前方吐火, 点燃僵尸.",
+    "UI_DBL_KeyAction": "龙: 召龙 / 上龙 / 下龙",
+    "UI_DBL_KeyAction_tooltip": "御龙人: 吹口哨召你的龙, 龙落在你身旁后乘上龙背, 或落地后下龙.",
+    "UI_DBL_TestLog": "日志 (console.txt)",
+    "UI_DBL_TestLog_tooltip": "把模组的检查行 ([DragonBloodline]) 输出到 ~/Zomboid/console.txt, 即使不用 -debug 也会输出: 用于游戏内检查和提交 bug. 联机服务器只有用 -debug 启动, 才会输出自己的行.",
+    "UI_prof_DBL_DragonRider": "御龙人",
+    "UI_profdesc_DBL_DragonRider": "两百多年间, 你的家族一直在此地的天坑中豢龙.<br>你七岁那年在山坳受了引见: 口哨, 龙鞍和龙火, 你都懂.<br>出发时你身上有奶奶的一封信.",
+    "UI_quick_tip_DBL_1": "野生的龙从不会追你到屋檐下或车里.",
+    "UI_quick_tip_DBL_2": "御龙人吹两个音, 第二个音更低.",
+    "UI_quick_tip_DBL_3": "在书店, 图书馆和村里的老房子中, 偶尔能找到《御龙人指南》.",
+    "UI_quick_tip_joke_DBL_1": "1882年, 煤田镇的酒厂\"爆炸\"了. 按官方的版本."
+}
