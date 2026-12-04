@@ -2026,6 +2026,36 @@ return function(opts)
             .. "et chez N, une seule fois), caresser, refus pour B (option : B nourrit) ; nerveux, affamé, blessé, lien 80 et 60, fuite au nid"
     end }
 
+    -- 0.6 (relecture de stabilisation) : un « hello » répété par un jeu modifié figeait les besoins de son dragon à chaque
+    -- fois ; un dragon retiré (mort) gardait sa description chez son propriétaire (moodles figés)
+    SC[#SC + 1] = { id = "u", v04 = true, title = "0.6 — relecture : « hello » répété, dragon retiré", fn = function()
+        sandbox("Progression", true); sandbox("WildDragons", 0); sandbox("Robes", false)
+        sandbox("HungerRate", 1.0); sandbox("DragonDamage", 0); sandbox("Mood", false)
+        local U = H:connect("U", { id = 44, user = "joueurU", x = 70.5, y = 150.5, z = 0, trait = true, level = 8 })
+        H:run(5)
+        local d = ownDragon("joueurU")
+        H:check(d ~= nil and d.hunger ~= nil, "U n'a pas de dragon (ou pas de besoins)")
+        local h0, t0 = d.hunger, H:worldHours()
+        H:run(30)
+        local normal = (d.hunger - h0) / (H:worldHours() - t0)
+        local h1, t1 = d.hunger, H:worldHours()
+        for _ = 1, 60 do
+            U.env.sendClientCommand(lp(U), NET, "hello", { v = "forged" })
+            H:run(0.5)
+        end
+        local spam = (d.hunger - h1) / (H:worldHours() - t1)
+        say("faim par heure de jeu : %.4f sans rien, %.4f avec un « hello » toutes les 0,5 s", normal, spam)
+        H:check(normal > 0 and spam > 0.5 * normal, "« hello » répété : la faim de son dragon ne monte plus (besoins figés)")
+        local NCu = U.env.DragonBloodline.NetClient
+        H:check(NCu.mine ~= nil and NCu.mine.id == d.id, "U n'a pas la description de son dragon (dst)")
+        S.env.DragonBloodline.Sim.removeDragon(d)              -- comme sa mort (option « Le dragon peut mourir »)
+        H:run(2)
+        H:check(NCu.mine == nil, "dragon retiré : sa description gardée chez son propriétaire (moodles figés)")
+        H:disconnect(U)
+        sandbox("HungerRate", 0); sandbox("Progression", false)
+        return "« hello » répété sans effet sur les besoins ; dragon retiré oublié par son propriétaire"
+    end }
+
     -- ================================================================ déroulement
     local only
     if opts.only then

@@ -147,6 +147,9 @@ local function elementClass()
     function E:current()
         local p = getSpecificPlayer(self.pn)
         if not p or p:isDead() then return nil end
+        -- (0.6) le premier joueur seulement (Dragon.mine est le dragon du joueur 0), et un dragonnier : en solo, un
+        -- nouveau personnage sans le métier voyait sinon les moodles du dragon de l'ancien (même compte « sp »)
+        if self.pn ~= 0 or not DBL.isRider(p) then return nil end
         local Ride = DBL.Ride
         local passenger = Ride and Ride.passengerOf ~= nil and self.pn == 0
         local d = Dragon.mine and Dragon.mine()
@@ -160,7 +163,7 @@ local function elementClass()
 
     function E:render()
         local ok, err = pcall(self.draw, self)
-        if not ok then DBL.logEvery("moodleserr", 10000, "dragon moodles: " .. tostring(err)) end
+        if not ok then DBL.logError("moodleserr", "dragon moodles: " .. tostring(err)) end
     end
 
     -- Cadre de l'élément : autour de la colonne (x, y, largeur, hauteur, en coordonnées de l'écran), ou rangé hors de
@@ -299,7 +302,7 @@ end
 
 Events.OnCreatePlayer.Add(function(pn, player)
     local ok, err = pcall(M.create, pn)
-    if not ok then DBL.log("dragon moodles: " .. tostring(err)) end
+    if not ok then DBL.logError("moodlesinit", "dragon moodles: " .. tostring(err)) end
 end)
 Events.OnPlayerDeath.Add(function(player)
     local ok, pn = pcall(function() return player:getPlayerNum() end)

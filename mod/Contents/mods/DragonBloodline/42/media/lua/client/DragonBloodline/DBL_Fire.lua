@@ -364,12 +364,7 @@ function Fire.capGroundFires()
     -- pour ce souffle qui foule une petite flamme du souffle d'avant, déjà à sa limite, garderait sinon son feu
     -- éteint) ; les notes trop vieilles sont oubliées
     local chosen = (DBL.Dragon and DBL.Dragon.ignited) or {}
-    local now = getTimestampMs()
-    local old = {}
-    for z, ms in pairs(chosen) do
-        if now - ms > ((DBL.Dragon and DBL.Dragon.IGNITED_MS) or 30000) then table.insert(old, z) end
-    end
-    for _, z in ipairs(old) do chosen[z] = nil end
+    if DBL.Dragon and DBL.Dragon.forgetIgnited then DBL.Dragon.forgetIgnited(getTimestampMs()) end
     local zl = cell:getZombieList()
     local stopped, full = 0, {}
     for i = 0, zl:size() - 1 do

@@ -88,6 +88,9 @@ local function applyState(e, q, now)
     if e.s == "gone" then
         NC.gone[id] = true
         removeCopy(id)
+        -- (0.6) notre dragon retiré (mort, option « Le dragon peut mourir ») : sa description aussi, sinon ses moodles
+        -- (« mal en point ») restaient affichés jusqu'au prochain appel
+        if NC.mine and NC.mine.id == id then NC.mine = nil end
         return
     end
     -- un dragon retiré par le serveur ne revient jamais (numéros jamais réutilisés) : un état parti avant
@@ -456,7 +459,7 @@ function NC.handle(cmd, args)
     local h = H[cmd]
     if not h or type(args) ~= "table" then return end
     local ok, err = pcall(h, args)
-    if not ok then DBL.log("client: error in " .. tostring(cmd) .. ": " .. tostring(err)) end
+    if not ok then DBL.logError("client" .. tostring(cmd), "client: error in " .. tostring(cmd) .. ": " .. tostring(err)) end
 end
 
 Events.OnServerCommand.Add(function(module, command, args)

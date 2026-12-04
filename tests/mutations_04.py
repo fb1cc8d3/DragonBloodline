@@ -294,6 +294,16 @@ M = [
  ("0.6 « % » de Kahlua : heure des heures rattrapées", SV, ("DBL.wrap(hourNow - (nowH - t), 24)", "(hourNow - (nowH - t)) % 24"), LORE, None),
  ("0.6 OnZombieUpdate écouté à pied", R, ("    Ride.hookZombies(Ride.dragonId ~= nil or Ride.passengerOf ~= nil)", "    Ride.hookZombies(true)"), SOLO, None),
  ("0.6 OnZombieUpdate jamais écouté", R, ("    Ride.hookZombies(Ride.dragonId ~= nil or Ride.passengerOf ~= nil)", "    Ride.hookZombies(false)"), SOLO, None),
+ ("0.6 nom forgé de centaines d'unités accepté", DR, ("    if type(s) ~= \"string\" or #s > Dragon.NAME_MAX * 2 then return nil, \"IGUI_DBL_NameBad\" end", "    if type(s) ~= \"string\" then return nil, \"IGUI_DBL_NameBad\" end"), SOLO, None),
+ ("0.6 zombies enflammés jamais oubliés (multijoueur, sans petites flammes)", DR, ("    Dragon.forgetIgnited(now)\n    Dragon.ignited[z] = now", "    Dragon.ignited[z] = now"), SOLO, None),
+ ("0.6 dragon disparu en vol : le cavalier tombe", R, ("            if z > gz + 0.05 then hold(player, x, y, gz) end\n", ""), SOLO, None),
+ ("0.6 cases en l'air créées très haut (vitesse verticale d'une image)", R, ("    vz = math.max(-VZ_SQUARES_MAX, math.min(VZ_SQUARES_MAX, vz or 0))\n", ""), SOLO, None),
+ ("0.6 Info pas grisée au-delà de la fiche", CA, ("    if DBL.dist2(player:getX(), player:getY(), own.x, own.y) > Care.SHEET_MAX_DIST then gray(inf, \"IGUI_DBL_TooFar\") end\n", ""), SOLO, None),
+ ("0.6 manette bloquée après la fiche", CA, ("and getJoypadFocus(pn) == self then setJoypadFocus(pn, self.prevFocus) end", "and self.prevFocus ~= nil then setJoypadFocus(pn, self.prevFocus) end"), SOLO, None),
+ ("0.6 moodles montrés à un personnage sans le métier", MO, ("        if self.pn ~= 0 or not DBL.isRider(p) then return nil end\n", ""), SOLO, None),
+ ("0.6 serveur : sol forgé pas borné", SV, ("        return math.max(0, math.min(DBL.MAX_ALT, claimed))", "        return claimed"), SOLO, None),
+ ("0.6 « hello » répété : besoins figés", SV, ("DBL.hours() - d.needsAt > 2 / 60 then", "DBL.hours() > d.needsAt then"), MP, "u"),
+ ("0.6 dragon retiré : description gardée (moodles figés)", NC, ("        if NC.mine and NC.mine.id == id then NC.mine = nil end\n", ""), MP, "u"),
 ]
 os.makedirs(OUT, exist_ok=True)
 res = []

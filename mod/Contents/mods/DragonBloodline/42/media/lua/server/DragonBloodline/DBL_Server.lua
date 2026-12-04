@@ -172,14 +172,19 @@ function Server.sendStats(d, force)
     if DBL.mode() ~= "server" or not d or d.owner == nil then return end
     local r = rt(d)
     local now = getTimestampMs()
+    -- (0.6 : le délai d'abord, puis la comparaison : avant, needsKey et playerByAccount tournaient à chaque tic)
+    if not force and now - r.statsMs < STATS_MS then return end
     local st = math.floor((d.stamina or 1) * 1000 + 0.5) / 1000
     local nk = Needs.has(d) and needsKey(d) or ""
-    if not force then
-        if now - r.statsMs < STATS_MS then return end
-        if r.sentSt ~= nil and math.abs(st - r.sentSt) < 0.004 and r.sentCh == d.charges and r.sentNeeds == nk then return end
+    if not force and r.sentSt ~= nil and math.abs(st - r.sentSt) < 0.004 and r.sentCh == d.charges and r.sentNeeds == nk then
+        r.statsMs = now
+        return
     end
     local p = DBL.playerByAccount(d.owner)
-    if not p then return end
+    if not p then
+        r.statsMs = now
+        return
+    end
     r.statsMs, r.sentSt, r.sentCh, r.sentNeeds = now, st, d.charges, nk
     r.statsQ = r.statsQ + 1
     local args = { i = d.id, q = r.statsQ, nk = d.nameId, nm = d.name, st = st, ti = d.tired == true,
@@ -385,6 +390,7 @@ end
 function Server.startCleanup()
     local n = 0
     for _, d in ipairs(DBL.dragons()) do
+        d.caller = nil          -- (0.6) numéro en ligne d'avant le redémarrage : un dragon appelé irait vers celui qui l'a reçu
         if d.r ~= nil or d.p ~= nil or d.state == "mounted" then
             n = n + 1
             -- partie d'avant la 0.4 : le compte qui montait ce dragon de la famille le recevra (Server.ensureDragon)
@@ -422,6 +428,7 @@ function Server.sendStates(dt)
         Server.gone = {}
         DBL.toClients("st", { d = list, q = nextQ() }, nil)
     end
+    local enc = {}                                -- (0.6 : chaque dragon encodé une fois, pas une fois par joueur)
     for _, p in ipairs(DBL.onlinePlayers()) do
         local list = {}
         local px, py = p:getX(), p:getY()
@@ -430,7 +437,8 @@ function Server.sendStates(dt)
             -- un dragon qui rentre au nid y est téléporté, loin de ceux qui le voyaient : « away » part à tous
             local everyone = dirty[d] and d.state == "away"
             if wanted and (everyone or DBL.dist2(px, py, d.x, d.y) <= Net.NEAR) then
-                table.insert(list, Server.encode(d))
+                enc[d] = enc[d] or Server.encode(d)
+                table.insert(list, enc[d])
             end
         end
         if #list > 0 then DBL.toClients("st", { d = list, q = nextQ() }, p) end
@@ -556,7 +564,9 @@ function H.hello(player, args)
     local d = Server.ensureDragon(player)
     if d then
         -- besoins figés pendant que son propriétaire n'était pas là (multijoueur, relecture 0.5, point 5)
-        if DBL.mode() == "server" and Needs.has(d) and d.needsAt ~= nil and DBL.hours() > d.needsAt then
+        -- (0.6 : seulement après une vraie absence, plus de 2 minutes de jeu sans tic, comme Server.needsMinute : un
+        -- « hello » répété par un jeu modifié figeait sinon la faim et le lien à chaque fois)
+        if DBL.mode() == "server" and Needs.has(d) and d.needsAt ~= nil and DBL.hours() - d.needsAt > 2 / 60 then
             DBL.log(string.format("needs of dragon #%d frozen for %.1f game hour(s) (owner away)", d.id, DBL.hours() - d.needsAt))
             Needs.freezeFor(d, DBL.hours() - d.needsAt)
         end
@@ -638,10 +648,11 @@ function H.mount(player, args)
 end
 
 -- Le sol sous (x, y) jusqu'à l'étage z. Si le serveur n'a pas cette partie de la carte, il croit le joueur.
+-- (0.6 : borné comme DBL.floorZ, 0 à DBL.MAX_ALT ; un sol forgé à 1e7 mettait sinon le dragon à z 1e7)
 local function groundAt(x, y, z, claimed)
     local cell = getCell()
     if cell and cell:getGridSquare(math.floor(x), math.floor(y), 0) == nil and claimed ~= nil then
-        return claimed
+        return math.max(0, math.min(DBL.MAX_ALT, claimed))
     end
     return DBL.floorZ(x, y, z)
 end
@@ -1109,7 +1120,7 @@ function Server.handle(cmd, player, args)
     end
     if args ~= nil and type(args) ~= "table" then return end
     local ok, err = pcall(h, player, args or {})
-    if not ok then DBL.log("server: error in " .. cmd .. ": " .. tostring(err)) end
+    if not ok then DBL.logError("handle" .. cmd, "server: error in " .. cmd .. ": " .. tostring(err)) end
 end
 
 -- ---------------------------------------------------------------- endurance, XP de vol, charges (0.4)
@@ -1367,6 +1378,7 @@ function Server.needsMinute(d, nowH)
     -- propriétaire déconnecté (multijoueur) : rien ne change pour son dragon (relecture 0.5, point 5)
     if frozen(d) then
         Needs.freezeFor(d, nowH - (d.needsAt or nowH))
+        rt(d).ownerObj = nil                      -- (0.6 : ne garde pas l'objet joueur d'un propriétaire parti)
         return
     end
     local owner = DBL.playerByAccount(d.owner)
@@ -1451,7 +1463,11 @@ local function step(dt)
     end
     for _, d in ipairs(DBL.dragons()) do
         Robes.ensure(d)                                -- dragon d'avant la 0.4.2 (sauvage aussi) : Rouille
-        if d.state ~= "mounted" then
+        if d.state == "away" and (d.owner ~= nil or d.legacyRider ~= nil) then
+            -- (0.6) ton dragon au nid attend le prochain appel : Sim.update n'y fait que compter le temps ; sans ce
+            -- raccourci, Sim.focus et Sim.update parcouraient joueurs et dragons pour chaque dragon au nid, à chaque tic
+            d.t = (d.t or 0) + dt
+        elseif d.state ~= "mounted" then
             local player = Sim.focus(d, players)
             if player then
                 local x0, y0, z0 = d.x, d.y, d.z
@@ -1484,11 +1500,11 @@ local function step(dt)
     end
     if #Server.burnQueue > 0 then
         local ok, err = pcall(Server.processBurns)
-        if not ok then Server.burnQueue = {}; DBL.log("burn error: " .. tostring(err)) end
+        if not ok then Server.burnQueue = {}; DBL.logError("burn", "burn error: " .. tostring(err)) end
     end
     if #Server.guards > 0 then
         local ok, err = pcall(Server.guardStep)
-        if not ok then Server.guards = {}; DBL.log("guard error: " .. tostring(err)) end
+        if not ok then Server.guards = {}; DBL.logError("guard", "guard error: " .. tostring(err)) end
     end
 end
 
@@ -1498,7 +1514,9 @@ function Server.onTick()
     local dt = lastMs and (ms - lastMs) / 1000 or 0
     lastMs = ms
     if dt <= 0 or isGamePaused() then return end
-    step(math.min(dt, 0.25))
+    -- (0.6 : protégé ; une erreur arrêtait sinon à chaque tic la vie des dragons, sans trace sans -debug)
+    local ok, err = pcall(step, math.min(dt, 0.25))
+    if not ok then DBL.logError("step", "server step error: " .. tostring(err)) end
 end
 
 Events.OnClientCommand.Add(function(module, command, player, args)

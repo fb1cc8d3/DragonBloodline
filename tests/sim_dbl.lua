@@ -991,7 +991,11 @@ require "DragonBloodline/DBL_Client"
 require "DragonBloodline/DBL_Fire"        -- le jeu charge tous les fichiers de lua/client
 require "DragonBloodline/DBL_Moodles"
 require "DragonBloodline/DBL_Server"      -- puis ceux de lua/server (en solo aussi, au chargement de la partie)
-print = realPrint
+-- 0.6 : une erreur rattrapée par le mod (pcall puis DBL.logError) fait échouer le banc comme une erreur Lua
+print = function(s, ...)
+    if tostring(s):find("[DragonBloodline] ERROR ", 1, true) then error("erreur rattrapée par le mod : " .. tostring(s), 2) end
+    return realPrint(s, ...)
+end
 DBL = DragonBloodline
 assert(DBL.MODEL and DBL.MODEL.anims and DBL.MODEL.points, "données du modèle 3D (MODEL)")
 assert(DBL.SPRITES and DBL.SPRITES.anims, "données des images 2D (SPRITES)")
@@ -2934,6 +2938,88 @@ assert(stats.gameCollide == 0, "solo sans debug : les collisions du jeu ont tour
     " fois sur le cavalier en selle")
 assert(player.collidable == true and not player.ign and not player.noclip, "après la descente : collisions du jeu pas rendues")
 getDebug = realDebug
+end)()
+
+-- ------------------------------------------------------------------ relecture de stabilisation (0.6)
+print("== relecture 0.6 : nom forgé, zombies enflammés oubliés, dragon disparu en vol, cases en l'air, fiche, manette, moodles")
+;(function()
+local Dragon, Care, Mo = DBL.Dragon, DBL.Care, DBL.Moodles
+-- nom : dans le jeu, string.byte rend le caractère UTF-16 : un « · » n'y est pas compté par utf8Len. Ici, des octets
+-- 183 seuls (non comptés non plus) imitent ce cas : un nom de 106 unités, compté 6, doit être refusé.
+assert(Dragon.cleanName("Braise" .. string.rep("\183", 100)) == nil, "nom forgé de 106 unités accepté (compté 6 caractères)")
+assert(Dragon.cleanName("Braise") == "Braise", "nom ordinaire refusé")
+-- zombies enflammés : les notes de plus de 30 s sont oubliées à chaque souffle (pas seulement par les petites flammes)
+for z in pairs(Dragon.ignited) do Dragon.ignited[z] = nil end
+Dragon.ignite(zombies[1]); Dragon.ignite(zombies[2])
+clockMs = clockMs + Dragon.IGNITED_MS + 1000
+Dragon.ignite(zombies[3])
+local nIgn = 0
+for _ in pairs(Dragon.ignited) do nIgn = nIgn + 1 end
+for _, z in ipairs(zombies) do z.fire = false end
+assert(nIgn == 1, "zombies enflammés : " .. nIgn .. " note(s) gardée(s) (vieilles notes jamais oubliées)")
+-- dragon disparu en plein vol : le cavalier est posé au sol, pas laissé tomber
+freshRider(70.5, 70.5, 10)
+local d = callMount()
+climb(2)
+assert(player.z > 2, "dragon disparu : pas monté en l'air")
+-- cases en l'air : une vitesse verticale d'une image (sol qui monte d'un coup) ne doit pas créer de cases très haut
+local realGetCell, topZ = getCell, -1
+getCell = function()
+    local c = realGetCell()
+    local make = c.createNewGridSquare
+    c.createNewGridSquare = function(self, x, y, z, r) topZ = math.max(topZ, math.floor(z)); return make(self, x, y, z, r) end
+    return c
+end
+DBL.Ride.vz = 60
+DBL.Ride.keepVisible(player)
+getCell = realGetCell
+assert(topZ <= math.floor(player.z) + 2, string.format("cases en l'air créées à l'étage %d (cavalier à z %.2f)", topZ, player.z))
+DBL.removeDragon(d)
+step(0.033)
+assert(not DBL.Ride.isMounted() and player.z == 0 and player.collidable == true,
+    string.format("dragon disparu en vol : cavalier pas posé au sol (z %.2f)", player.z))
+-- fiche : « Info » grisée au-delà de la distance où la fiche se ferme ; manette rendue à la fermeture
+freshRider(70.5, 70.5, 10)
+press(Keyboard.KEY_LEFT)
+local t = 0
+while not DBL.Ride.nearestLanded(player, 6) and t < 45 do run(0.5); t = t + 0.5 end
+d = DBL.Ride.nearestLanded(player, 6)
+assert(d, "fiche : dragon pas posé")
+d.restUntil = worldHours + 1000; d.called = true
+player.x, player.y = d.x + Care.SHEET_MAX_DIST + 3, d.y
+local menu = newMenu()
+fire("OnFillWorldObjectContextMenu", 0, menu, {}, false)
+local o = findOpt(menu, "ContextMenu_DBL_Info")
+assert(o and o.notAvailable and o.toolTip.description == "IGUI_DBL_TooFar", "Info pas grisée à 8 cases (la fiche se fermerait aussitôt)")
+player.x = d.x + 2
+menu = newMenu()
+fire("OnFillWorldObjectContextMenu", 0, menu, {}, false)
+o = findOpt(menu, "ContextMenu_DBL_Info")
+assert(o and not o.notAvailable, "Info grisée à 2 cases")
+local realJD, realGF, realSF = getJoypadData, getJoypadFocus, setJoypadFocus
+local focus = nil
+getJoypadData = function() return {} end
+getJoypadFocus = function() return focus end
+setJoypadFocus = function(pn, w) focus = w end
+local w = Care.openSheet(player, d.id)
+assert(focus == w, "manette : focus pas donné à la fiche")
+w:close()
+getJoypadData, getJoypadFocus, setJoypadFocus = realJD, realGF, realSF
+assert(focus == nil, "manette : focus laissé sur la fiche fermée (boutons de la manette bloqués)")
+-- serveur : sol annoncé là où il n'a pas la carte, borné comme DBL.floorZ (un sol forgé à 1e7 mettait le dragon à z 1e7)
+local gkey = sqKey(math.floor(d.x), math.floor(d.y), 0)
+unloaded[gkey] = true
+local _, _, _, gForged = DBL.Server.limitRide(d, player, d.x, d.y, d.z, { g = 9999999 }, 0.1, { fast = 0, alt = 0, tired = 0 })
+unloaded[gkey] = nil
+assert(gForged <= DBL.MAX_ALT, "serveur : sol forgé accepté là où il n'a pas la carte (" .. tostring(gForged) .. ")")
+-- moodles : seulement pour un dragonnier (un nouveau personnage sans le métier, même compte « sp »)
+d.health = 0
+local e = Mo.elements[0]
+assert(e and e:current() ~= nil, "moodles : rien pour le dragonnier")
+player.rider = false
+assert(e:current() == nil, "moodles du dragon montrés à un personnage sans le métier")
+player.rider = true
+d.health = 1
 end)()
 
 local s = {}; for k, v in pairs(sounds) do table.insert(s, k .. "=" .. v) end

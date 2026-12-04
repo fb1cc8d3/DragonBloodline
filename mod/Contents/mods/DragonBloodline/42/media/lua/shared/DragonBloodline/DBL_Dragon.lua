@@ -115,8 +115,11 @@ end
 
 -- Un nom choisi par un joueur : sans caractère de contrôle ni « < > » (balises du texte du jeu), sans espaces
 -- au début et à la fin, 1 à 30 caractères. Renvoie le nom, ou nil et la clé du message d'erreur.
+-- (0.6 : dans le jeu, une chaîne est en UTF-16 et string.byte rend le caractère, pas l'octet : utf8Len ne compte pas
+-- les caractères 128 à 191 (« · », « ° »…). Un nom forgé de centaines de « · » passait ; borné à 2 unités par
+-- caractère, ce qu'il faut à un nom tapé de 30 caractères, même avec des émojis.)
 function Dragon.cleanName(s)
-    if type(s) ~= "string" then return nil, "IGUI_DBL_NameBad" end
+    if type(s) ~= "string" or #s > Dragon.NAME_MAX * 2 then return nil, "IGUI_DBL_NameBad" end
     local out = {}
     for i = 1, #s do
         local b = string.byte(s, i)
@@ -292,10 +295,21 @@ end
 -- oubliée après Dragon.IGNITED_MS).
 Dragon.IGNITED_MS = 30000
 Dragon.ignited = Dragon.ignited or {}
+-- Oublie les notes de plus de Dragon.IGNITED_MS (0.6 : fait aussi ici ; seul Fire.capGroundFires le faisait, et il ne
+-- tourne pas en multijoueur ni sans petites flammes : la table gardait chaque zombie enflammé de la partie).
+function Dragon.forgetIgnited(now)
+    local old = {}
+    for z, ms in pairs(Dragon.ignited) do
+        if now - ms > Dragon.IGNITED_MS then table.insert(old, z) end
+    end
+    for _, z in ipairs(old) do Dragon.ignited[z] = nil end
+end
 function Dragon.ignite(z)
     z:SetOnFire()
     z:setFireSpreadProbability(0)
-    Dragon.ignited[z] = getTimestampMs()
+    local now = getTimestampMs()
+    Dragon.forgetIgnited(now)
+    Dragon.ignited[z] = now
 end
 
 -- ---------------------------------------------------------------- fiche du dragon (0.5)

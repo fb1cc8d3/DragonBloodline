@@ -409,7 +409,15 @@ function Ride.abort(player, reason)
     local d = Ride.getDragon()
     local id = Ride.dragonId
     DBL.log("ride aborted: " .. tostring(reason))
-    if player then release(player) end
+    if player then
+        release(player)
+        -- (0.6) dragon disparu en plein vol : posé au sol à la verticale, sans dégâts (comme Ride.forcedOff)
+        if not player:isDead() then
+            local x, y, z = player:getX(), player:getY(), player:getZ()
+            local gz = DBL.floorZ(x, y, z)
+            if z > gz + 0.05 then hold(player, x, y, gz) end
+        end
+    end
     Ride.dragonId = nil
     settleCopy(d)
     if id ~= nil then DBL.toServer("abort", { i = id, why = tostring(reason) }) end
@@ -971,9 +979,13 @@ end
 --   - dragon posé ou qui décolle : aussi l'étage au-dessus (un décollage monte tout de suite de 0,9 étage).
 -- Test (banc privé, 100 ms de latence) : sans la vitesse verticale, le cavalier était retiré du monde
 -- chez les autres à chaque montée ou descente. Environ 3 à 5 cases créées par case parcourue.
+local VZ_SQUARES_MAX = AUTO_CLIMB + 1     -- (0.6) étages/s au plus pour viser les cases d'en haut ou d'en bas
 local function ensureSquares(s, vx, vy, vz, lifting)
     local cell = getCell()
     if not cell then return 0 end
+    -- (0.6) un sol qui monte d'un coup (alt = minAlt) donne une vitesse verticale d'une image de 30 à 60 étages/s : des
+    -- cases étaient créées jusqu'à 15 étages trop haut (et l'étage le plus haut de ce morceau de carte gardé)
+    vz = math.max(-VZ_SQUARES_MAX, math.min(VZ_SQUARES_MAX, vz or 0))
     local zi = math.floor(s.z)
     local made = squaresAround(cell, s.x, s.y, zi)
     local ax, ay, az = s.x + vx * PIN_AHEAD, s.y + vy * PIN_AHEAD, s.z + vz * PIN_AHEAD
@@ -1017,9 +1029,11 @@ local function pinRemote(id, d, role, seen)
         Ride.remote[id] = true
         DBL.log(string.format("remote %s #%d seen on dragon #%d", role, id, d.id))
     end
-    DBL.logEvery("remotepin" .. tostring(id), 5000, string.format(
-        "remote %s #%d pinned on dragon #%d at %.1f,%.1f z=%.2f (squares created so far: %d)",
-        role, id, d.id, s.x, s.y, s.z, Ride.squaresMade))
+    if DBL.logOn() then                       -- (0.6 : le texte n'est plus fabriqué à chaque image sans journal)
+        DBL.logEvery("remotepin" .. tostring(id), 5000, string.format(
+            "remote %s #%d pinned on dragon #%d at %.1f,%.1f z=%.2f (squares created so far: %d)",
+            role, id, d.id, s.x, s.y, s.z, Ride.squaresMade))
+    end
 end
 
 function Ride.pinRemotes()
@@ -1172,7 +1186,7 @@ local function onTick()
     end
     if DBL.mode() == "client" then
         local ok, err = pcall(Ride.pinRemotes)
-        if not ok then DBL.logEvery("pinerr", 10000, "remote pin error: " .. tostring(err)) end
+        if not ok then DBL.logError("pinerr", "remote pin error: " .. tostring(err)) end
         if Ride.rejoinUntil and player then Ride.rejoinStep(player) end
     end
 end
@@ -1274,7 +1288,7 @@ Events.OnPlayerUpdate.Add(pin)
 Events.OnTick.Add(onTick)
 Events.OnPreUIDraw.Add(function()
     local ok, err = pcall(Ride.drawLabel)
-    if not ok then DBL.logEvery("labelerr", 10000, "ride label error: " .. tostring(err)) end
+    if not ok then DBL.logError("labelerr", "ride label error: " .. tostring(err)) end
 end)
 Events.OnPlayerDeath.Add(function(player)
     if player:getPlayerNum() ~= 0 then return end

@@ -310,7 +310,10 @@ local function sheetClass()
     function S:close()
         local pn = self.player and self.player:getPlayerNum() or 0
         Care.sheets[pn] = nil
-        if self.prevFocus ~= nil and getJoypadData and getJoypadData(pn) then setJoypadFocus(pn, self.prevFocus) end
+        -- manette : rendre la main (0.6). prevFocus est presque toujours nil (le menu clic droit a rendu le focus avant
+        -- d'appeler l'option) : l'ancien test « prevFocus ~= nil » laissait le focus sur la fiche fermée, et tous les
+        -- boutons de la manette partaient vers elle (JoyPadSetup.lua). Comme ISAnimalUI:close : setJoypadFocus.
+        if getJoypadData and getJoypadData(pn) and getJoypadFocus(pn) == self then setJoypadFocus(pn, self.prevFocus) end
         base.close(self)
         self:removeFromUIManager()
     end
@@ -379,7 +382,9 @@ function Care.fillMenu(player, context, own, onRename)
     local top = context:addOption(name, nil, nil)
     local sub = ISContextMenu:getNew(context)
     context:addSubMenu(top, sub)
-    sub:addOption(getText("ContextMenu_DBL_Info"), player, Care.openSheet, own.id)
+    local inf = sub:addOption(getText("ContextMenu_DBL_Info"), player, Care.openSheet, own.id)
+    -- (0.6) la fiche se ferme au-delà de Care.SHEET_MAX_DIST : grisée plus loin (le menu montre ton dragon à 12 cases)
+    if DBL.dist2(player:getX(), player:getY(), own.x, own.y) > Care.SHEET_MAX_DIST then gray(inf, "IGUI_DBL_TooFar") end
     local block = Care.careBlock(player, own)
     -- caresser : une fois par heure de jeu
     local pet = sub:addOption(getText("ContextMenu_DBL_Pet"), player, Care.pet, own.id)
@@ -411,7 +416,8 @@ function Care.fillOthersMenu(player, context, d)
     local top = context:addOption(getText("IGUI_DBL_OtherDragon", DBL.Robes.displayName(d)), nil, nil)
     local sub = ISContextMenu:getNew(context)
     context:addSubMenu(top, sub)
-    sub:addOption(getText("ContextMenu_DBL_Info"), player, Care.openSheet, d.id)
+    local inf = sub:addOption(getText("ContextMenu_DBL_Info"), player, Care.openSheet, d.id)
+    if DBL.dist2(player:getX(), player:getY(), d.x, d.y) > Care.SHEET_MAX_DIST then gray(inf, "IGUI_DBL_TooFar") end
     local feed = sub:addOption(getText("ContextMenu_DBL_Feed"), nil, nil)
     local block = Care.careBlock(player, d)
     local meats = Needs.meatsOf(player)

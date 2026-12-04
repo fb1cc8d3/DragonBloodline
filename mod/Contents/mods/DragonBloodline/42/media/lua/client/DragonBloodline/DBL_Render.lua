@@ -488,11 +488,18 @@ function Render.draw()
     end
 end
 
+-- (0.6 : dessins protégés ; une erreur à chaque image empêchait aussi le dessin du feu, sans trace sans -debug)
 local function onPreUIDraw()
-    Render.draw()
+    local ok, err = pcall(Render.draw)
+    if not ok then DBL.logError("render2d", "render error: " .. tostring(err)) end
     -- le feu se dessine après le dragon
     if DBL.Fire and DBL.Fire.draw then DBL.Fire.draw() end
 end
 
-Events.RenderOpaqueObjectsInWorld.Add(Render.drawWorld)
+local function onRenderWorld(...)
+    local ok, err = pcall(Render.drawWorld, ...)
+    if not ok then DBL.logError("render3d", "3D render error: " .. tostring(err)) end
+end
+
+Events.RenderOpaqueObjectsInWorld.Add(onRenderWorld)
 Events.OnPreUIDraw.Add(onPreUIDraw)
