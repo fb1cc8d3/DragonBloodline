@@ -1568,7 +1568,7 @@ return function(opts)
                         end
                     end
                 end
-                H:check(missing == 0 and total == (opts.real and 192 or 104),
+                H:check(missing == 0 and total == (opts.real and 236 or 104),
                     string.format("%s n'a pas préchargé %d modèle(s) de robe sur %d", c.name, missing, total))
             end
         end

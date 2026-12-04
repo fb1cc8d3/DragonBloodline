@@ -2,6 +2,49 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.6.1 — 2026-12-04
+
+Le dragon complet revient, et les taches noires sur le sol en vol haut disparaissent.
+
+**Le dragon complet revient**
+- La version allégée D de la 0.6.0, vue en jeu, faisait « des blocs de pixel ». La 0.6.1 reprend les modèles
+  complets de la 0.5.3 : 3 292 triangles par image au lieu de 1 958, repos en 16 images et attaque en 11.
+- La marche, jamais affichée, reste retirée. Le mod pèse 53,0 Mo (36,4 Mo en 0.6.0, 64,0 Mo en 0.5.3).
+- Au démarrage, le jeu précharge 236 modèles du dragon (192 en 0.6.0).
+- Les outils de l'allègement restent dans `docs/outils/leger/`, mais ne sont plus appliqués au mod.
+- Un dragon plus beau qu'avant est en préparation : plusieurs versions sur une page de comparaison, au choix du
+  joueur.
+
+**Plus de taches noires sur le sol en vol haut** ❌ → corrigé
+- Vu en jeu avec la 0.6.0 (vidéo du joueur) : au-dessus du 2e étage, des carrés noirs apparaissaient sur le sol
+  autour du dragon.
+- La cause est prouvée dans le code du jeu :
+  - pour garder le cavalier visible, le mod crée des cases d'air vides autour de lui, à sa hauteur ;
+  - le jeu traite une case d'étage comme un plafond quand il n'y a aucune case juste en dessous
+    (`FBORenderCutaways$ChunkLevelData.calculateOccludingSquares`) ;
+  - le sol caché par ce « plafond » n'est plus dessiné et reste noir (`FBORenderOcclusion.isOccluded`).
+- Correction : quand le mod crée une case d'air à l'étage 2 ou plus, il remplit aussi la colonne en dessous jusqu'à
+  l'étage 1 (`DBL_Ride.lua`, `fillBelow`). Ce sont des cases vides : elles ne bloquent rien et ne sont pas
+  sauvegardées.
+
+**Vu en jeu avec la 0.6.0** (2026-12-04, 19 h 41, partie A, solo, **sans `-debug`**, journal de test décoché ;
+`console.txt` : aucune erreur du mod) :
+- ✅ le dragon devient nerveux près des zombies ;
+- ✅ le souffle ; la jauge d'endurance baisse ; le dragon se fatigue ;
+- ❌ les taches noires au sol en vol haut (corrigées ci-dessus) ;
+- ❌ le dragon allégé, trop anguleux (remplacé ci-dessus).
+
+Tests :
+- ✅ bancs hors jeu : solo (`real`), histoire, multijoueur `--real` ;
+- ✅ nouveau contrôle du banc solo : chaque case d'air créée à l'étage 2 ou plus a une case en dessous (1 456 cases
+  vérifiées, 0 sans case en dessous) ;
+- ✅ 2 mutations de plus : la case d'air sans colonne en dessous, et la colonne arrêtée à l'étage juste en dessous.
+  Les deux sont attrapées (276 à 287 cases sans case en dessous sans la correction).
+- ✅ toutes les mutations (`tests/mutations_04.py`), relancées sur la version finale : 265 sur 265 attrapées.
+- ✅ contrôle du README : 0 erreur ; contrôle des traductions : 0 erreur.
+- ⏳ en jeu : voler haut au-dessus de la forêt et de la ville, regarder le dragon de près
+  ([docs/essais_0.6.md](docs/essais_0.6.md)).
+
 ## 0.6.0 — 2026-12-04
 
 La version « stable » : jouer sans mode debug, un mod plus léger, quatre langues de plus, et les corrections d'une
@@ -73,12 +116,33 @@ Tests :
   - `--selftest` : OK.
 - ✅ contrôle des traductions : 0 erreur ; contrôle du README : 0 erreur.
 - ✅ la version D refaite par `docs/outils/leger/versions_legeres.py verifier` est identique au mod (201 fichiers).
+- ✅ mutations (`tests/mutations_04.py`), relancées sur la version finale : 263 sur 263 attrapées.
 - Bancs adaptés :
   - 192 modèles préchargés attendus ;
   - la faim comparée à 0,001 près (une minute de jeu peut tomber pendant le contrôle) ;
   - vitesse du Gris à ±0,35 case/s (position lue entre deux images ; 16 graines mesurées de 14,28 à 14,69 pour
     14,49).
 - ⏳ tout en jeu : [docs/essais_0.6.md](docs/essais_0.6.md) (partie solo sans debug d'abord, puis à deux).
+
+**Premier essai en jeu de la 0.6.0** (2026-12-04, 19 h 27, nouvelle partie, solo, **avec `-debug`**, Dragonnier, avec
+les 5 mods Knox ; `console.txt`). Aucune erreur du mod. Vu dans le journal :
+- ✅ la 0.6.0 chargée : `hello … (mod 0.6.0)`, `preloading 192 dragon model frames`, aucune ligne `3D model item
+  missing` ;
+- ✅ le métier : trait et compétence trouvés, Lettre de Mémé donnée, dragon à robe Rouille, nid en 10967,9604 ;
+- ✅ le sifflet (dragon venu de 100 cases, posé), un second sifflet dragon posé (« il est déjà là »), monter et
+  descendre (3 fois) ;
+- ✅ 5 vols de 11 à 37 s (et 3 petits sauts de 1 à 4 s) : cavalier tenu assis (descente laissée par le jeu entre 0,000 et 0,016 étage), jamais
+  `rider was standing` ; montée au-dessus des toits (niveaux 2 et 4) ; atterrissages en douceur ;
+- ✅ 3 souffles (1, 3, puis 0 zombie ; charges 2 → 0), feux dessinés au sol, pas de vrai incendie au niveau 2 ;
+- ✅ caresser (lien 34), nourrir (lapin cru : faim 0,07 → 0,04, récompense × 0,30 car il n'avait presque pas faim),
+  renommer ;
+- ✅ XP de Dressage pour le sifflet, le souffle, le vol, l'atterrissage, la caresse et le repas ;
+- ✅ brouillard épais (0,83) : le dragon pâli (opacité 0,54) ;
+- un dragon sauvage passe sans attaquer le Dragonnier.
+
+⏳ Encore à faire : toute la partie A **sans `-debug`** (collisions coupées en selle, murs, clôtures, endurance,
+partie reprise en selle), la faim après une journée, la nervosité, le Manuel, les images 2D vers le nord, la nuit,
+la robe Pie, une vieille partie, la manette, le multijoueur.
 
 **Vu en jeu par hasard, avec la 0.5.3** (2026-12-04, partie d'essai de Knox Visitor, solo, `-debug`, personnage sans
 le métier ; `console.txt`) :

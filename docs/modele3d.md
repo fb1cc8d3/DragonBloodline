@@ -66,28 +66,13 @@ La marche (`walk`, Walk_menacing_loop, 16 images) n'est plus livrée depuis la 0
 `make_dragon3d.py` fabrique ces 59 images complètes : 3 292 triangles et 4 478 sommets chacune (dragon 2 004
 triangles, selle 1 288), environ 164 Ko chacune, 9,7 Mo en tout (75 images et 12,3 Mo avant la 0.6) ; texture 0,56 Mo.
 
-## Le dragon livré depuis la 0.6 : version allégée « D »
+## La version allégée « D » (0.6.0 seulement, retirée en 0.6.1)
 
-Après `make_dragon3d.py` et `docs/outils/formes_dragon.py`, `docs/outils/leger/versions_legeres.py . appliquer D`
-remplace les images du mod par la version choisie par le joueur (page de comparaison de 4 versions, 2026-12-04) :
-
-| Animation | Images livrées | Images/s | Change |
-|---|---|---|---|
-| `fly` | 20 | 12 | non |
-| `glide` | 2 | 1 | non |
-| `takeoff` | 10 | 10,8 | non |
-| `idle` | **8** (une sur deux) | **1,6** | même durée de boucle |
-| `attack` | **8** | **7,6** | mêmes instants, même durée |
-
-- Maillage simplifié dans Blender 5.3, sans fenêtre (`docs/outils/leger/blender_decimer.py`) : dragon « Decimate
-  Collapse » à 50 % avec la symétrie, pièces fragiles presque gardées (cornes, griffes, yeux, gueule, queue, peau sous
-  la selle) ; selle « Decimate Planar » à 15° ; normales reprises du maillage complet. Les maillages allégés et les
-  `.blend` sont gardés dans `docs/outils/leger/blender/` : l'outil les relit sans relancer Blender.
-- Rouille : 1 958 triangles et 3 267 sommets par image (5,6 Mo pour 48 images) ; formes : 2 350 à 2 466 triangles.
-- Toutes les images d'une forme gardent la même topologie, les mêmes UV et la même texture ; les points (selle,
-  gueule, passager) et la hauteur des pieds restent ceux calculés sur les images complètes.
-- 192 modèles en tout (48 × 4 formes), 24,9 Mo de `.glb` ; preuve : `versions_legeres.py . verifier <sortie>`
-  refait la version D et la compare au mod octet pour octet.
+La 0.6.0 livrait une version allégée choisie sur une page de comparaison (2026-12-04) : maillage du dragon simplifié
+dans Blender 5.3 (« Decimate Collapse » à 50 %, 1 958 triangles par image au lieu de 3 292), repos et attaque réduits
+à 8 images, 192 modèles en tout. Vue en jeu le soir même, elle faisait « des blocs de pixel » : la **0.6.1 revient
+aux 59 images complètes ci-dessus** (236 modèles, 4 formes). Les outils restent dans `docs/outils/leger/`
+(`versions_legeres.py . appliquer D` refait cette version) mais ne sont plus appliqués au mod.
 
 ## Texture (`dragon_peinture.py`)
 

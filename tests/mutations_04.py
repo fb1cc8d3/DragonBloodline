@@ -306,6 +306,8 @@ M = [
  ("0.6 « hello » répété : besoins figés", SV, ("DBL.hours() - d.needsAt > 2 / 60 then", "DBL.hours() > d.needsAt then"), MP, "u"),
  ("0.6 XP pour avoir nourri le dragon d'un autre", SV, ("if DBL.isRider(player) and Sim.isOwner(player, d) and k > 0 then", "if DBL.isRider(player) and k > 0 then"), SOLO, None),
  ("0.6 dragon retiré : description gardée (moodles figés)", NC, ("        if NC.mine and NC.mine.id == id then NC.mine = nil end\n", ""), MP, "u"),
+ ("0.6.1 cases d'air sans case en dessous (taches noires au sol)", R, ("            if sq and zi >= 2 and cell:getGridSquare(sx, sy, zi - 1) == nil then\n                made = made + fillBelow(cell, sx, sy, zi)\n            end\n", ""), SOLO, None),
+ ("0.6.1 colonne arrêtée à la case juste en dessous", R, ("    for z = zi - 1, 1, -1 do\n", "    for z = zi - 1, zi - 1, -1 do\n"), SOLO, None),
 ]
 os.makedirs(OUT, exist_ok=True)
 res = []

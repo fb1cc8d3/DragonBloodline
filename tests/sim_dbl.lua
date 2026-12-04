@@ -1138,6 +1138,23 @@ print(string.format("cavalier dessiné chez lui (case à son étage) : caché %d
     stats.ownHidden or 0, stats.ownGap or 0, airCount))
 assert((stats.ownHidden or 0) == 0, string.format("cavalier pas dessiné chez lui sur %d images : sa case est jusqu'à %.2f étage(s) "
     .. "sous lui (Ride.keepVisible)", stats.ownHidden or 0, stats.ownGap or 0))
+-- (0.6.1) aucune case d'air sans case juste en dessous : le jeu la prendrait pour un plancher et ne dessinerait plus
+-- le sol vu derrière elle (FBORenderCutaways$ChunkLevelData.calculateOccludingSquares) : taches noires au sol
+do                                         -- (« created » est masquée plus bas par la table des objets)
+    local high, orphans = 0, 0
+    for key, sq in pairs(squares) do
+        local x, y, z = key:match("^(-?%d+),(-?%d+),(-?%d+)$")
+        x, y, z = tonumber(x), tonumber(y), tonumber(z)
+        if sq and z and z >= 2 and sq:getBuilding() == nil then   -- case d'air (hors du bâtiment et de son toit)
+            high = high + 1
+            if square(x, y, z - 1) == nil then orphans = orphans + 1 end
+        end
+    end
+    print(string.format("cases d'air à l'étage 2 ou plus : %d, sans case en dessous : %d", high, orphans))
+    assert(high > 0, "vol : aucune case d'air à l'étage 2 ou plus (le contrôle des colonnes ne voit rien)")
+    assert(orphans == 0, string.format("%d case(s) d'air sans case en dessous : le jeu les prend pour un plancher "
+        .. "qui cache le sol (taches noires, Ride.keepVisible)", orphans))
+end
 assert(stats.rider3D > 200, "trop peu d'images 3D avec le cavalier sur la selle")
 assert(stats.bobMax - stats.bobMin > 0.01, "le cavalier ne suit pas le mouvement de la selle")
 for _, a in ipairs({ "idle", "takeoff", "fly", "glide" }) do

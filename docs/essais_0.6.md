@@ -37,13 +37,16 @@ En jeu :
 - [ ] Descends (←) près d'un mur : à pied, ton personnage **ne traverse plus les murs**.
 - [ ] Ton dragon posé, toi en selle : clic droit > Info. Nourrir et Renommer sont grisés avec « Mets pied à terre ».
 - [ ] À pied : « Info » est grisé à 8 cases de ton dragon posé, et s'ouvre à 3 cases.
-- [ ] Souffle (→) sur des zombies.
-- [ ] Vole jusqu'à **épuiser l'endurance** : un avertissement, puis le dragon se pose seul.
+- [x] (vu le 2026-12-04 avec la 0.6.0, sans debug) Souffle (→) sur des zombies.
+- [x] (vu le 2026-12-04 avec la 0.6.0, sans debug : la jauge baisse, le dragon se fatigue) Vole jusqu'à **épuiser
+      l'endurance** : un avertissement, puis le dragon se pose seul.
 - [ ] Pose-toi au milieu de quelques zombies quelques secondes : pas d'erreur rouge à l'écran.
 - [ ] Quitte la partie en selle, recharge : tu es toujours en selle.
-- [ ] **Le dragon allégé** (version D) : zoom au maximum sur ton dragon posé, puis en vol. Les cornes, la queue et
-      la selle sont-elles toujours belles ? Le repos (8 images) et l'attaque (8 images) ne te gênent-ils pas ?
-      Dans le journal : `3D: preloading 192 dragon model frames`, et aucune ligne `3D model item missing`.
+- [ ] **Le dragon complet** (revenu en 0.6.1) : zoom au maximum sur ton dragon posé, puis en vol. Les cornes, la
+      queue et la selle sont-elles lisses ? Dans le journal : `3D: preloading 236 dragon model frames`, et aucune
+      ligne `3D model item missing`.
+- [ ] **Vol haut** (0.6.1) : monte au plus haut et vole au-dessus de la forêt et de la ville. Plus aucune tache
+      noire carrée sur le sol.
 
 ---
 
@@ -55,7 +58,8 @@ Le mode debug est permis ici : il rend le temps plus rapide à régler.
 - [ ] Laisse passer **une journée de jeu** (dors, ou accélère le temps) sans le nourrir : la faim monte, l'icône
       de faim apparaît dans la colonne à côté de tes moodles, la ligne au-dessus du cavalier dit « a faim ».
 - [ ] Nourris-le (viande crue) : la faim baisse.
-- [ ] Pose-le près de **plusieurs zombies** : il devient nerveux (moodle), puis refuse qu'on le monte s'il est très
+- [x] (vu le 2026-12-04 avec la 0.6.0 : nerveux près des zombies ; le refus de monter reste à voir) Pose-le près de
+      **plusieurs zombies** : il devient nerveux (moodle), puis refuse qu'on le monte s'il est très
       nerveux.
 - [ ] Après une **fuite au nid** (santé à 0), attends **12 heures de jeu** : il revient au sifflet, avec un peu de
       santé.

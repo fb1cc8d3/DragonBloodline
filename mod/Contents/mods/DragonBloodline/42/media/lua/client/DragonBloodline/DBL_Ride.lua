@@ -956,14 +956,38 @@ end
 -- (x, y, étage) n'existe pas (PlayerPacket.processClient) : au-dessus d'un champ, un cavalier serait
 -- invisible. createNewGridSquare crée la case si son morceau de carte est chargé (sinon nil), comme le jeu
 -- quand on construit à l'étage (ISBuildingObject.lua).
+-- (0.6.1) Sous chaque case d'air, les cases manquantes jusqu'à l'étage 1. Le jeu (42.22.2,
+-- FBORenderCutaways$ChunkLevelData.calculateOccludingSquares) prend une case d'étage pour un plancher qui cache
+-- le sol vu derrière elle si elle bloque la vue vers le bas (getVisionMatrix(0, 0, -1)) OU si la case juste en
+-- dessous n'existe pas ; le sol caché n'est plus dessiné (FBORenderOcclusion.isOccluded) et reste noir. À
+-- l'étage 1, la case d'en dessous est le sol : rien. À partir de l'étage 2, au-dessus d'une rue, nos cases
+-- vides faisaient une traînée de taches noires au sol (essai en jeu du 2026-12-04, vidéo du joueur). Une seule
+-- lecture de plus par case quand la colonne est déjà faite ; une colonne laissée incomplète (0.6.0) est
+-- complétée au passage.
+local function fillBelow(cell, x, y, zi)
+    local made = 0
+    for z = zi - 1, 1, -1 do
+        if cell:getGridSquare(x, y, z) == nil then
+            if cell:createNewGridSquare(x, y, z, true) then made = made + 1 end
+        end
+    end
+    return made
+end
+
 local function squaresAround(cell, x, y, zi)
     if zi < 1 then return 0 end
     local fx, fy = math.floor(x), math.floor(y)
     local made = 0
     for dx = -PIN_RADIUS, PIN_RADIUS do
         for dy = -PIN_RADIUS, PIN_RADIUS do
-            if cell:getGridSquare(fx + dx, fy + dy, zi) == nil then
-                if cell:createNewGridSquare(fx + dx, fy + dy, zi, true) then made = made + 1 end
+            local sx, sy = fx + dx, fy + dy
+            local sq = cell:getGridSquare(sx, sy, zi)
+            if sq == nil then
+                sq = cell:createNewGridSquare(sx, sy, zi, true)
+                if sq then made = made + 1 end
+            end
+            if sq and zi >= 2 and cell:getGridSquare(sx, sy, zi - 1) == nil then
+                made = made + fillBelow(cell, sx, sy, zi)
             end
         end
     end
