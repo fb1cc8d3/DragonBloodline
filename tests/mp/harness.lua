@@ -32,6 +32,7 @@ function H.new(opts)
     self.worldHours0 = 100
     self.frameProbes, self.serverProbes = {}, {}
     self.errors, self.errSeen = {}, 0
+    self.caught = {}                     -- (0.6) erreurs rattrapées par le mod (DBL.logError)
     self.missSeen, self.writeSeen = 0, 0
     self.violations, self.startFireCalls, self.serverFires, self.fireLog = {}, {}, {}, {}
     self.noises, self.fallDamage, self.speedViolations = {}, {}, {}
@@ -108,6 +109,11 @@ function H:health()
         local m = Strict.writes[self.writeSeen + 1]
         self.writeSeen = #Strict.writes
         self:fail(m)
+    end
+    if #self.caught > (self.caughtSeen or 0) then
+        local c = self.caught[(self.caughtSeen or 0) + 1]
+        self.caughtSeen = #self.caught
+        self:fail(string.format("erreur rattrapée par le mod chez %s à %.2f s : %s", c.proc, c.t / 1000, c.msg))
     end
     for _, p in ipairs(self.procs) do
         if #p.anomalies > (p.anomSeen or 0) then

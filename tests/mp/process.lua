@@ -100,11 +100,10 @@ function Process.new(H, name, kind, opts)
 end
 
 function Process:log(line)
-    -- 0.6 : une erreur rattrapée par le mod (pcall puis DBL.logError) compte comme une erreur Lua du processus
+    -- 0.6 : une erreur rattrapée par le mod (pcall puis DBL.logError) fait échouer le banc (H:health), à part des
+    -- erreurs Lua du processus (le mod l'a vue et l'a écrite : c'est une détection, comme une vérification)
     if type(line) == "string" and line:find("[DragonBloodline] ERROR ", 1, true) then
-        local e = { t = self.H.now, proc = self.name, what = "DBL.logError", msg = line }
-        table.insert(self.errors, e)
-        table.insert(self.H.errors, e)
+        table.insert(self.H.caught, { t = self.H.now, proc = self.name, msg = line })
     end
     table.insert(self.logLines, string.format("%7.2f %s", self.H.now / 1000, line))
     if #self.logLines > 60 then table.remove(self.logLines, 1) end
