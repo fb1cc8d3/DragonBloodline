@@ -13,9 +13,10 @@ animal du jeu : il a faim (de viande), il peut être blessé ou nerveux, et votr
 caresser, de le nourrir et de voler ensemble ; sa **fiche** et ses **moodles** te disent comment il va.
 
 Version **0.5.3** · jeu 42.22 et plus · solo et **multijoueur** (tous les joueurs voient les mêmes dragons ; un
-joueur peut monter derrière un Dragonnier). Le solo a été testé en jeu jusqu'à la 0.3.2 (42.22.2, mode debug).
-**Les 0.4 et 0.5 ne sont pas encore testées en jeu** ⏳ : elles passent les bancs d'essai hors jeu (solo, multijoueur,
-histoire, 243 mutations sur 243 attrapées, robes, formes, besoins et interface du dragon compris). Le multijoueur n'est vérifié que par le banc hors jeu, pas encore en jeu ⏳.
+joueur peut monter derrière un Dragonnier). Le solo a été testé en jeu jusqu'à la 0.5.3 (42.22.2, toujours avec le
+mode debug). **La 0.6 n'est pas encore testée en jeu** ⏳, ni une partie sans mode debug, ni le multijoueur : elle
+passe les bancs d'essai hors jeu (solo, multijoueur, histoire et les 8 dossiers de langue, 263 mutations sur 263
+attrapées). Ce qui reste à essayer est dans [docs/essais_0.6.md](docs/essais_0.6.md).
 Identifiants : Mod ID `DragonBloodline` · métier `dragonbloodline:dragonrider_job` · trait
 `dragonbloodline:dragonrider` · compétence `DBL_DragonHandling` · Workshop ID : pas encore publié.
 L'état des tests en jeu de chaque version est dans [CHANGELOG.md](CHANGELOG.md).
@@ -118,7 +119,7 @@ monter un dragon ». En multijoueur, n'importe qui peut monter **derrière** un 
 Chaque Dragonnier a **un dragon à lui**, qui ne disparaît jamais (nouveau en 0.4).
 
 - **Son nom** est tiré au hasard parmi 30 (Vieille-Rouille, Suie, Braise, Gnôle, Mabel, Boone…), dans la langue de
-  chaque joueur. **Renommer** : clic droit près de ton dragon posé > « Renommer ton dragon », de 1 à 30
+  chaque joueur (en chinois : en anglais, pour que la Lettre de Mémé, restée en anglais, puisse l'écrire). **Renommer** : clic droit près de ton dragon posé > « Renommer ton dragon », de 1 à 30
   caractères (sans « < » ni « > »). Réponse : « Ton dragon a un nouveau nom ».
 - **Son nid** : quand il repart, il rentre à son nid, à 100 cases de l'endroit où tu as reçu ton dragon (un point
   invisible : rien n'est dessiné sur la carte), et il y reste jusqu'au prochain appel. Il s'y repose.
@@ -220,7 +221,7 @@ Valeurs par défaut (options de partie « Faim », « Blessures », « Lien », 
 |---|---|---|---|
 | **Lien** (0-100 ; départ 30 ; dragon d'une partie d'avant la 0.5 : 60) | le nourrir : jusqu'à +3, au prorata de la faim retirée (+3 pour 0,1 de faim ou plus, un poulet entier ; +1,2 pour un steak ; presque rien pour un lardon) ; le caresser +2 (une fois par heure de jeu) ; +1 toutes les 2 minutes de vol ensemble ; +1 par souffle qui brûle des zombies | affamé −1 par heure de jeu (pas au nid) ; jamais vu depuis 3 jours de jeu −1 par jour ; blessé par **ses propres** flammes −2 (un feu de camp ou le Molotov d'un autre : il est blessé, mais ne t'en veut pas) | **< 20** : il ne vient qu'une fois sur deux au sifflet (« Ton dragon ne répond pas au sifflet ») ; **≥ 40** : endurance qui baisse 10 % moins vite ; **≥ 60** : il accepte un passager (avec le niveau 4) ; **≥ 80** : il arrive deux fois plus vite à l'appel et **te défend** : il griffe un zombie collé à toi toutes les 3 s, quand tu es en selle au sol, ou à pied à 2 cases au plus de lui posé |
 | **Faim** (0 repu - 1) | +0,33 par jour de jeu ; +0,02 par minute de vol ; +0,01 par souffle ; **au nid, il chasse un peu seul** : sa faim n'y dépasse jamais 0,5 (revenu affamé, il redescend à 0,5) | le nourrir de viande | **> 0,5** : endurance au plus 75 % ; **> 0,8** (affamé) : il ne crache plus de feu, ne décolle plus, perd du lien et de la santé (pas au nid) |
-| **Santé** (0-1) | repos (posé sans zombie autour, ou au nid) +0,1 par heure de jeu, × 1,5 s'il est repu | posé, **en temps réel** : −1/600 par seconde et par zombie collé à lui (5 zombies : de pleine santé à 0 en 2 minutes réelles) ; −0,02 par seconde sur un feu ; affamé −0,05 par heure de jeu | **< 0,5** (blessé) : vitesse et endurance −20 % ; **à 0** : il s'enfuit à son nid (s'il porte quelqu'un en l'air, il se pose d'abord) et ne vient plus pendant 12 heures de jeu, puis revient avec 0,3 de santé (option « Le dragon peut mourir », décochée par défaut : il meurt, et ton prochain appel en fait venir un nouveau) |
+| **Santé** (0-1) | repos (posé sans zombie autour, ou au nid) +0,1 par heure de jeu, × 1,5 s'il est repu | posé, **en temps réel** : −1/600 par seconde et par zombie collé à lui (5 zombies : de pleine santé à 0 en 2 minutes réelles) ; −0,02 par seconde sur un feu ; affamé −0,05 par heure de jeu | **< 0,5** (blessé) : vitesse et endurance −20 % ; **à 0** : il s'enfuit à son nid (s'il porte quelqu'un en l'air, il se pose d'abord) et ne vient plus pendant 12 heures de jeu, puis revient avec 0,3 de santé (option « Le dragon peut mourir », décochée par défaut ; cochée, il meurt à 0, et ton prochain appel en fait venir un nouveau) |
 | **Humeur** (stress 0-100) | posé, **en temps réel** : +0,04 par seconde et par zombie à moins de 6 cases (10 zombies : nerveux, au-dessus de 60, en 2 min 30 réelles) ; chaque blessure (+2 pour 0,05 de santé perdue) ; faim > 0,5 +1 par heure de jeu ; toi absent depuis plus d'un jour +1 par heure | repos −5 par heure de jeu ; caresse −10 ; nourriture jusqu'à −5 (au prorata, comme le lien) | **> 60** : il vient deux fois moins vite ; **> 80** : « Ton dragon est trop nerveux pour être monté », pendant 10 minutes de jeu |
 
 **Deux horloges.** Ce qui dure (faim, lien, absence, repos, la nervosité de 10 minutes) suit le **temps de jeu**,
@@ -276,7 +277,8 @@ fenêtre des clapiers) :
   niveau 5, de petits crans aux paliers (lien 20, 40, 60, 80 ; faim 0,5 et 0,8…) et le **caractère** de sa robe ;
   les cases du souffle à partir du niveau 2 ;
 - boutons **Renommer** et **Nourrir** (un petit menu de tes viandes), grisés avec la même raison que le menu ; la
-  fenêtre se ferme quand tu t'éloignes à plus de 5 cases (30 en selle) ; à la manette, B la ferme.
+  fenêtre se ferme quand tu t'éloignes à plus de 5 cases (35 en selle) ; à la manette, B la ferme (0.6 : la manette
+  reprend la main sur le jeu). À pied, « Info » est grisé à plus de 5 cases de ton dragon (0.6).
 
 ### En vol : ses moodles et la ligne au-dessus de toi
 
@@ -375,7 +377,7 @@ l'option de partie « Progression du dragonnier » décochée, tout est débloqu
 (7 étages au-dessus du sol, vitesse × 1,1 avec la course, souffle toutes les 3 s, incendies, passager, endurance
 qui baisse comme au niveau 10) ; l'endurance et les souffles d'avance s'appliquent toujours.
 
-**Gagner de l'XP** (seulement le Dragonnier en selle, jamais le passager) :
+**Gagner de l'XP** (seulement le Dragonnier, jamais le passager) :
 
 | Action | XP de base |
 |---|---|
@@ -383,6 +385,8 @@ qui baisse comme au niveau 10) ; l'endurance et les souffles d'avance s'applique
 | Un zombie enflammé par ton souffle | 1 (4 au plus par souffle) |
 | Te poser en douceur (descendre toi-même au sol après au moins 15 s en l'air, sans être épuisé) | 3 |
 | Appeler ton dragon (appel réussi) | 2 (une fois par heure de jeu au plus) |
+| Caresser ton dragon (0.5) | 2 (une caresse par heure de jeu) |
+| Nourrir **ton** dragon (0.5 ; rien pour le dragon d'un autre, 0.6) | jusqu'à 2 |
 
 Le jeu multiplie ensuite comme pour ses compétences : × 1,33 pour le Dragonnier (bonus de départ de son métier),
 Surdoué × 1,3, Lent d'esprit × 0,7, le Manuel du dragonnier en cours de lecture, le multiplicateur d'XP de la partie,
@@ -446,7 +450,7 @@ journaux. Les trois Manuels se lisent comme les livres de compétence du jeu (cl
 Les Manuels marchent comme les livres du jeu : le bonus d'XP monte de 10 % de son maximum par dixième du livre lu,
 et ne sert que pour les niveaux du volume. Un livre trop avancé : « Je ne comprends pas ... » (ou une phrase
 voisine) ; un livre déjà dépassé : « Mmh, ce livre m'est inutile. » ou « Je sais déjà ceci ... ». Tous les textes
-sont en français et en anglais.
+sont traduits dans les 6 langues du mod ; en chinois, les quatre papiers restent en anglais (voir [Langues](#langues)).
 
 L'écran de chargement montre aussi quatre conseils du mod : « Un dragon sauvage ne te suit jamais sous un toit ni
 dans une voiture. », « Les dragonniers sifflent deux notes, la deuxième plus basse. », « Le Manuel du dragonnier se
@@ -590,7 +594,7 @@ ne se changent que par le mode debug ; une partie d'avant la 0.4 prend la valeur
 | Le souffle brûle bâtiments et arbres | oui | — | le souffle du dragon monté allume de vrais feux du jeu (toits et étages des bâtiments, arbres, murs, herbe ; 4 au plus par souffle), à partir du niveau 5 de Dressage ; ils se propagent selon l'option du jeu « Propagation du feu » ; les dragons sauvages n'en allument pas. Remplace « Le souffle met le feu au sol » (0.2.2 et avant) |
 | Petites flammes au sol | oui | — | 1 à 3 petites flammes de 4 à 8 s qui ne s'étendent jamais (solo) ; un zombie qui y prend feu compte dans la limite « Zombies enflammés par souffle » (limite atteinte : elles s'éteignent) |
 | **Progression du dragonnier** (0.4) | oui | — | la compétence débloque peu à peu altitude, vitesse, course, souffle, incendies et passager ; décochée : tout est débloqué dès le départ, comme au niveau 10 (l'endurance et les charges s'appliquent toujours) |
-| **XP du Dressage de dragon** (0.4) | 1 | 0 à 10 | multiplie l'XP que donne le mod (vol, zombies, atterrissages, appels) |
+| **XP du Dressage de dragon** (0.4) | 1 | 0 à 10 | multiplie l'XP que donne le mod (vol, zombies, atterrissages, appels, caresses et repas de ton dragon) |
 | **Multiplicateur d'XP : Dressage de dragon** (0.4) | 1 | 0 à 1000 | utilisé seulement si l'option du jeu « Utiliser le multiplicateur global » est décochée, comme les multiplicateurs par compétence du jeu |
 | **Souffles d'avance** (0.4) | 3 | 1 à 10 | charges de souffle de ton dragon |
 | **Minutes pour regagner un souffle** (0.4) | 20 | 1 à 600 | minutes de jeu pour une charge (20 ≈ 1 min 15 réelle avec la journée par défaut) |
@@ -609,6 +613,7 @@ ne se changent que par le mode debug ; une partie d'avant la 0.4 prend la valeur
 | Option | Défaut | Effet |
 |---|---|---|
 | Options > Affichage et performances > **Affichage des objets 3D** | oui | cochée : le dragon est en 3D ; décochée : images 2D (le dragon cache alors le cavalier en vol) |
+| Options > Mods > Lignée du dragon > **Journal de test (console.txt)** (0.6) | non | cochée : le mod écrit ses lignes `[DragonBloodline]` dans `~/Zomboid/console.txt` même sans `-debug` (pour les essais et les rapports de bug). Décochée et sans debug : seulement ses erreurs. Un serveur n'a pas cette case : il n'écrit ses lignes qu'avec `-debug` |
 
 ## Comment ça marche
 
@@ -824,8 +829,8 @@ Vérifications faites dans le code du jeu 42.22.2 (classes et fichiers dans [Sou
   butin. Chance par meuble : `ItemPickerJava` (`doRollItemInternal`, `getActualSpawnChance`), calculée par
   `loot_chance.py`.
 - **Les Manuels** sont des livres de compétence du jeu : `SkillTrained = DBL_DragonHandling`,
-  `LvlSkillTrained` 1, 3, 5 et `NumLevelsTrained = 2`, pages et poids des livres d'Élevage du jeu (`BookHusbandry1`
-  à 3). La lecture cherche `SkillBook[compétence]` (`ISReadABook.lua`) : le mod y ajoute la sienne, avec les
+  `LvlSkillTrained` 3, 5, 7 et `NumLevelsTrained = 2`, pages et poids des livres d'Élevage du jeu (`BookHusbandry2`
+  à 4). La lecture cherche `SkillBook[compétence]` (`ISReadABook.lua`) : le mod y ajoute la sienne, avec les
   multiplicateurs de l'Élevage (3, 5, 8, 12, 16 ; `XPSystem_SkillBook.lua`). Le jeu refuse un livre dont le dernier
   niveau est sous ton niveau + 1 (`Literature.getMaxLevelTrained` = premier niveau + nombre de niveaux − 1). Si la
   compétence manque, les livres prennent l'Élevage pour ne jamais planter le menu du jeu.
@@ -875,10 +880,15 @@ Vérifications faites dans le code du jeu 42.22.2 (classes et fichiers dans [Sou
   affichée, et remet à zéro le temps et la vitesse de chute (sinon il se blesserait à l'atterrissage). Il
   le fait aussi juste avant la mise à jour (`OnPlayerUpdate`). Les déplacements du joueur sont ignorés
   et bloqués (`setIgnoreMovement`, `setBlockMovement`) : ce sont ses touches que lit le mod (`isKeyDown`).
-- **No-clip** : le mod active le passage à travers les murs (`setNoClip(true, true)`), mais le jeu n'en tient
-  compte qu'en mode debug ou en multijoueur (`PlayerCheats.isCheatAllowed`). En solo normal, le cavalier
-  garde donc les collisions entre deux remises en selle : ⏳ effet sur le vol à travers arbres et bâtiments
-  pas encore vu (tous les tests ont été faits en `-debug`).
+- **Collisions (0.6)** : le mod demande le passage à travers les murs (`setNoClip(true, true)`), mais le jeu n'en
+  tient compte qu'en mode debug ou en multijoueur (`PlayerCheats.isCheatAllowed` = `Core.debug || client ||
+  server`). Le vol marche quand même sans : le jeu met à jour les personnages (`OnPlayerUpdate`), règle les
+  collisions (`IsoMovingObject.postupdate` ramène le personnage à sa dernière position, que le mod a déjà posée sur
+  la selle), puis lance `OnTick`, où le mod replace encore le cavalier. Seuls des effets de bord restaient, en solo
+  sans debug : un saut de clôture (`checkVaultOver`) ou un choc contre un mur (`checkHitWall`) si le personnage était
+  monté en courant. Depuis la 0.6, le mod coupe les collisions du cavalier à chaque remise en selle
+  (`setCollidable(false)`, lu seulement par `postupdate` ; le jeu le remet à vrai quand les déplacements ne sont plus
+  ignorés) et les rend à la descente. ⏳ à voir en jeu sans `-debug` ([docs/essais_0.6.md](docs/essais_0.6.md)).
 - **Le cavalier** : il est assis (`reportEvent("EventSitOnGround")`) ; trois nœuds d'animation du mod
   (`media/AnimSets/player/sitonground*/DBL_Ride*.xml`), activés par la variable `DBL_Riding` et plus
   prioritaires que ceux du jeu, jouent la pose du conducteur de voiture `Bob_IdleDriving` : aucune animation
@@ -892,8 +902,8 @@ Vérifications faites dans le code du jeu 42.22.2 (classes et fichiers dans [Sou
   après une marche automatique annulée (recherche de chemin : `PathFindBehavior2.update`) : avant de le faire asseoir,
   le mod annule le chemin, coupe la marche automatique et remet `isMoving` et `forceGetUp` à faux, comme
   `ISSitOnGround` (0.5.2 : en 0.5.1, remonté une seconde après être descendu, il « marchait » sur le dragon).
-  Le cavalier n'ayant pas de collision (no-clip, pour voler), un zombie qui l'attaque quand le dragon est posé peut
-  arriver exactement sur sa position : l'état « lunge » du jeu lèverait alors une erreur à chaque image
+  Un zombie qui attaque le cavalier quand le dragon est posé peut
+  arriver exactement sur sa position (le cavalier est replacé sur la selle à chaque image) : l'état « lunge » du jeu lèverait alors une erreur à chaque image
   (`LungeState.execute` → `setForwardDirection`, vecteur nul). Depuis la 0.5.3, un tel zombie (contrôlé par ce jeu)
   est décalé de 15 cm sur le côté du dragon (`Events.OnZombieUpdate`).
 - **Attaques** : blessures avec `setCut(true, true)` / `setScratched(true, true)`, dont le second argument
@@ -918,7 +928,8 @@ Vérifications faites dans le code du jeu 42.22.2 (classes et fichiers dans [Sou
   dans chaque colonne de cases (`getObjects()`, du haut vers le bas) : bâtiment (le toit, pour que le feu se
   voie, et l'étage sous le toit, `getRoom()`, pour qu'il brûle l'intérieur), arbre (`getTree()`), mur
   (`getWall()`), puis ce qui brûle seul (`IsoFire.CanAddFire(case, false)`, par exemple l'herbe). Il en
-  allume 4 au plus, au plus près du point d'impact, jamais à moins de 2,5 cases du cavalier, quand le jet
+  allume 4 au plus, d'abord par sorte (bâtiment, arbre, mur, puis ce qui brûle seul), puis au plus près du point
+  d'impact, jamais à moins de 2,5 cases du cavalier, quand le jet
   arrive (0,35 s), avec l'appel de l'outil « allumer un feu » du mode debug :
   `IsoFireManager.StartFire(cellule, case, true, 100)` (`media/lua/server/ClientCommands.lua`). La suite est
   celle du jeu : `IsoGridSquare.BurnWalls` noircit ou détruit murs, toits, sols, clôtures et meubles, et
@@ -1006,8 +1017,9 @@ Qui fait quoi (détail dans [docs/multijoueur.md](docs/multijoueur.md), § 11 po
   un joueur qui vole près des murs et des toits.
 - Conseillé : ajouter `-DragonBloodline.ride` à l'option `ClientCommandFilter`, sinon le journal `cmd` du
   serveur enregistre chaque message de vol (10 par seconde et par Dragonnier en vol).
-- Un Dragonnier qui se déconnecte, meurt, ou dont le jeu n'envoie plus rien pendant 8 s, en vol : le serveur
-  pose le dragon à la verticale, avec le passager, qui descend sans dégâts ; puis le dragon rentre au nid.
+- Un Dragonnier qui se déconnecte, meurt, ou dont le jeu n'envoie plus rien pendant 8 s, en vol : s'il y a un
+  passager, le serveur pose le dragon à la verticale et le passager descend sans dégâts ; sans passager, le dragon
+  repart tout de suite. Puis il rentre au nid.
 
 **Tester à plusieurs** : héberger une partie depuis le menu (« Héberger ») suffit pour voler avec un vrai
 serveur ; pour voir le passager et ce que voient les autres, il faut un **deuxième ordinateur** (ou un ami)
@@ -1026,26 +1038,27 @@ un serveur resté vide) : OK le 2026-11-29.
 
 ## Limites connues
 
-- **La 0.4 n'est pas encore testée en jeu** ⏳ : écran de création (métier, icône, description), fenêtre des
-  compétences, paliers, XP, endurance, charges, nom du dragon, lettre et imprimés, Manuels, butin, conseils de
-  chargement. Seuls les bancs hors jeu la vérifient.
-- **La 0.5 n'est pas encore testée en jeu** ⏳ : animation des actions Caresser et Nourrir (celle de « fouiller », le
-  jeu n'en a pas pour un dragon), retrait de la viande de l'inventaire en multijoueur, sous-menu et info-bulles, fiche
-  (et à la manette), colonne de moodles (place à côté de ceux du jeu, en écran partagé, taille « selon la police »,
-  couleurs réelles des fonds), griffe en multijoueur, rythme de la faim (≈ 1,5 à 2,5 kg de
-  viande par jour de jeu : à ajuster avec l'option « Faim » si c'est trop).
+- **Pas encore vu en jeu** ⏳ (liste à cocher : [docs/essais_0.6.md](docs/essais_0.6.md)) : une partie sans mode
+  debug ; la fiche (et à la manette), la faim sur une journée, la nervosité, le retour 12 heures après une fuite, la
+  griffe ; les Manuels ; nuit, brouillard, attaque d'un dragon sauvage ; la robe Pie ; les images 2D ; une ancienne
+  sauvegarde ; le multijoueur. Le rythme de la faim (≈ 1,5 à 2,5 kg de viande par jour de jeu) est à ajuster avec
+  l'option « Faim » si c'est trop.
 - Pas d'option pour couper l'endurance ou les charges : la « Progression du dragonnier » décochée ne les retire
   pas (mettre « Minutes pour regagner un souffle » à 1 rend les charges presque illimitées).
 - Le texte « +1 Dressage de dragon » quand on gagne un niveau ne s'affiche peut-être pas chez le joueur en
   multijoueur (`HaloTextHelper` est local) ⏳.
 - Le nid n'est qu'un point : rien n'est dessiné.
-- Multijoueur pas encore essayé en jeu (vérifié seulement par le banc d'essai hors jeu, `tests/sim_mp.lua`).
+- Multijoueur pas encore essayé en jeu (vérifié seulement par le banc d'essai hors jeu, `tests/sim_mp.lua`). La limite
+  de vitesse du serveur laisse encore de la marge (un tricheur pourrait voler à environ 20 cases/s) : elle sera
+  resserrée après un essai à deux (compteur `fast` des lignes `ride relay`).
 - Un seul passager ; il ne pilote pas, ne crache pas de feu et ne gagne pas d'XP.
 - Multijoueur en écran partagé : seul le premier joueur de chaque ordinateur est géré (renversement, textes).
 - Pour qu'un joueur monté reste dessiné en plein ciel, chaque ordinateur crée des cases vides en l'air sur son
   passage : autour de son propre personnage (sinon le jeu ne le dessine plus, 0.3.2) et, en multijoueur, autour
   des autres (le jeu efface un joueur distant qui est sur une case inexistante, `PlayerPacket.processClient`) :
-  environ 600 cases par minute de vol (test de la 0.3.2), coût en mémoire ⏳ à surveiller.
+  environ 600 cases par minute de vol (test de la 0.3.2). Elles ne sont pas sauvegardées et sont libérées quand le
+  morceau de carte se décharge (le jeu garde seulement l'étage le plus haut du morceau). 0.6 : en vol bas, la
+  vitesse verticale est bornée, pour ne plus en créer jusqu'à 15 étages trop haut.
 - Aucune animation du jeu n'est à califourchon : le cavalier a la pose du conducteur de voiture.
 - Sans l'option « Affichage des objets 3D », le dragon est en images 2D et cache le cavalier en vol.
 - Robes et formes (0.4.2, 0.4.3) : pas encore vues en jeu ⏳ (couleurs réelles, surtout des Noirs la nuit ; durée
@@ -1058,16 +1071,42 @@ un serveur resté vide) : OK le 2026-11-29.
 - Seuls les zombies collés à ton dragon posé, les feux sous lui et la famine le blessent (pas les armes des joueurs) ;
   il ne meurt que si l'option « Le dragon peut mourir » est cochée. Pas de soin par objet (bandage) : seulement le
   repos.
-- L'animation de marche du dragon est préparée mais jamais affichée.
-- Les 75 objets techniques apparaissent dans la liste d'objets du mode debug (ils ne sont pas marqués cachés).
-- ⏳ En solo sans mode debug, le no-clip n'agit pas : à tester.
+- Le dragon ne marche jamais au sol : l'animation de marche n'est plus livrée depuis la 0.6 (elle n'était jamais jouée).
 
 ## Langues
 
 | Langue | Code | Fichiers |
 |---|---|---|
-| Français | FR | `media/lua/shared/Translate/FR/` : `UI.json`, `IG_UI.json`, `ContextMenu.json`, `Sandbox.json`, et depuis la 0.4 `ItemName.json`, `Tooltip.json`, `Print_Media.json`, `Print_Text.json` |
-| Anglais | EN | `media/lua/shared/Translate/EN/` : mêmes fichiers (métier « Dragon Rider », trait « Shown at the Hollow ») |
+| Anglais | EN | `media/lua/shared/Translate/EN/` : `UI.json`, `IG_UI.json`, `ContextMenu.json`, `Sandbox.json`, `ItemName.json`, `Tooltip.json`, `Print_Media.json`, `Print_Text.json` (métier « Dragon Rider », trait « Shown at the Hollow ») |
+| Français | FR | `media/lua/shared/Translate/FR/` : mêmes fichiers, mêmes clés ; plus `Mod.json` |
+| Espagnol (0.6) | ES, ES_MX, ES_CL | `media/lua/shared/Translate/ES/`, copié tel quel dans `ES_MX/` et `ES_CL/` ; plus `Mod.json` |
+| Portugais du Brésil (0.6) | PTBR | `media/lua/shared/Translate/PTBR/` ; plus `Mod.json` |
+| Russe (0.6) | RU | `media/lua/shared/Translate/RU/` ; plus `Mod.json` |
+| Chinois simplifié (0.6) | CN | `media/lua/shared/Translate/CN/` : tout **sauf les papiers** (`Print_Media.json`, `Print_Text.json`) ; plus `Mod.json` |
+
+Les traductions espagnole, portugaise, russe et chinoise sont **faites par IA, corrections bienvenues** (en
+commentaire sur la page Workshop). Le jeu affiche le mod dans sa langue ; une phrase qui manque reste en anglais. Le
+nom du mod reste « Dragon Bloodline » partout (la page d'options française s'appelle « Lignée du dragon »). Les mots
+du jeu sont repris dans chaque langue (« Inspeccionar », « Кормить », moodles de la faim, options de partie…), les
+villes aussi (« Малдро », « Коулфилд »). Les termes du mod (le Creux, Dragonnier, robes, formes, les 30 noms) sont
+fixés dans un glossaire, `~/.claude/skills/pz-mod-docs/references/glossaire-dragon.md`.
+
+**En chinois, les quatre papiers restent en anglais** (le reste est traduit) : la fenêtre d'un papier n'écrit
+qu'avec les polices SDF du jeu, qui n'ont aucun caractère chinois (vérifié dans le jeu 42.22.2, comme pour Knox
+Visitor). Pour que la Lettre de Mémé, en anglais, puisse écrire le nom du dragon, **les 30 noms du dragon restent en
+anglais en chinois**, comme les noms des survivants dans le chinois du jeu.
+
+Vérifié aussi :
+- `ES_MX` et `ES_CL` ne reprennent pas `ES` tout seuls : sans la copie, ces joueurs verraient l'anglais ;
+- `Mod.json` traduit la description de la liste des mods (aussi en français) ;
+- la police chinoise du jeu n'a pas tous les caractères simplifiés : les mots ont été choisis parmi ceux qu'elle
+  écrit ; il en manque encore quelques-uns (« 游戏 », « 小时 »…), comme dans les textes du jeu (⏳ à voir en jeu) ;
+- la taille des papiers : le banc refait le retour à la ligne du jeu avec ses polices, pour chaque langue ; la
+  feuille la plus remplie est la Lettre de Mémé (84 %) ; aucun tampon n'a dû bouger ;
+- un conseil de chargement tient sur une ligne (1 280 pixels au plus ; le plus large, en russe, 1 093) ;
+- contrôle : `python3 -I -B ~/.claude/skills/pz-mod-docs/scripts/check_translations.py . --game "<dossier Java du jeu>"`
+  (0 erreur ; 25 avertissements voulus : papiers et noms en chinois, « Inseparable » identique en espagnol, police
+  chinoise).
 
 ## Questions fréquentes
 
@@ -1093,7 +1132,8 @@ un serveur resté vide) : OK le 2026-11-29.
 ## Signaler un bug
 
 Donner : la version du jeu, la version du mod, la liste des mods actifs, et les lignes autour de l'erreur
-dans `~/Zomboid/console.txt` (le jeu lancé avec `-debug` ajoute les lignes `[DragonBloodline]`). Essayer
+dans `~/Zomboid/console.txt` : cocher d'abord Options > Mods > Lignée du dragon > **Journal de test
+(console.txt)** (ou lancer le jeu avec `-debug`), pour que le mod y écrive ses lignes `[DragonBloodline]`. Essayer
 d'abord avec ce mod seul.
 
 ## Pour développer
@@ -1143,7 +1183,7 @@ d'abord avec ce mod seul.
 | `sources/bocdagla_low_poly_dragon/` | le modèle d'origine et sa licence |
 | `tests/sim_dbl.lua` | banc d'essai hors jeu (solo) : simule le jeu et déroule les scénarios |
 | `tests/sim_mp.lua` (+ `tests/mp/`) | banc d'essai hors jeu multijoueur : un serveur et plusieurs joueurs, chacun dans son propre Lua, reliés par un faux réseau qui suit les règles du jeu (voir `tests/mp/LISEZMOI.md`) |
-| `tests/sim_lore.lua` | banc d'essai de l'histoire (0.4) : scripts des objets, traductions FR/EN, listes de butin vraiment tirées, lettre donnée une fois par le serveur, livres |
+| `tests/sim_lore.lua` | banc d'essai de l'histoire (0.4) : scripts des objets, traductions des 8 dossiers de langue (0.6 : mêmes clés, `Mod.json`, pas de papiers en chinois, hauteur des papiers mesurée avec les polices du jeu), « % » de Kahlua sur des nombres positifs, listes de butin vraiment tirées, lettre donnée une fois par le serveur, livres |
 | `tests/mutations_04.py` | casse une à une 243 règles des 0.4 et 0.5 (dont les corrections des relectures, les robes, les formes, les besoins et l'interface du dragon) dans une copie du Lua et des scripts, et vérifie que le banc échoue sur une vérification (les formes avec les données du mod : bancs `solo-real` et `mp-real`) |
 | `docs/` | plan de la 0.4 ([docs/plan_0.4.md](docs/plan_0.4.md)), recherches ([docs/recherche/](docs/recherche/README.md)), conventions du modèle 3D ([docs/modele3d.md](docs/modele3d.md)), images du README (`docs/images/`) et leurs outils (`docs/outils/`) |
 
@@ -1372,6 +1412,12 @@ les fonds de papier et les polices des imprimés (`paper_wrinkles_1.png`, `paper
 | Moodles du dragon (0.5) | `MoodlesUI` (dessinés en Java, trois couches : fond teinté, cadre, motif ; aucune fonction Lua pour en ajouter) ; `UIManager.getMoodleUI` ; `media/ui/Moodles/<taille>/` (tailles 32 à 128, mesurées seulement) ; option « Taille des moodles » (`Core.getOptionMoodleSize`) ; `ISUIElement` (`setConsumeMouseEvents`) |
 | Lua du jeu (Kahlua) | `se/krka/kahlua/j2se/MathLib` (`atan2` oui, `random` non) ; `BaseLib` (pas de `next`) ; `stdlib.lua` (`math.min`, `math.max`, `table.sort`) |
 | Tags Workshop | `media/WorkshopTags.txt` |
+| Vol sans no-clip (0.6) : ce que le no-clip change, ordre d'une image, collisions coupées en selle | `PlayerCheats.set` / `isSet`, `isCheatAllowed` ; `IsoGridSquare.testCollideAdjacent`, `IsoThumpable.TestCollide` ; `IsoWorld.updateWorld` (update, `ResolveContacts`, `postupdate`) puis `IngameState` (`OnTick`) ; `IsoMovingObject.postupdate` (lit `collidable`, ramène à la dernière position) ; `IsoPlayer.checkHitWall` / `checkVaultOver` ; `IsoGameCharacter.updateInternal2` (remet `collidable` à vrai) |
+| « % » de Kahlua garde le signe (0.6) | `KahluaThread.primitiveMath` |
+| Objets cachés de la liste debug (0.6) | `Item.DoParam` (« Hidden ») ; `Item.isHidden`, `InventoryItem.isHidden` ; `media/lua/client/ISUI/AdminPanel/ISItemsListViewer.lua` ; rien ne le lit dans `InventoryItemFactory.CreateItem`, `Render3DItem` / `WorldItemModelDrawer`, `setWorldStaticModel` |
+| Chargement des `.glb` (0.6) | `FileTask_LoadMesh.loadGLTF` → Assimp natif (`Jassimp.importFile`) ; `ImportedStaticMesh.processAiScene` (32 octets par sommet en mémoire) ; pas de Draco, de meshopt ni de `KHR_mesh_quantization` dans la bibliothèque |
+| Feu du souffle et serveurs (0.6) | `IsoFireManager.StartFire` → `IsoFire.CanAddFire` : refusé si l'option serveur `NoFire`, ou dans un refuge si `SafehouseAllowFire` est faux |
+| Papiers traduits (0.6) | `AtomUIText.updateInternalValues` (`lineHeight + textLeading` par ligne) ; `Translator.getTextMediaEN` (`RM_` seulement) ; `media/lua/shared/Translate/CN/SurvivorNames.json` (noms gardés en anglais) |
 
 ### Documentation et outils de la communauté
 
@@ -1406,7 +1452,7 @@ les fonds de papier et les polices des imprimés (`paper_wrinkles_1.png`, `paper
 | `tests/sim_dbl.lua` (+ `tests/fixtures/`) | banc d'essai hors jeu, solo (Lua 5.5) |
 | `tests/sim_mp.lua` (+ `tests/mp/`) | banc d'essai hors jeu, multijoueur : `lua tests/sim_mp.lua mod/Contents/mods/DragonBloodline/42/media/lua` (options `--seed`, `--latency`, `--jitter`, `--real`, `--only`) ; `--selftest` vérifie le faux réseau lui-même (mod minimal, mod de référence, 20 mutations) ; scénarios j à p pour la 0.4, q pour les robes (0.4.2), r pour les formes (0.4.3 ; `--real`), s pour les besoins (0.5) |
 | `tests/sim_lore.lua` | banc d'essai de l'histoire (0.4) : scripts, traductions, icônes et listes du jeu, lettre en solo et en multijoueur, livres avec et sans la compétence |
-| `tests/mutations_04.py` | mutations des 0.4 et 0.5 : 243 règles cassées une à une dans une copie (Lua et scripts), 243 attrapées, aucune par une erreur Lua (relancé le 2026-11-29 avec les robes, les formes, les besoins, la relecture de la 0.5 et l'interface du dragon ; l'outil prend lui-même le chemin absolu du dépôt) |
+| `tests/mutations_04.py` | mutations des 0.4 à 0.6 : 263 règles cassées une à une dans une copie (Lua et scripts), 263 attrapées le 2026-12-04 (0.6 : vol sans debug, relecture, journal de test), aucune par une erreur Lua (avant : 243 le 2026-11-29, avec les robes, les formes, les besoins, la relecture de la 0.5 et l'interface du dragon) ; l'outil prend lui-même le chemin absolu du dépôt) |
 | `docs/outils/ui/` : `base.swift`, `ui.swift`, `fiche.swift`, `jauges.swift`, `icones.swift`, `main.swift`, `icones_main/main.swift`, `readme_main/main.swift`, `crop.swift`, `fond.swift`, `orient.swift`, `testfont.swift`, `mesure_ui.py`, `planche_sprites.py` | interface de la 0.5 : éléments du jeu redessinés d'après les valeurs lues dans son code (aucune texture copiée), maquettes des fiches et des jauges, icônes des moodles en couches séparées (3 styles ; choisi : « Écailles »), images du README ; police Noto Sans (licence OFL, Google Fonts), pas incluse |
 | `docs/outils/formes_dragon.py` | formes des robes (0.4.3) : `generer`, `verifier` (la forme actuelle redonne les 75 `.glb` du mod octet pour octet), `controle`, `rendus` (recherche 13 § 9) |
 | `robes_def.py` ; `docs/outils/robes/` : `robes.py`, `robes_versions.py`, `rendu.py`, `robes_planches.py`, `forme.py`, `stats_tex.py`, `img.py`, `planche.swift`, `image_readme.py`, `chemins.py` | les quatre robes du jeu (palettes) ; étude des robes : 12 versions peintes, rendus avec la caméra et la lumière du jeu sur fond neutre, mesures des textures, démonstration de forme, image des robes du README (recherche 13) ; `ajuste_photo.py` et la capture d'écran du joueur, qui servaient aux incrustations, ne sont pas dans le dépôt |
@@ -1415,6 +1461,8 @@ les fonds de papier et les polices des imprimés (`paper_wrinkles_1.png`, `paper
 | `docs/outils/dragon_imgs.py` | images du dragon de ce README |
 | `docs/outils/` : `png_tools.py`, `gif_writer.py` (copiés du skill `pz-mod-docs` de l'auteur), `ou_ca_se_passe_*.svg` | icônes agrandies, planches, animations APNG, sources des deux schémas |
 | Skill `pz-mod-docs` de l'auteur (hors dépôt) : `pz_where.py`, `loot_chance.py`, `pz_map.py`, `anim_check.swift`, `check_readme.py` | où sont tirées les listes de butin (pièces, villes, adresses), chance exacte par meuble, carte de l'histoire, contrôle des animations APNG et de ce README |
+| Skill `pz-mod-docs` de l'auteur (hors dépôt) : `check_translations.py`, `kahlua_limits.py`, `references/glossaire-dragon.md` (0.6) | contrôle des 8 dossiers de langue (clés, paramètres, balises, polices du jeu) ; 200 locales au plus par fonction ; termes du mod dans les 6 langues |
+| `dev/jdis.py` du dépôt Knox Visitor du même auteur (hors dépôt) | désassembleur des classes du jeu, pour les preuves de la 0.6 (vol sans no-clip, `%`, objets cachés, chargement des `.glb`) |
 
 ### Recherches
 
@@ -1439,12 +1487,14 @@ mêmes mods chargés) : `~/Zomboid/console.txt` et quatre vidéos de l'utilisate
 le 2026-11-28 (même configuration) : `~/Zomboid/console.txt` et l'avis du joueur (aspect du dragon, vol, toits,
 incendies). Version 0.3.2 testée en solo le 2026-11-29 (même configuration) : `~/Zomboid/console.txt` et l'avis du
 joueur (cavalier visible en vol haut, souffle, incendies). Le multijoueur (0.3.0) n'est pas encore essayé en jeu.
-**La 0.4 n'est pas encore testée en jeu** ⏳ ; le 2026-11-29 elle passe le banc solo (`real`), le banc multijoueur
+La 0.4, le 2026-11-29, passe le banc solo (`real`), le banc multijoueur
 (`--real`, scénarios a à p), le banc de l'histoire et les mutations ; la 0.4.2 (robes) passe les cinq bancs
 (solo avec et sans les vraies données, multijoueur `--real` avec le scénario q, `--selftest`, histoire) et 81
 mutations sur 81 ; la 0.4.3 (formes) les passe aussi (scénario multijoueur r ; formes vérifiées avec les données du
 mod), avec 95 mutations sur 95 ; la 0.5 (besoins, relecture, interface du dragon) aussi (scénarios solo 11 et 12,
-scénario multijoueur s), avec 243 mutations sur 243. **La 0.5 n'est pas encore testée en jeu** ⏳. Détail dans [CHANGELOG.md](CHANGELOG.md).
+scénario multijoueur s), avec 243 mutations sur 243 ; la 0.6 (stabilisation, allègement, langues) aussi, avec 263
+mutations sur 263. Des essais en jeu en solo ont suivi pour les 0.4.0, 0.5.0 à 0.5.3 (`console.txt`, captures et avis du
+joueur) ; la 0.6 n'est pas encore testée en jeu ⏳. Détail dans [CHANGELOG.md](CHANGELOG.md).
 
 ### Droits
 
