@@ -7,8 +7,11 @@
 --
 -- Parties :
 --   1. scripts des objets (scripts/DragonBloodline/DBL_Lore.txt) : champs connus du jeu, valeurs ;
---   2. traductions FR/EN (fichiers JSON du mod) : JSON valide, pas de clé en double, mêmes clés dans les deux
---      langues, toutes les clés citées présentes, textes de 4 à 10 lignes, repères {dragon} / {texte} ;
+--   2. traductions (fichiers JSON du mod, 0.6 : EN, FR, ES et ses copies ES_MX / ES_CL, PTBR, RU, CN) : JSON valide,
+--      pas de clé en double, mêmes clés que EN, toutes les clés citées présentes, Mod.json, copies ES_MX / ES_CL, CN
+--      sans papiers, textes de 4 à 10 lignes qui tiennent sur la feuille (mesurés avec les polices .fnt du jeu, comme
+--      le banc dev/test_lore.lua de Knox Visitor), caractères présents dans les polices des papiers, tampon sur la
+--      feuille, conseils de chargement sur une ligne, repères {dragon} / {texte} ;
 --   3. avec les fichiers du jeu : icônes, modèles, listes de butin vraiment tirées par une pièce ;
 --   4. solo : lettre (métier, trait, personnage d'avant la 0.4, une seule fois), nom du dragon, affichage, butin
 --      et option, livres avec et sans la compétence DBL_DragonHandling ;
@@ -106,7 +109,7 @@ say("%d objets, champs connus du jeu ; icônes : %s", nItems, (function()
 end)())
 
 -- ================================================================== 2. traductions
-print("== 2. traductions FR / EN")
+print("== 2. traductions (EN, FR, ES, ES_MX, ES_CL, PTBR, RU, CN)")
 -- Lecteur JSON strict d'un objet { "clé": "texte", … } : refuse le JSON invalide et les clés en double.
 local function parseJSON(src, where)
     local i, n = 1, #src
@@ -158,14 +161,51 @@ local function parseJSON(src, where)
     ws(); if i <= n then err("texte après }") end
     return obj, order, dup
 end
-local TR = { FR = {}, EN = {} }               -- TR[langue][fichier] = table
+-- Langues du mod (0.6) : EN, FR, ES et ses copies ES_MX / ES_CL, PTBR, RU, CN.
+-- COPIES : ES_MX et ES_CL sont des copies exactes de ES (sans copie, ces joueurs verraient l'anglais : leur
+-- language.json n'a pas de « base », Translator.forLanguageStack, jeu 42.22.2).
+-- PAPERLESS : pas de Print_Media ni de Print_Text. Le jeu écrit les papiers (PZAPI/ui/organisms/PrintMedia.lua) avec
+-- les polices SDF de media/fonts/ (SdfCaveat et SdfOldRegular sur la feuille, SdfOldBold pour le tampon et le titre,
+-- SdfRegular pour la vue « texte » et la barre de la fenêtre), qu'aucune langue ne remplace et qui n'ont aucun
+-- caractère chinois : rien n'est dessiné (feuille) ou « ? » (SdfRegular), AtomUIText.updateInternalValues. Le joueur
+-- chinois lit les papiers en anglais (repli clé par clé), avec le nom de son dragon : les 30 noms CN restent en
+-- lettres latines, comme les noms des survivants dans le chinois du jeu (SurvivorNames.json).
+local LANGS = { "EN", "FR", "ES", "ES_MX", "ES_CL", "PTBR", "RU", "CN" }
+local COPIES = { ES_MX = "ES", ES_CL = "ES" }
+local PAPERLESS = { CN = true }
+local function rulesOf(lang) return COPIES[lang] or lang end
+-- le Creux dans chaque langue (glossaire du mod : ~/.claude/skills/pz-mod-docs/references/glossaire-dragon.md)
+local HOLLOW = { EN = "Hollow", FR = "Creux", ES = "Hondonada", PTBR = "Grota", RU = "Лощин", CN = "山坳" }
+local TR = {}                                 -- TR[langue][fichier] = table
 local FILES = { "UI.json", "IG_UI.json", "ContextMenu.json", "Sandbox.json", "ItemName.json", "Tooltip.json",
                 "Print_Media.json", "Print_Text.json" }
-for lang in pairs(TR) do
+local PAPER_FILES = { ["Print_Media.json"] = true, ["Print_Text.json"] = true }
+local function expected(lang, file) return not (PAPERLESS[lang] and PAPER_FILES[file]) end
+local TDIR = ROOT .. "/shared/Translate/"
+-- dossiers de langue : exactement LANGS (une langue ajoutée doit l'être aussi ici), jamais de language.json (il
+-- remplacerait la langue du jeu : Languages.loadTranslateDirectory)
+do
+    local want, found = {}, {}
+    for _, l in ipairs(LANGS) do want[l] = true end
+    local p = io.popen('ls "' .. TDIR .. '"')
+    for d in p:lines() do
+        found[d] = true
+        check(want[d], "dossier de langue inattendu : Translate/" .. d .. " (l'ajouter à LANGS dans ce banc)")
+    end
+    p:close()
+    for _, l in ipairs(LANGS) do
+        check(found[l], "dossier de langue manquant : Translate/" .. l)
+        check(not exists(TDIR .. l .. "/language.json"), l .. "/language.json : il remplacerait la langue du jeu")
+    end
+end
+for _, lang in ipairs(LANGS) do
+    TR[lang] = {}
     for _, file in ipairs(FILES) do
-        local p = ROOT .. "/shared/Translate/" .. lang .. "/" .. file
-        local src = readFile(p)
-        if check(src ~= nil, "fichier manquant : " .. lang .. "/" .. file) then
+        local src = readFile(TDIR .. lang .. "/" .. file)
+        if not expected(lang, file) then
+            check(src == nil, lang .. "/" .. file .. " : pas de papiers dans cette langue (les polices des papiers n'en ont "
+                .. "aucun caractère : feuille vide, « ? » dans la vue texte ; le joueur lit l'anglais)")
+        elseif check(src ~= nil, "fichier manquant : " .. lang .. "/" .. file) then
             local ok, obj, _, dup = pcall(parseJSON, src, lang .. "/" .. file)
             if check(ok, tostring(obj)) then
                 check(#dup == 0, lang .. "/" .. file .. " : clé en double " .. table.concat(dup or {}, ", "))
@@ -174,18 +214,51 @@ for lang in pairs(TR) do
         end
     end
 end
+-- Mod.json : nom et description de la liste des mods dans la langue du joueur (Translator.readModTranslation) ; le
+-- nom du mod reste « Dragon Bloodline » partout ; EN n'en a pas besoin (mod.info est en anglais)
+for _, lang in ipairs(LANGS) do
+    local src = readFile(TDIR .. lang .. "/Mod.json")
+    if lang == "EN" then
+        check(src == nil, "EN/Mod.json : inutile, le nom et la description anglais sont ceux de mod.info")
+    elseif check(src ~= nil, lang .. "/Mod.json manquant : description de la liste des mods") then
+        local ok, obj = pcall(parseJSON, src, lang .. "/Mod.json")
+        if check(ok, tostring(obj)) then
+            for k in pairs(obj) do
+                check(k == "name" or k == "description", lang .. "/Mod.json : clé « " .. k .. " » (seulement name, description)")
+            end
+            check(obj.name == "Dragon Bloodline", lang .. "/Mod.json : le nom du mod reste « Dragon Bloodline »")
+            check((obj.description or ""):match("%S"), lang .. "/Mod.json : une description non vide")
+        end
+    end
+end
+-- copies : ES_MX et ES_CL = ES, fichier pour fichier
+for copy, base in pairs(COPIES) do
+    local list = { "Mod.json" }
+    for _, f in ipairs(FILES) do list[#list + 1] = f end
+    for _, f in ipairs(list) do
+        check(readFile(TDIR .. copy .. "/" .. f) == readFile(TDIR .. base .. "/" .. f), copy .. "/" .. f .. " : copie exacte de " .. base .. " attendue")
+    end
+end
+-- mêmes clés que EN, textes non vides
 local nKeys = 0
 for _, file in ipairs(FILES) do
-    local fr, en = TR.FR[file] or {}, TR.EN[file] or {}
-    for k in pairs(fr) do nKeys = nKeys + 1; check(en[k] ~= nil, "EN/" .. file .. " : clé manquante " .. k) end
-    for k in pairs(en) do check(fr[k] ~= nil, "FR/" .. file .. " : clé manquante " .. k) end
-    for lang, t in pairs({ FR = fr, EN = en }) do
-        for k, v in pairs(t) do check(v ~= "", lang .. "/" .. file .. " : texte vide pour " .. k) end
+    local en = TR.EN[file] or {}
+    for _ in pairs(en) do nKeys = nKeys + 1 end
+    for _, lang in ipairs(LANGS) do
+        local t = TR[lang][file]
+        if lang ~= "EN" and expected(lang, file) then
+            t = t or {}
+            for k in pairs(en) do check(t[k] ~= nil, lang .. "/" .. file .. " : clé manquante " .. k) end
+            for k in pairs(t) do check(en[k] ~= nil, lang .. "/" .. file .. " : clé en trop " .. k) end
+        end
+        for k, v in pairs(t or {}) do check(v ~= "", lang .. "/" .. file .. " : texte vide pour " .. k) end
     end
 end
 local function need(file, key)
-    for _, lang in ipairs({ "FR", "EN" }) do
-        check(TR[lang][file] and TR[lang][file][key], lang .. "/" .. file .. " : clé " .. key .. " manquante")
+    for _, lang in ipairs(LANGS) do
+        if expected(lang, file) then
+            check(TR[lang][file] and TR[lang][file][key], lang .. "/" .. file .. " : clé " .. tostring(key) .. " manquante")
+        end
     end
 end
 -- clés citées par les scripts et le code
@@ -205,17 +278,191 @@ need("IG_UI.json", "IGUI_DBL_DefaultDragonName")
 need("Sandbox.json", "Sandbox_DragonBloodline_LoreLoot")
 need("Sandbox.json", "Sandbox_DragonBloodline_LoreLoot_tooltip")
 -- quatre conseils de l'écran de chargement (le jeu prend toutes les clés UI_quick_tip…, GameLoadingState)
-for _, lang in ipairs({ "FR", "EN" }) do
+for _, lang in ipairs(LANGS) do
     local n = 0
     for k in pairs(TR[lang]["UI.json"] or {}) do if k:match("^UI_quick_tip.*DBL") then n = n + 1 end end
     check(n == 4, lang .. " : 4 conseils d'écran de chargement attendus, " .. n)
-    check((TR[lang]["UI.json"]["UI_trait_DBL_DragonRiderDesc"] or ""):find(lang == "FR" and "Creux" or "Hollow", 1, true),
-        lang .. " : la description du trait parle du Creux")
+    check(((TR[lang]["UI.json"] or {})["UI_trait_DBL_DragonRiderDesc"] or ""):find(HOLLOW[rulesOf(lang)] or "?", 1, true),
+        lang .. " : la description du trait parle du Creux (" .. tostring(HOLLOW[rulesOf(lang)]) .. ")")
 end
--- textes des imprimés : 4 à 10 lignes, pas de < > ^ (mise en page du jeu), repères à leur place, pas de %
-for _, lang in ipairs({ "FR", "EN" }) do
+-- bulles des moodles du dragon : DBL_Moodles.splitTip coupe le titre au premier « / » ; autant de « / » qu'en EN
+-- (« Souffle : %1 / %2 » ferait du nombre de souffles une description)
+for _, lang in ipairs(LANGS) do
+    for k, v in pairs(TR[lang]["IG_UI.json"] or {}) do
+        if k:match("^IGUI_DBL_Moodle_") then
+            local _, n = v:gsub(" / ", "")
+            local _, nEN = ((TR.EN["IG_UI.json"] or {})[k] or ""):gsub(" / ", "")
+            check(n == nEN, lang .. " " .. k .. " : " .. nEN .. " séparateur(s) « / » attendu(s) (titre / description), " .. n)
+        end
+    end
+end
+-- le nom par défaut du dragon est le premier des 30 noms (la Bible de famille parle de lui et de Suie)
+for _, lang in ipairs(LANGS) do
+    local ig = TR[lang]["IG_UI.json"] or {}
+    check(ig.IGUI_DBL_DefaultDragonName == ig.IGUI_DBL_DragonName1, lang .. " : nom par défaut = IGUI_DBL_DragonName1")
+    local bible = (TR[lang]["Print_Text.json"] or {}).Print_Text_DBL_BiblePage_info
+    if bible then
+        check(bible:find(ig.IGUI_DBL_DragonName1 or "?", 1, true) and bible:find(ig.IGUI_DBL_DragonName2 or "?", 1, true),
+            lang .. " : la Bible de famille nomme les dragons 1 et 2 comme IG_UI (" .. tostring(ig.IGUI_DBL_DragonName1) .. ", "
+            .. tostring(ig.IGUI_DBL_DragonName2) .. ")")
+    end
+end
+
+-- Polices du jeu (fichiers .fnt AngelCode) : avance de chaque caractère, crénages, hauteur de ligne. Le jeu lit
+-- media/fonts/EN/fonts.txt puis media/fonts/<langue>/fonts.txt (TextManager.Init) ; une police « sdf » est dans
+-- media/fonts/, les autres dans media/fonts/<dossier>/1x/ (taille de police automatique à 1080 lignes : « 1x »,
+-- Core.getOptionFontSizeReal). nil sans les fichiers du jeu. (Repris du banc dev/test_lore.lua de Knox Visitor.)
+local FONT_FILES, FONT_TABLES = {}, {}
+local function loadFnt(path)
+    if FONT_FILES[path] ~= nil then return FONT_FILES[path] or nil end
+    local src = readFile(path)
+    if not src then FONT_FILES[path] = false; return nil end
+    local f = { adv = {}, kern = {}, max = -1, lineHeight = tonumber(src:match("lineHeight=(%d+)")) }
+    for sid, adv in src:gmatch("char id=(%d+)[^\n]-xadvance=(%-?%d+)") do
+        local id = tonumber(sid)
+        f.adv[id] = tonumber(adv)
+        if id > f.max then f.max = id end
+    end
+    for a, b, n in src:gmatch("kerning first=(%d+)%s+second=(%d+)%s+amount=(%-?%d+)") do
+        f.kern[tonumber(a) * 65536 + tonumber(b)] = tonumber(n)
+    end
+    FONT_FILES[path] = f
+    return f
+end
+local function gameFont(lang, name)
+    local t = FONT_TABLES[lang]
+    if not t then
+        t = {}
+        for _, d in ipairs({ "EN", lang }) do
+            local src = readFile(GAME .. "/fonts/" .. d .. "/fonts.txt")
+            for fname, body in (src or ""):gmatch("font%s+([%w_]+)%s*(%b{})") do
+                local fnt = body:match("fnt%s*=%s*([^,%s}]+)")
+                if fnt then t[fname] = { dir = d, fnt = fnt, sdf = body:find("type%s*=%s*sdf") ~= nil } end
+            end
+        end
+        FONT_TABLES[lang] = t
+    end
+    local e = t[name]
+    if not e then return nil end
+    if e.sdf then return loadFnt(GAME .. "/fonts/" .. e.fnt) end
+    return loadFnt(GAME .. "/fonts/" .. e.dir .. "/1x/" .. e.fnt) or loadFnt(GAME .. "/fonts/" .. e.fnt)
+end
+-- Un caractère que la police n'a pas : au-delà de sa table, « ? » ; dans la table sans glyphe, rien
+-- (AtomUIText.updateInternalValues, AngelCodeFont : table de taille id maximal + 1).
+local function glyph(font, c)
+    if c > font.max then return 63, true end
+    return c, font.adv[c] == nil
+end
+-- Largeur d'une ligne sans retour à la ligne (tampons, conseils de chargement), en pixels de la police.
+local function lineWidth(s, font)
+    local x, prev = 0, nil
+    for _, c in utf8.codes(s) do
+        local g = glyph(font, c)
+        if font.adv[g] then
+            if prev then x = x + (font.kern[prev * 65536 + g] or 0) end
+            x = x + font.adv[g]
+            prev = g
+        end
+    end
+    return x
+end
+-- Nombre de lignes à l'écran d'un texte d'AtomUIText avec autoWidth (AtomUIText.updateInternalValues, 1re boucle) :
+-- une ligne passe à la suivante à la dernière espace vue, dès que la largeur atteint autoWidth ; sans espace, pas de
+-- coupure. Rend aussi les caractères que la police n'a pas.
+local function wrapLines(text, font, autoWidth)
+    local lastSpace, x, xAtSpace, prev, lines, missing = -1, 0, 0, nil, 1, {}
+    local i = 0
+    for _, c in utf8.codes(text) do
+        i = i + 1
+        if c == 10 then
+            x, lastSpace, lines = 0, -1, lines + 1
+        else
+            if c == 32 then lastSpace, xAtSpace = i, x end
+            if x >= autoWidth and lastSpace ~= -1 then
+                lastSpace, lines, x = -1, lines + 1, x - xAtSpace
+            end
+            local g, absent = glyph(font, c)
+            if absent then missing[utf8.char(c)] = true end
+            if font.adv[g] then
+                if prev then x = x + (font.kern[prev * 65536 + g] or 0) end
+                prev = g
+                x = x + font.adv[g]
+            end
+        end
+    end
+    return lines, missing
+end
+local function keysOf(t)
+    local out = {}
+    for k in pairs(t) do out[#out + 1] = k end
+    table.sort(out)
+    return table.concat(out)
+end
+local function absentFrom(s, font)
+    local miss = {}
+    for _, c in utf8.codes(s) do
+        local _, absent = glyph(font, c)
+        if absent and c ~= 10 then miss[utf8.char(c)] = true end
+    end
+    return keysOf(miss)
+end
+local FONTS_OK = gameFont("EN", "SdfCaveat") ~= nil and gameFont("EN", "SdfOldRegular") ~= nil and gameFont("EN", "NewMedium") ~= nil
+
+-- conseils de l'écran de chargement : une seule ligne centrée, sans retour à la ligne, police NewMedium de la langue
+-- (GameLoadingState.doQuickTips). Limite : 1280 pixels en « 1x » (le conseil tient en entier même sur un écran de
+-- 1280 de large). Sans les polices du jeu : moins de 160 caractères (80 en chinois, deux fois plus larges).
+local TIP_MAX_PX = 1280
+local tipWidest = {}
+for _, lang in ipairs(LANGS) do
+    local font = gameFont(lang, "NewMedium")
+    for k, v in pairs(TR[lang]["UI.json"] or {}) do
+        if k:match("^UI_quick_tip") then
+            check(not v:find("%", 1, true), lang .. " " .. k .. " : conseil sans %")
+            if font then
+                local w = lineWidth(v, font)
+                if w > (tipWidest[lang] or 0) then tipWidest[lang] = w end
+                check(w <= TIP_MAX_PX, string.format("%s %s : %.0f pixels de large (%d au plus : une seule ligne à l'écran)", lang, k, w, TIP_MAX_PX))
+            else
+                check(utf8.len(v) < (lang == "CN" and 80 or 160), lang .. " " .. k .. " : conseil court")
+            end
+        end
+    end
+end
+
+-- Textes des imprimés : 4 à 10 lignes, pas de < > ^ (mise en page du jeu), repères à leur place, pas de % ; la mise
+-- en page est celle de EN, sauf le texte et la place du tampon ; le texte tient sur la feuille et ses caractères sont
+-- dans les polices des papiers. Hauteur à l'écran (AtomUIText.updateInternalValues, 2e boucle) : chaque retour à la
+-- ligne descend de lineHeight + textLeading, la dernière ligne fait lineHeight, le tout x scaleY.
+-- Lettre de Mémé : mesurée avec le plus large des 31 noms du dragon de la langue à la place de {dragon}.
+local STAMP = "(<type:text, )x:%-?%d+, y:%-?%d+(, [^>]*font:SdfOldBold>)[^<]*"
+local function elements(layout)
+    local out = {}
+    for params, text in layout:gmatch("<([^>]*)>([^<]*)") do
+        local p = {}
+        for kv in params:gmatch("[^,]+") do
+            local k, v = kv:match("^%s*([%w_]+)%s*:%s*(.-)%s*$")
+            if k then p[k] = v end
+        end
+        out[#out + 1] = { p = p, text = text }
+    end
+    return out
+end
+local function widestName(lang, font)
+    local ig, best, bw = TR[lang]["IG_UI.json"] or {}, "", -1
+    for k, v in pairs(ig) do
+        if k:match("^IGUI_DBL_DragonName%d+$") or k == "IGUI_DBL_DefaultDragonName" then
+            local w = font and lineWidth(v, font) or utf8.len(v) or #v
+            if w > bw then best, bw = v, w end
+        end
+    end
+    return best
+end
+local fill = {}                                  -- fill[langue] = { part de la place prise, papier }
+for _, lang in ipairs(LANGS) do
+    if not PAPERLESS[lang] then
     for _, id in ipairs(MEDIA_ITEMS) do
         local text = (TR[lang]["Print_Text.json"] or {})["Print_Text_" .. id .. "_info"] or ""
+        local title = (TR[lang]["Print_Media.json"] or {})["Print_Media_" .. id .. "_title"] or ""
         local layout = (TR[lang]["Print_Media.json"] or {})["Print_Media_" .. id .. "_info"] or ""
         local lines = 0
         for line in (text .. "\\n"):gmatch("(.-)\\n") do if line:match("%S") then lines = lines + 1 end end
@@ -224,19 +471,90 @@ for _, lang in ipairs({ "FR", "EN" }) do
         check(not text:find("%", 1, true) and not layout:find("%", 1, true), lang .. " " .. id .. " : pas de % (le traducteur du jeu s'en sert)")
         check(not text:find("\n", 1, true), lang .. " " .. id .. " : retours à la ligne écrits \\\\n comme le jeu")
         local wantName = id == "DBL_MamawLetter"
-        check((text:find("{dragon}", 1, true) ~= nil) == wantName, lang .. " " .. id .. " : repère {dragon} " ..
-            (wantName and "attendu (nom du dragon)" or "inattendu"))
+        local _, nDragon = text:gsub("{dragon}", "")
+        check(nDragon == (wantName and 1 or 0), lang .. " " .. id .. " : repère {dragon} " ..
+            (wantName and "attendu une fois (nom du dragon)" or "inattendu"))
+        check(not text:gsub("{dragon}", ""):find("[{}]"), lang .. " " .. id .. " : pas d'autre repère { } dans le texte")
         local _, nTexte = layout:gsub("{texte}", "")
         check(nTexte == 1, lang .. " " .. id .. " : la mise en page doit avoir un seul repère {texte}")
         check(layout:match("^<type:parent, width:%d+, height:%d+>"), lang .. " " .. id .. " : la mise en page commence par type:parent")
+        local enLayout = (TR.EN["Print_Media.json"] or {})["Print_Media_" .. id .. "_info"] or ""
+        check(layout:gsub(STAMP, "%1x:#, y:#%2") == enLayout:gsub(STAMP, "%1x:#, y:#%2"),
+              lang .. " " .. id .. " : mise en page différente de EN (seuls le texte et la place du tampon changent)")
         for elem in layout:gmatch("<([^>]*)>") do
+            check(elem:match("^type:"), lang .. " " .. id .. " : élément sans type : " .. elem)
             for kv in elem:gmatch("[^,]+") do
                 check(kv:find(":", 1, true), lang .. " " .. id .. " : paramètre sans « : » dans la mise en page : " .. kv)
             end
         end
+        if not FONTS_OK then
+            check(utf8.len(text) and utf8.len(text) <= 900, string.format("%s %s : %d caractères (900 au plus sans les polices du jeu)",
+                  lang, id, utf8.len(text) or -1))
+        else
+            local elems = elements(layout)
+            local W, H = tonumber(elems[1].p.width), tonumber(elems[1].p.height)
+            local te
+            for _, e in ipairs(elems) do if e.text == "{texte}" then te = e end end
+            local font = te and gameFont("EN", te.p.font or "SdfRegular")
+            if check(font and W and H, lang .. " " .. id .. " : élément {texte} et sa police") then
+                local body = text:gsub("{dragon}", (widestName(lang, font):gsub("%%", "%%%%"))):gsub("\\n", "\n")
+                local nLines, missing = wrapLines(body, font, tonumber(te.p.autoWidth) or 1e9)
+                local top, lead = tonumber(te.p.y), tonumber(te.p.textLeading) or 0
+                local bottom = top + ((nLines - 1) * (font.lineHeight + lead) + font.lineHeight) * tonumber(te.p.scaleY)
+                local limit, below = H - top, "la marge du bas"
+                for _, e in ipairs(elems) do
+                    local y = tonumber(e.p.y or "")
+                    if e ~= te and (e.p.type == "text" or e.p.type == "texture") and y and y > top and y < limit
+                       and (e.p.height == nil or tonumber(e.p.height) < H - 20) then
+                        limit, below = y, (e.p.type == "text" and "le tampon" or "un dessin")
+                    end
+                end
+                check(bottom <= limit, string.format("%s %s : %d lignes à l'écran, le texte descend à %.0f px, plus bas que %s (%.0f px)",
+                      lang, id, nLines, bottom, below, limit))
+                local part = (bottom - top) / (limit - top)
+                if part > ((fill[lang] or {})[1] or 0) then fill[lang] = { part, id } end
+                check(next(missing) == nil, lang .. " " .. id .. " : caractères absents de la police " .. tostring(te.p.font)
+                      .. " de la feuille : " .. keysOf(missing))
+                -- vue « texte » (bouton carnet) : le texte en SdfRegular, le titre en SdfOldBold ; barre de la fenêtre :
+                -- le titre en SdfRegular (PZAPI/ui/organisms/PrintMedia.lua, PZAPI/ui/atoms/Text.lua)
+                local reg, bold = gameFont("EN", "SdfRegular"), gameFont("EN", "SdfOldBold")
+                check(absentFrom(body, reg) == "", lang .. " " .. id .. " : caractères absents de SdfRegular (vue texte) : " .. absentFrom(body, reg))
+                check(absentFrom(title, reg) == "" and absentFrom(title, bold) == "", lang .. " " .. id .. " : titre : caractères absents de SdfRegular ou SdfOldBold")
+                -- tampons (texte en SdfOldBold sans autoWidth, « ^ » = ligne suivante) : sur la feuille, en entier
+                for _, e in ipairs(elems) do
+                    if e ~= te and e.p.type == "text" and e.text ~= "" then
+                        local f = gameFont("EN", e.p.font or "SdfRegular")
+                        local w, n = 0, 0
+                        for l in (e.text .. "^"):gmatch("(.-)%^") do
+                            n = n + 1
+                            w = math.max(w, lineWidth(l, f))
+                            check(absentFrom(l, f) == "", lang .. " " .. id .. " : tampon « " .. l .. " » : caractères absents de " .. tostring(e.p.font))
+                        end
+                        local x, y = tonumber(e.p.x), tonumber(e.p.y)
+                        local sx, sy = tonumber(e.p.scaleX or 1), tonumber(e.p.scaleY or 1)
+                        check(x >= 10 and x + w * sx <= W - 10 and y + n * f.lineHeight * sy <= H - 4,
+                              string.format("%s %s : tampon « %s » hors de la feuille (x %.0f à %.0f, feuille %.0f x %.0f)", lang, id, e.text, x, x + w * sx, W, H))
+                    end
+                end
+            end
+        end
+    end
     end
 end
-say("%d clés par langue, mêmes clés en FR et en EN, JSON valides sans doublon", nKeys)
+if FONTS_OK then
+    local parts = {}
+    for _, lang in ipairs(LANGS) do
+        if fill[lang] then parts[#parts + 1] = string.format("%s %.0f %% (%s)", lang, fill[lang][1] * 100, fill[lang][2]) end
+    end
+    say("papiers : feuille la plus remplie par langue (hauteur du texte / place libre) : %s", table.concat(parts, ", "))
+    parts = {}
+    for _, lang in ipairs(LANGS) do parts[#parts + 1] = lang .. " " .. math.floor(tipWidest[lang] or 0) end
+    say("conseils de chargement, le plus large en pixels (%d au plus) : %s", TIP_MAX_PX, table.concat(parts, ", "))
+else
+    say("polices du jeu introuvables : taille des papiers comptée en caractères (900 au plus)")
+end
+say("%d clés EN ; %d langues (%s), mêmes clés que EN, JSON valides sans doublon ; CN sans papiers ; ES_MX et ES_CL = ES",
+    nKeys, #LANGS, table.concat(LANGS, ", "))
 -- option de partie
 local sandboxSrc = readFile(MEDIA .. "/sandbox-options.txt") or ""
 local opt = sandboxSrc:match("option DragonBloodline%.LoreLoot%s*(%b{})")
@@ -329,12 +647,18 @@ local function newWorld(opts)
     env.ResourceLocation = { of = function(s) return s end }
     local TRAIT = { id = "dragonbloodline:dragonrider" }
     env.CharacterTrait = { get = function(rl) if rl == TRAIT.id then return TRAIT end return nil end }
-    env.getText = function(k, ...)
-        local v
-        for _, file in ipairs(FILES) do v = v or (TR[lang][file] or {})[k] end
-        return v or k
+    -- comme le jeu (Translator.forLanguageStack) : la langue du joueur, puis l'anglais clé par clé, puis la clé
+    local function lookup(k)
+        for _, l in ipairs({ lang, "EN" }) do
+            for _, file in ipairs(FILES) do
+                local v = ((TR[l] or {})[file] or {})[k]
+                if v then return v end
+            end
+        end
+        return nil
     end
-    env.getTextOrNull = function(k) for _, file in ipairs(FILES) do local v = (TR[lang][file] or {})[k]; if v then return v end end return nil end
+    env.getText = function(k, ...) return lookup(k) or k end
+    env.getTextOrNull = function(k) return lookup(k) end
     env.sendAddItemToContainer = function() W.sends = W.sends + 1; error("sendAddItemToContainer appelé en solo") end
     env.ItemPickerJava = { Parse = function() W.parses = W.parses + 1 end }
     -- listes de butin du jeu (vides) et table des livres du jeu
@@ -556,6 +880,37 @@ local realF = WF.env.getText
 local okF = pcall(show, WF, pf:letters()[1], pf)
 check(not okF and WF.env.getText == realF, "erreur dans le lecteur du jeu : getText remis quand même")
 say("nom par défaut FR/EN, nom noté par le serveur, nom du lecteur, nom nettoyé, erreurs rattrapées, imprimés du jeu intacts")
+
+-- 4e bis. dans chaque autre langue du mod (0.6) : titre, texte et feuille de la langue, nom par défaut de la langue ;
+-- en chinois (pas de papiers traduits), les papiers en anglais par le repli clé par clé, avec le nom chinois du dragon,
+-- qui reste en lettres latines (les polices des papiers n'ont pas de caractère chinois)
+for _, lang in ipairs(LANGS) do
+    if lang ~= "FR" and lang ~= "EN" then
+        local WL = newWorld({ lang = lang })
+        local pl = WL.newPlayer({ profession = "dragonbloodline:dragonrider_job" })
+        WL.fire("OnNewGame", pl, nil)
+        local src = PAPERLESS[lang] and "EN" or lang
+        local name = TR[lang]["IG_UI.json"].IGUI_DBL_DefaultDragonName
+        for _, id in ipairs(MEDIA_ITEMS) do
+            local it = id == "DBL_MamawLetter" and pl:letters()[1] or WL.newItem("DragonBloodline." .. id)
+            local okL, sL = pcall(show, WL, it, pl)
+            local want = TR[src]["Print_Text.json"]["Print_Text_" .. id .. "_info"]:gsub("{dragon}", (name:gsub("%%", "%%%%"))):gsub("\\n", "\n")
+            check(okL and sL and sL.title == TR[src]["Print_Media.json"]["Print_Media_" .. id .. "_title"] and sL.text == want
+                  and not sL.data:find("{texte}", 1, true) and not sL.data:find("{dragon}", 1, true),
+                  lang .. " " .. id .. " : titre, texte et feuille " .. (src == lang and "de la langue" or "en anglais (repli)"))
+        end
+        check(not name:find("[\128-\255]") or not PAPERLESS[lang], lang .. " : nom du dragon par défaut en lettres latines "
+              .. "(il est écrit dans la lettre anglaise, et les polices des papiers n'ont pas cette écriture)")
+        if PAPERLESS[lang] then
+            for k, v in pairs(TR[lang]["IG_UI.json"]) do
+                if k:match("^IGUI_DBL_DragonName%d+$") then
+                    check(v == TR.EN["IG_UI.json"][k], lang .. " " .. k .. " : nom du dragon gardé en anglais (lettre anglaise)")
+                end
+            end
+        end
+    end
+end
+say("ES, ES_MX, ES_CL, PTBR, RU : papiers dans la langue ; CN : papiers en anglais (repli), noms du dragon en anglais")
 
 -- 4f. chez un joueur de multijoueur, le fichier du serveur ne fait rien
 local WC = newWorld({ mode = "client" })
