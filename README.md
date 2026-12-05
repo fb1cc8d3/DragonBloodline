@@ -1,6 +1,6 @@
 # Dragon Bloodline — Project Zomboid mod (Build 42)
 
-<img src="docs/images/affiche.png" width="320" alt="A rust-red saddled dragon, ridden by a survivor, breathes fire over the rooftops at sunset">
+<img src="docs/images/banniere.png" width="100%" alt="Dragon Bloodline: a saddled dragon breathes fire on a barn over the rooftops of Knox County at dusk. For two centuries, hill families have kept dragons in the Hollow. In July 1993 the families died or turned, and their dragons went out hunting.">
 
 **English** · [Français](README.fr.md)
 

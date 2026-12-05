@@ -1,6 +1,6 @@
 # Dragon Bloodline — mod Project Zomboid (Build 42)
 
-<img src="docs/images/affiche.png" width="320" alt="Un dragon rouille sellé, monté par un survivant, crache du feu au-dessus des toits au coucher du soleil">
+<img src="docs/images/banniere.fr.png" width="100%" alt="Dragon Bloodline : un dragon sellé crache du feu sur une grange, au-dessus des toits du comté de Knox, au crépuscule. Depuis deux siècles, des familles des collines gardent des dragons dans le Creux. En juillet 1993, elles sont mortes ou ont tourné, et leurs dragons sont sortis chasser.">
 
 [English](README.md) · **Français**
 
