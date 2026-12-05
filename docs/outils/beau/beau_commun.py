@@ -1,18 +1,19 @@
-"""Dragon « plus beau » (étude après la 0.6.2) : ce qui est commun aux scripts de docs/outils/beau/.
+"""Dragon « plus beau » (étude après la 0.6.2, dans le mod depuis la 0.7) : ce qui est commun aux scripts de
+docs/outils/beau/.
 
-Python standard. Importe make_dragon3d.py et dragon_peinture.py du dépôt SANS les modifier (comme
-docs/outils/leger/) :
+Python standard. Importe make_dragon3d.py et dragon_peinture.py du dépôt (sans les modifier) :
   - export_source : le maillage du dragon de bocdagla en pose de liaison (sommets soudés, faces, rôle et pièce de
     chaque face, os et poids de chaque sommet, position des os) en JSON, pour Blender ;
-  - dragon_from : relit le maillage retravaillé par Blender et en fait un « dragon source » (même squelette, mêmes
+  - dragon_from : relit un maillage retravaillé par Blender (make_dragon3d.retouched_dragon : même squelette, mêmes
     animations) ; make_dragon3d.Rig refait alors tout comme pour le mod : rôles des faces, selle collée à la
     nouvelle peau, atlas d'UV, normales lissées, points de selle et de gueule, images posées ;
   - peinture : la texture de make_dragon3d (dragon_peinture.py) à la taille voulue, sans l'occlusion (elle est
     cuite par Blender, blender_cuisson.py), plus une carte de relief peinte avec les mêmes écailles ;
+  - bake_maps : la cuisson Blender, rangée comme make_dragon3d.baked_light la lit (cartes PNG + cuisson.json) ;
   - images posées (.glb comme le mod) et mesures (triangles, sommets, octets des 59 images).
 Le premier argument de la ligne de commande doit être le dossier du dépôt.
 """
-import copy, json, os, sys
+import json, os, sys
 
 REPO = os.path.abspath(sys.argv[1])
 sys.path.insert(0, REPO)
@@ -23,7 +24,6 @@ import robes_def as RD         # noqa: E402
 HERE = os.path.dirname(os.path.abspath(__file__))
 MOD42 = os.path.join(REPO, "mod", "Contents", "mods", "DragonBloodline", "42")
 MEDIA = os.path.join(MOD42, "media")
-SKIN = ("body", "belly", "dorsal")
 SADDLE_SLOTS = ("leather", "strap", "steel", "blanket", "trim", "seat", "dark")
 
 _D = {}
@@ -42,47 +42,13 @@ def rest_positions(d):
     return [M.xf(M.blend(jm, j, w), p) for p, j, w in zip(d.pos, d.joints, d.weights)]
 
 
-# ---------------------------------------------------------------- rôles des faces d'un maillage retravaillé
-_classify0 = M.classify_faces
-
-
-def _classify(d, rest_pos):
-    """Comme make_dragon3d.classify_faces ; pour un dragon retravaillé (d.override = rôles, pièces), les rôles
-    viennent de Blender, et la peau (corps, ventre, dos) est reclassée par l'orientation de chaque face dans la
-    pose de repos, avec la même règle que make_dragon3d (ventre dessous, dos plus sombre dessus)."""
-    ov = getattr(d, "override", None)
-    if ov is None:
-        return _classify0(d, rest_pos)
-    dom = []
-    for jj, ww in zip(d.joints, d.weights):
-        k = max(range(4), key=lambda i: ww[i])
-        dom.append(d.jname[jj[k]])
-    slots, parts = [], []
-    for f, s, p in zip(d.faces, ov[0], ov[1]):
-        if s in SKIN and p != "wing":
-            a, b, c = (rest_pos[i] for i in f)
-            n = M.norm(M.cross(M.vsub(b, a), M.vsub(c, a)))
-            if p in ("torso", "neck", "tail", "head", "wingroot") and n[1] < -0.45:
-                s = "belly"
-            elif p in ("torso", "neck", "tail") and n[1] > 0.7:
-                s = "dorsal"
-            else:
-                s = "body"
-        slots.append(M.SLOT[s])
-        parts.append(p)
-    return slots, parts, dom
-
-
-M.classify_faces = _classify
-
-
 # ---------------------------------------------------------------- vers Blender et retour
 def export_source(path, d=None):
     """Maillage du dragon (sans selle : Rig la refait sur la peau) en pose de liaison, sommets soudés comme
     Rig.build_mesh (position, os, poids) ; repère du fichier source (+Y haut, +Z avant, +X gauche)."""
     d = d or source()
     rest = rest_positions(d)
-    slots, parts, dom = _classify0(d, rest)
+    slots, parts, dom = M.classify_faces(d, rest)
     weld, verts, groups, src = {}, [], [], []
     for i, p in enumerate(d.pos):
         k = (tuple(round(x, 5) for x in p), tuple(d.joints[i]), tuple(round(w, 5) for w in d.weights[i]))
@@ -105,24 +71,7 @@ def export_source(path, d=None):
 
 def dragon_from(data, d=None):
     """Dragon source retravaillé : mêmes os, mêmes animations ; sommets, faces, poids et rôles venus de Blender."""
-    d = d or source()
-    nd = copy.copy(d)
-    jindex = {n: k for k, n in enumerate(d.jname)}
-    nd.pos = [tuple(v) for v in data["verts"]]
-    nd.faces = [tuple(f) for f in data["faces"]]
-    J, Wt = [], []
-    for g in data["groups"]:
-        best = sorted(((jindex[n], float(w)) for n, w in g if w > 1e-6), key=lambda t: (-t[1], t[0]))[:4]
-        if not best:
-            raise ValueError("sommet sans os")
-        tot = sum(w for _, w in best)
-        J.append(tuple(j for j, _ in best) + (0,) * (4 - len(best)))
-        Wt.append(tuple(w / tot for _, w in best) + (0.0,) * (4 - len(best)))
-    nd.joints, nd.weights = J, Wt
-    nd.uv = [(0.0, 0.0)] * len(nd.pos)
-    nd.nrm = [(0.0, 1.0, 0.0)] * len(nd.pos)
-    nd.override = (list(data["slot"]), list(data["part"]))
-    return nd
+    return M.retouched_dragon(d or source(), data)
 
 
 def rig_of(d):
@@ -185,26 +134,50 @@ RELIEF = {k: G0 for k in P.PALETTE_ROUILLE}
 RELIEF.update(ventre_creux=(120, 120, 120), veine=(244, 244, 244), dos=G0, sombre=(150, 150, 150))
 
 
-def _no_ao(pool, pts, nrms, sets, both, occluders, ndirs=96):
-    return [1.0] * (len(pts) // 3)
-
-
 def paint_maps(rig, W, H, palettes, log=print):
     """Peint la texture (et la carte de relief) sur l'atlas du rig, à W x H pixels (mêmes UV : l'atlas est mis à
     l'échelle), SANS occlusion ambiante (Blender la cuit). palettes = {nom: palette} ; renvoie {nom: octets RVB}."""
     k = W / M.TEX_W
     if abs(H / M.TEX_H - k) > 1e-9:
         raise ValueError("même rapport largeur / hauteur que l'atlas du mod")
-    pt = dict(rig.paint)
-    pt["duv"] = {fi: tuple((u * k, v * k) for u, v in t) for fi, t in rig.paint["duv"].items()}
-    pt["suv"] = {fi: tuple((u * k, v * k) for u, v in t) for fi, t in rig.paint["suv"].items()}
-    old = P.ambient_occlusion
-    P.ambient_occlusion = _no_ao
-    try:
-        prep = P.prepare_texture(pt, W, H, int(round(M.UV_PAD * k)), log=log)
-    finally:
-        P.ambient_occlusion = old
+    pt = M.scaled_paint(rig, k)
+    prep = P.prepare_texture(pt, W, H, int(round(M.UV_PAD * k)), log=log, occlusion=False)
     return {name: P.paint_texture(pt, prep, pal, log=log) for name, pal in palettes.items()}
+
+
+def bake_maps(rig, W, H, work, out_dir, albedo=None, blend=None, log=print):
+    """Cuisson Blender (blender_cuisson.py) pour l'atlas du rig, à W x H pixels : relief peint (palette grise),
+    lumière douce et occlusion cuites ; écrit dans out_dir ce que lit make_dragon3d.baked_light : cuisson_ombre.png,
+    cuisson_relief.png (gris 8 bits) et cuisson.json (empreinte de l'atlas, formule, version de Blender).
+    work : dossier des fichiers de passage (rig.json, relief.png, octets bruts). albedo : chemin d'une peinture sans
+    occlusion, pour que Blender écrive aussi la texture complète (work/texture.png, maquettes)."""
+    os.makedirs(work, exist_ok=True)
+    os.makedirs(out_dir, exist_ok=True)
+    rel = os.path.join(work, "relief.png")
+    write_rgb(rel, W, H, paint_maps(rig, W, H, {"relief": RELIEF}, log=log)["relief"])
+    mj = os.path.join(work, "rig.json")
+    rig_mesh_json(rig, mj)
+    extra = (["--albedo", albedo] if albedo else []) + (["--blend", blend] if blend else [])
+    blender("blender_cuisson.py", mj, rel, work, *extra, log=log)
+    info = json.load(open(os.path.join(work, "cuisson.json")))
+    if (info["largeur"], info["hauteur"]) != (W, H):
+        raise RuntimeError("cuisson : taille inattendue")
+    cartes = {}
+    for key in ("ombre", "relief"):
+        raw = open(os.path.join(work, key + ".u8"), "rb").read()
+        if len(raw) != W * H:
+            raise RuntimeError(f"cuisson : carte {key} incomplète")
+        cartes[key] = f"cuisson_{key}.png"
+        with open(os.path.join(out_dir, cartes[key]), "wb") as fh:
+            fh.write(P.png_bytes(W, H, raw, ch=1))
+    out = {"atlas": M.atlas_fingerprint(rig), "cartes": cartes, "largeur": W, "hauteur": H,
+           "formule": info["formule"], "blender": info["blender"], "echantillons": info["echantillons"],
+           "pixels_cuits": info["pixels_cuits"], "ao_moyenne": info["ao_moyenne"],
+           "fait_par": "docs/outils/beau/blender_cuisson.py (Cycles), cartes : beau_commun.bake_maps"}
+    with open(os.path.join(out_dir, "cuisson.json"), "w") as fh:
+        json.dump(out, fh, indent=1, ensure_ascii=False)
+        fh.write("\n")
+    return out
 
 
 def robe_palettes():

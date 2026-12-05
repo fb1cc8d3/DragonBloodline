@@ -5,6 +5,9 @@ Usage (Python standard ; Blender 5.3 dans le PATH, ou BLENDER=<chemin>) :
     python3 -I -B docs/outils/beau/beau.py <dépôt> <travail> textures [A B C D] [--repeindre]
     python3 -I -B docs/outils/beau/beau.py <dépôt> <travail> images [actuel A B C D] [--fond <capture.png>]
     python3 -I -B docs/outils/beau/beau.py <dépôt> <travail> mesures [actuel A B C D B100 D100]
+    python3 -I -B docs/outils/beau/beau.py <dépôt> <travail> mod
+mod : rendus de contrôle du mod tel qu'il est (0.7 : le dragon D) : chaque robe sur sa forme, au repos et en vol,
+caméra et lumière du jeu, même échelle pour les 4 ; dans <travail>/<lettre>_<forme>_<repos|vol>.png.
 
 <travail> : dossier hors du dépôt ; un sous-dossier par version (actuel, A, B, C, D) pour les images, et
 <travail>/travail/ pour les fichiers intermédiaires (maillages JSON, .blend, cartes peintes, .glb des plans).
@@ -109,15 +112,13 @@ def make_texture(v):
     d, r = rig(v)
     W, H = TEX_HD
     t0 = time.time()
-    alb, rel = os.path.join(T, f"albedo_{v}.png"), os.path.join(T, f"relief_{v}.png")
-    if OPTS.get("repeindre") or not (os.path.exists(alb) and os.path.exists(rel)):
-        maps = B.paint_maps(r, W, H, {"albedo": P.PALETTE_ROUILLE, "relief": B.RELIEF}, log=log)
-        B.write_rgb(alb, W, H, maps["albedo"])
-        B.write_rgb(rel, W, H, maps["relief"])
-    mj = os.path.join(T, f"rig_{v}.json")
-    B.rig_mesh_json(r, mj)
-    log(f"  {v} : cartes peintes ({time.time() - t0:.0f} s)")
-    B.blender("blender_cuisson.py", mj, alb, rel, texture_path(v), os.path.join(T, f"cuisson_{v}.blend"), log=log)
+    alb = os.path.join(T, f"albedo_{v}.png")
+    if OPTS.get("repeindre") or not os.path.exists(alb):
+        B.write_rgb(alb, W, H, B.paint_maps(r, W, H, {"albedo": P.PALETTE_ROUILLE}, log=log)["albedo"])
+    log(f"  {v} : peinture ({time.time() - t0:.0f} s)")
+    work = os.path.join(T, f"cuisson_{v}")
+    B.bake_maps(r, W, H, work, work, albedo=alb, blend=os.path.join(T, f"cuisson_{v}.blend"), log=log)
+    shutil.copy(os.path.join(work, "texture.png"), texture_path(v))
     log(f"  {v} : texture cuite ({time.time() - t0:.0f} s) -> {texture_path(v)}")
 
 
@@ -214,6 +215,28 @@ def make_images(vs, fond=None):
     B.blender("blender_rendu.py", jp, log=log)
 
 
+# ---------------------------------------------------------------- rendus de contrôle du mod
+MOD_PLANS = {"repos": ("DBLF_idle_00", 120.0, 8.0, (1000, 800)), "vol": ("DBLF_fly_04", 135.0, 11.0, (1200, 800))}
+MOD_ROBES = [("R", "rouille", "", "DBL_Dragon"), ("N", "massif", "massif", "DBL_Dragon_N"),
+             ("G", "elance", "elance", "DBL_Dragon_G"), ("P", "belier", "belier", "DBL_Dragon_P")]
+
+
+def make_mod_images():
+    """Chaque robe sur sa forme (fichiers du mod), au repos (cap 120) et en vol (cap 135), lumière du jour."""
+    shots = []
+    for letter, nom, sub, tex in MOD_ROBES:
+        for plan, (image, cap, ortho, res) in MOD_PLANS.items():
+            g = os.path.join(B.MEDIA, "models_X", M.MODULE, sub, image + ".glb")
+            js, binc = M.read_glb(g)
+            pos = M.read_accessor(js, binc, js["meshes"][0]["primitives"][0]["attributes"]["POSITION"])
+            shots.append({"glb": g, "texture": os.path.join(B.MEDIA, "textures", M.MODULE, tex + ".png"), "cap": cap,
+                          "lumiere": [1.0, 1.0, 1.0], "cible": _bbox_center(pos), "ortho": ortho, "res": list(res),
+                          "echant": 24, "sortie": os.path.join(WORK, f"{letter}_{nom}_{plan}.png")})
+    jp = os.path.join(T, "rendus_mod.json")
+    json.dump({"shots": shots}, open(jp, "w"), indent=1)
+    B.blender("blender_rendu.py", jp, log=log)
+
+
 # ---------------------------------------------------------------- mesures
 def measures(vs):
     sizes_mod = {}
@@ -278,5 +301,7 @@ if __name__ == "__main__":
         make_images(vs, OPTS.get("fond"))
     elif STEP == "mesures":
         measures(vs)
+    elif STEP == "mod":
+        make_mod_images()
     else:
         sys.exit(__doc__)

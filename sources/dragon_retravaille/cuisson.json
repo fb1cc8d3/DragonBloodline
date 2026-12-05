@@ -1,0 +1,23 @@
+{
+ "atlas": "daf45f1725d1e7ad3fbab98f1b160f338e75d8332f09f1a0bb0d1fdfeb9c1ef6",
+ "cartes": {
+  "ombre": "cuisson_ombre.png",
+  "relief": "cuisson_relief.png"
+ },
+ "largeur": 2048,
+ "hauteur": 1024,
+ "formule": {
+  "ciel_a": 0.96,
+  "ciel_b": 0.18,
+  "ciel_b_ailes": 0.06,
+  "e0_min": 0.4,
+  "e0_max": 1.12,
+  "relief_min": 0.75,
+  "relief_max": 1.25
+ },
+ "blender": "5.3.0",
+ "echantillons": 96,
+ "pixels_cuits": 0.2604,
+ "ao_moyenne": 0.698,
+ "fait_par": "docs/outils/beau/blender_cuisson.py (Cycles), cartes : beau_commun.bake_maps"
+}

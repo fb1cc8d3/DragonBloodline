@@ -1,12 +1,19 @@
 """Cuit la lumière douce, l'occlusion ambiante et le relief des écailles dans la texture du dragon (Blender, Cycles).
 
 Lancer (sans fenêtre, réglages d'usine ; jamais -y / --enable-autoexec) :
-    blender -b --factory-startup -P blender_cuisson.py -- <rig.json> <albedo.png> <relief.png> <sortie.png> [<.blend>]
+    blender -b --factory-startup -P blender_cuisson.py -- <rig.json> <relief.png> <dossier de sortie>
+                                                          [--albedo <albedo.png>] [--blend <fichier.blend>]
 
 rig.json (beau_commun.rig_mesh_json) : le maillage du jeu (dragon + selle) en pose de liaison, avec ses normales,
 les UV de l'atlas (sens glTF : 0, 0 = haut gauche de l'image) et « wing » (face d'aile).
-albedo.png : la peinture de dragon_peinture.py SANS occlusion ; relief.png : la même peinture en gris (écailles,
-plaques du ventre, veines, anneaux des cornes, grain du cuir ; clair = bosse).
+relief.png : la peinture de dragon_peinture.py en gris (écailles, plaques du ventre, veines, anneaux des cornes,
+grain du cuir ; clair = bosse), à la taille de la texture voulue.
+
+Sorties (dans le dossier) : ombre.u8 et relief.u8, les deux cartes cuites (octets bruts, une ligne après l'autre en
+partant du haut de l'image) : ombre = ao × 255, relief = (relief borné - R_MIN) / (R_MAX - R_MIN) × 255 ;
+cuisson.json : taille, formule (constantes ci-dessous), version de Blender, échantillons. beau_commun.bake_maps en
+fait des PNG et make_dragon3d.baked_light les applique à chaque robe (même formule qu'en 3, sans Blender).
+--albedo : la peinture SANS occlusion ; écrit aussi texture.png = albedo × lumière (3), pour les maquettes.
 
 Le jeu ne lit qu'une texture (basicEffect.frag : ni normal map, ni reflet, ni AO ; blender.md « Les couches de
 texture ») : on cuit donc dans la couleur, comme le demande style-pz.md § 5.
@@ -27,9 +34,18 @@ import math, json, sys, time
 import bpy
 import numpy as np
 
+import os
+
 argv = sys.argv[sys.argv.index("--") + 1:]
-rig_path, albedo_path, relief_path, out_path = argv[:4]
-blend_path = argv[4] if len(argv) > 4 else None
+opts = {}
+for key in ("--albedo", "--blend"):
+    if key in argv:
+        i = argv.index(key)
+        opts[key] = argv[i + 1]
+        del argv[i:i + 2]
+rig_path, relief_path, out_dir = argv[:3]
+albedo_path, blend_path = opts.get("--albedo"), opts.get("--blend")
+os.makedirs(out_dir, exist_ok=True)
 
 SKY_A, SKY_B = 0.96, 0.18          # ciel : a + b * (hauteur de la direction) ; E(n) = a + 2/3 b n_z
 SKY_B_AILES = 0.06
@@ -69,11 +85,9 @@ sc.cycles.transmission_bounces = 0
 sc.cycles.transparent_max_bounces = 0
 
 data = json.load(open(rig_path))
-albedo = bpy.data.images.load(albedo_path)
-albedo.colorspace_settings.name = "Non-Color"
-W, H = albedo.size
 relief = bpy.data.images.load(relief_path)
 relief.colorspace_settings.name = "Non-Color"
+W, H = relief.size
 
 
 def to_blender(p):
@@ -251,12 +265,17 @@ E0 = SKY_A + 2.0 / 3.0 * np.where(wing_px, SKY_B_AILES, SKY_B) * nz
 ao = np.clip(E / E0, 0.0, 1.0)
 log(f"part du ciel vue (ao) : moyenne {ao[cov].mean():.3f}, p10 {np.percentile(ao[cov], 10):.3f}, "
     f"p50 {np.percentile(ao[cov], 50):.3f}")
-k = 0.45 + 0.55 * ao ** 1.2
-fac = np.clip(E0, E_MIN, E_MAX)[..., None] * np.stack([k, k * (0.93 + 0.07 * ao), k * (0.88 + 0.12 * ao)], axis=-1)
-fac *= np.clip(R, R_MIN, R_MAX)[..., None]
-alb = arr(albedo)
-outp = np.ones((H, W, 4), dtype=np.float32)
-outp[..., :3] = np.clip(alb[..., :3] * fac, 0.0, 1.0)
+# cartes cuites : octets bruts, lignes du haut de l'image vers le bas (Blender range ses pixels depuis le bas)
+Rb = np.clip(R, R_MIN, R_MAX)
+np.round(ao[::-1] * 255.0).astype(np.uint8).tofile(os.path.join(out_dir, "ombre.u8"))
+np.round((Rb[::-1] - R_MIN) / (R_MAX - R_MIN) * 255.0).astype(np.uint8).tofile(os.path.join(out_dir, "relief.u8"))
+with open(os.path.join(out_dir, "cuisson.json"), "w") as fh:
+    json.dump({"largeur": W, "hauteur": H, "blender": bpy.app.version_string, "echantillons": SAMPLES,
+               "formule": {"ciel_a": SKY_A, "ciel_b": SKY_B, "ciel_b_ailes": SKY_B_AILES, "e0_min": E_MIN,
+                           "e0_max": E_MAX, "relief_min": R_MIN, "relief_max": R_MAX},
+               "pixels_cuits": round(float(cov.mean()), 4), "ao_moyenne": round(float(ao[cov].mean()), 4)},
+              fh, indent=1)
+log(f"cartes écrites : {out_dir} ({W} x {H}, {time.time() - t0:.0f} s)")
 
 sc.render.image_settings.file_format = "PNG"
 sc.render.image_settings.color_mode = "RGB"
@@ -274,16 +293,20 @@ def save(name, pix, path):
     im.save_render(path, scene=sc)
 
 
-save("texture_cuite", outp, out_path)
-g = np.ones((H, W, 4), dtype=np.float32)      # cartes cuites, pour les regarder
-g[..., 0] = g[..., 1] = g[..., 2] = np.clip(ao, 0, 1)
-save("ciel", g, out_path.replace(".png", "_ciel.png"))
-g[..., 0] = g[..., 1] = g[..., 2] = np.clip((R - 0.5), 0, 1)
-save("relief", g, out_path.replace(".png", "_relief.png"))
+if albedo_path:                              # maquettes : la texture complète, calculée ici
+    albedo = bpy.data.images.load(albedo_path)
+    albedo.colorspace_settings.name = "Non-Color"
+    k = 0.45 + 0.55 * ao ** 1.2
+    fac = np.clip(E0, E_MIN, E_MAX)[..., None] * np.stack([k, k * (0.93 + 0.07 * ao), k * (0.88 + 0.12 * ao)],
+                                                          axis=-1)
+    fac *= Rb[..., None]
+    outp = np.ones((H, W, 4), dtype=np.float32)
+    outp[..., :3] = np.clip(arr(albedo)[..., :3] * fac, 0.0, 1.0)
+    save("texture_cuite", outp, os.path.join(out_dir, "texture.png"))
+    log(f"texture écrite : {os.path.join(out_dir, 'texture.png')}")
 if blend_path:
     for o in sc.objects:
         o.hide_render = False
     corps.data.materials.clear(); corps.data.materials.append(bpy.data.materials["ciel_corps"])
     ailes.data.materials.clear(); ailes.data.materials.append(bpy.data.materials["ciel_ailes"])
     bpy.ops.wm.save_as_mainfile(filepath=blend_path)
-log(f"texture écrite : {out_path} ({W} x {H}, {time.time() - t0:.0f} s)")

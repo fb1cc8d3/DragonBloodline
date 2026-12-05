@@ -1,5 +1,6 @@
-"""Formes du dragon par robe (Dragon Bloodline) : le même dragon (bocdagla, CC BY) déformé par os et par zones,
-mêmes UV (les textures des robes s'appliquent telles quelles), mêmes animations, selle refaite sur le corps.
+"""Formes du dragon par robe (Dragon Bloodline) : le même dragon (bocdagla, CC BY ; depuis la 0.7 le dragon
+retravaillé dans Blender, make_dragon3d.load_dragon) déformé par os et par zones, mêmes UV (les textures des robes
+s'appliquent telles quelles), mêmes animations, selle refaite sur le corps.
 
 Usage (Python standard, depuis n'importe où ; <dépôt> = dossier qui contient make_dragon3d.py) :
     python3 -I -B formes_dragon.py <dépôt> <sortie> generer [forme ...] [--textures DOSSIER] [--sans-2d]
@@ -24,9 +25,13 @@ Comment on déforme (pourquoi ça s'anime) :
     l'os) ; matrice de peau = W'_j · S_j · IBM_j ; la translation locale de chaque os enfant est multipliée par
     l'échelle de son parent, au repos ET dans chaque clé d'animation : le squelette s'allonge, les animations
     restent les mêmes rotations ; mêmes poids, mêmes faces : pas de trou ;
-  - cornes (une grande et une collerette de 4 pointes de chaque côté), recoupées 2 fois pour pouvoir les
-    courber : longueur, épaisseur, visée progressive, courbure en arc, spirale ; la base ne bouge pas ;
-  - crête : sommets du milieu du dos poussés vers l'extérieur, hors de la selle ;
+  - cornes (une grande et une collerette de 4 pointes de chaque côté), recoupées HORN_LEVELS fois pour pouvoir
+    les courber : longueur, épaisseur, visée progressive, courbure en arc, spirale ; la base ne bouge pas ; les
+    longueurs sont celles des cornes du modèle de bocdagla (0.4.3) : chaque corne du dragon retravaillé est
+    mesurée et comparée à la même corne du modèle d'origine (horn_ratios), puis ramenée à cette longueur (chaque
+    forme garde ses cornes de la 0.6) ;
+  - crête : sommets du milieu du dos poussés vers l'extérieur, hors de la selle (plus utilisée depuis la 0.7 : le
+    dragon retravaillé a sa crête de piques, que toutes les formes gardent) ;
   - échelle générale (cases par unité du modèle source) ;
   - selle : reconstruite par Saddle.build de make_dragon3d.py sur la peau du corps déformé (rayons), à la taille
     d'un personnage du jeu ; même nombre de sommets et de faces que la selle actuelle : chaque coin de face
@@ -85,21 +90,27 @@ FORMES = {
                    "petite": dict(long=0.5, epais=0.8)}},
     "belier": {
         "nom": "Vieux bélier", "robe": "P",
-        "idee": "Très vieux : grandes cornes enroulées comme un bélier, collerette de pointes, crête usée le long "
-                "du cou et du dos, corps sec, ailes larges, museau un peu long.",
+        "idee": "Très vieux : grandes cornes enroulées comme un bélier, collerette de pointes, corps sec, ailes "
+                "larges, museau un peu long (0.7 : la crête de piques du dragon retravaillé remplace sa crête de "
+                "peau, qui faisait double emploi).",
         "echelle": 1.0,
         "os": {"torse": (0.9, 1.0), "cou": (0.9, 0.95), "crane": (1.1, 1.0), "museau": (0.95, 1.15),
                "machoire": (0.95, 1.15), "queue": (0.92, 1.1), "bras": (1.0, 1.0), "doigts": (1.3, 1.05)},
         "cornes": {"grande": dict(long=1.7, epais=1.7, vise={"arriere": 1.0, "exterieur": 0.55, "haut": 0.35},
                                   courbe=3.6, vers="bas", spirale=0.3),
-                   "petite": dict(long=1.8, epais=1.1)},
-        "crete": dict(haut=0.16, dents=True, de=0.3, a=0.9)},
+                   "petite": dict(long=1.8, epais=1.1)}},
 }
 FINALES = ["massif", "elance", "belier"]
 TEXTURE_ROBE = {"R": "DBL_Dragon", "N": "DBL_Dragon_N", "G": "DBL_Dragon_G", "P": "DBL_Dragon_P"}
 PASSENGER_BACK = 0.6      # cases derrière la selle (comme DBL_Ride.lua)
 SADDLE_SLOTS = ("leather", "strap", "steel", "blanket", "trim", "seat", "dark")
 HORN = M.SLOT["horn"]
+# dragon retravaillé (0.7) : ses cornes sont déjà coupées en 3 par la subdivision (80 faces au lieu de 26) : une
+# coupe en 4 suffit pour les courber (320 faces ; 416 pour les 2 coupes de la 0.6) ; leurs longueurs ont changé
+# (silhouette : petites ×1.2 ; la grande, allongée puis lissée, est un peu plus courte) : les « long » des FORMES,
+# pensés pour le modèle de bocdagla, sont corrigés corne par corne (horn_ratios)
+HORN_LEVELS = 1
+HORN_SPLIT = 4 ** HORN_LEVELS
 
 
 # ---------------------------------------------------------------- dragon à os mis à l'échelle
@@ -332,9 +343,41 @@ def _rot(v, k, a):
     return tuple(v[i] * c + kv[i] * s + k[i] * kd * (1 - c) for i in range(3))
 
 
+def _horn_ranks(hs):
+    """(côté, rang) de chaque corne : rang 0 = la plus longue de son côté (longueur hors de la peau, L - d0)."""
+    out = {}
+    for side in (1, -1):
+        for i, h in enumerate(sorted([h for h in hs if h["cote"] == side], key=lambda h: -(h["L"] - h["d0"]))):
+            out[id(h)] = (side, i)
+    return out
+
+
+_RATIOS = {}
+
+
+def horn_ratios():
+    """Longueur de chaque corne du dragon de base (retravaillé) / celle de la même corne (même côté, même rang) du
+    modèle de bocdagla d'origine ; {} quand la base est le modèle d'origine."""
+    if "r" not in _RATIOS:
+        _RATIOS["r"] = {}
+        d, rig = base()
+        if getattr(d, "override", None):
+            def lengths(r):
+                hs = horns(r.vsrc, r.faces, r.face_slots)
+                rk = _horn_ranks(hs)
+                return {rk[id(h)]: h["L"] - h["d0"] for h in hs}
+            now, orig = lengths(rig), lengths(M.Rig(M.load_dragon(origine=True)))
+            if set(now) != set(orig):
+                raise RuntimeError("cornes : pas le même nombre de cornes que le modèle d'origine")
+            _RATIOS["r"] = {k: now[k] / orig[k] for k in now}
+    return _RATIOS["r"]
+
+
 def horn_positions(vsrc, faces, slots, spec):
     new = {}
-    for h in horns(vsrc, faces, slots):
+    hs = horns(vsrc, faces, slots)
+    rk, ratios = _horn_ranks(hs), horn_ratios()
+    for h in hs:
         c = (spec.get("cornes") or {}).get(h["type"])
         if not c:
             continue
@@ -344,6 +387,7 @@ def horn_positions(vsrc, faces, slots, spec):
         ang0 = math.acos(max(-1.0, min(1.0, P.dot(ax, nax))))
         k0 = P.cross(ax, nax)
         k0 = P.norm(k0) if P.length(k0) > 1e-9 else None
+        c = dict(c, long=c.get("long", 1.0) / ratios.get(rk[id(h)], 1.0))
         Ltot = max(1e-6, (L - d0) * c.get("long", 1.0))
         theta = c.get("courbe", 0.0)
         b = _dir(c.get("vers"), cote, (0.0, 1.0, 0.0))
@@ -426,7 +470,7 @@ _BASE = {}
 
 def base():
     if not _BASE:
-        d = M.Dragon(M.SRC_GLB)
+        d = M.load_dragon()
         _BASE["d"], _BASE["rig"] = d, M.Rig(d)
     return _BASE["d"], _BASE["rig"]
 
@@ -445,8 +489,8 @@ def shaped(name):
     vsrc, faces, uv, slots = assemble(rig, sb, sfaces_q)
     parts = list(rig.paint["dpart"]) + ["selle"] * (len(faces) - rig.n_dragon_faces)
     if spec.get("cornes"):
-        parts = [p for p, s_ in zip(parts, slots) for _ in range(16 if s_ == HORN else 1)]
-        vsrc, faces, uv, slots = subdivide_horns(vsrc, faces, uv, slots)
+        parts = [p for p, s_ in zip(parts, slots) for _ in range(HORN_SPLIT if s_ == HORN else 1)]
+        vsrc, faces, uv, slots = subdivide_horns(vsrc, faces, uv, slots, HORN_LEVELS)
     moved = {}
     moved.update(horn_positions(vsrc, faces, slots, spec))
     moved.update(crest_positions(vsrc, spec, rig.paint["joints_bind"]))
@@ -749,7 +793,8 @@ def check(name, out):
     from collections import Counter, defaultdict
     d, rig = base()
     parts = part_names(rig)
-    origin = [o for o, s_ in enumerate(rig.face_slots) for _ in range(16 if (s_ == HORN and FORMES[name].get("cornes")) else 1)]
+    origin = [o for o, s_ in enumerate(rig.face_slots)
+              for _ in range(HORN_SPLIT if (s_ == HORN and FORMES[name].get("cornes")) else 1)]
     nbase = len(rig.vsrc) - rig.n_saddle_verts
     mod_m = os.path.join(REPO, "mod", "Contents", "mods", "DragonBloodline", "42", "media", "models_X", MODULE)
     res = {"forme": name, "images": 0, "couture_max": 0.0, "retournes_max": 0, "croisements_nouveaux_moy": 0.0,

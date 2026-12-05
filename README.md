@@ -12,7 +12,7 @@ profession and they spare you: you get **your own dragon**, which you whistle fo
 breathe fire on the dead. Feed it, pet it and fly together: your bond and your **Dragon Handling** skill unlock what
 it can do.
 
-Version **0.6.2** · Build 42.22+ · single player and multiplayer · 6 languages · Mod ID `DragonBloodline` · Workshop: coming soon
+Version **0.7.0** · Build 42.22+ · single player and multiplayer · 6 languages · Mod ID `DragonBloodline` · Workshop: coming soon
 
 ## In 30 seconds
 
@@ -31,6 +31,27 @@ Version **0.6.2** · Build 42.22+ · single player and multiplayer · 6 language
    `~/Zomboid/Workshop/DragonBloodline` (Windows: `C:\Users\<name>\Zomboid\Workshop\DragonBloodline`).
 2. Main menu > Mods: tick **Dragon Bloodline**. Existing save: Load > the save > "Choose Mods...".
 3. Works on its own, with no load order. Wild dragons show up within minutes.
+
+<details><summary>Install a version downloaded from GitHub</summary>
+
+To try a given version (a tag) without the Workshop:
+
+1. On GitHub, open **Tags**, pick the version (for example `v0.7.0`) and download **Source code (zip)**.
+2. Unzip it: you get a folder `DragonBloodline-0.7.0/`. The game only needs its `mod/` folder (`Contents/`, `preview.png`,
+   `workshop.txt`); the rest is documentation.
+3. Copy `mod/` into your `Zomboid/Workshop/` folder and rename it `DragonBloodline`:
+   - Windows: `C:\Users\<name>\Zomboid\Workshop\DragonBloodline`
+   - macOS and Linux: `~/Zomboid/Workshop/DragonBloodline` (on macOS: Finder > Go > Go to Folder…)
+
+   Check the path: `Zomboid/Workshop/DragonBloodline/Contents/mods/DragonBloodline/42/mod.info`.
+4. Main menu > Mods: tick **Dragon Bloodline**, as above.
+
+One copy at a time: if you are subscribed on the Workshop, or an older copy is already in `Zomboid/Workshop/`,
+unsubscribe or remove it first, or the game sees the mod twice. Going back to an older version can break a save
+played with a newer one: back up your save first. In multiplayer, the server and every player need exactly this
+version: a copy taken from GitHub is not downloaded automatically.
+
+</details>
 
 ## How to get it
 
@@ -346,7 +367,7 @@ Every place, the odds of each container and coordinates (in French): [docs/ou-tr
   published). Keep `AntiCheatNoClip` disabled (the default).
 - **A rider who disconnects in flight**: with a passenger, the dragon lands straight down and the passenger gets off
   unharmed; without one, it flies home.
-- **Status (0.6.2)**: checked off-game by a multiplayer test bench; never tried in game yet, not even a hosted game.
+- **Status (0.7.0)**: checked off-game by a multiplayer test bench; never tried in game yet, not even a hosted game.
 
 <details><summary>For the server admin</summary>
 
@@ -395,7 +416,7 @@ Full details, with the game code each point was checked against (in French): [do
 | Split screen | only the first player of each computer is handled |
 | ⚠️ Removing the mod from a save with the trait | the game would probably fail to load that character: back up first |
 | Speed check of the server | still leaves a margin (a cheater could fly at about 20 tiles/s); to be tightened after a two-player test |
-| Mod size | about 53 MB: four builds of 59 detailed 3D frames each |
+| Mod size | about 97 MB: four builds of 59 detailed 3D frames each (smoothed dragon since 0.7) |
 
 <details><summary>Not yet seen in game</summary>
 
@@ -441,8 +462,9 @@ the lines of `~/Zomboid/console.txt` around the error (tick *Test log (console.t
 The dragon is a third-party model, modified for this mod:
 
 > "Low Poly Dragon Model 3D" by bocdagla (https://bocdagla.itch.io/low-poly-dragon), licensed under Creative Commons
-> Attribution (CC BY; current version CC BY 4.0: https://creativecommons.org/licenses/by/4.0/). Changes: new texture
-> painted on a new UV map, four coats and three builds, smoothed normals, re-posed (low wings at rest, tail and neck
+> Attribution (CC BY; current version CC BY 4.0: https://creativecommons.org/licenses/by/4.0/). Changes: reworked in
+> Blender (longer horns, spiked crest, scalloped wings, spade-tipped tail, smoothed surface), new texture painted on a
+> new UV map, four coats and three builds, smoothed normals, re-posed (low wings at rest, tail and neck
 > motion), saddle added, each animation frame baked into a still 3D model and into 2D images, icon, poster and preview.
 
 Everything else (code, textures, fire, icons, sounds, story texts) was made for this mod. Game code checked,

@@ -555,8 +555,8 @@ def ambient_occlusion(pool, pts, nrms, sets, both, occluders, ndirs=96):
 
 # ---------------------------------------------------------------- écriture PNG (RVB, filtres par ligne)
 def png_bytes(w, h, data, ch=3):
-    """PNG 8 bits RVB (ch = 3) ou RVBA (ch = 4) ; filtre choisi ligne par ligne (le plus petit écart), ce
-    qui compresse bien mieux une image peinte que sans filtre."""
+    """PNG 8 bits gris (ch = 1, 0.7 : cartes cuites), RVB (ch = 3) ou RVBA (ch = 4) ; filtre choisi ligne par
+    ligne (le plus petit écart), ce qui compresse bien mieux une image peinte que sans filtre."""
     raw = bytearray()
     stride = w * ch
     prev = bytes(stride)
@@ -582,7 +582,7 @@ def png_bytes(w, h, data, ch=3):
 
     def chunk(t, c):
         return struct.pack(">I", len(c)) + t + c + struct.pack(">I", zlib.crc32(t + c) & 0xFFFFFFFF)
-    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2 if ch == 3 else 6, 0, 0, 0))
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, {1: 0, 3: 2, 4: 6}[ch], 0, 0, 0))
             + chunk(b"IDAT", zlib.compress(bytes(raw), 9)) + chunk(b"IEND", b""))
 
 
@@ -1255,8 +1255,10 @@ def make_texture(pt, W, H, pad, palette=None, log=print, debug_ao=None):
     return paint_texture(pt, prepare_texture(pt, W, H, pad, log, debug_ao), palette, log)
 
 
-def prepare_texture(pt, W, H, pad, log=print, debug_ao=None):
-    """Atlas (pixel -> face, coordonnées barycentriques) et occlusion ambiante de chaque pixel peint."""
+def prepare_texture(pt, W, H, pad, log=print, debug_ao=None, occlusion=True):
+    """Atlas (pixel -> face, coordonnées barycentriques) et occlusion ambiante de chaque pixel peint.
+    occlusion=False (dragon retravaillé, 0.7) : pas d'occlusion calculée ici (ao = 1 partout), elle est cuite par
+    Blender et appliquée ensuite (make_dragon3d.baked_light, d'après la normale « ny » et « wing » de chaque pixel)."""
     import time
     t0 = time.time()
     dmap = [fi for fi in range(len(pt["dfaces"])) if pt["canon"][fi]]
@@ -1288,8 +1290,11 @@ def prepare_texture(pt, W, H, pad, log=print, debug_ao=None):
     body = [tuple(PB[p] for p in f) for fi, f in enumerate(pt["dfaces"]) if pt["dpart"][fi] != "wing"]
     body += [tuple(pt["SPB"][p] for p in f) for f in pt["sfaces"]]
     allt = body + [tuple(PB[p] for p in f) for fi, f in enumerate(pt["dfaces"]) if pt["dpart"][fi] == "wing"]
-    ao = ambient_occlusion(None, pts, nrms, sets, both, [body, allt])
-    log(f"  occlusion ambiante ({time.time() - t0:.1f} s)")
+    if occlusion:
+        ao = ambient_occlusion(None, pts, nrms, sets, both, [body, allt])
+        log(f"  occlusion ambiante ({time.time() - t0:.1f} s)")
+    else:
+        ao = [1.0] * len(idx)
     if debug_ao:
         g = bytearray([128]) * (W * H * 3)
         for k, i in enumerate(idx):
@@ -1303,7 +1308,7 @@ def prepare_texture(pt, W, H, pad, log=print, debug_ao=None):
         for key in sorted(st):
             v = sorted(st[key])
             log(f"    ao {key}: n={len(v)} moy={sum(v) / len(v):.2f} p10={v[len(v) // 10]:.2f} p50={v[len(v) // 2]:.2f}")
-    return dict(W=W, H=H, face=face, b0=b0, b1=b1, idx=idx, ao=ao, nd=nd, dmap=dmap)
+    return dict(W=W, H=H, face=face, b0=b0, b1=b1, idx=idx, ao=ao, nd=nd, dmap=dmap, ny=nrms[1::3], wing=sets)
 
 
 def paint_texture(pt, prep, palette=None, log=print):

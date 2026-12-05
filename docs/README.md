@@ -14,6 +14,7 @@ et les outils des versions précédentes. Le journal des versions est dans [CHAN
 | [multijoueur.md](multijoueur.md) | le multijoueur pour les joueurs et l'administrateur (§ 0), puis le plan technique de la 0.3 et ses ajouts 0.4 et 0.5 |
 | [essais.md](essais.md) | ce qui a été vu en jeu, version par version, et ce qui reste à voir |
 | [essais_0.6.md](essais_0.6.md) | la liste à cocher des essais en jeu de la 0.6 (solo sans debug, partie à deux) |
+| [essais_0.7.md](essais_0.7.md) | la liste à cocher des essais en jeu de la 0.7 (le dragon plus beau : chargement, quatre robes, selle, souffle) |
 
 ## Pour comprendre et développer
 
@@ -22,7 +23,7 @@ et les outils des versions précédentes. Le journal des versions est dans [CHAN
 | [technique.md](technique.md) | comment marche le mod, point par point, avec le code du jeu vérifié ; compatibilité ; limites connues ; langues |
 | [developper.md](developper.md) | identifiants, organisation du dépôt, installation, commandes de régénération (mod, formes, interface, images), bancs d'essai, les 59 objets techniques |
 | [sources.md](sources.md) | ressource de tiers (crédit du modèle de bocdagla), code du jeu vérifié, documentation de la communauté, mods étudiés, outils, recherches, droits |
-| [modele3d.md](modele3d.md) | le dragon 3D : fabrication et repères (axes, échelle, rotation) |
+| [modele3d.md](modele3d.md) | le dragon 3D : fabrication (0.7 : retravaillé dans Blender) et repères (axes, échelle, rotation) |
 | [plan_0.4.md](plan_0.4.md) | plan des versions 0.4 et 0.5 : l'univers du dragon, les choix du joueur |
 | [plan_0.5.md](plan_0.5.md) | plan de la version 0.5 : le dragon comme un animal (besoins, soins, fiche) |
 

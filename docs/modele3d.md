@@ -1,9 +1,11 @@
-# Le dragon 3D (v0.2, texture peinte) : fabrication et repères
+# Le dragon 3D (v0.2, texture peinte ; v0.7, retravaillé dans Blender) : fabrication et repères
 
 Le jeu sait dessiner un modèle 3D n'importe où dans le monde avec la fonction Lua `Render3DItem`, mais seulement
 un modèle **sans squelette** (`ItemModelRenderer.renderModel` s'arrête si le modèle n'est pas `static`).
 `make_dragon3d.py` prend donc le dragon animé de bocdagla (CC BY, `sources/bocdagla_low_poly_dragon/`) et fige
-chaque image de ses animations en un modèle immobile ; le Lua les enchaîne comme un dessin animé.
+chaque image de ses animations en un modèle immobile ; le Lua les enchaîne comme un dessin animé. Depuis la 0.7, le
+maillage est celui du dragon **retravaillé dans Blender** (cornes, crête, ailes, queue, lissage : plus bas, « Le
+dragon retravaillé ») ; squelette, poids et animations restent ceux de bocdagla.
 
 « V » = vérifié dans le code du jeu 42.22.2 (`projectzomboid.jar`, lu avec `docs/recherche/outils/jd.py` ;
 `@n` = position dans le code compilé), « D » = déduit, à confirmer par le test en jeu.
@@ -11,18 +13,24 @@ chaque image de ses animations en un modèle immobile ; le Lua les enchaîne com
 ## Régénérer
 
 ```sh
-python3 -I make_dragon3d.py mod/Contents/mods/DragonBloodline/42 .     # ~40 s, 8 cœurs (texture comprise)
+python3 -I -B docs/outils/beau/fabriquer.py . tout   # seulement pour refaire le dragon retravaillé (Blender 5.3, ≈ 2 min)
+python3 -I make_dragon3d.py mod/Contents/mods/DragonBloodline/42 .     # ≈ 1 min 50, 8 cœurs (4 textures comprises)
 python3 -I make_assets.py mod/Contents/mods/DragonBloodline mod          # icône, affiche, ombre, sons
 ```
 
-`make_dragon3d.py` importe `dragon_peinture.py` (atlas, normales, occlusion, peinture ; Python standard).
+`make_dragon3d.py` importe `dragon_peinture.py` (atlas, normales, occlusion, peinture ; Python standard). Il n'a pas
+besoin de Blender : il lit le maillage et les cartes cuites versionnés dans `sources/dragon_retravaille/`.
+`--origine` : le modèle de bocdagla tel quel, texture 1024 × 512 et occlusion de Python, comme jusqu'à la 0.6.2
+(redonne les fichiers de la 0.6.2 octet pour octet ; pour comparer).
 Options : `--palette origine|alt1|alt2|alt3` (couleurs tirées des palettes de l'auteur, ternies) au lieu de la
 rouille par défaut ; seule la texture `DBL_Dragon.png` change (mêmes modèles, mêmes UV).
 `--texture-v-inverse` : texture écrite retournée de haut en bas (voir « Texture » plus bas).
 
 ## Ce que fait le script
 
-1. **Lit** `Dragon2.glb` (données : JSON et tableaux de nombres, rien n'est exécuté ; pas de lien externe).
+1. **Lit** `Dragon2.glb` (données : JSON et tableaux de nombres, rien n'est exécuté ; pas de lien externe) :
+   squelette, animations ; et le maillage retravaillé `sources/dragon_retravaille/maillage.json` (sommets, faces,
+   poids, rôle et pièce de chaque face).
 2. **Pose** chaque image : l'animation source, échantillonnée, plus des rotations ajoutées aux os avant la peau :
    - queue : onde latérale qui court vers le bout (fouet en vol : 5 à 16° par os ; balancement au repos) —
      le vol d'origine ne bouge la queue que de haut en bas ;
@@ -36,14 +44,17 @@ rouille par défaut ; seule la texture `DBL_Dragon.png` change (mêmes modèles,
    d'os du point de peau sous lui : elle suit le dos à chaque image. Taille : pour un personnage du jeu
    (1,47 case de haut : corps de 0,98 unité × 1,5). Le **point de selle** est le creux du siège (hanches du
    cavalier).
-4. **Texture peinte** (une seule : le jeu n'en prend qu'une par modèle), `DBL_Dragon.png` 1024 × 512 RVB,
-   faite par `dragon_peinture.py` (détails plus bas, « Texture »). Le modèle d'origine n'a pas de vraies UV
+4. **Texture peinte** (une seule : le jeu n'en prend qu'une par modèle), `DBL_Dragon.png` 2048 × 1024 RVB
+   (1024 × 512 jusqu'à la 0.6.2), faite par `dragon_peinture.py` (détails plus bas, « Texture »). Le modèle
+   d'origine n'a pas de vraies UV
    (chaque face pointe une case d'une palette 4 × 4) : le script en crée (atlas d'îlots). Les rôles des faces
    (peau, membrane, os des ailes, corne, griffe, œil, gueule ; cuir, siège, sangle, acier, tapis, galon de la
    selle) choisissent la matière peinte.
-5. **Taille** : envergure 8 cases en vol plané (échelle 0,852 case par unité du fichier source) ; selle à
-   0,80 étage (1,96 case) au repos ; pieds à la hauteur 0 au repos, en marche et en attaque (décalage par
-   animation), au début du décollage ; vol et plané gardent le décalage du repos.
+5. **Taille** : envergure 8 cases en vol plané (échelle 0,8755 case par unité du fichier source ; 0,852 jusqu'à
+   la 0.6.2 : lissées et festonnées, les ailes sont un peu moins larges, le dragon est donc 2,8 % plus grand pour
+   la même envergure) ; selle à 0,81 étage au repos (0,80 jusqu'à la 0.6.2) ; pieds à la hauteur 0 au repos, en
+   marche et en attaque (décalage par animation), au début du décollage ; vol et plané gardent le décalage du
+   repos.
 6. **Fichiers** : un `.glb` par image (un nœud, un maillage, une primitive, une matière, positions, normales,
    UV, indices 16 bits), relus et vérifiés (en-tête, morceaux alignés sur 4 octets, vues dans le tampon,
    min/max des positions, indices, normales unitaires, UV dans [0, 1], données relues = données écrites).
@@ -63,8 +74,10 @@ rouille par défaut ; seule la texture `DBL_Dragon.png` change (mêmes modèles,
 La marche (`walk`, Walk_menacing_loop, 16 images) n'est plus livrée depuis la 0.6 : le Lua ne la choisissait jamais
 (`DBL_World.lua`, `target`), et ses 16 images × 4 formes pesaient 10 Mo.
 
-`make_dragon3d.py` fabrique ces 59 images complètes : 3 292 triangles et 4 478 sommets chacune (dragon 2 004
-triangles, selle 1 288), environ 164 Ko chacune, 9,7 Mo en tout (75 images et 12,3 Mo avant la 0.6) ; texture 0,56 Mo.
+`make_dragon3d.py` fabrique ces 59 images complètes : 7 780 triangles et 8 691 sommets chacune (dragon 6 492
+triangles, selle 1 288), environ 326 Ko chacune, 19,2 Mo en tout ; texture 2,1 Mo par robe. Jusqu'à la 0.6.2 :
+3 292 triangles (dragon 2 004), 164 Ko par image, 9,7 Mo ; texture 0,56 Mo. Les formes (massif, élancé, vieux bélier,
+`docs/outils/formes_dragon.py`) ont 8 020 triangles par image (cornes recoupées pour être courbées).
 
 ## La version allégée « D » (0.6.0 seulement, retirée en 0.6.1)
 
@@ -74,23 +87,51 @@ dans Blender 5.3 (« Decimate Collapse » à 50 %, 1 958 triangles par image au 
 aux 59 images complètes ci-dessus** (236 modèles, 4 formes). Les outils restent dans `docs/outils/leger/`
 (`versions_legeres.py . appliquer D` refait cette version) mais ne sont plus appliqués au mod.
 
+## Le dragon retravaillé (0.7)
+
+Version D de la page de comparaison (« silhouette lisse », choisie le 2026-12-05). Les étapes Blender sont lancées par
+`docs/outils/beau/fabriquer.py`, depuis le modèle de bocdagla du dépôt, sans fenêtre et avec les réglages d'usine
+(`blender -b --factory-startup`, jamais `-y`) :
+
+1. `maillage` : `beau_commun.export_source` (sommets soudés en pose de liaison, os, poids, rôle de chaque face),
+   puis `blender_silhouette.py` : grandes cornes 30 % plus longues et collerette 20 % ; crête de piques sur le cou et
+   la queue (rien sous la selle ; rôle « griffe ») ; bords des membranes festonnés entre les doigts ; fer de lance au
+   bout de la queue. Puis `blender_lisse.py --garder 0.5` : une subdivision Catmull-Clark (pointes, attaches des
+   membranes et coins gardés nets), puis « Decimate Collapse » symétrique qui garde la moitié des triangles. Sortie :
+   `sources/dragon_retravaille/maillage.json` (3 322 sommets, 6 492 triangles ; 4 os au plus par sommet).
+2. `cuisson` : le maillage du jeu (`make_dragon3d.Rig` : selle, atlas, normales) et le relief peint en gris par
+   `dragon_peinture.py` (écailles, plaques, veines, anneaux, grain du cuir) passent dans `blender_cuisson.py`
+   (Cycles, 96 échantillons) : la part du ciel vue par chaque pixel (occlusion, rebond compris ; corps et selle cuits
+   sans les ailes, qui bougent) et le relief des écailles sous une lumière douce. Sorties : `cuisson_ombre.png`,
+   `cuisson_relief.png` (gris, 2048 × 1024) et `cuisson.json` (formule, version de Blender, **empreinte de
+   l'atlas**).
+
+`make_dragon3d.py` lit ces fichiers sans Blender : rôle de chaque face venu de Blender, peau reclassée par sa normale
+(ventre, dos) ; peinture sans l'occlusion de Python, puis × lumière cuite : E0 = 0,96 + 2/3 × b × n_y (b = 0,18 ; 0,06
+sur les ailes), borné à [0,40 ; 1,12], × (0,45 + 0,55 × ao^1,2) avec des ombres un peu plus chaudes, × relief
+(0,75 à 1,25). Si l'atlas ne correspond plus à l'empreinte (maillage, selle ou dépliage changés), il s'arrête et
+demande de refaire la cuisson. Cycles n'est pas tout à fait déterministe : refaire la cuisson change un peu les
+cartes, mais `make_dragon3d.py` redonne toujours les mêmes fichiers à partir des cartes du dépôt.
+
 ## Texture (`dragon_peinture.py`)
 
 - **Atlas** : faces groupées en îlots presque plans (normales à moins de 55° de la face de départ, pas de
   recouvrement, îlot creux refusé), projetés à plat, tournés au plus petit rectangle, rangés « ligne
-  d'horizon » avec 4 pixels de marge recopiée (pas de liseré au filtrage). Le maillage est exactement
-  symétrique en pose de liaison : le côté droit réutilise les îlots du côté gauche (deux fois plus de pixels).
-  Densité : 67 pixels par case sur la peau (comme les animaux du jeu : vache, cerf en 256 × 256), 0,8 à 2 fois
-  selon la pièce (selle plus fine, dessous de selle caché très peu).
+  d'horizon » avec 4 pixels de marge recopiée (pas de liseré au filtrage ; 8 pixels sur la texture 2048 × 1024).
+  Le maillage est exactement symétrique en pose de liaison : le côté droit réutilise les îlots du côté gauche (deux
+  fois plus de pixels). Densité : 132 pixels par case sur la peau depuis la 0.7 (67 jusqu'à la 0.6.2, comme les
+  animaux du jeu : vache, cerf en 256 × 256), 0,8 à 2 fois selon la pièce (selle plus fine, dessous de selle caché
+  très peu).
 - **Peinture** en 3D (pose de liaison), donc sans couture visible : écailles (cellules de Worley, plus
   grandes sur le dos, petites sur la tête et les pattes), ventre en plaques le long de l'échine, taches
   sombres sur le dos, variations lentes de teinte, poussière vers le bas et dans les creux, usure claire
   sur les arêtes saillantes ; membranes plus sombres près des os, plus claires au milieu, veines en rayons
   depuis le poignet ; cornes et griffes os sale (base sombre, pointe ivoire, anneaux) ; selle en cuir grainé
   et rayé, siège patiné, sangles sombres, acier terni et rouillé, tapis de laine bleu passé, galon ocre.
-- **Occlusion ambiante** cuite dans la texture : 96 directions, cartes de profondeur 256 × 256 ; le corps et
-  la selle ne sont pas assombris par les ailes (elles bougent d'une image à l'autre) ; les membranes
-  prennent la moyenne de leurs deux faces ; un peu plus de lumière du ciel que du sol (dessous plus sombre).
+- **Occlusion ambiante** cuite dans la texture : depuis la 0.7, par Blender (« Le dragon retravaillé » plus haut) ;
+  avec `--origine`, par Python : 96 directions, cartes de profondeur 256 × 256 ; le corps et la selle ne sont pas
+  assombris par les ailes (elles bougent d'une image à l'autre) ; les membranes prennent la moyenne de leurs deux
+  faces ; un peu plus de lumière du ciel que du sol (dessous plus sombre).
 - **Couleurs** : rouille et sang séché ternis (dos plus sombre, ventre ocre plus clair et plus chaud),
   peintes plus claires que la couleur voulue à l'écran car le jeu les montre à 40-78 % (paragraphe suivant).
 - **Sens des UV** (D) : UV (0, 0) = coin haut gauche de l'image, comme glTF. Chaîne : l'importeur glTF

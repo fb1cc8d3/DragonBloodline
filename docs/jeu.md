@@ -2,7 +2,7 @@
 
 Ce document reprend, en détail, tout ce que le [README](../README.fr.md) résume : le métier, votre dragon, ses
 robes, l'endurance et le souffle, les soins, la compétence, les menus, les touches et toutes les options. Les
-valeurs sont celles des réglages par défaut, lues dans le code du mod (version 0.6.2). Ce qui n'a pas encore été vu
+valeurs sont celles des réglages par défaut, lues dans le code du mod (version 0.7.0). Ce qui n'a pas encore été vu
 en jeu est marqué ⏳ ; la liste complète des essais est dans [essais.md](essais.md).
 
 Les phrases entre « » sont les textes affichés par le jeu, recopiés tels quels (le mod tutoie le joueur en jeu).

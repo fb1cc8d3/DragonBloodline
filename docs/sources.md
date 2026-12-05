@@ -14,14 +14,17 @@ Une seule : le modèle 3D du dragon.
 > scripts du projet sur un nouveau dépliage UV (écailles rouille, ventre ocre, ailes veinées, cornes et griffes
 > couleur os, poussière et ombres cuites ; trois autres robes peintes de la même façon en 0.4.2 : noir à ventre ocre,
 > gris ardoise, pie tachetée ; en 0.4.3, trois formes tirées du même modèle : massif, élancé, vieux bélier, avec os
-> mis à l'échelle, cornes recourbées, crête et selle refaite), normales lissées, re-posé (ailes basses au repos, mouvements de queue et de
-> cou ajoutés), selle ajoutée, chaque image des animations figée en modèle 3D immobile (.glb) et rendue en
+> mis à l'échelle, cornes recourbées, crête et selle refaite ; en 0.7, maillage retravaillé dans Blender : cornes plus
+> longues, crête de piques sur le cou et la queue, bords des ailes festonnés, queue en fer de lance, surface lissée par
+> subdivision puis allégée de moitié, ombres et relief cuits dans Blender), normales lissées, re-posé (ailes basses
+> au repos, mouvements de queue et de cou ajoutés), selle ajoutée, chaque image des animations figée en modèle 3D immobile (.glb) et rendue en
 > images 2D, icône, affiche et aperçu.
 
 Phrase de la page de l'auteur (relue le 2026-11-28) : « You can use this file however you want as long as
 you give credit :D License: Creative Commons Attribution ». Fichier d'origine, empreinte et date dans
-`sources/bocdagla_low_poly_dragon/`. Le crédit est aussi dans `CREDITS.txt` et la description Workshop
-(avec le lien vers la licence, depuis la 0.2.1).
+`sources/bocdagla_low_poly_dragon/`. Le modèle retravaillé de la 0.7 (maillage et cartes cuites, même licence CC BY
+4.0) est dans `sources/dragon_retravaille/`, fait depuis ce fichier par `docs/outils/beau/fabriquer.py`. Le crédit est
+aussi dans `CREDITS.txt` et la description Workshop (avec le lien vers la licence, depuis la 0.2.1).
 
 Fait par le dépôt, sans ressource de tiers : la selle (`make_dragon3d.py`), les textures du feu
 (`make_fire.py`, bruit procédural), les sons (synthétisés par `make_assets.py`), l'icône du trait
@@ -130,6 +133,7 @@ les fonds de papier et les polices des imprimés (`paper_wrinkles_1.png`, `paper
 | `tests/mutations_04.py` | mutations des 0.4 à 0.6 : 265 règles cassées une à une dans une copie (Lua et scripts), 265 attrapées en 0.6.1 (dont 2 pour la colonne de cases sous les cases d'air) ; 263 sur 263 le 2026-12-04 en 0.6.0 (0.6 : vol sans debug, relecture, journal de test), aucune par une erreur Lua (avant : 243 le 2026-11-29, avec les robes, les formes, les besoins, la relecture de la 0.5 et l'interface du dragon) ; l'outil prend lui-même le chemin absolu du dépôt) |
 | `docs/outils/ui/` : `base.swift`, `ui.swift`, `fiche.swift`, `jauges.swift`, `icones.swift`, `main.swift`, `icones_main/main.swift`, `readme_main/main.swift`, `crop.swift`, `fond.swift`, `orient.swift`, `testfont.swift`, `mesure_ui.py`, `planche_sprites.py` | interface de la 0.5 : éléments du jeu redessinés d'après les valeurs lues dans son code (aucune texture copiée), maquettes des fiches et des jauges, icônes des moodles en couches séparées (3 styles ; choisi : « Écailles »), images du README ; police Noto Sans (licence OFL, Google Fonts), pas incluse |
 | `docs/outils/formes_dragon.py` | formes des robes (0.4.3) : `generer`, `verifier` (la forme actuelle redonne les 59 `.glb` complets de `make_dragon3d.py` octet pour octet), `controle`, `rendus` (recherche 13 § 9) |
+| `docs/outils/beau/` : `fabriquer.py`, `beau.py`, `beau_commun.py`, `blender_silhouette.py`, `blender_lisse.py`, `blender_cuisson.py`, `blender_rendu.py` | le dragon retravaillé (0.7) : étapes Blender 5.3 sans fenêtre (`blender -b --factory-startup`) qui écrivent `sources/dragon_retravaille/` ; page de comparaison des versions A à D ; rendus de contrôle du mod |
 | `docs/outils/leger/` : `versions_legeres.py`, `leger_commun.py`, `blender_decimer.py`, `comparer.py`, `mesurer.py` ; `blender/` | dragon allégé (livré en 0.6.0, retiré en 0.6.1) : `versions_legeres.py` fabrique, applique et vérifie une version (A à D), `blender_decimer.py` simplifie un maillage dans Blender 5.3 sans fenêtre (`blender -b --factory-startup`), `comparer.py` fait les images côte à côte de la page de choix, `mesurer.py` les tailles et les bancs sur une copie ; `blender/` : les maillages allégés (`.blend`, `_sortie.json`) |
 | `robes_def.py` ; `docs/outils/robes/` : `robes.py`, `robes_versions.py`, `rendu.py`, `robes_planches.py`, `forme.py`, `stats_tex.py`, `img.py`, `planche.swift`, `image_readme.py`, `chemins.py` | les quatre robes du jeu (palettes) ; étude des robes : 12 versions peintes, rendus avec la caméra et la lumière du jeu sur fond neutre, mesures des textures, démonstration de forme, image des robes du README (recherche 13) ; `ajuste_photo.py` et la capture d'écran du joueur, qui servaient aux incrustations, ne sont pas dans le dépôt |
 | `docs/recherche/outils/` : `disasm.py`, `jd.py`, `xref.py`, `find_ref.py`, `lvt.py` | lire le code du jeu (`projectzomboid.jar`) ; seuls des noms de classes et de méthodes sont cités ici, aucun code du jeu n'est recopié |

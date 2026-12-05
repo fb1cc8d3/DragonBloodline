@@ -2,6 +2,59 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.7.0 — 2026-12-05
+
+Le dragon plus beau : la version D (« silhouette lisse ») de la page de comparaison, choisie par le joueur sans
+retouche. Rien ne change dans les règles du jeu ni dans la logique du code Lua : seules les données du modèle
+(`DBL_ModelData*.lua`, `DBL_SpriteData*.lua`), écrites par les scripts, sont refaites.
+
+**Le nouveau dragon**
+- Le modèle de bocdagla est retravaillé dans Blender, sur le même squelette (les animations ne changent pas) :
+  grandes cornes 30 % plus longues et collerette 20 % ; crête de piques sur le cou et la queue (rien sous la selle) ;
+  bord des ailes festonné entre les doigts ; fer de lance au bout de la queue. Puis une subdivision lisse tout le
+  corps (plus de facettes), et la moitié des triangles est retirée.
+- 7 780 triangles par image au lieu de 3 292 (dragon 6 492, selle 1 288) ; 8 020 pour les formes.
+- Textures 2048 × 1024 au lieu de 1024 × 512 (132 pixels par case sur la peau au lieu de 67) : les quatre robes sont
+  repeintes, avec les mêmes palettes ; l'ombre douce, l'occlusion et le relief des écailles sont cuits par Blender
+  (Cycles).
+- Les trois formes gardent leurs cornes de la 0.6 (longueur ramenée corne par corne) et prennent la crête de piques.
+  Le vieux bélier perd sa crête de peau, qui faisait double emploi avec les piques. Ses cornes enroulées ne croisent
+  ni le cou, ni les piques, ni les pattes, sur aucune des 59 images (en 0.6.2, la patte avant passait à travers une
+  corne dans une image de l'attaque). Seul défaut trouvé : la base de chaque grande corne, là où elle tourne, se
+  replie un peu sur elle-même contre le crâne (14 paires de triangles par corne), invisible sur les gros
+  plans.
+- Le dragon est 2,8 % plus grand pour la même envergure de 8 cases (ailes lissées un peu moins larges). Selle au
+  repos à 0,81 étage (0,80 avant). Les données Lua (selle, gueule, passager), les images 2D de secours et l'image de
+  la fiche du dragon sont refaites pour les quatre formes.
+- Le mod pèse **97,3 Mo** (53,0 Mo en 0.6.2) : 78,8 Mo de modèles 3D, 8,4 Mo de textures des robes.
+- Le préchargement (236 modèles en au moins 4 s, `WARM_MS`) ne change pas : sa durée ne se mesure pas hors jeu.
+- Les images de présentation (icône, affiche, aperçu, images du README) montrent encore le dragon de la 0.6 : elles
+  seront refaites.
+
+**Fabrication**
+- `docs/outils/beau/fabriquer.py` lance les étapes Blender depuis le modèle de bocdagla du dépôt et écrit
+  `sources/dragon_retravaille/` : le maillage et les cartes cuites, versionnés. `make_dragon3d.py` les lit sans
+  Blender et refuse des cartes faites pour un autre atlas.
+- `make_dragon3d.py --origine` redonne les fichiers de la 0.6.2 octet pour octet (140 sur 140).
+- Détails : [docs/modele3d.md](docs/modele3d.md), commandes : [docs/developper.md](docs/developper.md).
+
+**README**
+- Nouveau bloc repliable « Installer une version téléchargée sur GitHub » (« Install a version downloaded from
+  GitHub ») à la fin de la section Installer, comme dans les README de la série Knox.
+
+Tests :
+- ✅ bancs hors jeu : solo (`real`), histoire (avec le contrôle des traductions), multijoueur `--real`. Aucun
+  contrôle ne compte les triangles ni la taille des fichiers : rien à changer ;
+- ✅ formes : la forme habituelle refaite par `formes_dragon.py` redonne les 59 `.glb` du mod ; aucune couture
+  ouverte ;
+- ✅ mutations (`tests/mutations_04.py`), relancées sur la 0.7.0 : 265 sur 265 attrapées ;
+- ✅ contrôle du README : 0 erreur ;
+- ✅ vu en jeu (2026-12-05, solo, **sans `-debug`**) : le dragon est jugé bon par le joueur ; `console.txt` : aucune
+  erreur du mod (journal de test décoché, donc pas de durée de préchargement) ;
+- ⏳ en jeu, point par point ([docs/essais_0.7.md](docs/essais_0.7.md)) : durée du chargement, les 4 robes, selle
+  et cavalier, souffle, images 2D
+  ([docs/essais_0.7.md](docs/essais_0.7.md)).
+
 ## 0.6.2 — 2026-12-05
 
 Trois retouches de texte trouvées à la relecture du README public. Rien ne change dans le jeu.

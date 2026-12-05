@@ -44,13 +44,13 @@ description=[*]Split screen: only the first player of each computer is handled.
 description=[/list]
 description=
 description=[h2]Credits[/h2]
-description=Dragon 3D model: "Low Poly Dragon Model 3D" by bocdagla ([url=https://bocdagla.itch.io/low-poly-dragon]source[/url]), licensed under Creative Commons Attribution ([url=https://creativecommons.org/licenses/by/4.0/]CC BY 4.0[/url]). Changes: repainted, recoloured into four coats, reshaped into three builds, saddle added, baked into animation frames; the mod icon, poster and preview are renders of this modified model.
+description=Dragon 3D model: "Low Poly Dragon Model 3D" by bocdagla ([url=https://bocdagla.itch.io/low-poly-dragon]source[/url]), licensed under Creative Commons Attribution ([url=https://creativecommons.org/licenses/by/4.0/]CC BY 4.0[/url]). Changes: reworked in Blender (horns, crest, wings, tail, smoothing), repainted, recoloured into four coats, reshaped into three builds, saddle added, baked into animation frames; the mod icon, poster and preview are renders of this modified model.
 description=Everything else (code, textures, icons, sounds) made for this mod.
 description=
 description=[h2]Bugs and feedback[/h2]
 description=Please leave a comment with your game version, the mod version, your mod list and the lines around the error in [i]Zomboid/console.txt[/i]. Tick Options > Mods > Dragon Bloodline > "Test log (console.txt)" first, so the mod writes what it does. Try with this mod alone first.
 description=
-description=Version 0.6.2: small text fixes. Since 0.6.0: flying without debug mode, four more languages, the full dragon back, and no more black squares on the ground when flying high.
+description=Version 0.7.0: a better-looking dragon, reworked in Blender: longer horns, a spiked crest, scalloped wings, a spade-tipped tail, a smooth body and finer scales on all four coats. Since 0.6.0: flying without debug mode, four more languages, and no more black squares on the ground when flying high.
 description=
 description=[h2]Permissions[/h2]
 description=Please do not re-upload or repack this mod. Third-party assets keep their own licences (see Credits).

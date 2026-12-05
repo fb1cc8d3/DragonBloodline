@@ -47,14 +47,16 @@ compétence `DBL_DragonHandling` · Workshop ID : pas encore publié. Objets de 
 | `.../media/lua/client/DragonBloodline/DBL_Moodles.lua` | les moodles du dragon (0.5) : colonne d'icônes à côté de celles du joueur, bulle d'aide |
 | `.../media/ui/DragonBloodline/Moodles/<32\|48\|64\|96\|128>/` | les icônes des moodles du dragon (style « Écailles ») : fond, cadre et 11 motifs, dont la tête de chaque robe |
 | `.../media/lua/client/DragonBloodline/DBL_LoreClient.lua` | affichage des papiers de l'histoire (0.4) |
-| `make_dragon3d.py` (+ `dragon_peinture.py`, `robes_def.py`) | prend le dragon de bocdagla (`sources/`), lui donne un dépliage UV et une texture peinte (écailles, ventre, ailes veinées, poussière, ombres cuites) pour chaque robe (palettes et motifs de `robes_def.py` ; la Rouille est la peinture de la 0.3.1), lisse les normales, ajoute la selle et les mouvements de queue, fige chaque image des animations en `.glb`, écrit les scripts de modèle (un par image et par robe), les données Lua et les images 2D de secours (Rouille) |
+| `make_dragon3d.py` (+ `dragon_peinture.py`, `robes_def.py`) | prend le dragon de bocdagla (`sources/`) retravaillé dans Blender (0.7 : maillage et cartes cuites de `sources/dragon_retravaille/` ; `--origine` : le modèle tel quel, comme en 0.6.2), lui donne un dépliage UV et une texture peinte 2048 × 1024 (écailles, ventre, ailes veinées, poussière, ombres et relief cuits) pour chaque robe (palettes et motifs de `robes_def.py`), lisse les normales, ajoute la selle et les mouvements de queue, fige chaque image des animations en `.glb`, écrit les scripts de modèle (un par image et par robe), les données Lua et les images 2D de secours (Rouille) |
 | `make_fire.py` | textures du feu |
 | `make_assets.py` | sons, icône du trait, icône et affiche du mod, ombre |
 | `docs/outils/formes_dragon.py` | les formes des robes (0.4.3) : massif, élancé, vieux bélier (maillages, selle refaite, données, images 2D), preuve que la forme actuelle reste identique, contrôle, rendus du README |
+| `docs/outils/beau/` | le dragon retravaillé (0.7, voir [modele3d.md](modele3d.md)) : `fabriquer.py` lance les étapes Blender (`blender_silhouette.py`, `blender_lisse.py`, `blender_cuisson.py`) et écrit `sources/dragon_retravaille/` ; `beau.py` : la page de comparaison des versions A à D et les rendus de contrôle du mod (`mod`) |
 | `docs/outils/robes/` | étude des robes (0.4.2, [recherche 13](recherche/13_robes.md)) : les 12 versions (`robes_versions.py`), peinture et contrôle (`robes.py`), rendus sur fond neutre (`rendu.py`, `robes_planches.py`), démonstration de forme (`forme.py`), image du README (`image_readme.py`, `planche.swift`) ; fichiers écrits dans `$DBL_ROBES_WORK` (sinon un dossier temporaire) |
 | `docs/outils/icones/` | icônes de la 0.4 : `style_c.py` (objets, style « Marque du Creux »), `style_a.py` (métier, tête grise) et les deux autres styles proposés |
 | `docs/outils/ui/` | interface de la 0.5 (Swift) : maquettes de la fiche et des jauges (`main.swift`), icônes des moodles dans les trois styles proposés (`icones_main/`), images du README sur fond neutre (`readme_main/`) |
 | `sources/bocdagla_low_poly_dragon/` | le modèle d'origine et sa licence |
+| `sources/dragon_retravaille/` | le dragon retravaillé (0.7, CC BY 4.0 comme l'original) : `maillage.json` (sommets, faces, poids, rôle des faces) et les cartes cuites de sa texture (`cuisson_ombre.png`, `cuisson_relief.png`, `cuisson.json`), faits par `docs/outils/beau/fabriquer.py` |
 | `tests/sim_dbl.lua` | banc d'essai hors jeu (solo) : simule le jeu et déroule les scénarios |
 | `tests/sim_mp.lua` (+ `tests/mp/`) | banc d'essai hors jeu multijoueur : un serveur et plusieurs joueurs, chacun dans son propre Lua, reliés par un faux réseau qui suit les règles du jeu (voir `tests/mp/LISEZMOI.md`) |
 | `tests/sim_lore.lua` | banc d'essai de l'histoire (0.4) : scripts des objets, traductions des 8 dossiers de langue (0.6 : mêmes clés, `Mod.json`, pas de papiers en chinois, hauteur des papiers mesurée avec les polices du jeu), « % » de Kahlua sur des nombres positifs, listes de butin vraiment tirées, lettre donnée une fois par le serveur, livres |
@@ -68,8 +70,8 @@ Installation pour le développement : `ln -s "$PWD/mod" ~/Zomboid/Workshop/Drago
 Régénérer les fichiers du mod, puis tester hors jeu :
 
 ```sh
-python3 -I make_dragon3d.py mod/Contents/mods/DragonBloodline/42 .   # 4 robes (≈ 1 min) ; puis les formes et l'allègement (plus bas)
-git diff --stat -- mod/Contents/mods/DragonBloodline/42/media/textures/DragonBloodline/DBL_Dragon.png   # rien : la Rouille ne change pas
+python3 -I -B docs/outils/beau/fabriquer.py . tout   # seulement si le dragon retravaillé change (Blender 5.3 dans le PATH ou BLENDER=…)
+python3 -I make_dragon3d.py mod/Contents/mods/DragonBloodline/42 .   # 4 robes (≈ 1 min 50) ; puis les formes (plus bas)
 python3 -I make_fire.py mod/Contents/mods/DragonBloodline/42
 python3 -I make_assets.py mod/Contents/mods/DragonBloodline mod
 python3 -I -B docs/outils/icones/style_c.py <dossier>   # puis copier les Item_DBL_*.png dans media/textures/
@@ -100,16 +102,18 @@ locales de textures du jeu, qui ne vont jamais dans le dépôt non plus.
 
 Les robes (0.4.2) : une robe = une palette (et un motif) dans `robes_def.py`, une ligne de `ROBES_JEU` (lettre, palette,
 nom de texture) et une ligne de `Robes.LIST` dans `DBL_Robes.lua` (chance et caractéristiques) ; `make_dragon3d.py`
-peint la texture, écrit les scripts de modèle de la robe (un par image) et son suffixe (`robeModels` de `DBL_ModelData.lua`). La
-texture de la Rouille doit rester identique octet pour octet (contrôle ci-dessus, ou `cmp` avec la version
-précédente).
+peint la texture, écrit les scripts de modèle de la robe (un par image) et son suffixe (`robeModels` de `DBL_ModelData.lua`). Une
+robe ajoutée ne change pas les fichiers des autres robes (`cmp` avec la version précédente). La 0.7 a repeint les
+quatre robes sur le dragon retravaillé ; `make_dragon3d.py <sortie> . --origine` redonne encore les fichiers de la
+0.6.2 octet pour octet.
 
 Les formes (0.4.3) sont faites par `docs/outils/formes_dragon.py` (Python standard ; il n'utilise que
-`make_dragon3d.py`, `dragon_peinture.py` et le modèle de `sources/`) ; les textures des robes doivent être faites avant
-(`make_dragon3d.py`) :
+`make_dragon3d.py`, `dragon_peinture.py` et les modèles de `sources/`) ; les textures des robes doivent être faites
+avant (`make_dragon3d.py`). Depuis la 0.7, chaque forme part du dragon retravaillé et garde ses cornes de la 0.6
+(longueurs ramenées corne par corne) et la crête de piques :
 
 ```sh
-python3 -I -B docs/outils/formes_dragon.py . <sortie> generer      # massif elance belier (≈ 1 min 15 sur 8 cœurs)
+python3 -I -B docs/outils/formes_dragon.py . <sortie> generer      # massif elance belier (≈ 2 min 10 sur 8 cœurs)
 python3 -I -B docs/outils/formes_dragon.py . <sortie> verifier     # preuve, avant l'allègement : la forme actuelle redonne les 59 .glb du mod
 python3 -I -B docs/outils/formes_dragon.py . <sortie> controle     # trous, triangles retournés, croisements
 python3 -I -B docs/outils/formes_dragon.py . <sortie> rendus       # images du README (formes_4_vol.png, formes_4_sol.png)

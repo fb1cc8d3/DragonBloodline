@@ -2,15 +2,17 @@
 
 Le détail de chaque version (ce qui a changé, ce qui a été vu, ✅ / ❌ / ⏳) est dans le
 [CHANGELOG](../CHANGELOG.md). La liste à cocher des prochains essais en jeu est dans
-[essais_0.6.md](essais_0.6.md). Ce document résume l'état des essais et reprend la partie « Tests en jeu » de
+[essais_0.7.md](essais_0.7.md) (le nouveau dragon) et [essais_0.6.md](essais_0.6.md). Ce document résume l'état des essais et reprend la partie « Tests en jeu » de
 l'ancien README.
 
-## État de la version 0.6.2
+## État de la version 0.7.0
 
 - **Solo** : testé en jeu jusqu'à la 0.5.3 (42.22.2, avec le mode debug). La 0.6.0 a été essayée en jeu **sans
   `-debug`** le 2026-12-04 (souffle, endurance, dragon nerveux près des zombies : ✅ ; taches noires au sol en vol
-  haut et dragon allégé trop anguleux : ❌, corrigés en 0.6.1). Les 0.6.1 et 0.6.2 n'ont pas encore été vues en jeu ⏳ (la 0.6.2 ne change que des textes).
-- **Hors jeu** : la 0.6.2 passe les bancs d'essai (solo `real`, histoire, multijoueur `--real`) et attrape les 265
+  haut et dragon allégé trop anguleux : ❌, corrigés en 0.6.1). La 0.7.0 a été essayée en jeu **sans
+  `-debug`** le 2026-12-05 : le nouveau dragon est jugé bon, aucune erreur du mod dans `console.txt` ✅ ; le détail
+  point par point reste à faire ⏳ ([essais_0.7.md](essais_0.7.md)).
+- **Hors jeu** : la 0.7.0 passe les bancs d'essai (solo `real`, histoire, multijoueur `--real`) et attrape les 265
   mutations sur 265 (`tests/mutations_04.py`) ; le contrôle des traductions (8 dossiers de langue) ne trouve aucune
   erreur.
 - **Multijoueur** : écrit pour les serveurs dédiés et les parties hébergées, vérifié par le banc hors jeu qui sépare

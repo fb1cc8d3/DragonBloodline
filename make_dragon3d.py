@@ -2,11 +2,19 @@
 
 Usage (Python standard, sans dépendance) :
     python3 -I make_dragon3d.py <dossier .../Contents/mods/DragonBloodline/42> [dossier d'aperçu] [--palette NOM]
-                                [--texture-v-inverse]
+                                [--texture-v-inverse] [--origine]
 
 NOM : rouge (par défaut : rouille et sang séché), origine, alt1, alt2, alt3 (couleurs tirées des palettes
 d'origine du modèle, ternies). --texture-v-inverse : écrit la texture retournée de haut en bas (secours, si
 le jeu lisait les UV dans l'autre sens : dragon aux couleurs mélangées).
+
+Depuis la 0.7, le maillage est celui du dragon retravaillé dans Blender (sources/dragon_retravaille/maillage.json,
+fait par docs/outils/beau/fabriquer.py depuis le modèle de sources/) : cornes plus longues, crête de piques sur le
+cou et la queue, festons au bord des ailes, fer de lance au bout de la queue, puis lissé (une subdivision
+Catmull-Clark, la moitié des triangles gardée) ; mêmes os, mêmes animations, mêmes poids. Sa texture est peinte
+deux fois plus fine (2048 x 1024) et reçoit la lumière douce, l'occlusion et le relief des écailles cuits par
+Blender (sources/dragon_retravaille/cuisson_*.png : des cartes, lues ici sans Blender). --origine : le modèle de
+bocdagla tel quel et la texture 1024 x 512 de la 0.6 (occlusion calculée ici) : refait la 0.6.2 octet pour octet.
 
 Le jeu sait dessiner un objet en 3D n'importe où dans le monde (Render3DItem), mais seulement un objet
 SANS squelette. Ce script prend donc le dragon animé (squelette de 76 os, 6 animations), joue 5 de ses
@@ -22,7 +30,7 @@ dessin animé (flipbook). En chemin :
 
 Sorties (dans le dossier 42/) :
   media/models_X/DragonBloodline/DBLF_<anim>_<NN>.glb    une image = un modèle 3D immobile
-  media/textures/DragonBloodline/DBL_Dragon.png          la texture de la Rouille des collines (1024 x 512, atlas)
+  media/textures/DragonBloodline/DBL_Dragon.png          la texture de la Rouille des collines (2048 x 1024, atlas)
   media/textures/DragonBloodline/DBL_Dragon_<R>.png      les textures des autres robes (0.4.2 : N, G, P ; robes_def.py)
   media/textures/Item_DBL_Dragon.png                     icône des objets cachés (diagnostic)
   media/scripts/DragonBloodline/DBL_Models3D.txt         un « model » par image et par robe (même maillage, autre texture)
@@ -40,7 +48,7 @@ Repères (voir docs/modele3d.md, établis dans le code du jeu) :
     (vers le sud) ; donc rot = cap du dragon en degrés (atan2(dy, dx)), ramené entre 0 et 360.
 
 Le fichier source est une donnée : il est lu (JSON + tableaux de nombres), jamais exécuté."""
-import json, math, os, re, struct, sys, zlib
+import copy, hashlib, json, math, os, re, struct, sys, zlib
 from collections import defaultdict
 from multiprocessing import Pool
 
@@ -51,6 +59,12 @@ import robes_def as RD  # noqa: E402
 
 SRC_DIR = os.path.join(HERE, "sources", "bocdagla_low_poly_dragon")
 SRC_GLB = os.path.join(SRC_DIR, "Dragon2.glb")
+# le dragon retravaillé dans Blender (0.7) : maillage (pose de liaison, os et poids) et cartes cuites de sa texture,
+# faits par docs/outils/beau/fabriquer.py ; rien de Blender n'est nécessaire ici
+RETOUCHE_DIR = os.path.join(HERE, "sources", "dragon_retravaille")
+RETOUCHE_MESH = os.path.join(RETOUCHE_DIR, "maillage.json")
+RETOUCHE_BAKE = os.path.join(RETOUCHE_DIR, "cuisson.json")
+TEX_K = 2                # texture du dragon retravaillé : 2 fois plus fine que l'atlas (2048 x 1024)
 
 MODULE = "DragonBloodline"
 LEVEL = 2.44949          # une hauteur d'étage, en cases (Core.DoPushIsoStuff : z * 2.4494900703430176)
@@ -65,7 +79,8 @@ SMOOTH_DEG = {"peau": 80.0, "wingbone": 70.0, "membrane": 30.0, "horn": 45.0, "c
 # pour + 1 371 triangles et des .glb 25 % plus lourds (15,3 Mo au lieu de 12,3).
 TESS_PARTS = set()
 TESS_ALPHA = 0.75
-# texture peinte : taille, marge autour des îlots, densité relative de pixels par groupe
+# texture peinte : taille de l'atlas (celle de la texture de la 0.6 ; × TEX_K pour le dragon retravaillé), marge
+# autour des îlots, densité relative de pixels par groupe
 TEX_W, TEX_H = 1024, 512
 UV_PAD = 4
 UV_DENSITY = {"peau": 1.0, "wingbone": 0.9, "membrane": 0.8, "horn": 1.4, "claw": 1.0, "eye": 2.0,
@@ -408,6 +423,38 @@ class Dragon:
         return [mat_mul(W[j], self.ibm[k]) for k, j in enumerate(self.skin_joints)]
 
 
+def retouched_dragon(d, data):
+    """Le dragon retravaillé dans Blender : mêmes os et mêmes animations que d (le modèle de bocdagla) ; sommets
+    (pose de liaison, repère du fichier source), faces, poids (4 os au plus, normalisés) et rôle / pièce de chaque
+    face venus du maillage data (sources/dragon_retravaille/maillage.json). classify_faces lit d.override."""
+    nd = copy.copy(d)
+    jindex = {n: k for k, n in enumerate(d.jname)}
+    nd.pos = [tuple(v) for v in data["verts"]]
+    nd.faces = [tuple(f) for f in data["faces"]]
+    J, Wt = [], []
+    for g in data["groups"]:
+        best = sorted(((jindex[n], float(w)) for n, w in g if w > 1e-6), key=lambda t: (-t[1], t[0]))[:4]
+        if not best:
+            raise ValueError("maillage retravaillé : sommet sans os")
+        tot = sum(w for _, w in best)
+        J.append(tuple(j for j, _ in best) + (0,) * (4 - len(best)))
+        Wt.append(tuple(w / tot for _, w in best) + (0.0,) * (4 - len(best)))
+    nd.joints, nd.weights = J, Wt
+    nd.uv = [(0.0, 0.0)] * len(nd.pos)          # pas de palette 4 x 4 : les rôles viennent de Blender
+    nd.nrm = [(0.0, 1.0, 0.0)] * len(nd.pos)    # normales recalculées par Rig.build_mesh
+    nd.override = (list(data["slot"]), list(data["part"]))
+    return nd
+
+
+def load_dragon(origine=False):
+    """Le dragon du mod : le retravaillé (0.7) ; origine=True : le modèle de bocdagla tel quel (0.6)."""
+    d = Dragon(SRC_GLB)
+    if origine:
+        return d
+    with open(RETOUCHE_MESH) as fh:
+        return retouched_dragon(d, json.load(fh))
+
+
 def blend(jm, joints, weights):
     """Matrice de peau d'un sommet : somme pondérée des matrices des os."""
     m = [0.0] * 16
@@ -496,13 +543,34 @@ def part_of(name):
     return "torso"
 
 
+def skin_slot(p, n):
+    """Rôle d'une face de peau (hors aile) : ventre doré dessous, dos plus sombre dessus, corps sinon."""
+    if p in ("torso", "neck", "tail", "head", "wingroot") and n[1] < -0.45:
+        return "belly"
+    if p in ("torso", "neck", "tail") and n[1] > 0.7:
+        return "dorsal"
+    return "body"
+
+
 def classify_faces(d, rest_pos):
     """Rôle (couleur) de chaque face : d'après la case de la palette d'origine, l'os principal et
-    l'orientation de la face dans la pose de repos (ventre doré dessous, dos plus sombre)."""
+    l'orientation de la face dans la pose de repos (ventre doré dessous, dos plus sombre).
+    Dragon retravaillé (d.override) : rôle et pièce de chaque face venus de Blender ; la peau (corps, ventre, dos)
+    est reclassée par l'orientation de la face, avec la même règle."""
     dom = []
     for jj, ww in zip(d.joints, d.weights):
         k = max(range(4), key=lambda i: ww[i])
         dom.append(d.jname[jj[k]])
+    ov = getattr(d, "override", None)
+    if ov is not None:
+        slots, parts = [], []
+        for f, s, p in zip(d.faces, ov[0], ov[1]):
+            if s in ("body", "belly", "dorsal") and p != "wing":
+                a, b, c = (rest_pos[i] for i in f)
+                s = skin_slot(p, norm(cross(vsub(b, a), vsub(c, a))))
+            slots.append(SLOT[s])
+            parts.append(p)
+        return slots, parts, dom
     slots, parts = [], []
     for f in d.faces:
         names = [dom[i] for i in f]
@@ -1341,6 +1409,69 @@ class Skin:
         self.tex, self.uv = tex, uv
 
 
+# ---------------------------------------------------------------- texture du dragon retravaillé (0.7)
+def atlas_fingerprint(rig):
+    """Empreinte de l'atlas (UV, faces, rôles) : les cartes cuites par Blender ne valent que pour cet atlas."""
+    h = hashlib.sha256()
+    h.update(json.dumps([[round(u, 6), round(v, 6)] for u, v in rig.uv], separators=(",", ":")).encode())
+    h.update(json.dumps([list(f) for f in rig.faces], separators=(",", ":")).encode())
+    h.update(json.dumps(list(rig.face_slots), separators=(",", ":")).encode())
+    return h.hexdigest()
+
+
+def scaled_paint(rig, k):
+    """rig.paint pour une texture k fois plus fine que l'atlas (mêmes UV normalisées, pixels × k)."""
+    pt = dict(rig.paint)
+    pt["duv"] = {fi: tuple((u * k, v * k) for u, v in t) for fi, t in rig.paint["duv"].items()}
+    pt["suv"] = {fi: tuple((u * k, v * k) for u, v in t) for fi, t in rig.paint["suv"].items()}
+    return pt
+
+
+def baked_light(rig, prep, bake_json=RETOUCHE_BAKE):
+    """Facteur de lumière (R, V, B) de chaque pixel peint (prep = prepare_texture(..., occlusion=False)), avec les
+    cartes cuites par Blender (docs/outils/beau/blender_cuisson.py) et sa formule :
+      ciel E0 = a + 2/3 b n_haut (b moins fort sur les ailes : on voit leurs deux faces), borné ;
+      ao = part du ciel vue (carte « ombre ») -> teinte(ao) = 0,45 + 0,55 ao^1,2, ombres un peu plus chaudes
+      (comme l'occlusion de dragon_peinture.py) ; relief des écailles (carte « relief »), borné.
+    Facteur = E0 × teinte(ao) × relief."""
+    with open(bake_json) as fh:
+        info = json.load(fh)
+    if info["atlas"] != atlas_fingerprint(rig):
+        sys.exit("cartes cuites faites pour un autre atlas : refaire la cuisson "
+                 "(python3 -I -B docs/outils/beau/fabriquer.py . cuisson)")
+    W, H = prep["W"], prep["H"]
+    maps = {}
+    for key in ("ombre", "relief"):
+        w, h, px = read_png(os.path.join(os.path.dirname(bake_json), info["cartes"][key]))
+        if (w, h) != (W, H):
+            sys.exit(f"carte cuite « {key} » : {w} x {h} au lieu de {W} x {H}")
+        maps[key] = px[0::4]
+    f = info["formule"]
+    a, b, bw = f["ciel_a"], f["ciel_b"], f["ciel_b_ailes"]
+    e0min, e0max, rmin, rmax = f["e0_min"], f["e0_max"], f["relief_min"], f["relief_max"]
+    ombre, relief = maps["ombre"], maps["relief"]
+    ny, wing = prep["ny"], prep["wing"]
+    out = []
+    for k, i in enumerate(prep["idx"]):
+        e0 = a + 2.0 / 3.0 * (bw if wing[k] else b) * ny[k]
+        e0 = e0min if e0 < e0min else (e0max if e0 > e0max else e0)
+        ao = ombre[i] / 255.0
+        g = e0 * (0.45 + 0.55 * ao ** 1.2) * (rmin + (rmax - rmin) * relief[i] / 255.0)
+        out.append((g, g * (0.93 + 0.07 * ao), g * (0.88 + 0.12 * ao)))
+    return out
+
+
+def lit_texture(rgb, prep, light):
+    """Texture peinte (sans occlusion) × lumière cuite, pixel par pixel ; le fond (hors îlots) ne change pas."""
+    out = bytearray(rgb)
+    for (fr, fg, fb), i in zip(light, prep["idx"]):
+        o = i * 3
+        out[o] = min(255, int(rgb[o] * fr + 0.5))
+        out[o + 1] = min(255, int(rgb[o + 1] * fg + 0.5))
+        out[o + 2] = min(255, int(rgb[o + 2] * fb + 0.5))
+    return out
+
+
 # Lumière des objets 3D posés dans le monde (ItemModelRenderer, vérifié dans le code du jeu 42) :
 # ambiance = 0,4 x lumière de la case ; une lumière = 0,375 x lumière de la case, venant du vecteur
 # (0, 5, -2) tourné avec le modèle (d'en haut, un peu du côté gauche du dragon) ; basicEffect.frag :
@@ -1772,8 +1903,10 @@ def preview_sheet(path, frames_by_anim, faces, slots, cols, pool):
 
 
 # ---------------------------------------------------------------- tout générer
-def build_all():
-    d = Dragon(SRC_GLB)
+def build_all(origine=False):
+    """Le dragon du mod (retravaillé ; origine=True : celui de bocdagla tel quel), son maillage final et ses 59
+    images au repère du jeu."""
+    d = load_dragon(origine)
     rig = Rig(d)
     raw, info = build_frames(d, rig)
     frames, ref = normalise(rig, raw)
@@ -1784,7 +1917,8 @@ def main():
     args = [a for a in sys.argv[1:]]
     palette = "rouge"
     flip_v = "--texture-v-inverse" in args      # secours si le jeu lisait les UV à l'envers (voir docs/modele3d.md)
-    args = [a for a in args if a != "--texture-v-inverse"]
+    origine = "--origine" in args               # le modèle de bocdagla tel quel et la texture de la 0.6
+    args = [a for a in args if a not in ("--texture-v-inverse", "--origine")]
     if "--palette" in args:
         i = args.index("--palette")
         palette = args[i + 1]
@@ -1801,7 +1935,7 @@ def main():
     for p in (mdir, tdir, sdir, ldir):
         os.makedirs(p, exist_ok=True)
 
-    d, rig, frames_by_anim, info = build_all()
+    d, rig, frames_by_anim, info = build_all(origine)
     faces = rig.faces
     slots = rig.face_slots
     uv = rig.uv
@@ -1820,23 +1954,33 @@ def main():
         if re.match(r"^DBLF_.*\.glb$", fn) and fn not in keep:
             os.remove(os.path.join(mdir, fn))
 
-    # 2. textures peintes (atlas) : une par robe. L'atlas et l'occlusion se préparent une fois (le plus long),
-    #    puis chaque robe est peinte (robes_def.py). La Rouille (R) garde la palette de --palette (par défaut la
-    #    rouille de la 0.3.1 : même texture, octet pour octet) et le nom DBL_Dragon.png.
-    prep = P.prepare_texture(rig.paint, TEX_W, TEX_H, UV_PAD)
+    # 2. textures peintes (atlas) : une par robe. L'atlas (et l'occlusion, pour --origine) se prépare une fois (le
+    #    plus long), puis chaque robe est peinte (robes_def.py). La Rouille (R) garde la palette de --palette (par
+    #    défaut la rouille de la 0.3.1) et le nom DBL_Dragon.png. Dragon retravaillé : texture 2 fois plus fine,
+    #    peinte sans occlusion, puis multipliée par la lumière cuite par Blender (mêmes cartes pour les 4 robes).
+    if origine:
+        TW, TH, pt = TEX_W, TEX_H, rig.paint
+        prep = P.prepare_texture(pt, TW, TH, UV_PAD)
+        light = None
+    else:
+        TW, TH, pt = TEX_W * TEX_K, TEX_H * TEX_K, scaled_paint(rig, TEX_K)
+        prep = P.prepare_texture(pt, TW, TH, UV_PAD * TEX_K, occlusion=False)
+        light = baked_light(rig, prep)
     robes = []
     rgb = None
     for letter, rid, tname in RD.ROBES_JEU:
         pal = paint_palette(palette) if letter == "R" else RD.palette(rid)
-        out = P.paint_texture(rig.paint, prep, pal)
+        out = P.paint_texture(pt, prep, pal)
+        if light is not None:
+            out = lit_texture(out, prep, light)
         if letter == "R":
             rgb = out
         tex_rgb = out
         if flip_v:
-            tex_rgb = b"".join(out[(TEX_H - 1 - y) * TEX_W * 3:(TEX_H - y) * TEX_W * 3] for y in range(TEX_H))
-        P.write_png_rgb(os.path.join(tdir, tname + ".png"), TEX_W, TEX_H, tex_rgb)
+            tex_rgb = b"".join(out[(TH - 1 - y) * TW * 3:(TH - y) * TW * 3] for y in range(TH))
+        P.write_png_rgb(os.path.join(tdir, tname + ".png"), TW, TH, tex_rgb)
         robes.append((letter, tname))
-    cols = Skin(Texture(TEX_W, TEX_H, rgb), uv)
+    cols = Skin(Texture(TW, TH, rgb), uv)
 
     # 3. scripts et données Lua
     write_text(os.path.join(sdir, "DBL_Models3D.txt"), model_scripts(order, robes))
@@ -1882,8 +2026,9 @@ def main():
     sizes = [len(rig.vsrc), len(faces)]
     tsize = os.path.getsize(os.path.join(tdir, "DBL_Dragon.png"))
     print(f"{len(order)} images 3D ({sizes[0]} sommets, {sizes[1]} triangles chacune, dont selle "
-          f"{rig.n_saddle_verts} sommets), {total / 1e6:.2f} Mo de .glb ; texture {TEX_W} x {TEX_H} "
-          f"({tsize / 1e3:.0f} Ko, {rig.n_charts} îlots, {rig.uv_scale / rig.S:.0f} pixels par case sur la peau), "
+          f"{rig.n_saddle_verts} sommets), {total / 1e6:.2f} Mo de .glb ; texture {TW} x {TH} "
+          f"({tsize / 1e3:.0f} Ko, {rig.n_charts} îlots, {rig.uv_scale * TW / TEX_W / rig.S:.0f} pixels par case sur "
+          f"la peau), "
           f"{len(robes)} robes ; "
           f"{len(jobs)} images 2D ; selle au repos {contract_point(idle0.saddle)[2]:.3f} étage ; "
           f"échelle {rig.S:.4f} case/unité")
