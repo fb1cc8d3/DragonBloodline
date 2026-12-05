@@ -9,7 +9,7 @@
     "Sandbox_DragonBloodline_AttackDamage": "Dragon damage",
     "Sandbox_DragonBloodline_AttackDamage_tooltip": "Multiplies the wounds from dragon claws and fire. 0 = no wounds, 1 = normal.",
     "Sandbox_DragonBloodline_RidersAreSafe": "Dragon riders are spared",
-    "Sandbox_DragonBloodline_RidersAreSafe_tooltip": "Dragons never attack characters with the Dragon Rider Bloodline trait.",
+    "Sandbox_DragonBloodline_RidersAreSafe_tooltip": "Dragons never attack characters with the Shown at the Hollow trait, given by the Dragon Rider occupation.",
     "Sandbox_DragonBloodline_FlightSpeed": "Flight speed",
     "Sandbox_DragonBloodline_FlightSpeed_tooltip": "Multiplies the speed of a ridden dragon. 1 = about 7 tiles per second (12.6 with the run key) at Dragon Handling levels 6 to 9; x 0.7 at levels 0 to 2 (no running in flight), x 0.85 at levels 3 to 5, x 1.1 at level 10. In multiplayer, 15 tiles per second at most.",
     "Sandbox_DragonBloodline_BreathBurns": "Fire breath burns buildings and trees",

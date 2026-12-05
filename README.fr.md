@@ -13,7 +13,7 @@ métier **Dragonnier** et ils vous épargnent : vous avez **votre propre dragon*
 des toits et faites cracher du feu sur les morts. Nourrissez-le, caressez-le, volez ensemble : votre lien et votre
 compétence **Dressage de dragon** débloquent ce qu'il sait faire.
 
-Version **0.6.1** · Build 42.22+ · solo et multijoueur · 6 langues · Mod ID `DragonBloodline` · Workshop : bientôt
+Version **0.6.2** · Build 42.22+ · solo et multijoueur · 6 langues · Mod ID `DragonBloodline` · Workshop : bientôt
 
 ## En 30 secondes
 
@@ -354,7 +354,7 @@ Tous les lieux, la chance de chaque meuble et les coordonnées : [docs/ou-trouve
   publié). Laissez `AntiCheatNoClip` désactivé (le défaut).
 - **Un Dragonnier qui se déconnecte en vol** : avec un passager, le dragon se pose à la verticale et le passager
   descend sans dégâts ; sans passager, il rentre au nid.
-- **État (0.6.1)** : vérifié hors jeu par un banc d'essai multijoueur ; jamais essayé en jeu, pas même dans une partie
+- **État (0.6.2)** : vérifié hors jeu par un banc d'essai multijoueur ; jamais essayé en jeu, pas même dans une partie
   hébergée.
 
 <details><summary>Pour l'administrateur du serveur</summary>
@@ -406,7 +406,6 @@ Le détail, avec le code du jeu vérifié pour chaque point : [docs/technique.md
 | Écran partagé | seul le premier joueur de chaque ordinateur est géré |
 | ⚠️ Retirer le mod d'une partie avec le trait | le jeu ne chargerait probablement plus ce personnage : faites d'abord une copie |
 | Contrôle de vitesse du serveur | il laisse encore une marge (un tricheur pourrait voler à environ 20 cases/s) ; il sera resserré après un essai à deux |
-| Info-bulle de *Les dragonniers sont épargnés* | elle parle encore de « la lignée des dragonniers », l'ancien nom du trait : il s'agit de *Présenté au Creux* |
 | Poids du mod | environ 53 Mo : quatre formes de 59 images 3D détaillées chacune |
 
 <details><summary>Pas encore vus en jeu</summary>

@@ -2,6 +2,27 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.6.2 — 2026-12-05
+
+Trois retouches de texte trouvées à la relecture du README public. Rien ne change dans le jeu.
+
+- **Info-bulle de l'option « Les dragonniers sont épargnés »**, dans les 8 dossiers de langue : elle parlait encore
+  de l'ancien nom du trait (« la lignée des dragonniers », « the Dragon Rider Bloodline trait »). Elle nomme
+  maintenant le trait **Présenté au Creux** et le métier **Dragonnier**, avec les mots du jeu dans chaque langue
+  (trait, rasgo, traço, черта, 特质). C'est bien ce trait que l'option teste (`DBL.isRider`, `DBL_Core.lua`).
+- **`DBL_LoreLoot.lua`** : un commentaire contenait un chemin de l'ordinateur de l'auteur. Il renvoie maintenant à
+  `docs/ou-trouver.md`.
+- **Page Workshop (`mod/workshop.txt`)** : le dragon mange la viande crue **ou cuite** (`DBL_Needs.lua`,
+  `Needs.MEAT_TYPES`), pas seulement crue ; la ligne de version parle de la 0.6.2.
+
+Tests :
+- ✅ bancs hors jeu : solo (`real`), histoire (avec le contrôle des traductions), multijoueur `--real` ;
+- ✅ mutations (`tests/mutations_04.py`) : aucune ne touche les fichiers changés (traductions, `DBL_LoreLoot.lua`,
+  `workshop.txt`, `mod.info`) ;
+- ✅ contrôle du README : 0 erreur ;
+- ⏳ en jeu : l'info-bulle, sur la page d'options « Lignée du dragon » d'une nouvelle partie
+  ([docs/essais_0.6.md](docs/essais_0.6.md)).
+
 ## 0.6.1 — 2026-12-04
 
 Le dragon complet revient, et les taches noires sur le sol en vol haut disparaissent.

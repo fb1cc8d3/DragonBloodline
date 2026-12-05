@@ -9,7 +9,7 @@
     "Sandbox_DragonBloodline_AttackDamage": "Daño de los dragones",
     "Sandbox_DragonBloodline_AttackDamage_tooltip": "Multiplica las heridas de las garras y el fuego de los dragones. 0 = sin heridas, 1 = normal.",
     "Sandbox_DragonBloodline_RidersAreSafe": "Jinetes de dragón a salvo",
-    "Sandbox_DragonBloodline_RidersAreSafe_tooltip": "Los dragones nunca atacan a los personajes del linaje de los jinetes de dragón.",
+    "Sandbox_DragonBloodline_RidersAreSafe_tooltip": "Los dragones nunca atacan a los personajes con el rasgo Presentado en la Hondonada, que da la profesión Jinete de dragón.",
     "Sandbox_DragonBloodline_FlightSpeed": "Velocidad de vuelo",
     "Sandbox_DragonBloodline_FlightSpeed_tooltip": "Multiplica la velocidad de un dragón montado. 1 = unas 7 casillas por segundo (12.6 con la tecla de correr) en los niveles 6 a 9 de Doma de dragones; x 0.7 en los niveles 0 a 2 (sin correr en vuelo), x 0.85 en los niveles 3 a 5, x 1.1 en el nivel 10. En multijugador, 15 casillas por segundo como máximo.",
     "Sandbox_DragonBloodline_BreathBurns": "El aliento quema edificios y árboles",

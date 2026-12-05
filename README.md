@@ -12,7 +12,7 @@ profession and they spare you: you get **your own dragon**, which you whistle fo
 breathe fire on the dead. Feed it, pet it and fly together: your bond and your **Dragon Handling** skill unlock what
 it can do.
 
-Version **0.6.1** · Build 42.22+ · single player and multiplayer · 6 languages · Mod ID `DragonBloodline` · Workshop: coming soon
+Version **0.6.2** · Build 42.22+ · single player and multiplayer · 6 languages · Mod ID `DragonBloodline` · Workshop: coming soon
 
 ## In 30 seconds
 
@@ -346,7 +346,7 @@ Every place, the odds of each container and coordinates (in French): [docs/ou-tr
   published). Keep `AntiCheatNoClip` disabled (the default).
 - **A rider who disconnects in flight**: with a passenger, the dragon lands straight down and the passenger gets off
   unharmed; without one, it flies home.
-- **Status (0.6.1)**: checked off-game by a multiplayer test bench; never tried in game yet, not even a hosted game.
+- **Status (0.6.2)**: checked off-game by a multiplayer test bench; never tried in game yet, not even a hosted game.
 
 <details><summary>For the server admin</summary>
 
@@ -395,7 +395,6 @@ Full details, with the game code each point was checked against (in French): [do
 | Split screen | only the first player of each computer is handled |
 | ⚠️ Removing the mod from a save with the trait | the game would probably fail to load that character: back up first |
 | Speed check of the server | still leaves a margin (a cheater could fly at about 20 tiles/s); to be tightened after a two-player test |
-| Tooltip of *Dragon riders are spared* | still names the old trait, "Dragon Rider Bloodline": it means *Shown at the Hollow* |
 | Mod size | about 53 MB: four builds of 59 detailed 3D frames each |
 
 <details><summary>Not yet seen in game</summary>

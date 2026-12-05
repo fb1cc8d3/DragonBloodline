@@ -21,6 +21,8 @@ Avant :
 - [ ] Options > Mods > Lignée du dragon : coche **« Journal de test (console.txt) »**, pour que le mod écrive ce
       qu'il fait (sans cette case et sans debug, il n'écrit que ses erreurs).
 - [ ] Nouvelle partie, nouveau personnage.
+- [ ] Options de la partie > page **Lignée du dragon** : l'info-bulle de « Les dragonniers sont épargnés » parle du
+      trait **Présenté au Creux** et du métier **Dragonnier** (0.6.2).
 
 À la création du personnage :
 - [ ] Le métier **Dragonnier** est dans la liste, avec son icône (tête de dragon grise) et sa description.

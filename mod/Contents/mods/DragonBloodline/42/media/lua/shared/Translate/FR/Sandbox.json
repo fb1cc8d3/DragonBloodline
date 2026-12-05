@@ -9,7 +9,7 @@
     "Sandbox_DragonBloodline_AttackDamage": "Blessures des dragons",
     "Sandbox_DragonBloodline_AttackDamage_tooltip": "Multiplie les blessures des griffes et du feu des dragons. 0 = aucune blessure, 1 = normal.",
     "Sandbox_DragonBloodline_RidersAreSafe": "Les dragonniers sont épargnés",
-    "Sandbox_DragonBloodline_RidersAreSafe_tooltip": "Les dragons n'attaquent jamais les personnages de la lignée des dragonniers.",
+    "Sandbox_DragonBloodline_RidersAreSafe_tooltip": "Les dragons n'attaquent jamais les personnages qui ont le trait Présenté au Creux, donné par le métier Dragonnier.",
     "Sandbox_DragonBloodline_FlightSpeed": "Vitesse de vol",
     "Sandbox_DragonBloodline_FlightSpeed_tooltip": "Multiplie la vitesse d'un dragon monté. 1 = environ 7 cases par seconde (12,6 avec la touche de course) aux niveaux 6 à 9 de la compétence « Dressage de dragon » ; × 0,7 aux niveaux 0 à 2 (pas de course en vol), × 0,85 aux niveaux 3 à 5, × 1,1 au niveau 10. En multijoueur, 15 cases par seconde au plus.",
     "Sandbox_DragonBloodline_BreathBurns": "Le souffle brûle bâtiments et arbres",

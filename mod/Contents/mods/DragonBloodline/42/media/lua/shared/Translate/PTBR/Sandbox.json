@@ -9,7 +9,7 @@
     "Sandbox_DragonBloodline_AttackDamage": "Dano dos Dragões",
     "Sandbox_DragonBloodline_AttackDamage_tooltip": "Multiplica os ferimentos causados pelas garras e pelo fogo dos dragões. 0 = nenhum ferimento, 1 = normal.",
     "Sandbox_DragonBloodline_RidersAreSafe": "Cavaleiros de Dragão São Poupados",
-    "Sandbox_DragonBloodline_RidersAreSafe_tooltip": "Os dragões nunca atacam personagens da linhagem dos cavaleiros de dragão.",
+    "Sandbox_DragonBloodline_RidersAreSafe_tooltip": "Os dragões nunca atacam personagens com o traço Apresentado na Grota, dado pela profissão Cavaleiro de Dragão.",
     "Sandbox_DragonBloodline_FlightSpeed": "Velocidade de Voo",
     "Sandbox_DragonBloodline_FlightSpeed_tooltip": "Multiplica a velocidade de um dragão montado. 1 = cerca de 7 quadrados por segundo (12.6 com a tecla de correr) nos níveis 6 a 9 de Doma de Dragões; x 0.7 nos níveis 0 a 2 (sem correr em voo), x 0.85 nos níveis 3 a 5, x 1.1 no nível 10. No multijogador, no máximo 15 quadrados por segundo.",
     "Sandbox_DragonBloodline_BreathBurns": "O Sopro Queima Prédios e Árvores",

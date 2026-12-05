@@ -428,9 +428,6 @@ Les problèmes qu'un joueur peut rencontrer sont résumés dans la section « Li
 
 - ⚠️ **Retirer le mod** d'une partie où un personnage a le trait : le jeu ne chargerait probablement plus ce
   personnage (voir [Compatibilité](#compatibilité)). Faites d'abord une copie de la sauvegarde.
-- ⚠️ **Info-bulle de l'option « Les dragonniers sont épargnés »** : elle parle encore de l'ancien nom du trait
-  (« la lignée des dragonniers » ; en anglais « the Dragon Rider Bloodline trait ») ; il s'agit de *Présenté au
-  Creux*. Texte du mod à corriger dans `Sandbox.json` (signalé, pas corrigé dans cette refonte de la documentation).
 - **Pas encore vu en jeu** ⏳ (liste à cocher : [essais_0.6.md](essais_0.6.md) ; ce qui a été vu : [essais.md](essais.md)) :
   une partie entière sans mode debug (la 0.6.0 a été essayée sans debug : souffle, endurance, dragon nerveux près des
   zombies) ; le vol haut depuis la correction des cases noires (0.6.1) ; la fiche (et à la manette), la faim sur une

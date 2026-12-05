@@ -20,8 +20,8 @@ local Lore = DBL.Lore
 -- l'objet (options de partie), et un meuble fait « rolls » tirages (4 pour toutes ces listes). Pour comparer :
 -- les livres d'élevage du jeu ont un poids de 10 (vol. 1), 8 et 6 dans les librairies ; une Bible a un poids de 1
 -- sur les étagères des salons des parcs de mobile homes. Ces objets sont rares : poids de 0,05 à 2.
--- Chaque liste ci-dessous est vraiment tirée par des pièces de la carte du jeu 42.22.2 (vérifié avec
--- ~/.claude/skills/pz-mod-docs/scripts/pz_where.py --loot ce_fichier ; détail dans le rapport de la 0.4).
+-- Chaque liste ci-dessous est vraiment tirée par des pièces de la carte du jeu 42.22.2 (vérifié avec l'outil
+-- pz_where.py de l'auteur ; pièces, villes et adresses dans docs/ou-trouver.md du dépôt).
 --
 -- L'option de partie « Objets de l'histoire dans le butin » (DragonBloodline.LoreLoot) multiplie tous ces poids
 -- (0 = jamais, 1 = normal). La Lettre de Mémé n'est pas du butin : elle est donnée au Dragonnier.

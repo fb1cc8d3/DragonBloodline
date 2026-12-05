@@ -9,7 +9,7 @@
     "Sandbox_DragonBloodline_AttackDamage": "Урон от драконов",
     "Sandbox_DragonBloodline_AttackDamage_tooltip": "Умножает раны от когтей и огня драконов. 0 = без ран, 1 = обычно.",
     "Sandbox_DragonBloodline_RidersAreSafe": "Драконьих всадников не трогают",
-    "Sandbox_DragonBloodline_RidersAreSafe_tooltip": "Драконы никогда не нападают на персонажей из рода драконьих всадников.",
+    "Sandbox_DragonBloodline_RidersAreSafe_tooltip": "Драконы никогда не нападают на персонажей с чертой «Представленный в Лощине», которую даёт профессия «Драконий всадник».",
     "Sandbox_DragonBloodline_FlightSpeed": "Скорость полёта",
     "Sandbox_DragonBloodline_FlightSpeed_tooltip": "Умножает скорость дракона под всадником. 1 = около 7 клеток в секунду (12.6 с клавишей бега) на уровнях 6-9 Объездки драконов; x 0.7 на уровнях 0-2 (без бега в полёте), x 0.85 на уровнях 3-5, x 1.1 на уровне 10. В сетевой игре не больше 15 клеток в секунду.",
     "Sandbox_DragonBloodline_BreathBurns": "Дыхание поджигает здания и деревья",

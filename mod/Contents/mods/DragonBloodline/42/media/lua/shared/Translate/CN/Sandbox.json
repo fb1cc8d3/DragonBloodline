@@ -9,7 +9,7 @@
     "Sandbox_DragonBloodline_AttackDamage": "龙的威力",
     "Sandbox_DragonBloodline_AttackDamage_tooltip": "龙爪和龙火的威力倍率. 0 = 不会挂彩, 1 = 正常.",
     "Sandbox_DragonBloodline_RidersAreSafe": "龙不碰御龙人",
-    "Sandbox_DragonBloodline_RidersAreSafe_tooltip": "龙从不动御龙人血脉的角色.",
+    "Sandbox_DragonBloodline_RidersAreSafe_tooltip": "龙从不攻击带有山坳引见特质的角色, 御龙人职业自带此特质.",
     "Sandbox_DragonBloodline_FlightSpeed": "飞行速度",
     "Sandbox_DragonBloodline_FlightSpeed_tooltip": "乘龙飞行的速度倍率. 1 = 御龙 Lv.6 到 Lv.9 大概每秒7个地块 (按住奔跑键可达12.6); Lv.0 到 Lv.2: x 0.7 (飞行中不能奔跑), Lv.3 到 Lv.5: x 0.85, Lv.10: x 1.1. 联机最多每秒15个地块.",
     "Sandbox_DragonBloodline_BreathBurns": "龙息会焚毁房屋和草木",

@@ -2,7 +2,7 @@
 
 Ce document reprend, en détail, tout ce que le [README](../README.fr.md) résume : le métier, votre dragon, ses
 robes, l'endurance et le souffle, les soins, la compétence, les menus, les touches et toutes les options. Les
-valeurs sont celles des réglages par défaut, lues dans le code du mod (version 0.6.1). Ce qui n'a pas encore été vu
+valeurs sont celles des réglages par défaut, lues dans le code du mod (version 0.6.2). Ce qui n'a pas encore été vu
 en jeu est marqué ⏳ ; la liste complète des essais est dans [essais.md](essais.md).
 
 Les phrases entre « » sont les textes affichés par le jeu, recopiés tels quels (le mod tutoie le joueur en jeu).
@@ -433,7 +433,7 @@ le mode debug ; une partie d'avant la 0.4 prend la valeur par défaut des nouvel
 | Heures entre deux passages | 4 | 0,25 à 72 | temps moyen, en heures de jeu, entre deux passages d'un même dragon sauvage |
 | Chance d'attaque (%) | 35 | 0 à 100 | chance qu'un dragon qui vous voit dehors pique sur vous ; 0 empêche aussi l'attaque d'un dragon posé |
 | Blessures des dragons | 1 | 0 à 5 | multiplie les dégâts des griffes et du feu ; à 0, les griffes vous font encore tomber |
-| Les dragonniers sont épargnés | oui | — | les dragons n'attaquent jamais un Dragonnier ⚠️ son info-bulle en jeu parle encore de l'ancien nom du trait, « la lignée des dragonniers » : il s'agit de *Présenté au Creux* |
+| Les dragonniers sont épargnés | oui | — | les dragons n'attaquent jamais un Dragonnier |
 | Vitesse de vol | 1 | 0,5 à 3 | multiplie la vitesse du dragon monté (1 = 7 cases/s à pleine vitesse, environ 12,6 avec la touche de course ; moins aux niveaux 0 à 5, voir la compétence) ; en multijoueur, 15 cases/s au plus (anti-triche du jeu) |
 | Le souffle brûle bâtiments et arbres | oui | — | le souffle du dragon monté allume de vrais feux du jeu (toits et étages des bâtiments, arbres, murs, herbe ; 4 au plus par souffle), à partir du niveau 5 de Dressage ; ils se propagent selon l'option du jeu « Propagation du feu » ; les dragons sauvages n'en allument pas. Remplace « Le souffle met le feu au sol » (0.2.2 et avant) |
 | Petites flammes au sol | oui | — | 1 à 3 petites flammes de 4 à 8 s qui ne s'étendent jamais (solo) ; un zombie qui y prend feu compte dans la limite « Zombies enflammés par souffle » (limite atteinte : elles s'éteignent) |
