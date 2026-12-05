@@ -13,7 +13,7 @@ métier **Dragonnier** et ils vous épargnent : vous avez **votre propre dragon*
 des toits et faites cracher du feu sur les morts. Nourrissez-le, caressez-le, volez ensemble : votre lien et votre
 compétence **Dressage de dragon** débloquent ce qu'il sait faire.
 
-Version **0.7.1** · Build 42.22+ · solo et multijoueur · 6 langues · Mod ID `DragonBloodline` · Workshop : bientôt
+Version **0.7.2** · Build 42.22+ · solo et multijoueur · 6 langues · Mod ID `DragonBloodline` · Workshop : bientôt
 
 ## En 30 secondes
 
@@ -39,8 +39,8 @@ Version **0.7.1** · Build 42.22+ · solo et multijoueur · 6 langues · Mod ID 
 
 Pour essayer une version précise (un tag) sans le Workshop :
 
-1. Sur GitHub, ouvrez **Tags**, choisissez la version (par exemple `v0.7.1`) et téléchargez **Source code (zip)**.
-2. Dézippez-le : vous obtenez un dossier `DragonBloodline-0.7.1/`. Le jeu n'a besoin que de son dossier `mod/` (`Contents/`,
+1. Sur GitHub, ouvrez **Tags**, choisissez la version (par exemple `v0.7.2`) et téléchargez **Source code (zip)**.
+2. Dézippez-le : vous obtenez un dossier `DragonBloodline-0.7.2/`. Le jeu n'a besoin que de son dossier `mod/` (`Contents/`,
    `preview.png`, `workshop.txt`) ; le reste est la documentation.
 3. Copiez `mod/` dans votre dossier `Zomboid/Workshop/` et renommez-le `DragonBloodline` :
    - Windows : `C:\Users\<nom>\Zomboid\Workshop\DragonBloodline`
@@ -376,8 +376,10 @@ Tous les lieux, la chance de chaque meuble et les coordonnées : [docs/ou-trouve
   publié). Laissez `AntiCheatNoClip` désactivé (le défaut).
 - **Un Dragonnier qui se déconnecte en vol** : avec un passager, le dragon se pose à la verticale et le passager
   descend sans dégâts ; sans passager, il rentre au nid.
-- **État (0.7.1)** : vérifié hors jeu par un banc d'essai multijoueur ; jamais essayé en jeu, pas même dans une partie
-  hébergée.
+- **État (0.7.2)** : vérifié hors jeu par un banc d'essai, puis essayé le 2026-12-05 avec un serveur dédié local et
+  deux jeux sur le même ordinateur : l'appel, le passager, le vol, le souffle, la griffe qui défend, la déconnexion
+  en vol et la reconnexion marchent. Le premier message au serveur, perdu à la connexion, est corrigé en 0.7.2 (vérifié
+  en jeu le jour même). Pas encore essayé à deux sur deux ordinateurs.
 
 <details><summary>Pour l'administrateur du serveur</summary>
 
@@ -422,7 +424,7 @@ Le détail, avec le code du jeu vérifié pour chaque point : [docs/technique.md
 
 | Problème | Ce qui se passe |
 |---|---|
-| Multijoueur jamais essayé en jeu | vérifié hors jeu par un banc d'essai ; jamais essayé en jeu, pas même dans une partie hébergée ; vos retours sont bienvenus |
+| Multijoueur essayé sur un seul ordinateur | un serveur dédié local et deux jeux sur le même ordinateur (2026-12-05) ; pas encore à deux sur deux ordinateurs ; vos retours sont bienvenus |
 | Aucune animation du jeu à califourchon | le cavalier a la pose du conducteur de voiture |
 | *Affichage des objets 3D* décochée | le dragon en 2D cache son cavalier en vol |
 | Écran partagé | seul le premier joueur de chaque ordinateur est géré |
@@ -433,8 +435,8 @@ Le détail, avec le code du jeu vérifié pour chaque point : [docs/technique.md
 <details><summary>Pas encore vus en jeu</summary>
 
 Une partie entière sans mode debug, le vol haut depuis la correction des cases noires, la fiche, une journée de faim,
-un dragon trop nerveux pour être monté, son retour après une fuite, la griffe qui défend, les Manuels, la nuit, la
-robe Pie calcaire, les images 2D, une ancienne sauvegarde, les quatre nouvelles langues, le multijoueur.
+un dragon trop nerveux pour être monté, son retour après une fuite, les Manuels, la nuit, la robe Pie calcaire, les
+images 2D, une ancienne sauvegarde, les quatre nouvelles langues, le multijoueur sur deux ordinateurs.
 
 </details>
 

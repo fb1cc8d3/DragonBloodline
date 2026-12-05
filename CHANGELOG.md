@@ -2,6 +2,69 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.7.2 — 2026-12-05
+
+En multijoueur, le premier message du jeu au serveur (« hello ») n'est plus perdu à la connexion. Rien ne change en
+solo.
+
+**Le premier « hello » perdu** ❌ → corrigé
+- Vu à l'essai multijoueur local du 2026-12-05 avec la 0.7.1 (serveur dédié local et deux jeux sur un Mac). Le
+  « hello » demande au serveur l'état des dragons, crée le dragon d'un nouveau Dragonnier et libère les sièges restés
+  à son nom. Envoyé pendant la création du joueur (`OnCreatePlayer`), il n'arrivait jamais au serveur : 5 connexions
+  sur 5. Il ne passait qu'au 2e essai, 5 s plus tard.
+- Une première correction (envoi au premier tick), essayée en jeu le même jour, n'envoyait plus aucun « hello », ni
+  chez J1 ni chez J2. Pendant l'écran « Cliquez pour commencer », les états des dragons (`st`) arrivent déjà, alors
+  que `OnTick` ne tourne pas encore : ils marquaient le serveur comme « entendu » et arrêtaient les essais.
+- Correction : le premier « hello » part au premier tick du jeu (`DBL_NetClient.lua`, `NC.onTick`), puis il est
+  renvoyé toutes les 3 s (10 essais au plus ; avant : 5 s et 6 essais) tant que `snap`, la réponse du serveur, n'est
+  pas arrivé. Les états `st` n'arrêtent plus les essais. Lignes du journal chez le joueur : `hello sent to the
+  server`, puis `hello sent again (no answer yet), try …`.
+- `DBL.VERSION`, envoyée dans « hello » et écrite par le serveur (`hello from … (mod …)`), disait encore 0.6.1 : elle
+  dit 0.7.2.
+
+**Vu à l'essai multijoueur local avec la 0.7.1** (2026-12-05, serveur dédié local et deux jeux sur un Mac) :
+- ✅ connexion et reconnexion ; appel ; passager (lien d'au moins 60) ; vol ; souffle : 7 vrais feux, les mêmes chez
+  les deux joueurs ; déconnexion en vol avec un passager : descente à la verticale, sans blessure ; griffe de
+  défense (lien 80) : le zombie meurt sur le serveur et chez les deux joueurs ;
+- ❌ le premier « hello » perdu et `DBL.VERSION` restée à 0.6.1 (corrigés ci-dessus).
+
+**Banc multijoueur** (`tests/sim_mp.lua`, `tests/mp/`)
+- Il modélise les deux comportements du vrai jeu vus à l'essai : une commande envoyée pendant `OnCreatePlayer` est
+  perdue ; l'écran « Cliquez pour commencer » dure 0,5 s, pendant lesquelles les messages du serveur arrivent mais
+  `OnTick` ne tourne pas.
+- Nouveau contrôle au bilan : chaque arrivée d'un joueur (reconnexions comprises) a un « hello » reçu par le serveur
+  et un `snap` en retour.
+- L'ancien code (0.7.1) échoue au scénario (0) ; la première correction échoue au bilan (6 arrivées sans « hello ») ;
+  la 0.7.2 passe.
+- Le mod de référence et le mod d'autotest envoient eux aussi « hello » au premier tick. La mutation « cases 3 × 3 à
+  floor(z) seulement » du mod de référence se lance avec la graine 1 au lieu de 5.
+
+**README et docs**
+- Sections « Multijoueur » et « Limites connues » (anglais et français) : l'essai local remplace « jamais essayé en
+  jeu » ; la griffe qui défend sort de la liste « Pas encore vus en jeu » ; l'exemple d'installation parle de la 0.7.2.
+- [docs/multijoueur.md](docs/multijoueur.md) : message `hello` (§ 4), banc (§ 8), état des tests et lignes du
+  journal (§ 0) ; même état dans `essais.md`, `essais_0.6.md`, `technique.md`, `jeu.md`, `sources.md` et
+  `developper.md`. `technique.md` et `essais_0.6.md` donnaient encore 53 Mo pour le mod : il pèse 97 Mo depuis la
+  0.7.0.
+- `tests/mp/LISEZMOI.md` : le banc 0.7.2 (commande perdue, « Cliquez pour commencer », contrôle du bilan, 96
+  vérifications de l'autotest).
+- **Page Workshop** (`mod/workshop.txt`) : la ligne de version parle de la 0.7.2 ; le multijoueur est « essayé sur un
+  serveur dédié local avec deux jeux sur un ordinateur », plus « pas encore essayé sur un vrai serveur ».
+
+Tests :
+- ✅ bancs hors jeu : solo, histoire, multijoueur `--real` ;
+- ✅ autotest du banc multijoueur (`--selftest`) : faux réseau (96 vérifications), mod de référence, 20 mutations sur
+  20 attrapées ;
+- ✅ 2 mutations de plus (`tests/mutations_04.py`) : le « hello » envoyé pendant `OnCreatePlayer` (attrapée au
+  scénario 0) et le « hello » arrêté par les états reçus pendant « Cliquez pour commencer » (attrapée au bilan) ;
+- ✅ toutes les mutations (`tests/mutations_04.py`), relancées sur la 0.7.2 : 267 sur 267 attrapées ;
+- ✅ contrôle du README : 0 erreur ;
+- ✅ vu en jeu (2026-12-05, l'après-midi, serveur dédié local et deux jeux sur un Mac, mods recopiés depuis `main`) :
+  avant le clic sur « Cliquez pour commencer », J2 avait déjà reçu 2 états de dragon (la cause est confirmée). Après le
+  clic, chaque jeu écrit `hello sent to the server` au premier tick, puis `snap received` 0,2 s (J1) et 0,7 s (J2)
+  plus tard, sans renvoi. Le serveur écrit `hello from invite#4 (mod 0.7.2): dragon rider = true, own dragon #2` et
+  `hello from admin#0 (mod 0.7.2)`. Aucune erreur Lua dans les journaux des deux jeux et du serveur.
+
 ## 0.7.1 — 2026-12-05
 
 Les images de présentation montrent le dragon de la 0.7. Rien ne change dans le jeu : ni Lua, ni modèle, ni texture.

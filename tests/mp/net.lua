@@ -103,6 +103,15 @@ function Net:clientCommand(fromProc, player, module, cmd, args)
     self:post(fromProc, server, "ccmd", { id = player._id, module = module, cmd = cmd, args = copy }, e)
 end
 
+-- Commande envoyée pendant OnCreatePlayer : jamais arrivée au serveur dans le vrai jeu (essai du 05/12/2026).
+Net.LOST_AT_CREATE = "perdu (envoyé pendant OnCreatePlayer : n'arrive pas au serveur dans le vrai jeu)"
+function Net:lostAtCreate(fromProc, module, cmd)
+    local e = newEntry(self, "C>S", fromProc, self.H.server, module, cmd)
+    e.status = Net.LOST_AT_CREATE
+    self.lostAtCreateCount = (self.lostAtCreateCount or 0) + 1
+    return e
+end
+
 -- Serveur → un client (targetProc) ou tous (targetProc nil).
 function Net:serverCommand(serverProc, targetProc, module, cmd, args)
     local targets = {}

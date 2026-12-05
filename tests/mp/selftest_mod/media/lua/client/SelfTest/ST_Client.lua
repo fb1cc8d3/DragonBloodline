@@ -15,6 +15,16 @@ end)
 Events.OnCreatePlayer.Add(function(index, player)
     if index ~= 0 then return end
     ST.player = player
+    sendClientCommand(player, ST.NET, "early", { v = "1" })   -- perdue (comme dans le vrai jeu)
+end)
+
+local helloSent = false
+ST.cticks = 0
+Events.OnTick.Add(function()
+    ST.cticks = ST.cticks + 1
+    if helloSent or ST.player == nil then return end
+    helloSent = true
+    local player = ST.player
     sendClientCommand(player, ST.NET, "hello", { v = "1", f = function() end, nested = { a = 1, e = {} },
                                                  [true] = 1, list = { 10, 20, 30 } })
     sendClientCommand(player, ST.NET, "empty", {})

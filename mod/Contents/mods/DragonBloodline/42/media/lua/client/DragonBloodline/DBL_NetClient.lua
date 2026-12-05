@@ -40,12 +40,12 @@ local SNAP_DIST = 8         -- au-delà, recalage d'un coup
 local PREDICT_MAX = 0.5     -- secondes de prolongation au plus sans nouvel état
 local INTERP_DELAY = 150    -- ms de retard pour un dragon monté par un autre joueur
 local FORGET_MS = 5000      -- une copie sans nouvelles depuis 5 s est retirée (sauf celle du dragon où l'on est assis)
-local HELLO_EVERY = 5000    -- « hello » renvoyé toutes les 5 s tant que le serveur n'a rien envoyé...
-local HELLO_TRIES = 6       -- ... 6 fois au plus
+local HELLO_EVERY = 3000    -- « hello » renvoyé toutes les 3 s tant que le serveur n'a rien envoyé...
+local HELLO_TRIES = 10      -- ... 10 essais au plus
 
 NC.helloAt = nil
 NC.helloTries = 0
-NC.heard = false            -- un état du serveur est-il déjà arrivé ?
+NC.heard = false            -- « snap », la réponse du serveur à « hello », est-il arrivé ?
 
 local function key(id) return "d" .. tostring(id) end
 
@@ -249,7 +249,8 @@ function H.st(args)
             if type(e) == "table" then applyState(e, q, now) end
         end
     end
-    NC.heard = true
+    -- (0.7.2) pas NC.heard : ces états arrivent à tous les joueurs, même pendant « Cliquez pour commencer », avant
+    -- que ce jeu ait dit bonjour. Seul « snap », la réponse à « hello », arrête les essais (NC.onTick).
 end
 
 function H.rs(args)
@@ -470,6 +471,12 @@ end)
 -- ---------------------------------------------------------------- bonjour au serveur
 -- À la création du joueur (multijoueur) : le serveur répond par « snap » et libère tout siège encore à
 -- notre nom (on revient : on n'est sur aucun dragon).
+-- 0.7.2 : le premier « hello » part au premier tick du jeu (NC.onTick), plus à la création du joueur. Envoyé là, il
+-- arrivait avant que le serveur connaisse notre personnage et se perdait : 5 connexions sur 5 à l'essai local du
+-- 05/12/2026, l'état des dragons n'arrivait qu'au 2e essai, 5 s plus tard. Le « beaconHello » de Knox Visitor, envoyé
+-- au premier tick, passait chaque fois. Les essais s'arrêtent au seul « snap » : les états « st » arrivent déjà pendant
+-- l'écran « Cliquez pour commencer », avant le premier tick (le même essai, avec la 1re version de cette correction :
+-- aucun « hello » envoyé, ni chez J1 ni chez J2).
 function NC.hello()
     -- en solo, le serveur est sur cette machine : il crée au besoin le dragon du dragonnier (sans « snap »)
     if DBL.mode() == "sp" then
@@ -478,10 +485,8 @@ function NC.hello()
     end
     if DBL.mode() ~= "client" then return end
     NC.heard = false
-    NC.helloTries = 1
-    NC.helloAt = getTimestampMs() + HELLO_EVERY
-    DBL.toServer("hello", { v = DBL.VERSION })
-    DBL.log("hello sent to the server")
+    NC.helloTries = 0
+    NC.helloAt = getTimestampMs()   -- dû dès le premier tick (l'horloge de chaque machine est la sienne)
 end
 
 -- ---------------------------------------------------------------- à chaque image (multijoueur)
@@ -491,16 +496,20 @@ function NC.onTick()
     local now = getTimestampMs()
     local dt = lastMs and (now - lastMs) / 1000 or 0
     lastMs = now
-    -- pas de réponse du serveur : on redit bonjour (un message est fiable, mais le serveur pouvait ne pas
-    -- encore connaître notre personnage)
-    if NC.helloAt and now >= NC.helloAt then
+    -- bonjour au serveur, puis de nouveau tant qu'il n'a rien répondu (un message est fiable, mais le serveur
+    -- pouvait ne pas encore connaître notre personnage)
+    if NC.helloAt and now >= NC.helloAt and DBL.me() then
         if NC.heard or NC.helloTries >= HELLO_TRIES then
             NC.helloAt = nil
         else
             NC.helloTries = NC.helloTries + 1
             NC.helloAt = now + HELLO_EVERY
             DBL.toServer("hello", { v = DBL.VERSION })
-            DBL.log("hello sent again (no answer yet), try " .. NC.helloTries)
+            if NC.helloTries == 1 then
+                DBL.log("hello sent to the server")
+            else
+                DBL.log("hello sent again (no answer yet), try " .. NC.helloTries)
+            end
         end
     end
     if dt <= 0 then return end

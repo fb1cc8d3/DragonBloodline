@@ -224,6 +224,8 @@ function Process:tick()
     self.tickCount = self.tickCount + 1
     for _, f in ipairs(self.preTick) do f(self, dt) end
     self:receive()
+    -- « Cliquez pour commencer » : les messages du serveur arrivent, le jeu ne tourne pas encore (harness.lua, H.new)
+    if not self.isServer and self.startAt and now < self.startAt then return end
     if self.isServer then self:serverWorld(dt) else self:clientWorld(dt) end
     self:timeEvents()
     if self.isServer then

@@ -308,6 +308,8 @@ M = [
  ("0.6 dragon retiré : description gardée (moodles figés)", NC, ("        if NC.mine and NC.mine.id == id then NC.mine = nil end\n", ""), MP, "u"),
  ("0.6.1 cases d'air sans case en dessous (taches noires au sol)", R, ("            if sq and zi >= 2 and cell:getGridSquare(sx, sy, zi - 1) == nil then\n                made = made + fillBelow(cell, sx, sy, zi)\n            end\n", ""), SOLO, None),
  ("0.6.1 colonne arrêtée à la case juste en dessous", R, ("    for z = zi - 1, 1, -1 do\n", "    for z = zi - 1, zi - 1, -1 do\n"), SOLO, None),
+ ("0.7.2 « hello » envoyé pendant OnCreatePlayer (perdu dans le vrai jeu)", NC, ("    NC.helloAt = getTimestampMs()   -- dû dès le premier tick", "    DBL.toServer(\"hello\", { v = DBL.VERSION }); NC.helloTries = 1\n    NC.helloAt = getTimestampMs() + HELLO_EVERY   -- dû dès le premier tick"), MPR, "0"),
+ ("0.7.2 « hello » arrêté par les états reçus pendant « Cliquez pour commencer »", NC, ("    -- (0.7.2) pas NC.heard : ces états", "    NC.heard = true -- (0.7.2) pas NC.heard : ces états"), MPR, "p"),
 ]
 os.makedirs(OUT, exist_ok=True)
 res = []

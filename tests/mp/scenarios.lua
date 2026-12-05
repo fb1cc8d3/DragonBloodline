@@ -165,10 +165,17 @@ return function(opts)
         local srvFiles = U.listLua(H.modRoot .. "/server")
         say("fichiers : serveur %d (server/ : %d), client %d", #S.files, #srvFiles, #A.files)
         for _, c in ipairs(CL) do
+            local lost = H.net:find({ dir = "C>S", from = c.name, module = NET, where = function(e)
+                return e.status == H.net.LOST_AT_CREATE end })
+            if #lost > 0 then
+                H:fail(string.format("le client %s a envoyé « %s » pendant OnCreatePlayer : dans le vrai jeu, cette commande "
+                    .. "n'arrive pas au serveur (essai multijoueur local du 05/12/2026, « hello » perdu 5 fois sur 5) ; "
+                    .. "l'envoyer au premier tick", c.name, tostring(lost[1].cmd)))
+            end
             local hello = H.net:find({ dir = "C>S", from = c.name, cmd = "hello", module = NET })
             if #hello == 0 then
                 local sent = H.net:find({ dir = "C>S", from = c.name })
-                H:fail(string.format("le client %s n'a jamais envoyé « hello » au serveur (plan § 4 : à la création du joueur, "
+                H:fail(string.format("le client %s n'a jamais envoyé « hello » au serveur (plan § 4 : au premier tick après la création du joueur, "
                     .. "module %s) ; commandes envoyées par %s : %s%s", c.name, NET, c.name,
                     #sent > 0 and (#sent .. ", dont " .. tostring(sent[1].cmd)) or "aucune",
                     #srvFiles == 0 and " ; il n'y a aucun fichier dans server/" or ""))
@@ -947,6 +954,12 @@ return function(opts)
     -- Un nouveau dragonnier D (métier : bonus 2, niveau choisi par le banc sur sa copie du serveur, renvoyée à son
     -- jeu chaque seconde), puis E (dragonnier) pour le propriétaire. Progression activée. Le mod de référence ne
     -- les connaît pas (autotest : sautés).
+    -- Ce qu'un client a dit au serveur en arrivant : sans « hello », pas de dragon créé ni d'état complet (« snap »).
+    local function helloInfo(name)
+        return string.format(" (« hello » envoyé par %s : %d, « snap » reçu : %d)", name,
+            #H.net:find({ dir = "C>S", from = name, cmd = "hello", module = NET }),
+            #H.net:find({ dir = "S>C", to = name, cmd = "snap", delivered = true }))
+    end
     local function ownDragon(user)
         for _, d in ipairs(H:serverDragons()) do if d.owner == user then return d end end
         return nil
@@ -1531,7 +1544,7 @@ return function(opts)
         H:check(L2.owner == nil, "G a reçu le dragon appelé par un autre joueur (numéro en ligne réutilisé)")
         H:check(L1.owner == nil, "G a reçu le dragon de F")
         local g = ownDragon("joueurG")
-        H:check(g and g.id ~= L1.id and g.id ~= L2.id, "G n'a pas un dragon neuf")
+        H:check(g and g.id ~= L1.id and g.id ~= L2.id, "G n'a pas un dragon neuf" .. helloInfo("G"))
         -- F (le trait sans le métier : pas de bonus de départ, niveau 0) revient
         local F = H:connect("F", { id = 31, user = "joueurF", x = cx + 2, y = cy - 2, z = 0, trait = true, level = 0, boost = 0 })
         H:run(2.5)
@@ -2130,6 +2143,20 @@ return function(opts)
     for _, v in ipairs(H.violations) do table.insert(fin, string.format("appel interdit chez %s : %s", v.proc, v.msg)) end
     for _, v in ipairs(H.speedViolations) do table.insert(fin, string.format("anti-triche de vitesse : %s à %.1f cases/s", v.user, v.v)) end
     if H.net.rateDropped > 0 then table.insert(fin, H.net.rateDropped .. " commande(s) jetée(s) : plus de 300 par seconde") end
+    -- chaque arrivée (reconnexions comprises) : « hello » reçu par le serveur et « snap » en retour (essai réel du
+    -- 05/12/2026 : un « hello » pas envoyé parce que l'état des dragons arrivait pendant « Cliquez pour commencer »)
+    for _, c in ipairs(H.clients) do
+        local from, to = c.startAt or 0, c.disconnectedAt or H.now
+        if to - from >= 1500 then
+            local function inside(e) return e.t >= from and e.t <= to end
+            local hello = H.net:find({ dir = "C>S", from = c.name, cmd = "hello", module = NET, delivered = true, where = inside })
+            local snap = H.net:find({ dir = "S>C", to = c.name, cmd = "snap", delivered = true, where = inside })
+            if #hello == 0 or #snap == 0 then
+                table.insert(fin, string.format("%s, arrivé à %.1f s : « hello » reçu par le serveur %d fois, « snap » reçu %d fois",
+                    c.name, from / 1000, #hello, #snap))
+            end
+        end
+    end
     for _, f in ipairs(fin) do print("ÉCHEC : " .. f) end
     local unknown = {}
     for _, p in ipairs(H.procs) do

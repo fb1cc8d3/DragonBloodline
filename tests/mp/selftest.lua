@@ -40,9 +40,17 @@ return function(opts)
         and A.env.isClient() and S.env.isServer() and not S.env.isClient(), "isClient / isServer / isCoopHost")
     ok(S.env.getSpecificPlayer(0) == nil and A.env.getSpecificPlayer(0) == A.localPlayer, "getSpecificPlayer(0)")
 
+    section("« Cliquez pour commencer »")
+    H:run(0.4)
+    for _, c in ipairs({ A, B, C }) do ok(c.env.ST.cticks == 0, c.name .. " : pas d'OnTick avant le clic (0,5 s)") end
+    H:run(0.15)
+    for _, c in ipairs({ A, B, C }) do ok(c.env.ST.cticks > 0, c.name .. " : OnTick après le clic") end
+
     section("commandes client → serveur")
     H:run(0.35)
     ok(S.env.ST.count("hello") == 3 and S.env.ST.count("empty") == 3, "hello et empty reçus des trois clients")
+    ok(S.env.ST.count("early") == 0 and #H.net:find({ cmd = "early", where = function(e)
+        return e.status == H.net.LOST_AT_CREATE end }) == 3, "commande envoyée pendant OnCreatePlayer : perdue (vrai jeu)")
     for _, g in ipairs(S.env.ST.got) do
         if g.cmd == "empty" then ok(g.args == nil, "table vide → nil (" .. g.who .. ")") end
         if g.cmd == "hello" and g.who == "joueurA" then

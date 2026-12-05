@@ -5,26 +5,31 @@ Le détail de chaque version (ce qui a changé, ce qui a été vu, ✅ / ❌ / �
 [essais_0.7.md](essais_0.7.md) (le nouveau dragon) et [essais_0.6.md](essais_0.6.md). Ce document résume l'état des essais et reprend la partie « Tests en jeu » de
 l'ancien README.
 
-## État de la version 0.7.1
+## État de la version 0.7.2
 
 - **Solo** : testé en jeu jusqu'à la 0.5.3 (42.22.2, avec le mode debug). La 0.6.0 a été essayée en jeu **sans
   `-debug`** le 2026-12-04 (souffle, endurance, dragon nerveux près des zombies : ✅ ; taches noires au sol en vol
   haut et dragon allégé trop anguleux : ❌, corrigés en 0.6.1). La 0.7.0 a été essayée en jeu **sans
   `-debug`** le 2026-12-05 : le nouveau dragon est jugé bon, aucune erreur du mod dans `console.txt` ✅ ; le détail
   point par point reste à faire ⏳ ([essais_0.7.md](essais_0.7.md)). La 0.7.1 ne change que les images de
-  présentation (icône, affiche, aperçu, images du README).
-- **Hors jeu** : la 0.7.1 passe les bancs d'essai (solo `real`, histoire, multijoueur `--real`) ; la 0.7.0 attrapait
-  les 265 mutations sur 265 (`tests/mutations_04.py`), et la 0.7.1 ne change aucun fichier Lua ; le contrôle des traductions (8 dossiers de langue) ne trouve aucune
-  erreur.
+  présentation (icône, affiche, aperçu, images du README), la 0.7.2 que le « hello » du multijoueur.
+- **Hors jeu** : la 0.7.2 passe les bancs d'essai (solo, histoire, multijoueur `--real` et son autotest) ;
+  elle attrape les 267 mutations sur 267 (`tests/mutations_04.py`) ; le contrôle des traductions (8 dossiers de
+  langue) ne trouve aucune erreur.
 - **Multijoueur** : écrit pour les serveurs dédiés et les parties hébergées, vérifié par le banc hors jeu qui sépare
-  le serveur des joueurs ; **pas encore essayé à deux en jeu** ⏳. Détail : [multijoueur.md](multijoueur.md).
+  le serveur des joueurs. **Essayé en jeu le 2026-12-05** avec la 0.7.1 (serveur dédié local et deux jeux sur un
+  Mac) : connexion, reconnexion, appel, passager, vol, souffle, déconnexion en vol et griffe de défense ✅ ; premier
+  « hello » perdu 5 fois sur 5 ❌, corrigé en 0.7.2 et vérifié en jeu le jour même ✅. **Pas encore à deux sur deux
+  ordinateurs** ⏳.
+  Détail : [multijoueur.md](multijoueur.md#état-des-tests).
 
 ## Pas encore vu en jeu ⏳
 
 Une partie entière sans mode debug ; le vol haut depuis la correction des cases noires (0.6.1) ; la fiche du dragon
 (aussi à la manette) ; une journée de faim ; un dragon trop nerveux pour être monté ; son retour 12 heures après une
-fuite ; la griffe qui défend (lien 80) ; les Manuels ; la nuit ; la robe Pie calcaire ; les images 2D ; une ancienne
-sauvegarde (0.3, 0.4) ; les quatre nouvelles langues ; le multijoueur. La liste complète, point par point, avec
+fuite ; les Manuels ; la nuit ; la robe Pie calcaire ; les images 2D ; une ancienne sauvegarde (0.3, 0.4) ; les
+quatre nouvelles langues ; le multijoueur sur deux ordinateurs (la griffe qui défend, lien 80, a été vue à l'essai
+multijoueur local). La liste complète, point par point, avec
 les limites encore à vérifier : [technique.md](technique.md#limites-connues).
 
 Déjà vus avec la 0.5.3 (2026-12-04, solo, `-debug`) : l'attaque d'un dragon sauvage (piqué, griffes, puis souffle de
@@ -38,7 +43,8 @@ Gun et Plasma Saber aussi chargés) : `~/Zomboid/console.txt` et deux vidéos de
 `~/Zomboid/console.txt` et quatre vidéos de l'utilisateur. Version 0.3.1 testée en solo le 2026-11-28 (même
 configuration) : `~/Zomboid/console.txt` et l'avis du joueur (aspect du dragon, vol, toits, incendies). Version 0.3.2
 testée en solo le 2026-11-29 (même configuration) : `~/Zomboid/console.txt` et l'avis du joueur (cavalier visible en
-vol haut, souffle, incendies). Le multijoueur (0.3.0) n'est pas encore essayé en jeu.
+vol haut, souffle, incendies). Le multijoueur (0.3.0) a été essayé en jeu pour la première fois le 2026-12-05 (voir
+plus bas).
 
 La 0.4, le 2026-11-29, passe le banc solo (`real`), le banc multijoueur (`--real`, scénarios a à p), le banc de
 l'histoire et les mutations ; la 0.4.2 (robes) passe les cinq bancs (solo avec et sans les vraies données,
@@ -48,6 +54,13 @@ aussi (scénario multijoueur r ; formes vérifiées avec les données du mod), a
 mutations sur 243 ; la 0.6 (stabilisation, allègement, langues) aussi, avec 263 mutations sur 263 (265 sur 265 en
 0.6.1). Des essais en jeu en solo ont suivi pour les 0.4.0, 0.5.0 à 0.5.3 (`console.txt`, captures et avis du
 joueur), puis pour la 0.6.0 sans `-debug` (voir plus haut). Détail dans le [CHANGELOG](../CHANGELOG.md).
+
+Le 2026-12-05, essai multijoueur réel en local avec la 0.7.1 : un serveur dédié et deux jeux sur le même Mac (J1, et
+J2 en Dragonnier), `console.txt` des deux jeux et journaux du serveur. Le premier « hello » y était perdu à chaque
+connexion : la 0.7.2 le corrige (vérifié en jeu l'après-midi même : `snap` reçu 0,2 s et 0,7 s après le premier
+« hello », sans renvoi, aucune erreur Lua), et le banc multijoueur modélise désormais ce que l'essai a montré (commande perdue
+pendant `OnCreatePlayer`, écran « Cliquez pour commencer » où les messages du serveur arrivent avant le premier
+tick). Détail dans le [CHANGELOG](../CHANGELOG.md) (0.7.2).
 
 ## Fichiers lus après un essai
 

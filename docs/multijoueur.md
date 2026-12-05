@@ -52,14 +52,16 @@ Qui fait quoi (détail plus bas, § 2, § 11 pour la 0.4, § 12 pour la 0.5) :
 
 **Héberger une partie** depuis le menu (« Héberger ») suffit pour voler avec un vrai
 serveur ; pour voir le passager et ce que voient les autres, il faut un **deuxième ordinateur** (ou un ami)
-qui rejoint la partie. Les lignes `[DragonBloodline]` (mode debug) disent ce qui se passe : `hello from … dragon
+qui rejoint la partie, ou deux jeux sur le même ordinateur reliés à un serveur dédié local (essai du 2026-12-05). Les lignes `[DragonBloodline]` (mode debug) disent ce qui se passe : `hello from … dragon
 rider = …, own dragon #…`, `new dragon #… for …, nest at …`, `skill XP +…`, `ride relay …` (avec `limited … speed /
 … altitude / … tired`), `breath #… from …` (zombies, charges, endurance) et `lore: letter given to …` côté serveur ;
-`snap received`, `own dragon #…: stamina …`, `remote rider … pinned …` côté joueurs. 0.5 : `dragon #… fed by … rewards
+`hello sent to the server` (au premier tick du jeu), `hello sent again (no answer yet), try …` (pas de `snap` 3 s
+plus tard), `snap received`, `own dragon #…: stamina …`, `remote rider … pinned …` côté joueurs. 0.5 : `dragon #… fed by … rewards
 x…`, `needs of dragon #… frozen for … game hour(s) (owner away)` ou `(owner back)`, `claw: …` (serveur et joueurs).
 
 **À vérifier à l'essai à deux** (rien n'est prouvé faux, mais ce n'est pas encore vu) : la mort d'un zombie tué par
-la griffe de défense (lien 80) ou par le souffle se voit-elle chez les autres joueurs et sur le serveur ? Le serveur
+le souffle se voit-elle chez les autres joueurs et sur le serveur ? Pour la griffe de défense (lien 80), c'est vu ✅
+à l'essai local du 2026-12-05 : le zombie meurt sur le serveur et chez les deux joueurs. Le serveur
 choisit le zombie (`Server.defend` dans `DBL_Server.lua`, `Dragon.breathZombies` pour le souffle), puis c'est le jeu
 du joueur qui contrôle ce zombie qui le tue ou l'enflamme (`H.claw` dans `DBL_NetClient.lua` ; même règle que pour les
 zombies du souffle, recherche 07 § 2) : un zombie tué par un autre jeu reviendrait au paquet suivant de son
@@ -68,12 +70,20 @@ propriétaire. Lignes à lire : `claw: dragon #… asks the player who controls 
 
 ### État des tests
 
-**Multijoueur** : ⏳ pas encore essayé en jeu, pas même dans une partie hébergée. Banc hors jeu (`tests/sim_mp.lua`, 0.4 :
+**Multijoueur en jeu** : essai réel en local le 2026-12-05 avec la 0.7.1 (un serveur dédié et deux jeux sur le même
+Mac) : connexion et reconnexion, appel, passager (lien d'au moins 60), vol, souffle (7 vrais feux, les mêmes chez les
+deux joueurs), déconnexion en vol avec un passager (descente à la verticale, sans blessure), griffe de défense ✅ ;
+premier « hello » perdu 5 fois sur 5 ❌, corrigé en 0.7.2 (§ 4) et vérifié en jeu le jour même ✅ : `snap` reçu
+0,2 s (J1) et 0,7 s (J2) après le premier « hello », sans renvoi, alors que J2 avait déjà reçu 2 états de dragon
+pendant « Cliquez pour commencer ». Pas encore à deux sur deux ordinateurs ⏳.
+
+**Banc hors jeu** (`tests/sim_mp.lua`, 0.4 :
 scénarios j à p pour le dragon à soi, la compétence, l'XP, l'endurance, les charges, le nom, le nid et une partie
 0.3 sur un serveur ; le serveur y suit la règle du jeu « hors du monde sans case » ; 0.4.2 et 0.4.3 : q et r pour les
 robes et les formes ; 0.5 : s pour les besoins et les soins, dont les numéros d'objets réalistes, le prorata et la
 limite de fréquence des repas, les états du serveur, le dragon figé de son propriétaire déconnecté et le retour après
-un serveur resté vide) : OK le 2026-11-29.
+un serveur resté vide) : OK le 2026-11-29. 0.7.2 : commande perdue pendant `OnCreatePlayer`, écran « Cliquez pour
+commencer », « hello » et `snap` à chaque arrivée (§ 8) : OK le 2026-12-05.
 
 ---
 
@@ -163,7 +173,7 @@ En solo, `DBL.view` est la table du serveur (pas de copie) ; en MP, c'est la tab
 
 | Sens | Commande | Contenu | Quand / règles |
 |---|---|---|---|
-| C→S | `hello` | `{v = "0.3.0"}` | création du joueur (index 0) ; réponse `snap` |
+| C→S | `hello` | `{v = "0.7.2"}` | premier tick après la création du joueur (envoyé pendant `OnCreatePlayer`, il n'arrive pas au serveur : essai du 2026-12-05) ; renvoyé toutes les 3 s jusqu'à `snap` (10 essais au plus ; les `st` ne l'arrêtent pas) |
 | C→S | `call` | `{}` | touche d'action ; le serveur vérifie le trait et `isExposed` sur **son** joueur |
 | C→S | `mount` | `{i}` | dragon posé, à 4,5 cases au plus, trait, siège libre ; réponse `seat` à tous ou `res` refus |
 | C→S | `dismount` | `{i, x, y, z}` | dragon posé (pas au-dessus d'un toit) ; le passager descend aussi |
@@ -249,7 +259,11 @@ jamais confiance à un nom de dragon ou de joueur venu du client sans le retrouv
   à la bonne hauteur chez C (cases créées) ; souffle : vrais feux sur le serveur, flammes chez C, zombies enflammés par
   leur propriétaire ; A se pose et descend, B descend aussi ; A se déconnecte en vol : le dragon se pose avec B, B est
   libéré sans dégâts ; messages forgés refusés.
-- En jeu : voir le README (« Multijoueur »).
+- 0.7.2 : le banc modélise aussi deux comportements du vrai jeu vus à l'essai local du 2026-12-05 : une commande
+  envoyée pendant `OnCreatePlayer` est perdue ; l'écran « Cliquez pour commencer » dure 0,5 s, pendant lesquelles les
+  messages du serveur arrivent mais `OnTick` ne tourne pas. Au bilan, chaque arrivée d'un joueur (reconnexions
+  comprises) doit avoir un `hello` reçu par le serveur et un `snap` en retour.
+- En jeu : voir le README (« Multijoueur ») et l'état des tests (§ 0).
 
 ## 9. Limites connues de la 0.3
 
@@ -335,7 +349,8 @@ Pas envoyés : `ev wing` (chaque jeu joue le son des ailes depuis l'animation, c
 - Un personnage dont le serveur retire le siège sans qu'il l'ait demandé est posé au sol à la verticale.
 - Le passager qui meurt prévient le serveur (`abort`), qui libère le siège ; comme pour le cavalier en 0.2, on
   ne lui rend pas ses commandes (le personnage est mort).
-- « Hello » est renvoyé toutes les 5 s (6 fois au plus) tant que rien n'est arrivé du serveur.
+- « Hello » est renvoyé toutes les 5 s (6 fois au plus) tant que rien n'est arrivé du serveur. (0.7.2 : premier envoi
+  au premier tick, puis toutes les 3 s, 10 essais au plus, jusqu'à `snap` ; voir § 4.)
 
 **Solo**
 

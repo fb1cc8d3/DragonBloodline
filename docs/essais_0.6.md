@@ -90,11 +90,15 @@ Le mode debug est permis ici : il rend le temps plus rapide à régler.
 
 ## D. À deux (multijoueur)
 
+Déjà vu à l'essai local du 2026-12-05 (0.7.1, un serveur dédié et deux jeux sur le même Mac) : appel, passager,
+vol, souffle, déconnexion en vol, griffe, reconnexion ✅ ; le premier « hello » perdu ❌, corrigé en 0.7.2 et vérifié
+en jeu le jour même (détail : [CHANGELOG](../CHANGELOG.md)). Reste à le voir à deux, sur deux ordinateurs.
+
 Il faut un ami avec le jeu, ou un 2e ordinateur. Le plan des mods Knox (`KnoxVisitor/docs/multijoueur/
 test_multijoueur.md`) explique comment héberger : on peut faire les deux le même jour.
 
 Avant :
-- [ ] Ton ami doit avoir **exactement la même version** du mod (environ 53 Mo depuis la 0.6.1 : je te prépare un zip).
+- [ ] Ton ami doit avoir **exactement la même version** du mod (environ 97 Mo depuis la 0.7.0 : je te prépare un zip).
 - [ ] Héberger > Modifier les réglages : ajoute Dragon Bloodline **avant** DÉMARRER.
 - [ ] Lance avec `-debug` et mets-toi administrateur, pour avoir les lignes du serveur dans `coop-console.txt`.
 - [ ] Options de partie, page « Lignée du dragon », pour aller vite : décoche **« Progression du dragonnier »**
@@ -122,6 +126,7 @@ Essais :
 - Aucune ligne `ERROR` ni `STACK TRACE` qui cite `DragonBloodline`.
 - `rider pinned`, `ride resumed`, `rider was standing` (ne doit plus apparaître), `breath #…`, `dragon #… fed by …`,
   `needs of dragon …`, `claw:`.
-- En multijoueur : `hello from …`, `ride relay …` (son compteur `fast` dira si la limite de vitesse du serveur peut
+- En multijoueur : `hello sent to the server` puis `snap received` chez chaque joueur, `hello from …` sur le serveur
+  (0.7.2 : dès la connexion), `ride relay …` (son compteur `fast` dira si la limite de vitesse du serveur peut
   être resserrée contre la triche), `remote rider … pinned …`.
 - Sans debug, option « Journal de test » décochée : aucune ligne `[DragonBloodline]`, sauf les `ERROR`.

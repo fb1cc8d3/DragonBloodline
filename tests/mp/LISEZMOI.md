@@ -24,9 +24,10 @@ Chaque scénario affiche son titre, quelques lignes `|`, puis `-> (x) OK …` ; 
 d'échec : `ÉCHEC (x) : …` avec le contexte (joueurs vus par chaque processus, dragons dessinés, dragons du serveur,
 dernières commandes, fin des journaux). Code de retour 0 ou 1.
 
-Avec le code **solo** actuel, le banc échoue dès le début, comme prévu : « le client A n'a jamais envoyé « hello »
-au serveur … il n'y a aucun fichier dans server/ ». Avec `--keep-going` : (a) chaque client a ses propres dragons,
-(b) les blessures posées par le client B sont effacées par le serveur, (c) B ne voit pas le dragon posé près de A.
+Avec le code **solo** d'avant la 0.3, le banc échouait dès le début, comme prévu : « le client A n'a jamais envoyé
+« hello » au serveur … il n'y a aucun fichier dans server/ ». Avec `--keep-going` : (a) chaque client avait ses propres
+dragons, (b) les blessures posées par le client B étaient effacées par le serveur, (c) B ne voyait pas le dragon posé
+près de A.
 
 ## Fichiers
 
@@ -53,6 +54,10 @@ au serveur … il n'y a aucun fichier dans server/ ». Avec `--keep-going` : (a)
 - Serveur : `shared/` puis `server/` (`client/` seulement listé), puis `OnGameBoot`, `OnInitGlobalModData(true)`,
   `OnServerStarted`, `OnGameTimeLoaded`. Client : `shared/`, `client/`, `OnGameBoot`, `server/` (les fichiers doivent
   sortir tout de suite), `OnInitGlobalModData(false)`, `OnGameStart`, `OnCreatePlayer(0, joueur)` (R1 §1.1, §1.4).
+  Une commande envoyée pendant `OnCreatePlayer` est perdue, comme dans le vrai jeu (essai multijoueur local du
+  2026-12-05 : le « hello » de la 0.7.1, perdu 5 fois sur 5). Elle est notée dans le journal du réseau
+  (`Net.LOST_AT_CREATE`). Vient ensuite l'écran « Cliquez pour commencer » : 0,5 s (`clickWait`, `H.new`) pendant
+  lesquelles les messages du serveur arrivent mais `OnTick` ne tourne pas chez ce client.
   Dans chaque dossier, fichiers pris dans l'ordre alphabétique ; un nouveau fichier du mod est pris tout seul.
   `require` d'un module de `client/` sur le serveur : avertissement (et échec du scénario 0).
 - `isClient`, `isServer`, `isCoopHost` (A est l'hôte « Héberger », le serveur reste un autre processus : R1 §1.2-1.3).
@@ -135,7 +140,7 @@ au serveur … il n'y a aucun fichier dans server/ ». Avec `--keep-going` : (a)
 
 | | Vérifie |
 |---|---|
-| 0 | syntaxe Kahlua, pas de module client demandé par le serveur, `hello` envoyé par chaque client, `snap` en réponse |
+| 0 | syntaxe Kahlua, pas de module client demandé par le serveur, aucune commande envoyée pendant `OnCreatePlayer` (0.7.2), `hello` envoyé par chaque client, `snap` en réponse |
 | a | un dragon sauvage en vol est dessiné par A, B et C à 1,5 case près (images à moins de 40 ms, dragon à moins de 25 cases), et à 2,5 cases près de sa position sur le serveur |
 | b | A et C en voiture (le dragon vise le joueur en ligne le plus proche hors véhicule, plan § 5) : B attaqué ; blessures présentes sur le serveur et encore chez B 2,5 s après ; griffes → renversement par le client de B ; feu → flammes chez B ; aucun son en double chez B et C |
 | c | A appelle (touche d'action) : dragon posé près de A, dessiné au même endroit par B et C ; A monte : assis, `DBL_Riding`, noclip, bloqué, sur la selle de son image ; `seat` (r = A) reçu par tous ; C pose `DBL_Riding` sur sa copie de A |
@@ -159,20 +164,24 @@ nouveau dragonnier D (et E pour le propriétaire) se connecte après (h).
 | n | E (autre dragonnier) ne monte pas le dragon de D, dragon sauvage refusé, « Renommer » par D seulement, 30 caractères |
 | o | le dragon repart, reste au nid (position gardée), revient à l'appel avec son nom ; celui de A (déconnecté) aussi au nid |
 
-Bilan : appels interdits, anti-triche de vitesse, commandes jetées, résumé des commandes (nombre et taille moyenne).
+Bilan : appels interdits, anti-triche de vitesse, commandes jetées ; chaque arrivée d'un joueur (reconnexions
+comprises, au moins 1,5 s connecté après « Cliquez pour commencer ») doit avoir un `hello` reçu par le serveur et un
+`snap` en retour (0.7.2) ; résumé des commandes (nombre et taille moyenne).
 Les tolérances sont dans la table `TOL` en tête de `mp/scenarios.lua`. Elles valent pour une latence normale : le mod
 de référence passe sur 30 graines et jusqu'à 200 ms + 150 ms de gigue ; à 300 + 300 ms, (a) dépasse l'écart de 2,5
 cases avec le serveur.
 
 ## Autotest (`--selftest`)
 
-1. **Faux réseau** (81 vérifications) avec `mp/selftest_mod/` : chargement des dossiers, livraison au tic suivant,
+1. **Faux réseau** (96 vérifications) avec `mp/selftest_mod/` : chargement des dossiers, commande perdue pendant
+   `OnCreatePlayer`, pas d'`OnTick` avant le clic (0,5 s), livraison au tic suivant,
    copie des tables, diffusion, ordre non garanti, limite de 300/s, feux, objets locaux, blessures effacées puis
    envoyées par le serveur, zombies, sons relayés ou locaux, joueur en l'air retiré ou visible (cases créées), état
    assis, variables synchronisées, noclip, stubs manquants, anti-triche de vitesse, chute sur le serveur, ModData,
    déconnexion, contrôle de syntaxe.
 2. **Mod de référence** (`mp/reference_mod/`, ~900 lignes) : tous les scénarios doivent passer. Il prouve qu'ils sont
-   réalisables et sert d'exemple ; ce n'est pas le vrai mod (ni animation, ni vrai souffle).
+   réalisables et sert d'exemple ; ce n'est pas le vrai mod (ni animation, ni vrai souffle). Il envoie « hello » au
+   premier tick (0.7.2).
 3. **Mutations** (`mp/mutations.lua`) : 20 versions cassées du mod de référence (ride accepté de n'importe qui,
    pas de plafond de cibles, zombies enflammés par le seul cavalier, pas de cases créées, 3 × 3 cases seulement,
    chute pas remise à zéro, noclip pas remis, sons avec `playSound`, blessures pas posées sur le serveur, déconnexion
@@ -194,7 +203,8 @@ cases avec le serveur.
 
 ## Ce qui n'est PAS modélisé
 
-- Chargement réel des morceaux de carte (rayon fixe de 64 cases), sauvegarde, rechargement, reconnexion.
+- Chargement réel des morceaux de carte (rayon fixe de 64 cases), sauvegarde, rechargement. Une reconnexion est une
+  nouvelle connexion (`H:connect`).
 - Déplacement des joueurs (marche en ligne droite commandée par le scénario), collisions, chemin des copies distantes
   (ligne droite à 10 cases/s), prédiction `PlayerPacket` de type 1, drapeaux du paquet autres que l'état assis.
 - Anti-triche NoClip et Power (seuls Speed et les appels interdits sont vérifiés), rôles d'administrateur.

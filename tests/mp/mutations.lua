@@ -27,7 +27,7 @@ return {
     -- (pas de mutation « aucune case créée pour le joueur monté lui-même » : dans ces scénarios, chaque client crée
     -- déjà des cases autour de l'autre monté, à 0,6 case, et elles restent ; c'est le banc solo, tests/sim_dbl.lua,
     -- qui l'attrape : cavalier seul, case courante jusqu'à 6 étages sous lui sans Ride.keepVisible)
-    { "cases 3 × 3 à floor(z) seulement (règle du plan § 6)", "e", 5, { [CLI] = {
+    { "cases 3 × 3 à floor(z) seulement (règle du plan § 6)", "e", 1, { [CLI] = {   -- graine 1 depuis « Cliquez pour commencer » (0.7.2)
         { "    local steps = math.ceil(v * 0.6)\n", "    local steps = 0\n" },
         { "for lz = math.max(1, math.floor(z) - 1), math.floor(z) + 1 do", "for lz = math.floor(z), math.floor(z) do" } } } },
     { "chute des montés pas remise à zéro sur le serveur", "e", 1, { [SRV] = { {

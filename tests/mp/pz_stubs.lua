@@ -869,6 +869,10 @@ function Stubs.install(proc)
         end
         if type(module) ~= "string" or type(cmd) ~= "string" then error("sendClientCommand : module et commande en chaînes", 2) end
         if not proc.connected then return end
+        if proc.creatingPlayer then
+            H.net:lostAtCreate(proc, module, cmd)   -- perdue, comme dans le vrai jeu (harness.lua, connexion)
+            return
+        end
         H.net:clientCommand(proc, player, module, cmd, args)
     end
     g.sendServerCommand = function(a, b, c, d)

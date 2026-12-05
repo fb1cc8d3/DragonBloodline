@@ -158,8 +158,14 @@ Events.OnServerCommand.Add(function(module, command, args)
     end
 end)
 
-Events.OnCreatePlayer.Add(function(index, p)
-    if index ~= 0 then return end
+-- Le « hello » part au premier tick : envoyé pendant OnCreatePlayer, il n'arrive pas au serveur (essai réel du
+-- 05/12/2026, voir harness.lua).
+local helloSent = false
+Events.OnTick.Add(function()
+    if helloSent then return end
+    local p = getSpecificPlayer(0)
+    if p == nil then return end
+    helloSent = true
     sendClientCommand(p, NET, "hello", { v = "ref" })
 end)
 

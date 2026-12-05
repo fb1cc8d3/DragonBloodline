@@ -2,7 +2,7 @@
 
 Ce document reprend, en détail, tout ce que le [README](../README.fr.md) résume : le métier, votre dragon, ses
 robes, l'endurance et le souffle, les soins, la compétence, les menus, les touches et toutes les options. Les
-valeurs sont celles des réglages par défaut, lues dans le code du mod (version 0.7.1). Ce qui n'a pas encore été vu
+valeurs sont celles des réglages par défaut, lues dans le code du mod (version 0.7.2). Ce qui n'a pas encore été vu
 en jeu est marqué ⏳ ; la liste complète des essais est dans [essais.md](essais.md).
 
 Les phrases entre « » sont les textes affichés par le jeu, recopiés tels quels (le mod tutoie le joueur en jeu).
@@ -479,5 +479,6 @@ le mode debug ; une partie d'avant la 0.4 prend la valeur par défaut des nouvel
   en mode debug).
 - **Puis-je retirer le mod ?** Pas d'une partie où un personnage a le trait (voir
   [technique.md](technique.md#compatibilité)).
-- **Peut-on jouer à plusieurs ?** Oui depuis la 0.3.0 (⏳ pas encore essayé à deux en jeu) : voir
-  [multijoueur.md](multijoueur.md). Un joueur sans le métier peut monter derrière un Dragonnier de niveau 4 ou plus.
+- **Peut-on jouer à plusieurs ?** Oui depuis la 0.3.0 (essayé en jeu sur un seul ordinateur le 2026-12-05, ⏳ pas
+  encore à deux sur deux ordinateurs) : voir [multijoueur.md](multijoueur.md). Un joueur sans le métier peut monter
+  derrière un Dragonnier de niveau 4 ou plus.

@@ -30,6 +30,10 @@ function H.new(opts)
     self.relevance = 64                  -- positions relayées aux joueurs à moins de 64 cases
     self.soundRange = 70                 -- playSound relayé à moins de 70 cases (R3 §4.1)
     self.worldHours0 = 100
+    -- Écran « Cliquez pour commencer » (multijoueur, jeu 42.22) : après OnCreatePlayer, le jeu attend un clic. Les
+    -- messages du serveur arrivent déjà (OnServerCommand), mais OnTick ne tourne pas encore (essai réel du 05/12/2026 :
+    -- l'état des dragons était reçu avant le premier tick). 0,5 s par défaut (les scénarios comptent leurs secondes).
+    self.clickWait = opts.clickWait or 500
     self.frameProbes, self.serverProbes = {}, {}
     self.errors, self.errSeen = {}, 0
     self.caught = {}                     -- (0.6) erreurs rattrapées par le mod (DBL.logError)
@@ -184,14 +188,21 @@ function H:connect(name, spec)
     p:loadDir("server")
     p:fire("OnInitGlobalModData", false)
     p:fire("OnGameStart")
+    -- Essai réel du 05/12/2026 (jeu 42.22, serveur dédié local) : une commande envoyée pendant OnCreatePlayer
+    -- n'arrive jamais au serveur (le « hello » de Dragon Bloodline 0.7.1, perdu 5 fois sur 5). Le banc la perd aussi
+    -- (pz_stubs.lua, sendClientCommand).
+    p.creatingPlayer = true
     p:fire("OnCreatePlayer", 0, lp)
+    p.creatingPlayer = nil
     p.nextAt = self.now + (PHASE[name] or 10)
+    p.startAt = self.now + self.clickWait   -- « Cliquez pour commencer » (voir H.new)
     self:health()
     return p
 end
 
 function H:disconnect(p)
     p.connected = false
+    p.disconnectedAt = self.now
     self.net:dropFrom(p)
     p.inbox = {}
     p.xpInbox = {}

@@ -396,7 +396,8 @@ Vérifications faites dans le code du jeu 42.22.2 (classes et fichiers dans [sou
 
 ## Compatibilité
 
-- **Multijoueur** (depuis la 0.3.0, ⏳ pas encore essayé en jeu) : serveur dédié ou partie hébergée (« Héberger »).
+- **Multijoueur** (depuis la 0.3.0 ; essayé en jeu le 2026-12-05 avec un serveur dédié local et deux jeux sur le
+  même ordinateur, ⏳ pas encore à deux sur deux ordinateurs) : serveur dédié ou partie hébergée (« Héberger »).
   Voir [multijoueur.md](multijoueur.md). Le mod doit être installé chez tous les joueurs et sur le serveur.
 - **Écran partagé** : seul le premier joueur de chaque ordinateur est géré.
 - **Partie existante** : le mod peut être ajouté en cours de partie (les dragons sauvages arrivent dans les
@@ -431,8 +432,9 @@ Les problèmes qu'un joueur peut rencontrer sont résumés dans la section « Li
 - **Pas encore vu en jeu** ⏳ (liste à cocher : [essais_0.6.md](essais_0.6.md) ; ce qui a été vu : [essais.md](essais.md)) :
   une partie entière sans mode debug (la 0.6.0 a été essayée sans debug : souffle, endurance, dragon nerveux près des
   zombies) ; le vol haut depuis la correction des cases noires (0.6.1) ; la fiche (et à la manette), la faim sur une
-  journée, un dragon trop nerveux pour être monté, le retour 12 heures après une fuite, la griffe ; les Manuels ; la
-  nuit ; la robe Pie ; les images 2D ; une ancienne sauvegarde ; les quatre nouvelles langues ; le multijoueur. Le
+  journée, un dragon trop nerveux pour être monté, le retour 12 heures après une fuite ; les Manuels ; la nuit ; la
+  robe Pie ; les images 2D ; une ancienne sauvegarde ; les quatre nouvelles langues ; le multijoueur sur deux
+  ordinateurs (la griffe a été vue à l'essai multijoueur local du 2026-12-05). Le
   brouillard et l'attaque d'un dragon sauvage ont été vus avec la 0.5.3 (voir le CHANGELOG). Le rythme de la faim
   (≈ 1,5 à 2,5 kg de viande par jour de jeu) est à ajuster avec l'option « Faim » si c'est trop.
 - Pas d'option pour couper l'endurance ou les charges : la « Progression du dragonnier » décochée ne les retire
@@ -440,7 +442,9 @@ Les problèmes qu'un joueur peut rencontrer sont résumés dans la section « Li
 - Le texte « +1 Dressage de dragon » quand on gagne un niveau ne s'affiche peut-être pas chez le joueur en
   multijoueur (`HaloTextHelper` est local) ⏳.
 - Le nid n'est qu'un point : rien n'est dessiné.
-- Multijoueur pas encore essayé en jeu (vérifié seulement par le banc d'essai hors jeu, `tests/sim_mp.lua`). La limite
+- Multijoueur essayé en jeu sur un seul ordinateur (serveur dédié local et deux jeux, 2026-12-05 : voir
+  [multijoueur.md](multijoueur.md#état-des-tests)), pas encore à deux sur deux ordinateurs ; vérifié aussi par le banc
+  d'essai hors jeu (`tests/sim_mp.lua`). La limite
   de vitesse du serveur laisse encore de la marge (un tricheur pourrait voler à environ 20 cases/s) : elle sera
   resserrée après un essai à deux (compteur `fast` des lignes `ride relay`).
 - Un seul passager ; il ne pilote pas, ne crache pas de feu et ne gagne pas d'XP.
@@ -459,8 +463,9 @@ Les problèmes qu'un joueur peut rencontrer sont résumés dans la section « Li
   mémoire). Les motifs sont symétriques (même tache des deux côtés : la texture sert aux deux flancs).
 - Le cavalier garde la même pose sur toutes les formes : sur le massif, ses mollets entrent d'environ 0,1 case de plus
   dans les flancs ; sur l'élancé et le bélier, un peu moins qu'aujourd'hui.
-- Le mod pèse environ 53 Mo depuis la 0.6.1 (36 Mo en 0.6.0 avec le maillage allégé, 64 Mo en 0.5.3, 18 Mo en
-  0.4.2) : les trois formes ajoutent 3 × 59 maillages (32 Mo) et 3 × 72 images 2D (5 Mo).
+- Le mod pèse environ 97 Mo depuis la 0.7.0 (dragon lissé, textures 2048 × 1024 ; 53 Mo en 0.6.1 et 0.6.2, 36 Mo en
+  0.6.0 avec le maillage allégé, 64 Mo en 0.5.3, 18 Mo en 0.4.2) : les trois formes ajoutent 3 × 59 maillages
+  (60 Mo) et 3 × 72 images 2D (6 Mo).
 - Seuls les zombies collés à votre dragon posé, les feux sous lui et la famine le blessent (pas les armes des joueurs) ;
   il ne meurt que si l'option « Le dragon peut mourir » est cochée. Pas de soin par objet (bandage) : seulement le
   repos.
