@@ -29,7 +29,7 @@
     "IGUI_perks_DBL_DragonHandling_Description8": "Nível 8: um sopro a cada 3 segundos.",
     "IGUI_perks_DBL_DragonHandling_Description9": "Nível 9: seu dragão se cansa um décimo mais devagar em voo.",
     "IGUI_perks_DBL_DragonHandling_Description10": "Nível 10: velocidade x 1.1.",
-    "IGUI_DBL_WildNoMount": "Um dragão selvagem não se deixa montar",
+    "IGUI_DBL_WildNoMount": "Uma fera da Grota deixa você passar. Ela só carrega quem ela escolheu.",
     "IGUI_DBL_NotYourDragon": "Este não é o seu dragão",
     "IGUI_DBL_NoPassengerYet": "Este cavaleiro ainda não sabe levar passageiro (Doma de Dragões 4)",
     "IGUI_DBL_BreathLocked": "Seu dragão ainda não cospe fogo sob o seu comando (Doma de Dragões 2)",
@@ -88,11 +88,12 @@
     "IGUI_DBL_CallIgnored": "Seu dragão ignora o assobio: ainda não confia o bastante em você",
     "IGUI_DBL_DragonFled": "Seu dragão, sem forças, foge para o ninho",
     "IGUI_DBL_DragonDied": "Seu dragão morreu",
+    "IGUI_DBL_NewDragon": "Outro dragão da Grota atendeu ao seu assobio",
     "IGUI_DBL_DragonBack": "Seu dragão se recuperou: vai atender ao assobio de novo",
     "IGUI_DBL_OnFoot": "Apeie e fique ao lado do seu dragão",
     "IGUI_DBL_PetTooSoon": "Seu dragão já ganhou carinho: volte daqui a uma hora",
     "IGUI_DBL_Petted": "Seu dragão ronca baixinho, feito uma forja",
-    "IGUI_DBL_Fed": "Seu dragão devora a carne",
+    "IGUI_DBL_Fed": "Seu dragão chamusca a carne e depois a engole",
     "IGUI_DBL_NoSuchMeat": "Você não tem mais essa carne",
     "IGUI_DBL_NotMeat": "Seu dragão só come carne",
     "IGUI_DBL_MeatRotten": "Esta carne está podre: seu dragão não quer",
@@ -184,5 +185,5 @@
     "IGUI_DBL_Moodle_Hurt_3": "Em Mau Estado / No limite, vai fugir para o ninho, ou morrer se a opção do jogo permitir.",
     "IGUI_DBL_Moodle_Nervous": "Nervoso / Vai vir duas vezes mais devagar. Faça carinho, deixe-o em paz.",
     "IGUI_DBL_Moodle_TooNervous": "Nervoso Demais / Recusa ser montado por alguns minutos.",
-    "IGUI_DBL_Moodle_Fled": "No Ninho / Ferido, fugiu para a Grota. Volta em %1 h."
+    "IGUI_DBL_Moodle_Fled": "No Ninho / Ferido, fugiu para o seu buraco. Volta em %1 h."
 }

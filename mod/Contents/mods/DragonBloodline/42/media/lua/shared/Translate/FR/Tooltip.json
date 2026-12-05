@@ -1,7 +1,13 @@
 {
     "Tooltip_DBL_MamawLetter": "Une lettre de ta grand-mère, pliée en quatre. Elle sent encore la fumée.",
-    "Tooltip_DBL_BiblePage": "Une page arrachée à une vieille Bible de famille. Des noms, des dates, et des bêtes.",
+    "Tooltip_DBL_BiblePage": "Une page du Registre du Creux, que chaque famille tenait au dos de sa Bible. Des noms, des dates, et des bêtes.",
     "Tooltip_DBL_NestNotebook": "Un carnet taché de graisse, tenu par quelqu'un qui nourrissait « la bête du haut ».",
-    "Tooltip_DBL_EmberNote": "Une note de l'armée datée de 1958, tamponnée « CLASSÉ ».",
-    "Tooltip_DBL_RiderManual": "Imprimé à compte d'auteur dans le comté et vendu comme un manuel d'élevage. Personne ne l'a pris au sérieux."
+    "Tooltip_DBL_EmberNote": "Une note de l'armée datée de 1958, tamponnée « CLASSÉ ». L'original.",
+    "Tooltip_DBL_EmberCopy": "Une fiche de l'armée : le dossier BRAISE a été retiré des archives.",
+    "Tooltip_DBL_LandDeed": "La copie d'un vieil acte de vente de terres. Quelqu'un a recopié aussi la note dans la marge.",
+    "Tooltip_DBL_PublisherLetter": "Une lettre de refus de 1961, gardée dans son enveloppe.",
+    "Tooltip_DBL_FarrierLedger": "Une page arrachée au livre de comptes d'un maréchal-ferrant de Coalfield, en 1882.",
+    "Tooltip_DBL_LimeLabel": "Une étiquette de papier fort, décollée d'un vieux sac de chaux.",
+    "Tooltip_DBL_ShowingQuilt": "Une courtepointe d'enfant piquée main, un prénom et une année brodés dans un coin. Le bord est roussi, et l'odeur de fumée ne part pas au lavage.",
+    "Tooltip_DBL_RiderManual": "Écrit par Ada Pruitt, imprimé à compte d'auteur dans le comté et vendu comme un manuel d'élevage. Personne ne l'a pris au sérieux."
 }

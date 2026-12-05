@@ -15,7 +15,9 @@
     "UI_prof_DBL_DragonRider": "Dragonnier",
     "UI_profdesc_DBL_DragonRider": "Ta famille garde des dragons dans les gouffres du comté depuis plus de deux siècles.<br>Tu as été présenté au Creux à sept ans : tu connais le sifflet, la selle et le feu.<br>Tu commences avec une lettre de ta grand-mère.",
     "UI_quick_tip_DBL_1": "Un dragon sauvage ne te suit jamais sous un toit ni dans une voiture.",
-    "UI_quick_tip_DBL_2": "Les dragonniers sifflent deux notes, la deuxième plus basse.",
+    "UI_quick_tip_DBL_2": "Chaque famille du Creux a son sifflet : deux notes, trois, ou une seule, longue.",
     "UI_quick_tip_DBL_3": "Le Manuel du dragonnier se trouve parfois dans les librairies, les bibliothèques et les vieilles maisons de campagne.",
+    "UI_quick_tip_DBL_4": "Les dragons sauvages portent encore la selle de leur dernier cavalier. Personne n'est venu la leur ôter.",
+    "UI_quick_tip_DBL_5": "Au Creux, on ne refuse jamais une place à table, ni sur la selle.",
     "UI_quick_tip_joke_DBL_1": "En 1882, la distillerie de Coalfield a « explosé ». Officiellement."
 }

@@ -1,9 +1,15 @@
 {
     "DragonBloodline.DBL_MamawLetter": "Mamaw's Letter",
-    "DragonBloodline.DBL_BiblePage": "Family Bible Page",
+    "DragonBloodline.DBL_BiblePage": "Hollow Register Leaf",
     "DragonBloodline.DBL_NestNotebook": "Nest Book",
     "DragonBloodline.DBL_EmberNote": "EMBER File Memo",
-    "DragonBloodline.DBL_RiderManual1": "Dragon Rider's Manual I: \"The Whistle and the Saddle\"",
-    "DragonBloodline.DBL_RiderManual2": "Dragon Rider's Manual II: \"Winds, Roofs and Landings\"",
-    "DragonBloodline.DBL_RiderManual3": "Dragon Rider's Manual III: \"Fire That Cooks\""
+    "DragonBloodline.DBL_EmberCopy": "EMBER File Withdrawal Slip",
+    "DragonBloodline.DBL_LandDeed": "Copy of a 1789 Deed",
+    "DragonBloodline.DBL_PublisherLetter": "Letter from a Louisville Publisher",
+    "DragonBloodline.DBL_FarrierLedger": "Smithy Ledger Page",
+    "DragonBloodline.DBL_LimeLabel": "Lime Sack Label",
+    "DragonBloodline.DBL_ShowingQuilt": "Showing Quilt",
+    "DragonBloodline.DBL_RiderManual1": "Hollow Rider's Manual I: \"The Whistle and the Saddle\"",
+    "DragonBloodline.DBL_RiderManual2": "Hollow Rider's Manual II: \"Winds, Roofs and Landings\"",
+    "DragonBloodline.DBL_RiderManual3": "Hollow Rider's Manual III: \"Fire That Cooks\""
 }

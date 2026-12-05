@@ -249,6 +249,13 @@ function Server.ensureDragon(player)
     else
         d = Dragon.create(account, player)
         DBL.log(string.format("new dragon #%d for %s, nest at %.0f,%.0f", d.id, who(player), d.homeX, d.homeY))
+        -- 0.8 : son dragon d'avant est mort (Server.flee) : celui-ci est « un autre dragon du Creux », et le prochain
+        -- appel réussi le dit au joueur (H.call)
+        local st = DBL.store()
+        if st.lost and st.lost[account] then
+            st.lost[account] = nil
+            d.replaced = true
+        end
     end
     rt(d).dirty = true
     Server.sendStats(d, true)
@@ -611,7 +618,14 @@ function H.call(player, args)
         return
     end
     if Sim.call(player, d) then
-        reply(player, "call", true, "IGUI_DBL_Calling")
+        if d.replaced then
+            -- 0.8 : le premier appel après la mort de son dragon d'avant
+            d.replaced = nil
+            reply(player, "call", true, "IGUI_DBL_NewDragon")
+            DBL.log("call by " .. who(player) .. ": dragon #" .. d.id .. " answers in place of the dead one")
+        else
+            reply(player, "call", true, "IGUI_DBL_Calling")
+        end
         rt(d).dirty = true
         -- XP : un appel réussi, au plus une fois par heure de jeu
         local nowH = DBL.hours()
@@ -1289,6 +1303,11 @@ function Server.flee(d, nowH)
     if Needs.canDie() then
         DBL.log(string.format("dragon #%d of %s died (health 0)", d.id, tostring(d.owner)))
         if owner then reply(owner, "needs", false, "IGUI_DBL_DragonDied") end
+        if d.owner ~= nil then
+            local st = DBL.store()
+            st.lost = st.lost or {}
+            st.lost[d.owner] = true          -- le prochain dragon de ce compte sera « un autre dragon du Creux »
+        end
         Sim.removeDragon(d)
         return
     end

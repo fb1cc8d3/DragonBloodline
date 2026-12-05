@@ -35,7 +35,7 @@
 <text x="74.0" y="872.0" font-size="16" text-anchor="start" fill="#222" font-weight="normal">One time in four, at 40 tiles, it looks for a place to land, 25 tiles further along.</text>
 <circle cx="52.0" cy="897.0" r="12" fill="#6a1b9a"/>
 <text x="52.0" y="902.5" font-size="15" text-anchor="middle" fill="#fff" font-weight="bold">4</text>
-<text x="74.0" y="902.0" font-size="16" text-anchor="start" fill="#222" font-weight="normal">It lands for 2 to 6 min, 10-30 tiles from you. Closer than 6 tiles: it attacks (not a Dragon Rider).</text>
+<text x="74.0" y="902.0" font-size="16" text-anchor="start" fill="#222" font-weight="normal">It lands for 2 to 6 min, 10-30 tiles from you. Closer than 6 tiles: it attacks (not a Hollow Rider).</text>
 <text x="40.0" y="950.0" font-size="14" text-anchor="start" fill="#555" font-weight="normal">Times: default sandbox options, 1 h 30 real-time day (game default in 42.22): 1 game hour = 3 min 45 real time.</text>
 <text x="40.0" y="972.0" font-size="14" text-anchor="start" fill="#555" font-weight="normal">Scale: 1 tile ≈ 1 m. Source: the mod's DBL_Sim.lua.</text>
 </svg>

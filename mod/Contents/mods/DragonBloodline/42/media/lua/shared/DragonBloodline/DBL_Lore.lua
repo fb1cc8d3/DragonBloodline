@@ -7,9 +7,11 @@
 --
 -- Ce fichier :
 --   - les identifiants des objets de l'histoire (scripts/DragonBloodline/DBL_Lore.txt) ;
---   - Lore.onCreate : la fonction OnCreate des quatre objets à lire. Elle leur pose la donnée « printMedia »
+--   - Lore.onCreate : la fonction OnCreate des objets à lire (9 en 0.8). Elle leur pose la donnée « printMedia »
 --     que le jeu lit pour ouvrir sa fenêtre des imprimés (menu « Inspecter ») : c'est ce que fait le jeu pour ses
 --     prospectus (RecipeCodeHelper.setPrintMediaInfo : {id, title, info, text} et literatureTitle = title) ;
+--   - 0.8, « Le Registre du Creux » : les variantes d'un même objet (feuillets de quatre familles, carnet du nid
+--     avec ou sans Knox Visitor), tirées par le serveur à la création de l'objet ;
 --   - le nom du dragon cité dans la Lettre de Mémé ;
 --   - la compétence « Dressage de dragon » des livres (DBL_DragonHandling, déclarée dans media/perks.txt).
 -- Le serveur donne la lettre (server/DragonBloodline/DBL_LoreServer.lua) et met les objets dans le butin
@@ -32,13 +34,35 @@ Lore.FALLBACK_PERK = "Husbandry"                    -- « Élevage » : prise pa
 --   Print_Media_<id>_title (titre), Print_Media_<id>_info (mise en page, Print_Media.json),
 --   Print_Text_<id>_info (texte, Print_Text.json ; « \n » = retour à la ligne).
 Lore.MEDIA = {
-    DBL_MamawLetter = "DBL_MamawLetter",      -- Lettre de Mémé
-    DBL_BiblePage = "DBL_BiblePage",          -- Page de Bible de famille
-    DBL_NestNotebook = "DBL_NestNotebook",    -- Carnet du nid
-    DBL_EmberNote = "DBL_EmberNote",          -- Note du dossier BRAISE
+    DBL_MamawLetter = "DBL_MamawLetter",          -- Lettre de Mémé
+    DBL_BiblePage = "DBL_BiblePage",              -- Feuillet du Registre du Creux (0.8 ; « Page de Bible de famille » avant)
+    DBL_NestNotebook = "DBL_NestNotebook",        -- Carnet du nid
+    DBL_EmberNote = "DBL_EmberNote",              -- Note du dossier BRAISE (l'original, seulement au bunker en 0.8)
+    DBL_EmberCopy = "DBL_EmberCopy",              -- 0.8 : fiche de renvoi du dossier BRAISE (bureaux de l'armée)
+    DBL_LandDeed = "DBL_LandDeed",                -- 0.8 : copie d'un acte de 1789
+    DBL_PublisherLetter = "DBL_PublisherLetter",  -- 0.8 : lettre d'un éditeur de Louisville (1961)
+    DBL_FarrierLedger = "DBL_FarrierLedger",      -- 0.8 : page du livre de comptes de la forge de Coalfield (1882)
+    DBL_LimeLabel = "DBL_LimeLabel",              -- 0.8 : étiquette de sac de chaux
 }
+
+-- 0.8, « Le Registre du Creux » : un objet, plusieurs textes. Le serveur (ou le solo) tire la variante à la
+-- création de l'objet (Lore.onCreate) ; la donnée printMedia suit l'objet (sauvegarde et réseau) et chaque joueur
+-- lit les textes dans sa langue. Le premier identifiant est celui d'avant la 0.8 (les objets déjà trouvés le
+-- gardent) : le feuillet des Pruitt garde l'identifiant de l'ancienne « Page de Bible de famille ».
+Lore.VARIANTS = {
+    DBL_BiblePage = { "DBL_BiblePage", "DBL_Registry_Sexton", "DBL_Registry_Spurlock", "DBL_Registry_Akers" },
+}
+-- Pont avec Knox Visitor (même auteur) : si ce mod est actif, un carnet du nid sur deux a la variante où « une
+-- lumière est tombée » le soir du 4 juillet. Rien ne dit ce que c'était.
+Lore.KNOX_MOD = "KnoxVisitor"
+Lore.KNOX_NOTEBOOK = "DBL_NestNotebook_Knox"
+
 local OUR_IDS = {}
 for _, id in pairs(Lore.MEDIA) do OUR_IDS[id] = true end
+for _, list in pairs(Lore.VARIANTS) do
+    for _, id in ipairs(list) do OUR_IDS[id] = true end
+end
+OUR_IDS[Lore.KNOX_NOTEBOOK] = true
 
 -- Les trois volumes du Manuel du dragonnier (livres de compétence).
 Lore.BOOKS = { "DragonBloodline.DBL_RiderManual1", "DragonBloodline.DBL_RiderManual2", "DragonBloodline.DBL_RiderManual3" }
@@ -54,13 +78,42 @@ function Lore.mediaKeys(id)
              text = "Print_Text_" .. id .. "_info" }
 end
 
+-- Un mod est-il actif ? (getActivatedMods : liste des identifiants, ISPauseModListUI.lua du jeu ; même fonction que
+-- KV_SiteServer.lua de Knox Visitor). Un identifiant peut être écrit avec « \ » devant (listes de mods de la 42).
+function Lore.modActive(id)
+    if not id or type(getActivatedMods) ~= "function" then return false end
+    local ok, list = pcall(getActivatedMods)
+    if not ok or not list then return false end
+    for i = 0, list:size() - 1 do
+        local m = tostring(list:get(i))
+        if m == id or m == "\\" .. id then return true end
+    end
+    return false
+end
+
+-- L'imprimé d'un objet qu'on crée : sa variante tirée au hasard, ou son seul texte ; nil si ce n'est pas un objet
+-- à lire de ce mod.
+function Lore.pickMedia(itemType)
+    local id = Lore.MEDIA[itemType]
+    if not id then return nil end
+    local list = Lore.VARIANTS[itemType]
+    if list then return list[ZombRand(#list) + 1] or id end
+    if itemType == "DBL_NestNotebook" and Lore.modActive(Lore.KNOX_MOD) and ZombRand(2) == 0 then
+        return Lore.KNOX_NOTEBOOK
+    end
+    return id
+end
+
 -- OnCreate des objets à lire (champ OnCreate des scripts) : le jeu l'appelle à la création de l'objet, sur la
 -- machine qui le crée (le serveur pour le butin et la lettre). La donnée suit l'objet (sauvegarde et réseau).
+-- Un objet qui a déjà son imprimé le garde (la variante n'est jamais tirée deux fois).
 function Lore.onCreate(item)
     if item == nil then return end
-    local id = Lore.MEDIA[item:getType()]
-    if not id then return end
     local md = item:getModData()
+    local old = md.printMedia
+    if type(old) == "table" and Lore.isOurMedia(old.id) then return end
+    local id = Lore.pickMedia(item:getType())
+    if not id then return end
     md.printMedia = Lore.mediaKeys(id)
     md.literatureTitle = md.printMedia.title     -- « Relire » et « Lu(e) récemment », comme les imprimés du jeu
 end

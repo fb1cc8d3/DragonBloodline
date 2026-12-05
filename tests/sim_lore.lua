@@ -71,21 +71,45 @@ check(MODULE == "DragonBloodline", "module DragonBloodline attendu")
 local KNOWN = { DisplayCategory = true, ItemType = true, Weight = true, Icon = true, ReadType = true, StaticModel = true,
                 WorldStaticModel = true, Tags = true, Tooltip = true, OnCreate = true, LvlSkillTrained = true,
                 NumLevelsTrained = true, NumberOfPages = true, SkillTrained = true }
-local MEDIA_ITEMS = { "DBL_MamawLetter", "DBL_BiblePage", "DBL_NestNotebook", "DBL_EmberNote" }
+-- objets à lire (OnCreate = DragonBloodline.Lore.onCreate) ; 0.8 : cinq de plus
+local MEDIA_ITEMS = { "DBL_MamawLetter", "DBL_BiblePage", "DBL_NestNotebook", "DBL_EmberNote", "DBL_EmberCopy",
+                      "DBL_LandDeed", "DBL_PublisherLetter", "DBL_FarrierLedger", "DBL_LimeLabel" }
+-- 0.8 : les variantes d'un même objet (Lore.VARIANTS, carnet de Knox Visitor) : identifiant d'imprimé → objet
+local VARIANT_OF = { DBL_Registry_Sexton = "DBL_BiblePage", DBL_Registry_Spurlock = "DBL_BiblePage",
+                     DBL_Registry_Akers = "DBL_BiblePage", DBL_NestNotebook_Knox = "DBL_NestNotebook" }
+-- tous les imprimés : ceux des objets, puis les variantes
+local MEDIA_IDS = {}
+for _, id in ipairs(MEDIA_ITEMS) do MEDIA_IDS[#MEDIA_IDS + 1] = id end
+for _, id in ipairs({ "DBL_Registry_Sexton", "DBL_Registry_Spurlock", "DBL_Registry_Akers", "DBL_NestNotebook_Knox" }) do
+    MEDIA_IDS[#MEDIA_IDS + 1] = id
+end
+local function itemOf(id) return VARIANT_OF[id] or id end
+-- 0.8 : les feuillets du Registre nomment des dragons parmi les 30 noms du mod (IGUI_DBL_DragonName<n>) : le même
+-- nom que IG_UI dans chaque langue
+local REGISTRY_NAMES = { DBL_BiblePage = { 1, 2 }, DBL_Registry_Sexton = { 5 }, DBL_Registry_Spurlock = { 4 },
+                         DBL_Registry_Akers = { 23, 1 } }
+-- objets sans texte à lire (0.8 : la courtepointe, un souvenir)
+local PLAIN_ITEMS = { DBL_ShowingQuilt = true }
 local BOOK_ITEMS = { "DBL_RiderManual1", "DBL_RiderManual2", "DBL_RiderManual3" }
 local ON_CREATE = {}                       -- nom complet → fonction OnCreate (pour les objets créés par les bancs)
 local nItems = 0
 for name, f in pairs(ITEMS) do
     nItems = nItems + 1
     for k in pairs(f) do check(KNOWN[k], name .. " : champ inconnu du jeu " .. k) end
-    for _, k in ipairs({ "DisplayCategory", "ItemType", "Weight", "Icon", "StaticModel", "WorldStaticModel", "Tooltip" }) do
+    for _, k in ipairs({ "DisplayCategory", "ItemType", "Weight", "Icon", "WorldStaticModel", "Tooltip" }) do
         check(f[k] ~= nil, name .. " : champ " .. k .. " manquant")
     end
-    check(f.ItemType == "base:literature", name .. " : ItemType = base:literature attendu")
+    if PLAIN_ITEMS[name] then
+        check(f.ItemType == "base:normal" and f.OnCreate == nil and f.ReadType == nil,
+              name .. " : souvenir sans texte (base:normal, ni OnCreate ni ReadType)")
+    else
+        check(f.ItemType == "base:literature", name .. " : ItemType = base:literature attendu")
+        check(f.StaticModel ~= nil, name .. " : champ StaticModel manquant")
+    end
     check(tonumber(f.Weight) and tonumber(f.Weight) > 0, name .. " : poids")
     if f.OnCreate then ON_CREATE[MODULE .. "." .. name] = f.OnCreate end
 end
-check(nItems == 7, "7 objets attendus, " .. nItems .. " trouvés")
+check(nItems == 13, "13 objets attendus (0.8), " .. nItems .. " trouvés")
 for _, n in ipairs(MEDIA_ITEMS) do
     local f = ITEMS[n] or {}
     check(f.OnCreate == "DragonBloodline.Lore.onCreate", n .. " : OnCreate = DragonBloodline.Lore.onCreate attendu")
@@ -266,22 +290,23 @@ for name, f in pairs(ITEMS) do
     need("ItemName.json", MODULE .. "." .. name)
     need("Tooltip.json", f.Tooltip)
 end
-for _, id in ipairs(MEDIA_ITEMS) do
+for _, id in ipairs(MEDIA_IDS) do
     need("Print_Media.json", "Print_Media_" .. id .. "_title")
     need("Print_Media.json", "Print_Media_" .. id .. "_info")
     need("Print_Text.json", "Print_Text_" .. id .. "_info")
 end
 for _, k in ipairs({ "UI_prof_DBL_DragonRider", "UI_profdesc_DBL_DragonRider", "UI_trait_DBL_DragonRider",
                      "UI_trait_DBL_DragonRiderDesc", "UI_quick_tip_DBL_1", "UI_quick_tip_DBL_2", "UI_quick_tip_DBL_3",
-                     "UI_quick_tip_joke_DBL_1" }) do need("UI.json", k) end
+                     "UI_quick_tip_DBL_4", "UI_quick_tip_DBL_5", "UI_quick_tip_joke_DBL_1" }) do need("UI.json", k) end
 need("IG_UI.json", "IGUI_DBL_DefaultDragonName")
+need("IG_UI.json", "IGUI_DBL_NewDragon")
 need("Sandbox.json", "Sandbox_DragonBloodline_LoreLoot")
 need("Sandbox.json", "Sandbox_DragonBloodline_LoreLoot_tooltip")
--- quatre conseils de l'écran de chargement (le jeu prend toutes les clés UI_quick_tip…, GameLoadingState)
+-- six conseils de l'écran de chargement (le jeu prend toutes les clés UI_quick_tip…, GameLoadingState ; 0.8 : deux de plus)
 for _, lang in ipairs(LANGS) do
     local n = 0
     for k in pairs(TR[lang]["UI.json"] or {}) do if k:match("^UI_quick_tip.*DBL") then n = n + 1 end end
-    check(n == 4, lang .. " : 4 conseils d'écran de chargement attendus, " .. n)
+    check(n == 6, lang .. " : 6 conseils d'écran de chargement attendus, " .. n)
     check(((TR[lang]["UI.json"] or {})["UI_trait_DBL_DragonRiderDesc"] or ""):find(HOLLOW[rulesOf(lang)] or "?", 1, true),
         lang .. " : la description du trait parle du Creux (" .. tostring(HOLLOW[rulesOf(lang)]) .. ")")
 end
@@ -300,11 +325,34 @@ end
 for _, lang in ipairs(LANGS) do
     local ig = TR[lang]["IG_UI.json"] or {}
     check(ig.IGUI_DBL_DefaultDragonName == ig.IGUI_DBL_DragonName1, lang .. " : nom par défaut = IGUI_DBL_DragonName1")
-    local bible = (TR[lang]["Print_Text.json"] or {}).Print_Text_DBL_BiblePage_info
-    if bible then
-        check(bible:find(ig.IGUI_DBL_DragonName1 or "?", 1, true) and bible:find(ig.IGUI_DBL_DragonName2 or "?", 1, true),
-            lang .. " : la Bible de famille nomme les dragons 1 et 2 comme IG_UI (" .. tostring(ig.IGUI_DBL_DragonName1) .. ", "
-            .. tostring(ig.IGUI_DBL_DragonName2) .. ")")
+    for id, nums in pairs(REGISTRY_NAMES) do
+        local page = (TR[lang]["Print_Text.json"] or {})["Print_Text_" .. id .. "_info"]
+        if page then
+            for _, n in ipairs(nums) do
+                local name = ig["IGUI_DBL_DragonName" .. n]
+                check(name and page:find(name, 1, true), lang .. " " .. id .. " : le feuillet nomme le dragon " .. n
+                    .. " comme IG_UI (" .. tostring(name) .. ")")
+            end
+        end
+    end
+end
+-- 0.8 : règles de l'histoire (comme le banc de Knox Visitor) : pas de magie, pas d'explication du virus, pas de mot
+-- d'ovni, pas de légende amérindienne, dans les papiers, les infobulles et les messages FR et EN
+do
+    local BANNED = {
+        FR = { "ovni", "extraterrestre", "soucoupe", "martien", "magie", "magique", "sortilège", "virus", "indien",
+               "indienne", "cherokee", "shawnee" },
+        EN = { "ufo", "alien", "saucer", "martian", "magic", "spell", "virus", "indian", "cherokee", "shawnee" },
+    }
+    for lang, words in pairs(BANNED) do
+        for _, file in ipairs({ "Print_Text.json", "Tooltip.json", "IG_UI.json", "UI.json", "ItemName.json" }) do
+            for k, v in pairs(TR[lang][file] or {}) do
+                local low = " " .. v:lower():gsub("[%p%c]", " ") .. " "
+                for _, w in ipairs(words) do
+                    check(not low:find(" " .. w .. " ", 1, true), lang .. " " .. k .. " : mot interdit par les règles de l'histoire : " .. w)
+                end
+            end
+        end
     end
 end
 
@@ -460,7 +508,7 @@ end
 local fill = {}                                  -- fill[langue] = { part de la place prise, papier }
 for _, lang in ipairs(LANGS) do
     if not PAPERLESS[lang] then
-    for _, id in ipairs(MEDIA_ITEMS) do
+    for _, id in ipairs(MEDIA_IDS) do
         local text = (TR[lang]["Print_Text.json"] or {})["Print_Text_" .. id .. "_info"] or ""
         local title = (TR[lang]["Print_Media.json"] or {})["Print_Media_" .. id .. "_title"] or ""
         local layout = (TR[lang]["Print_Media.json"] or {})["Print_Media_" .. id .. "_info"] or ""
@@ -577,6 +625,8 @@ else
     local lit = readFile(GAME .. "/scripts/generated/items/literature.txt")
     local icons = {}
     for v in lit:gmatch("Icon%s*=%s*([%w_]+)") do icons[v] = true end
+    -- 0.8 : la courtepointe prend l'icône du drap du jeu (objets ordinaires : normal.txt)
+    for v in (readFile(GAME .. "/scripts/generated/items/normal.txt") or ""):gmatch("Icon%s*=%s*([%w_]+)") do icons[v] = true end
     for v in lit:gmatch("IconsForTexture%s*=%s*([%w_;]+)") do for x in v:gmatch("[^;]+") do icons[x] = true end end
     local models = {}
     local p = io.popen('grep -rhoE "^\\s*model [A-Za-z0-9_]+" "' .. GAME .. '/scripts" 2>/dev/null')
@@ -592,7 +642,7 @@ else
         end
         check(icons[f.Icon] or (w == 32 and h == 32), name .. " : l'icône " .. tostring(f.Icon)
             .. " n'est ni une image 32 × 32 du mod (media/textures/Item_" .. tostring(f.Icon) .. ".png) ni celle d'un objet du jeu")
-        check(models[f.StaticModel], name .. " : modèle " .. tostring(f.StaticModel) .. " absent des scripts du jeu")
+        check(f.StaticModel == nil or models[f.StaticModel], name .. " : modèle " .. tostring(f.StaticModel) .. " absent des scripts du jeu")
         check(models[f.WorldStaticModel], name .. " : modèle " .. tostring(f.WorldStaticModel) .. " absent des scripts du jeu")
     end
     local proc = readFile(GAME .. "/lua/server/Items/ProceduralDistributions.lua") or ""
@@ -857,15 +907,70 @@ local flier = W.newItem("Base.Flier")
 flier:getModData().printMedia = { id = "KnoxKnews_July1", title = "T", info = "I", text = "X" }
 s = show(W, flier, job)
 check(s and s.text == "X" and s.data == "I", "imprimé du jeu : textes du jeu intacts")
--- les autres imprimés du mod
-for _, id in ipairs(MEDIA_ITEMS) do
+-- les autres imprimés du mod (0.8 : variantes comprises, posées comme le ferait le tirage du serveur)
+local function paper(world, id)
+    local it = world.newItem("DragonBloodline." .. itemOf(id))
+    if VARIANT_OF[id] then it:getModData().printMedia = world.env.DragonBloodline.Lore.mediaKeys(id) end
+    return it
+end
+for _, id in ipairs(MEDIA_IDS) do
     if id ~= "DBL_MamawLetter" then
-        local it = W.newItem("DragonBloodline." .. id)
-        s = show(W, it, job)
+        s = show(W, paper(W, id), job)
         check(s and s.title == TR.FR["Print_Media.json"]["Print_Media_" .. id .. "_title"] and #s.text > 100
               and not s.data:find("{texte}", 1, true), id .. " : titre, texte et feuille affichés")
     end
 end
+-- 0.8 : les variantes, tirées à la création de l'objet (ZombRand du jeu : 0 à n - 1)
+do
+    local Lore8 = env.DragonBloodline.Lore
+    local realRand = env.ZombRand
+    local seen = {}
+    for r = 0, 3 do
+        env.ZombRand = function(n) return r % n end
+        local it = W.newItem("DragonBloodline.DBL_BiblePage")
+        local pm = it:getModData().printMedia
+        seen[pm and pm.id or "?"] = true
+        check(pm and pm.title == "Print_Media_" .. pm.id .. "_title" and pm.text == "Print_Text_" .. pm.id .. "_info"
+              and it:getModData().literatureTitle == pm.title, "feuillet du Registre : printMedia complet (tirage " .. r .. ")")
+    end
+    check(seen.DBL_BiblePage and seen.DBL_Registry_Sexton and seen.DBL_Registry_Spurlock and seen.DBL_Registry_Akers,
+          "feuillet du Registre : les quatre familles tirées (Pruitt, Sexton, Spurlock, Akers)")
+    -- un objet qui a déjà son imprimé le garde (pas de second tirage)
+    env.ZombRand = function(n) return n - 1 end
+    local kept = W.newItem("DragonBloodline.DBL_BiblePage")
+    local keptId = kept:getModData().printMedia.id
+    env.ZombRand = function(n) return 0 end
+    Lore8.onCreate(kept)
+    check(kept:getModData().printMedia.id == keptId and keptId == "DBL_Registry_Akers", "variante gardée si onCreate repasse")
+    -- carnet du nid : la variante de Knox Visitor seulement si ce mod est actif (getActivatedMods)
+    local function mods(list)
+        return function() return { size = function() return #list end, get = function(_, i) return list[i + 1] end } end
+    end
+    env.ZombRand = function(n) return 0 end
+    env.getActivatedMods = nil
+    check(W.newItem("DragonBloodline.DBL_NestNotebook"):getModData().printMedia.id == "DBL_NestNotebook", "carnet sans getActivatedMods : texte de base")
+    env.getActivatedMods = mods({ "DragonBloodline" })
+    check(W.newItem("DragonBloodline.DBL_NestNotebook"):getModData().printMedia.id == "DBL_NestNotebook", "carnet sans Knox Visitor : texte de base")
+    env.getActivatedMods = mods({ "DragonBloodline", "KnoxVisitor" })
+    check(W.newItem("DragonBloodline.DBL_NestNotebook"):getModData().printMedia.id == "DBL_NestNotebook_Knox", "carnet avec Knox Visitor, tirage 0 : variante de Knox")
+    env.getActivatedMods = mods({ "\\KnoxVisitor" })
+    check(Lore8.modActive("KnoxVisitor"), "identifiant de mod écrit avec « \\ » devant : reconnu")
+    env.ZombRand = function(n) return 1 end
+    check(W.newItem("DragonBloodline.DBL_NestNotebook"):getModData().printMedia.id == "DBL_NestNotebook", "carnet avec Knox Visitor, tirage 1 : texte de base")
+    env.getActivatedMods = function() error("panne volontaire") end
+    check(not Lore8.modActive("KnoxVisitor"), "getActivatedMods en erreur : mod vu comme absent, pas de plantage")
+    env.getActivatedMods = nil
+    env.ZombRand = realRand
+    -- les autres objets n'ont qu'un texte
+    for _, id in ipairs(MEDIA_ITEMS) do
+        if id ~= "DBL_BiblePage" and id ~= "DBL_NestNotebook" then
+            check(Lore8.pickMedia(id) == id, id .. " : un seul texte")
+        end
+    end
+    check(Lore8.pickMedia("DBL_ShowingQuilt") == nil and Lore8.pickMedia("DBL_RiderManual1") == nil, "objets sans imprimé : rien")
+    for id in pairs(VARIANT_OF) do check(Lore8.isOurMedia(id), id .. " : reconnu comme imprimé du mod (lecteur)") end
+end
+say("0.8 : quatre feuillets du Registre tirés au hasard, variante gardée, carnet de Knox seulement avec Knox Visitor")
 -- en anglais
 local WE = newWorld({ lang = "EN" })
 local pe = WE.newPlayer({ profession = "dragonbloodline:dragonrider_job" })
@@ -891,8 +996,8 @@ for _, lang in ipairs(LANGS) do
         WL.fire("OnNewGame", pl, nil)
         local src = PAPERLESS[lang] and "EN" or lang
         local name = TR[lang]["IG_UI.json"].IGUI_DBL_DefaultDragonName
-        for _, id in ipairs(MEDIA_ITEMS) do
-            local it = id == "DBL_MamawLetter" and pl:letters()[1] or WL.newItem("DragonBloodline." .. id)
+        for _, id in ipairs(MEDIA_IDS) do
+            local it = id == "DBL_MamawLetter" and pl:letters()[1] or paper(WL, id)
             local okL, sL = pcall(show, WL, it, pl)
             local want = TR[src]["Print_Text.json"]["Print_Text_" .. id .. "_info"]:gsub("{dragon}", (name:gsub("%%", "%%%%"))):gsub("\\n", "\n")
             check(okL and sL and sL.title == TR[src]["Print_Media.json"]["Print_Media_" .. id .. "_title"] and sL.text == want
@@ -937,8 +1042,15 @@ for ft, entries in pairs(env.DragonBloodline.Lore.LOOT) do
     check(gn == n and math.abs(gw - w) < 1e-9, ft .. " : " .. n .. " entrées de butin attendues (poids " .. w .. "), " .. gn)
 end
 check(expected["DragonBloodline.DBL_MamawLetter"] == nil, "la Lettre de Mémé n'est pas du butin")
-for _, id in ipairs({ "DBL_BiblePage", "DBL_NestNotebook", "DBL_EmberNote", "DBL_RiderManual1", "DBL_RiderManual2", "DBL_RiderManual3" }) do
-    check(expected["DragonBloodline." .. id], id .. " : dans le butin")
+for name in pairs(ITEMS) do
+    if name ~= "DBL_MamawLetter" then check(expected["DragonBloodline." .. name], name .. " : dans le butin") end
+end
+-- 0.8 : l'original de la note BRAISE (« copie unique ») n'est plus qu'au bunker ; la fiche de renvoi est dans les bureaux
+do
+    local where = {}
+    for _, e in ipairs(env.DragonBloodline.Lore.LOOT["DragonBloodline.DBL_EmberNote"] or {}) do where[e[2]] = true end
+    check(where.ArmyBunkerStorage and where.ArmyBunkerLockers and not where.ControlRoomCounter and not where.ArmySurplusLiterature,
+          "note BRAISE : seulement au bunker (ArmyBunkerStorage, ArmyBunkerLockers)")
 end
 check(W.env.ProceduralDistributions.list.BarnTools.items[1] == "Base.Vanilla", "objets du jeu gardés dans les listes")
 -- l'option de la sauvegarde change : 0 → plus rien ; 2 → poids doublés ; une seule fois chaque entrée
@@ -956,7 +1068,7 @@ for ft, e in pairs(expected) do
     check(n == e.n and math.abs(w - 2 * e.w) < 1e-9, ft .. " : LoreLoot = 2 → poids doublés, sans doublon")
 end
 check(W.parses == 2, "option inchangée au 2e chargement : pas de nouveau Parse")
-say("6 objets dans %d listes ; option 0 = rien, 2 = poids doublés ; listes relues seulement si l'option change", (function()
+say("12 objets dans %d listes ; option 0 = rien, 2 = poids doublés ; listes relues seulement si l'option change", (function()
     local n = 0; for _ in pairs(LOOT_LISTS) do n = n + 1 end; return n end)())
 
 -- 4h. livres de compétence

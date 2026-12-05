@@ -29,7 +29,7 @@
     "IGUI_perks_DBL_DragonHandling_Description8": "Lv.8: 每3秒一次龙息.",
     "IGUI_perks_DBL_DragonHandling_Description9": "Lv.9: 你的龙在飞行中累得慢十分之一.",
     "IGUI_perks_DBL_DragonHandling_Description10": "Lv.10: 速度 x 1.1.",
-    "IGUI_DBL_WildNoMount": "野生的龙不肯被人乘",
+    "IGUI_DBL_WildNoMount": "山坳的牲口放你一马. 它只背它挑中的那个人.",
     "IGUI_DBL_NotYourDragon": "不是你的龙",
     "IGUI_DBL_NoPassengerYet": "此御龙人身后尚不能坐人 (御龙 4)",
     "IGUI_DBL_BreathLocked": "你的龙尚不肯替你吐火 (御龙 2)",
@@ -88,11 +88,12 @@
     "IGUI_DBL_CallIgnored": "你的龙不理会口哨: 它尚不够信任你",
     "IGUI_DBL_DragonFled": "你的龙精疲力竭, 逃回了巢穴",
     "IGUI_DBL_DragonDied": "你的龙死了",
+    "IGUI_DBL_NewDragon": "另一条山坳的龙听哨而至",
     "IGUI_DBL_DragonBack": "你的龙恢复了: 它会再次听哨而至",
     "IGUI_DBL_OnFoot": "下到地面, 站在你的龙旁边",
     "IGUI_DBL_PetTooSoon": "你已经摸了一回: 一个钟头后再摸吧",
     "IGUI_DBL_Petted": "你的龙低低地呼呼作响, 像一座熔炉",
-    "IGUI_DBL_Fed": "你的龙狼吞虎咽地吃下了肉",
+    "IGUI_DBL_Fed": "你的龙先用火燎了燎肉, 再一口吞下",
     "IGUI_DBL_NoSuchMeat": "那块肉已不在你身上",
     "IGUI_DBL_NotMeat": "你的龙只吃肉",
     "IGUI_DBL_MeatRotten": "肉坏了: 你的龙不吃",
@@ -184,5 +185,5 @@
     "IGUI_DBL_Moodle_Hurt_3": "情况很糟 / 撑不住就会逃回巢穴, 也可能会死去 (看设定).",
     "IGUI_DBL_Moodle_Nervous": "焦躁 / 赶到的速度慢一半. 摸摸它, 等它平复下去.",
     "IGUI_DBL_Moodle_TooNervous": "太焦躁 / 几分钟里不肯被人乘.",
-    "IGUI_DBL_Moodle_Fled": "在巢中 / 挂彩后逃回了山坳. %1 个钟头后恢复."
+    "IGUI_DBL_Moodle_Fled": "在巢中 / 挂彩后逃回了自己的洞. %1 个钟头后恢复."
 }

@@ -1,7 +1,13 @@
 {
     "Tooltip_DBL_MamawLetter": "A letter from your grandmother, folded in four. It still smells of smoke.",
-    "Tooltip_DBL_BiblePage": "A page torn from an old family Bible. Names, dates, and beasts.",
+    "Tooltip_DBL_BiblePage": "A page from the Hollow Register, which each family kept in the back of its Bible. Names, dates, and beasts.",
     "Tooltip_DBL_NestNotebook": "A grease-stained notebook kept by someone who fed \"the beast up top\".",
-    "Tooltip_DBL_EmberNote": "A 1958 Army memo, stamped CLOSED.",
-    "Tooltip_DBL_RiderManual": "Self-published in the county and sold as a livestock handbook. Nobody took it seriously."
+    "Tooltip_DBL_EmberNote": "A 1958 Army memo, stamped CLOSED. The original.",
+    "Tooltip_DBL_EmberCopy": "An Army card: the EMBER file was pulled from the records.",
+    "Tooltip_DBL_LandDeed": "A copy of an old land deed. Someone copied the note in the margin too.",
+    "Tooltip_DBL_PublisherLetter": "A 1961 rejection letter, kept in its envelope.",
+    "Tooltip_DBL_FarrierLedger": "A page torn from a Coalfield farrier's ledger, 1882.",
+    "Tooltip_DBL_LimeLabel": "A heavy paper label peeled off an old lime sack.",
+    "Tooltip_DBL_ShowingQuilt": "A hand-stitched child's quilt, a name and a year embroidered in one corner. The edge is scorched, and the smoke smell never washes out.",
+    "Tooltip_DBL_RiderManual": "Written by Ada Pruitt, self-published in the county and sold as a livestock handbook. Nobody took it seriously."
 }

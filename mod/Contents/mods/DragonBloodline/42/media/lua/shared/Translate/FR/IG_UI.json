@@ -29,7 +29,7 @@
     "IGUI_perks_DBL_DragonHandling_Description8": "Niveau 8 : un souffle toutes les 3 secondes.",
     "IGUI_perks_DBL_DragonHandling_Description9": "Niveau 9 : ton dragon se fatigue un dixième moins vite en vol.",
     "IGUI_perks_DBL_DragonHandling_Description10": "Niveau 10 : vitesse × 1,1.",
-    "IGUI_DBL_WildNoMount": "Un dragon sauvage ne se laisse pas monter",
+    "IGUI_DBL_WildNoMount": "Une bête du Creux te laisse passer. Elle ne porte que celui qu'elle a choisi.",
     "IGUI_DBL_NotYourDragon": "Ce n'est pas ton dragon",
     "IGUI_DBL_NoPassengerYet": "Ce dragonnier ne sait pas encore emmener un passager (Dressage de dragon 4)",
     "IGUI_DBL_BreathLocked": "Ton dragon ne crache pas encore de feu pour toi (Dressage de dragon 2)",
@@ -88,11 +88,12 @@
     "IGUI_DBL_CallIgnored": "Ton dragon ne répond pas au sifflet : il ne te fait pas encore assez confiance",
     "IGUI_DBL_DragonFled": "Ton dragon, à bout de forces, s'enfuit à son nid",
     "IGUI_DBL_DragonDied": "Ton dragon est mort",
+    "IGUI_DBL_NewDragon": "Un autre dragon du Creux a répondu à ton sifflet",
     "IGUI_DBL_DragonBack": "Ton dragon s'est remis : il répondra de nouveau au sifflet",
     "IGUI_DBL_OnFoot": "Mets pied à terre, à côté de ton dragon",
     "IGUI_DBL_PetTooSoon": "Ton dragon a déjà eu sa caresse : reviens dans une heure",
     "IGUI_DBL_Petted": "Ton dragon gronde doucement, comme une forge",
-    "IGUI_DBL_Fed": "Ton dragon dévore la viande",
+    "IGUI_DBL_Fed": "Ton dragon roussit la viande, puis l'avale",
     "IGUI_DBL_NoSuchMeat": "Tu n'as plus cette viande",
     "IGUI_DBL_NotMeat": "Ton dragon ne mange que de la viande",
     "IGUI_DBL_MeatRotten": "Cette viande est pourrie : ton dragon n'en veut pas",
@@ -184,5 +185,5 @@
     "IGUI_DBL_Moodle_Hurt_3": "Mal en point / À bout, il s'enfuira à son nid, ou mourra si l'option de partie le permet.",
     "IGUI_DBL_Moodle_Nervous": "Nerveux / Il viendra deux fois moins vite. Caresse-le, laisse-le au calme.",
     "IGUI_DBL_Moodle_TooNervous": "Trop nerveux / Il refuse d'être monté pendant quelques minutes.",
-    "IGUI_DBL_Moodle_Fled": "Au nid / Blessé, il s'est enfui au Creux. Il reviendra dans %1 h."
+    "IGUI_DBL_Moodle_Fled": "Au nid / Blessé, il s'est enfui à son trou. Il reviendra dans %1 h."
 }

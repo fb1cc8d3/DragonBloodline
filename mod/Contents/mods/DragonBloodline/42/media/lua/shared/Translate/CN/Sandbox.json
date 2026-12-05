@@ -29,7 +29,7 @@
     "Sandbox_DragonBloodline_BreathMaxZombies": "每次龙息点燃的僵尸",
     "Sandbox_DragonBloodline_BreathMaxZombies_tooltip": "一次龙息最多能点燃多少僵尸 (龙前方最近的), 包括地面上的小火苗. 龙息从不落到屋檐下或建筑中的僵尸身上.",
     "Sandbox_DragonBloodline_LoreLoot": "故事物品掉落",
-    "Sandbox_DragonBloodline_LoreLoot_tooltip": "在农村房屋, 牲口棚, 军方建筑, 书店和图书馆中找到家族圣经的一页, 龙巢手札, 炭火卷宗便函和《御龙人指南》的几率倍率. 0 = 从不, 1 = 稀有 (正常), 10 = 常见. 新的御龙人总会得到奶奶的信.",
+    "Sandbox_DragonBloodline_LoreLoot_tooltip": "在农村房屋, 牲口棚, 军方建筑, 铁匠店, 书店和图书馆中找到故事中的文件 (山坳名簿散页, 龙巢手札, 炭火卷宗的文件, 1789年地契, 出版社的信, 铁匠店收支簿, 石灰袋厂牌), 引见被和《御龙人指南》的几率倍率. 0 = 从不, 1 = 稀有 (正常), 10 = 常见. 新的御龙人总会得到奶奶的信.",
     "Sandbox_DragonBloodline_Robes": "龙的体色",
     "Sandbox_DragonBloodline_Robes_tooltip": "每条龙 (你的龙和野生龙) 出生时都会随机得到一种体色, 它会改变龙的花色, 体型和特性: 山丘赤褐 (每10条中有4条, 普通体型, 耐力下降慢百分之20), 天坑玄黑 (每10条中有3条, 大块头, 体型更大, 龙息射程多百分之15, 多点燃一只僵尸, 耐力少百分之10), 河滩青灰 (每4条中有1条, 体型修长, 长脖子, 飞行快百分之15, 耐力少百分之10), 灰岩花斑 (稀有, 每20条中有1条, 老公羊般的卷角, 多一次龙息存量). 停用时: 所有龙都是山丘赤褐的体色和体型, 无任何体色特性 (与0.4.2之前相同). 本版本之前的龙都是山丘赤褐.",
     "Sandbox_DragonBloodline_HungerRate": "你的龙的饥饿速度",

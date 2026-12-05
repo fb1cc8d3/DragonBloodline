@@ -7,7 +7,8 @@
 # Le 2026-11-29 : 33 mutations, 33 attrapées ; après la relecture : voir le rapport M2 ; robes (0.4.2) : rapport M3 ;
 # formes des robes (0.4.3, bancs « solo-real » et « mp-real » : avec les données du mod) : rapport M4 ;
 # besoins de ton dragon (0.5) : rapport M5 ; relecture 0.5 et interface (fiche B, moodles C, ligne A) : rapport M6 ;
-# 0.6 stabilisation (vol en solo sans debug, journal de test, « % » de Kahlua, relecture) : rapport R_stabilisation.
+# 0.6 stabilisation (vol en solo sans debug, journal de test, « % » de Kahlua, relecture) : rapport R_stabilisation ;
+# 0.8 (C8, variantes du Registre, carnet de Knox, note BRAISE, règles de l'histoire) : 10 de plus, 277 sur 277 le 2026-12-05.
 import os, shutil, subprocess, sys, json
 WT, OUT = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2])
 ONLY = set(int(a) for a in sys.argv[3:])
@@ -22,6 +23,8 @@ RE = "lua/client/DragonBloodline/DBL_Render.lua"
 NE = "lua/shared/DragonBloodline/DBL_Needs.lua"; CA = "lua/client/DragonBloodline/DBL_Care.lua"
 NT = "lua/shared/DragonBloodline/DBL_Net.lua"; CL = "lua/client/DragonBloodline/DBL_Client.lua"
 MO = "lua/client/DragonBloodline/DBL_Moodles.lua"
+LO = "lua/shared/DragonBloodline/DBL_Lore.lua"; LL = "lua/server/DragonBloodline/DBL_LoreLoot.lua"
+PTF = "lua/shared/Translate/FR/Print_Text.json"
 SOLO, MP, LORE = "solo", "mp", "lore"
 SOLOR, MPR = "solo-real", "mp-real"      # bancs avec les données du mod (les formes des robes n'y sont que là, 0.4.3)
 # (nom, fichier, [(ancien, nouveau), …] ou (ancien, nouveau), banc, scénario MP)
@@ -310,6 +313,16 @@ M = [
  ("0.6.1 colonne arrêtée à la case juste en dessous", R, ("    for z = zi - 1, 1, -1 do\n", "    for z = zi - 1, zi - 1, -1 do\n"), SOLO, None),
  ("0.7.2 « hello » envoyé pendant OnCreatePlayer (perdu dans le vrai jeu)", NC, ("    NC.helloAt = getTimestampMs()   -- dû dès le premier tick", "    DBL.toServer(\"hello\", { v = DBL.VERSION }); NC.helloTries = 1\n    NC.helloAt = getTimestampMs() + HELLO_EVERY   -- dû dès le premier tick"), MPR, "0"),
  ("0.7.2 « hello » arrêté par les états reçus pendant « Cliquez pour commencer »", NC, ("    -- (0.7.2) pas NC.heard : ces états", "    NC.heard = true -- (0.7.2) pas NC.heard : ces états"), MPR, "p"),
+ ("0.8 C8 : mort du dragon pas notée", SV, ("            st.lost[d.owner] = true          -- le prochain", "            -- le prochain"), SOLO, None),
+ ("0.8 C8 : dragon suivant pas marqué « remplacé »", SV, ("            st.lost[account] = nil\n            d.replaced = true\n", "            st.lost[account] = nil\n"), SOLO, None),
+ ("0.8 C8 : message habituel même après la mort", SV, ("        if d.replaced then\n            -- 0.8", "        if false then\n            -- 0.8"), SOLO, None),
+ ("0.8 C8 : marque jamais effacée (message à chaque appel)", SV, ("            d.replaced = nil\n            reply(player, \"call\", true, \"IGUI_DBL_NewDragon\")", "            reply(player, \"call\", true, \"IGUI_DBL_NewDragon\")"), SOLO, None),
+ ("0.8 variantes du Registre jamais tirées", LO, ("    if list then return list[ZombRand(#list) + 1] or id end", "    if false then return list[ZombRand(#list) + 1] or id end"), LORE, None),
+ ("0.8 imprimé retiré quand onCreate repasse", LO, ("    if type(old) == \"table\" and Lore.isOurMedia(old.id) then return end\n", ""), LORE, None),
+ ("0.8 carnet de Knox sans Knox Visitor", LO, ("and Lore.modActive(Lore.KNOX_MOD) and ZombRand(2) == 0 then", "and ZombRand(2) == 0 then"), LORE, None),
+ ("0.8 note BRAISE « copie unique » de retour dans les bureaux de l'armée", LL, ("        { 1,   \"ArmyBunkerLockers\" },", "        { 1,   \"ArmyBunkerLockers\" },\n        { 1,   \"ControlRoomCounter\" },"), LORE, None),
+ ("0.8 mot d'ovni dans le carnet de Knox (FR)", PTF, ("une lumière est tombée, loin derrière les collines", "un ovni est tombé, loin derrière les collines"), LORE, None),
+ ("0.8 dragon du Registre hors des noms du mod (FR)", PTF, ("Charbon, sorti de sa pierre en 1781", "Goudron, sorti de sa pierre en 1781"), LORE, None),
 ]
 os.makedirs(OUT, exist_ok=True)
 res = []

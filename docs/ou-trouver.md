@@ -49,7 +49,7 @@ suivantes rarement.
 
 | Objet | Où chercher | Villes | Chance |
 |---|---|---|---|
-| Page de Bible de famille | étagères et tables de chevet des salons des vieilles maisons en bois de **Coalfield** | Coalfield (lieu-dit sur la carte du jeu, au sud-est de Brandenburg ; 16 maisons) | ≈ 4,7 % par meuble |
+| Feuillet du Registre du Creux (Page de Bible de famille avant la 0.8) | étagères et tables de chevet des salons des vieilles maisons en bois de **Coalfield** | Coalfield (lieu-dit sur la carte du jeu, au sud-est de Brandenburg ; 16 maisons) | ≈ 4,7 % par meuble |
 | | vitrine d'antiquités des prêteurs sur gages | Louisville, Rosewood, Brandenburg, Muldraugh (8 boutiques) | ≈ 2 % (première vitrine), ≈ 0,4 % (deuxième), moins pour les suivantes |
 | | étagères métalliques des églises (un modèle d'étagère) | 36 églises, dans presque toutes les villes | ≈ 1,2 % par étagère |
 | | étagères des salons des parcs de mobile homes (zone « TrailerPark » du jeu) | parcs de mobile homes | ≈ 1,2 % par étagère |
@@ -57,9 +57,22 @@ suivantes rarement.
 | Carnet du nid | armoires à outils des remises de ferme | campagne (110 fermes) | ≈ 2,4 % par armoire |
 | | granges : étagères métalliques, caisses, autres meubles | campagne (185 granges) | ≈ 0,2 à 0,65 % par meuble |
 | | cabanes de jardin, garages, placards (matériel de camping, affaires de chasse) | partout | 0,1 % ou moins |
-| Note du dossier BRAISE | comptoirs des réserves de l'armée et des salles de contrôle | camps militaires du nord (entre Louisville et Valley Station), près de Brandenburg, d'Echo Creek, de Riverside et de Rosewood (voir la carte) | ≈ 2,4 % par comptoir |
-| | bunker de la guerre froide de March Ridge (sous-sol) : rangements, casiers | March Ridge | ≈ 1,3 % (rangements), ≈ 0,7 % (casiers) par meuble |
+| Note du dossier BRAISE (l'original ; 0.8 : seulement au bunker) | bunker de la guerre froide de March Ridge (sous-sol) : rangements, casiers | March Ridge | ≈ 1,3 % (rangements), ≈ 0,7 % (casiers) par meuble |
+| Fiche de renvoi du dossier BRAISE (0.8) | comptoirs des réserves de l'armée et des salles de contrôle | camps militaires du nord (entre Louisville et Valley Station), près de Brandenburg, d'Echo Creek, de Riverside et de Rosewood (voir la carte) | ≈ 2,4 % par comptoir |
 | | étagères des surplus de l'armée | Louisville, Irvington, Muldraugh, et 3 hors ville | ≈ 0,13 % par étagère |
+| Copie d'un acte de 1789 (0.8) | bureau du maire de **West Point** (pièce `mayorwestpointoffice`, ≈ 11951, 6884, 1) | West Point | ≈ 4,7 % |
+| | bureau du shérif du vieux Coalfield | Coalfield | ≈ 2,4 % |
+| | étagères et tables de chevet des salons des vieilles maisons de Coalfield | Coalfield (16 maisons) | ≈ 1,2 % par meuble |
+| | vitrine d'antiquités des prêteurs sur gages ; souvenirs de famille | Louisville, Rosewood, Brandenburg, Muldraugh ; partout | ≈ 0,6 % (première vitrine) ; ≈ 0,01 à 0,03 % |
+| Lettre d'un éditeur de Louisville (0.8) | cartons de livres (chambres, greniers, salles de bain…), bureaux des chambres, souvenirs de famille | partout | ≈ 0,02 à 0,16 % par meuble |
+| Page du livre de comptes de la forge (0.8) | comptoirs de la forge du vieux Coalfield (pièce `ww_blacksmith`, ≈ 3532, 8182, 0) | Coalfield | ≈ 7 % par comptoir |
+| | comptoirs du magasin d'outils du vieux Coalfield | Coalfield | ≈ 1,1 % |
+| | étagères de la forge d'aujourd'hui (pièce `blacksmith`, ≈ 7343, 5953, 0) | hors ville, au sud-est de Riverside | ≈ 2,4 % par étagère |
+| Étiquette de sac de chaux (0.8) | armoires à outils des remises de ferme | campagne (110 fermes) | ≈ 1,2 % par armoire |
+| | granges : étagères métalliques, caisses, autres meubles | campagne (185 granges) | ≈ 0,2 à 0,65 % par meuble |
+| | étagères des remises de ferme, cabanes, caisses de ferme | campagne, partout | ≈ 0,4 % ou moins |
+| Courtepointe de Présentation (0.8) | commodes, tables de chevet, armoires des chambres et casiers des salons des vieilles maisons de Coalfield | Coalfield (22 maisons) | ≈ 2,4 % par meuble |
+| | vitrine d'antiquités des prêteurs sur gages ; cartons de linge, souvenirs de famille | Louisville, Rosewood, Brandenburg, Muldraugh ; partout | ≈ 0,4 % (première vitrine) ; ≈ 0,01 à 0,04 % |
 | Manuels I / II / III | étagère « agriculture » des librairies (une par librairie) | 20 librairies : Louisville (11), Rosewood (2), Brandenburg, Fallas Lake, Muldraugh, Riverside, Valley Station, West Point, et une hors ville près de Valley Station | ≈ 2,4 / 1,9 / 1,4 % par librairie |
 | | étagère « nature » des bibliothèques (une par bibliothèque) | 29 bibliothèques : Louisville (12), Rosewood (4), Riverside (3), Ekron (2), Brandenburg, Irvington, March Ridge, Muldraugh, West Point, et 3 hors ville | ≈ 2,4 / 1,9 / 1,4 % par bibliothèque |
 | | étagères des chambres des vieilles maisons de Coalfield (et du couloir et du bureau du shérif) | Coalfield (22 maisons) | ≈ 1,2 / 0,7 / 0,5 % par étagère |
@@ -83,22 +96,38 @@ carte (0 pièce) : elles ne comptent pas.
 
 | Objet | Liste | Pièce / meuble | Chance que le meuble reçoive la liste | Chance par meuble |
 |---|---|---|---|---|
-| Page de Bible | WildWestLivingRoom | ww_livingroom / shelves, sidetable | 100 % | 4,71 % |
-| Page de Bible | Antiques | pawnshop / displaycase | 83,3 / 15,2 / 1,5 % | 1,98 / 0,36 / 0,04 % |
-| Page de Bible | Antiques | closet / locker, livingroom / locker | 4,4 à 4,9 % | 0,11 à 0,12 % |
-| Page de Bible | Antiques | attic, hall, livingroom / other ; livingroom / wardrobe ; garagestorage, closet / other ; storageunit | 0,2 à 2,8 % | 0,07 % au plus |
-| Page de Bible | ChurchStorageMisc | church / metal_shelves (liste imposée à ce modèle d'étagère) | imposée | 1,19 % |
-| Page de Bible | LivingRoomShelfRedneck | livingroom / shelves, zone TrailerPark (liste imposée) | imposée | 1,19 % |
+| Feuillet du Registre | WildWestLivingRoom | ww_livingroom / shelves, sidetable | 100 % | 4,71 % |
+| Feuillet du Registre | Antiques | pawnshop / displaycase | 83,3 / 15,2 / 1,5 % | 1,98 / 0,36 / 0,04 % |
+| Feuillet du Registre | Antiques | closet / locker, livingroom / locker | 4,4 à 4,9 % | 0,11 à 0,12 % |
+| Feuillet du Registre | Antiques | attic, hall, livingroom / other ; livingroom / wardrobe ; garagestorage, closet / other ; storageunit | 0,2 à 2,8 % | 0,07 % au plus |
+| Feuillet du Registre | ChurchStorageMisc | church / metal_shelves (liste imposée à ce modèle d'étagère) | imposée | 1,19 % |
+| Feuillet du Registre | LivingRoomShelfRedneck | livingroom / shelves, zone TrailerPark (liste imposée) | imposée | 1,19 % |
 | Carnet du nid | ToolCabinetFarming | farmstorage / toolcabinet | 100 % | 2,38 % |
 | Carnet du nid | BarnTools | barn / metal_shelves | 27,3 / 20,0 / 14,6 % | 0,65 / 0,48 / 0,35 % |
 | Carnet du nid | BarnTools | barn / other | 27,3 à 27,6 % | 0,65 à 0,66 % |
 | Carnet du nid | BarnTools | barn / crate | 9,9 / 8,9 / 8,0 % | 0,24 / 0,21 / 0,19 % |
 | Carnet du nid | CrateCamping | shed / other ; garagestorage / crate ; closet / other | 3,7 à 7,7 % | 0,04 à 0,09 % |
 | Carnet du nid | Hunter | attic, closet, garagestorage, hall, livingroom | 0,4 à 1,8 % | 0,02 % ou moins |
-| Note BRAISE | ControlRoomCounter | armystorage / counter, controlroom / counter | 100 % | 2,38 % |
 | Note BRAISE | ArmyBunkerStorage | oldarmy / other (March Ridge) | 27,9 % | 1,31 % |
 | Note BRAISE | ArmyBunkerLockers | oldarmy / locker (March Ridge) | 27,9 % | 0,66 % |
-| Note BRAISE | ArmySurplusLiterature | armysurplus / shelves | 11,1 à 11,5 % | 0,13 à 0,14 % |
+| Fiche de renvoi BRAISE (0.8) | ControlRoomCounter | armystorage / counter, controlroom / counter | 100 % | 2,38 % |
+| Fiche de renvoi BRAISE (0.8) | ArmySurplusLiterature | armysurplus / shelves | 11,1 à 11,5 % | 0,13 à 0,14 % |
+| Acte de 1789 (0.8) | MayorWestPointDesk | mayorwestpointoffice / desk (un seul bureau) | 100 % (le premier) | 4,71 % |
+| Acte de 1789 (0.8) | WildWestSheriffDesk | ww_sherrif / desk | 100 % | 2,38 % |
+| Acte de 1789 (0.8) | WildWestLivingRoom | ww_livingroom / shelves, sidetable | 100 % | 1,19 % |
+| Acte de 1789 (0.8) | Antiques | pawnshop / displaycase ; lockers, autres meubles | 83,3 / 15,2 / 1,5 % ; 0,2 à 4,9 % | 0,60 / 0,11 / 0,01 % ; 0,03 % au plus |
+| Lettre de l'éditeur (0.8) | CrateBooks | cartons et caisses des chambres, greniers, salles de bain, couloirs, réserves… | 3,3 à 22 % | 0,16 % au plus |
+| Lettre de l'éditeur (0.8) | OfficeDeskHome | bedroom / desk | 100 % | 0,12 % |
+| Lettre de l'éditeur (0.8) | Antiques | pawnshop / displaycase ; autres | 83,3 % (la première) ; 0,2 à 4,9 % | 0,40 % ; 0,02 % au plus |
+| Livre de comptes de la forge (0.8) | WildWestBlacksmith | ww_blacksmith / counter ; ww_toolstore / counter | 100 % ; 15,8 % | 7,01 % ; 1,11 % |
+| Livre de comptes de la forge (0.8) | BlacksmithLiterature | blacksmith / shelves (la forge d'aujourd'hui) | 100 % | 2,38 % |
+| Livre de comptes de la forge (0.8) | Antiques | pawnshop / displaycase ; autres | 83,3 % (la première) ; 0,2 à 4,9 % | 0,20 % ; 0,01 % au plus |
+| Étiquette de chaux (0.8) | ToolCabinetFarming | farmstorage / toolcabinet | 100 % | 1,19 % |
+| Étiquette de chaux (0.8) | BarnTools | barn / metal_shelves, other, crate | 8,0 à 27,6 % | 0,19 à 0,66 % |
+| Étiquette de chaux (0.8) | CrateFarming | farmstorage / metal_shelves ; shed, barn, closet, garage, warehouse… | 86 à 88 % ; 1,9 à 57 % | 0,41 à 0,42 % ; 0,27 % au plus |
+| Courtepointe (0.8) | WildWestBedroom | ww_bedroom / dresser, sidetable, wardrobe ; ww_livingroom / locker | 100 % | 2,38 % |
+| Courtepointe (0.8) | Antiques | pawnshop / displaycase ; autres | 83,3 % (la première) ; 0,2 à 4,9 % | 0,40 % ; 0,02 % au plus |
+| Courtepointe (0.8) | CrateLinens | bathroom / other, bedroom / cardboardbox, crate… | 4,6 à 18 % | 0,04 % au plus |
 | Manuel I / II / III | BookstoreFarming | bookstore / shelves (une étagère par librairie) | une par librairie | 2,38 / 1,91 / 1,43 % |
 | Manuel I / II / III | LibraryOutdoors | library / shelves (une étagère par bibliothèque) | une par bibliothèque | 2,38 / 1,91 / 1,43 % |
 | Manuel I / II / III | WildWestShelves | ww_bedroom, ww_hall, ww_sherrif / shelves | 100 % | 1,19 / 0,72 / 0,48 % |

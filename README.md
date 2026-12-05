@@ -7,16 +7,16 @@
 *For over two centuries, a few hill families of Knox County have kept dragons in the limestone sinkholes they call
 the Hollow. In July 1993 the families died or turned, and their dragons went out hunting.*
 
-Dragons now fly over the county, and one that spots you in the open may dive at you. Pick the **Dragon Rider**
+Dragons now fly over the county, and one that spots you in the open may dive at you. Pick the **Hollow Rider**
 profession and they spare you: you get **your own dragon**, which you whistle for, ride over the rooftops and use to
 breathe fire on the dead. Feed it, pet it and fly together: your bond and your **Dragon Handling** skill unlock what
 it can do.
 
-Version **0.7.2** · Build 42.22+ · single player and multiplayer · 6 languages · Mod ID `DragonBloodline` · Workshop: coming soon
+Version **0.8.0** · Build 42.22+ · single player and multiplayer · 6 languages · Mod ID `DragonBloodline` · Workshop: coming soon
 
 ## In 30 seconds
 
-- **Become a Dragon Rider** (new profession, 8 points): dragons spare you, and your own dragon waits at its nest.
+- **Become a Hollow Rider** (new profession, 8 points): dragons spare you, and your own dragon waits at its nest.
 - **Whistle, ride, fly**: left arrow to call and mount, movement keys to steer, up and down arrows for altitude; your
   dragon climbs over roofs on its own.
 - **Breathe fire** (right arrow) on the zombies below; from skill level 5, real fires.
@@ -36,8 +36,8 @@ Version **0.7.2** · Build 42.22+ · single player and multiplayer · 6 language
 
 To try a given version (a tag) without the Workshop:
 
-1. On GitHub, open **Tags**, pick the version (for example `v0.7.2`) and download **Source code (zip)**.
-2. Unzip it: you get a folder `DragonBloodline-0.7.2/`. The game only needs its `mod/` folder (`Contents/`, `preview.png`,
+1. On GitHub, open **Tags**, pick the version (for example `v0.8.0`) and download **Source code (zip)**.
+2. Unzip it: you get a folder `DragonBloodline-0.8.0/`. The game only needs its `mod/` folder (`Contents/`, `preview.png`,
    `workshop.txt`); the rest is documentation.
 3. Copy `mod/` into your `Zomboid/Workshop/` folder and rename it `DragonBloodline`:
    - Windows: `C:\Users\<name>\Zomboid\Workshop\DragonBloodline`
@@ -55,7 +55,7 @@ version: a copy taken from GitHub is not downloaded automatically.
 
 ## How to get it
 
-At character creation, pick the **Dragon Rider** profession (grey dragon head icon). It costs **8 points**, like the
+At character creation, pick the **Hollow Rider** profession (grey dragon head icon). It costs **8 points**, like the
 Veteran, and gives:
 
 | | What | Detail |
@@ -71,10 +71,10 @@ A hint shows once, just after creation. Without the trait, you cannot call or ri
 ### Your dragon
 
 - **It is yours alone** and never disappears. Its name is one of 30 (Old Rust, Soot, Ember, Moonshine, Mabel,
-  Boone…). Another Dragon Rider cannot ride it, and wild dragons cannot be ridden at all.
+  Boone…). Another Hollow Rider cannot ride it, and wild dragons cannot be ridden at all.
 - **Its nest** is an invisible point 100 tiles from where you got your dragon. Called, it flies in from there (or
   from closer), lands 2 to 5 tiles in front of you, and waits 7 min 30 (2 game hours) for you before going home.
-- **In multiplayer**, it belongs to your account: a new Dragon Rider on the same account finds the same dragon. In
+- **In multiplayer**, it belongs to your account: a new Hollow Rider on the same account finds the same dragon. In
   single player, there is one dragon per save.
 
 <img src="docs/images/ou_ca_se_passe_appel.en.png" width="480" alt="Top-view diagram to scale: your dragon flies in from its nest, at most 100 tiles away, and lands in front of you; zoomed inset with the 4.5-tile mounting range">
@@ -113,7 +113,7 @@ captures.*
 
 ## In game
 
-1. **Create a Dragon Rider** and read Mamaw's Letter: right-click > *Inspect*.
+1. **Create a Hollow Rider** and read Mamaw's Letter: right-click > *Inspect*.
 2. **Call** (outdoors): left arrow, or right-click > *Call a dragon*.
 3. **Mount** (within 4.5 tiles, same floor): left arrow, or right-click > *Ride the dragon*.
 4. **Fly**: movement keys steer (on the ground, forward takes off); up and down arrows change altitude, 2 to 7
@@ -127,8 +127,8 @@ captures.*
 7. **Look after it**: near your landed dragon, right-click > *its name* > *Info*, *Pet*, *Feed* or *Rename your
    dragon (Hill Rust)*, the coat in brackets.
 
-In multiplayer, any other player can **ride behind** a Dragon Rider of level 4 or more whose bond with their dragon
-is 60 or more: right-click > *Climb on behind the dragon rider*. The passenger doesn't steer, breathe fire or earn XP.
+In multiplayer, any other player can **ride behind** a Hollow Rider of level 4 or more whose bond with their dragon
+is 60 or more: right-click > *Climb on behind the rider*. The passenger doesn't steer, breathe fire or earn XP.
 
 Your dragon **tires** in flight (5 min at level 0, up to about 9 min at level 10, twice as fast when climbing or
 running) and gets its breath back in 2 min on the ground; it won't take off under 30 %. It keeps **3 breaths** in
@@ -138,13 +138,13 @@ reserve and makes a new one every 20 game minutes.
 
 | Menu entry | When it shows | Greyed out if |
 |---|---|---|
-| *Call a dragon* | Dragon Rider, your dragon not landed within 6 tiles | indoors or in a vehicle ("Go outside to call a dragon") |
-| *Ride the dragon* | a landed dragon within 6 tiles (yours first) | not a Dragon Rider, not your dragon, wild dragon, in a vehicle, more than 4.5 tiles away, on another floor or dragon too nervous (reason in the tooltip) |
+| *Call a dragon* | Hollow Rider, your dragon not landed within 6 tiles | indoors or in a vehicle ("Go outside to call a dragon") |
+| *Ride the dragon* | a landed dragon within 6 tiles (yours first) | not a Hollow Rider, not your dragon, wild dragon, in a vehicle, more than 4.5 tiles away, on another floor or dragon too nervous (reason in the tooltip) |
 | *your dragon's name* > *Info*, *Pet*, *Feed*, *Rename your dragon (Hill Rust)* | your dragon within 12 tiles, not at its nest | see [docs/jeu.md](docs/jeu.md) |
 | *Get off the dragon* | mounted | in the air ("Land first (fly down to the ground)") |
 | *Info* | mounted | — |
 | *Fire breath* | mounted | — (before level 2, without a charge or too soon: refused with a message) |
-| *Climb on behind the dragon rider* | multiplayer, a landed dragon with a Dragon Rider in the saddle, within 6 tiles | in the air, seat taken, in a vehicle, more than 4.5 tiles away or on another floor, rider under level 4, bond under 60 |
+| *Climb on behind the rider* | multiplayer, a landed dragon with a Hollow Rider in the saddle, within 6 tiles | in the air, seat taken, in a vehicle, more than 4.5 tiles away or on another floor, rider under level 4, bond under 60 |
 | *Get off the dragon* (passenger) | passenger | in the air |
 
 | What happens | Default |
@@ -205,9 +205,9 @@ A real game skill, from 0 to 10, in the skills window under *Farming*. Its toolt
 | 4 | 5 floors; a passenger (bond 60) | 10 | speed × 1.1 |
 | 5 | real fires; a breath every 4 s | | |
 
-**XP**, for the Dragon Rider only: flying (1 per 10 s), zombies set on fire, soft landings, calls, petting and feeding
-your dragon. About 7 h 30 of flight takes you from level 2 to 10; the three **Dragon Rider's Manuals** speed it up.
-With *Dragon rider progression* unchecked, everything is unlocked from the start.
+**XP**, for the Hollow Rider only: flying (1 per 10 s), zombies set on fire, soft landings, calls, petting and feeding
+your dragon. About 7 h 30 of flight takes you from level 2 to 10; the three **Hollow Rider's Manuals** speed it up.
+With *Hollow Rider progression* unchecked, everything is unlocked from the start.
 
 ### Keys (Options > Mods > Dragon Bloodline)
 
@@ -221,22 +221,22 @@ With *Dragon rider progression* unchecked, everything is unlocked from the start
 
 ### Sandbox options (page "Dragon Bloodline")
 
-22 options, among them *Wild dragons* (1), *Attack chance (%)* (35), *Dragon riders are spared* (on), *Fire breath
+22 options, among them *Wild dragons* (1), *Attack chance (%)* (35), *Hollow Riders are spared* (on), *Fire breath
 burns buildings and trees* (on), *Story items in loot* (1), *Dragon coats* (on) and *The dragon can die* (off).
 
 <details><summary>All 22 sandbox options</summary>
 
 | Option | Default | Range | Effect |
 |---|---|---|---|
-| *Wild dragons* | 1 | 0 to 5 | dragons that fly over your area; 0 = none (Dragon Riders keep their dragon) |
+| *Wild dragons* | 1 | 0 to 5 | dragons that fly over your area; 0 = none (Hollow Riders keep their dragon) |
 | *Hours between flyovers* | 4 | 0.25 to 72 | average game hours between two flyovers of the same wild dragon |
 | *Attack chance (%)* | 35 | 0 to 100 | chance that a dragon that sees you outdoors dives at you; 0 also stops a landed dragon from attacking |
 | *Dragon damage* | 1 | 0 to 5 | multiplies claw and fire wounds; at 0, claws still knock you down |
-| *Dragon riders are spared* | on | — | dragons never attack a Dragon Rider |
+| *Hollow Riders are spared* | on | — | dragons never attack a Hollow Rider |
 | *Flight speed* | 1 | 0.5 to 3 | multiplies the ridden dragon's speed; in multiplayer, 15 tiles/s at most |
 | *Fire breath burns buildings and trees* | on | — | real game fires from level 5 (4 per breath at most); they spread with the game option *Fire Spread*; wild dragons never start them |
 | *Short flames on the ground* | on | — | 1 to 3 small flames for 4 to 8 s that never spread (single player); they count in the zombie limit below |
-| *Dragon rider progression* | on | — | off: everything unlocked from the start, as at level 10 (stamina and charges still apply) |
+| *Hollow Rider progression* | on | — | off: everything unlocked from the start, as at level 10 (stamina and charges still apply) |
 | *Dragon Handling XP* | 1 | 0 to 10 | multiplies the XP the mod gives |
 | *XP multiplier: Dragon Handling* | 1 | 0 to 1000 | only used when the game option *Use Global Multiplier* is unchecked |
 | *Breaths in reserve* | 3 | 1 to 10 | your dragon's breath charges |
@@ -247,7 +247,7 @@ burns buildings and trees* (on), *Story items in loot* (1), *Dragon coats* (on) 
 | *Your dragon's hunger* | 1 | 0 to 10 | how fast your dragon gets hungry; 0 = never |
 | *Damage to your dragon* | 1 | 0 to 10 | multiplies what hurts it; 0 = invulnerable |
 | *Bond with your dragon* | 1 | 0 to 10 | how fast the bond rises and falls; 0 = it no longer moves |
-| *The dragon can die* | off | — | on: it dies at 0 health (your next call brings a new one, bond 30); off: it flees to its nest for 12 game hours |
+| *The dragon can die* | off | — | on: it dies at 0 health (your next call brings a new one, bond 30: "Another Hollow dragon answered your whistle"); off: it flees to its nest for 12 game hours |
 | *Your dragon's mood* | on | — | off: it always stays calm |
 | *Feed another rider's dragon* | off | — | multiplayer; on: right-click another rider's landed dragon > *Someone else's dragon* > *Feed* (or *Info*); you build your own bond with it |
 
@@ -277,30 +277,37 @@ game = 3 min 45 real time):
 | Flyover | a straight line that passes within 18 tiles of you, 11 to 15 m up, in about 30 s |
 | Dive | if it sees you **outdoors** (not in a building or a vehicle) within 30 tiles: 35 % chance; "A dragon is diving at you!"; it gives up if you take shelter, or after 15 s |
 | Hit | claws (55 %: 1 or 2 wounds, no zombie infection, and you fall) or fire (45 %: 1 to 3 burns) |
-| Rest | one flyover in four, it lands for 2 to 6 min, 10 to 30 tiles from you, and attacks anyone except a Dragon Rider who comes within 6 tiles |
+| Rest | one flyover in four, it lands for 2 to 6 min, 10 to 30 tiles from you, and attacks anyone except a Hollow Rider who comes within 6 tiles |
 
-A Dragon Rider is never attacked (default: option *Dragon riders are spared*): the dragon greets them with a growl. Your own dragon attacks no one.
+A Hollow Rider is never attacked (default: option *Hollow Riders are spared*): the dragon greets them with a growl. Your own dragon attacks no one.
 
 <img src="docs/images/ou_ca_se_passe_sauvage.en.png" width="480" alt="Top-view diagram to scale of a wild dragon flyover: the path, which starts and ends 90 tiles from you, the 40-tile ring where it may look for a place to land, the 30-tile ring where it can spot you">
 
 ## The story
 
-At seven, every child of the Hollow families is "Shown at the Hollow": the dragon learns their scent. In 1958 the
-Army opened a file, EMBER, then closed it. In July 1993 the families died or turned, and their dragons went out
-hunting.
+At seven, every child of the Hollow families is "Shown at the Hollow": the dragon learns their scent. Only one per
+generation gets the family whistle. In 1958 the Army opened a file, EMBER, then closed it. In July 1993 the families
+died or turned, and their dragons went out hunting.
 
-The four papers open with right-click > *Inspect*, like the game's flyers; the three Manuals are skill books
-(right-click > *Read*).
+The papers open with right-click > *Inspect*, like the game's flyers; the three Manuals are skill books
+(right-click > *Read*). Each Hollow Register leaf tells of one of four families, picked at random when it turns up.
+With the author's Knox Visitor mod, one Nest Book in two has an extra line.
 
 | | Item | How to get it | What it is |
 |---|---|---|---|
-| <img src="docs/images/icone_lettre_meme.png" width="32" alt="Folded letter, rust wax seal with a flame"> | **Mamaw's Letter** | given to a new Dragon Rider | your grandmother's letter: how to whistle for your dragon, and its name |
-| <img src="docs/images/icone_page_bible.png" width="32" alt="Torn, scorched page, flame in the margin"> | **Family Bible Page** | loot | a family's children "Shown at the Hollow", and its dragons |
-| <img src="docs/images/icone_carnet_nid.png" width="32" alt="Black leather notebook branded with a flame"> | **Nest Book** | loot | the notebook of whoever fed the dragon of "the upper hole", until 8 July 1993 |
-| <img src="docs/images/icone_note_braise.png" width="32" alt="Army memo with a scorched corner and a red flame stamp"> | **EMBER File Memo** | loot | an Army memo of 14 November 1958, stamped CLOSED |
-| <img src="docs/images/icone_manuel_1.png" width="32" alt="Rust book, flame on the cover"> | **Dragon Rider's Manual I: "The Whistle and the Saddle"** | loot | Dragon Handling skill book, levels 3-4 (XP × 5 at most) |
-| <img src="docs/images/icone_manuel_2.png" width="32" alt="Black book, flame on the cover"> | **Dragon Rider's Manual II: "Winds, Roofs and Landings"** | loot, rarer | levels 5-6 (XP × 8 at most) |
-| <img src="docs/images/icone_manuel_3.png" width="32" alt="Grey-blue book, flame on the cover"> | **Dragon Rider's Manual III: "Fire That Cooks"** | loot, rarest | levels 7-8 (XP × 12 at most) |
+| <img src="docs/images/icone_lettre_meme.png" width="32" alt="Folded letter, rust wax seal with a flame"> | **Mamaw's Letter** | given to a new Hollow Rider | your grandmother's letter: how to whistle for your dragon, and its name |
+| <img src="docs/images/icone_page_bible.png" width="32" alt="Torn, scorched page, flame in the margin"> | **Hollow Register Leaf** ("Family Bible Page" before 0.8) | loot | a family's heirs of the whistle (Pruitt, Sexton, Spurlock or Akers), its dragons and its whistle |
+| <img src="docs/images/icone_carnet_nid.png" width="32" alt="Black leather notebook branded with a flame"> | **Nest Book** | loot | the notebook of whoever fed the Sextons' dragon, until 8 July 1993 |
+| <img src="docs/images/icone_note_braise.png" width="32" alt="Army memo with a scorched corner and a red flame stamp"> | **EMBER File Memo** | loot, bunker only | an Army memo of 14 November 1958, stamped CLOSED: the original |
+| | **EMBER File Withdrawal Slip** | loot | the card left in the post records in place of the file |
+| | **Copy of a 1789 Deed** | loot | a land sale, and a note in the margin |
+| | **Letter from a Louisville Publisher** | loot | 1961: a publisher turns down a manuscript by Ada Pruitt |
+| | **Smithy Ledger Page** | loot | the Coalfield farrier, in 1882 |
+| | **Lime Sack Label** | loot | "Hollow Lime", Pruitt & Sons |
+| | **Showing Quilt** | loot | a child's quilt with a scorched edge (a keepsake: nothing to read) |
+| <img src="docs/images/icone_manuel_1.png" width="32" alt="Rust book, flame on the cover"> | **Hollow Rider's Manual I: "The Whistle and the Saddle"** | loot | Dragon Handling skill book, levels 3-4 (XP × 5 at most) |
+| <img src="docs/images/icone_manuel_2.png" width="32" alt="Black book, flame on the cover"> | **Hollow Rider's Manual II: "Winds, Roofs and Landings"** | loot, rarer | levels 5-6 (XP × 8 at most) |
+| <img src="docs/images/icone_manuel_3.png" width="32" alt="Grey-blue book, flame on the cover"> | **Hollow Rider's Manual III: "Fire That Cooks"** | loot, rarest | levels 7-8 (XP × 12 at most) |
 
 <details><summary>Spoiler: Mamaw's Letter</summary>
 
@@ -321,7 +328,7 @@ The four papers open with right-click > *Inspect*, like the game's flyers; the t
 > Love you.
 > Mamaw
 
-The three other papers are left for you to find. The story, the loading-screen tips and the Manuals in detail (in
+The other papers are left for you to find. The story, the loading-screen tips and the Manuals in detail (in
 French): [docs/histoire.md](docs/histoire.md).
 
 </details>
@@ -336,22 +343,29 @@ These items are **rare**. Chance that **one** container holds the item, with the
 
 | Item | Where to look | Towns | Chance |
 |---|---|---|---|
-| Family Bible Page | shelves and side tables in the living rooms of the old wooden houses of **Coalfield** | Coalfield (south-east of Brandenburg; 16 houses) | ≈ 4.7 % |
+| Hollow Register Leaf | shelves and side tables in the living rooms of the old wooden houses of **Coalfield** | Coalfield (south-east of Brandenburg; 16 houses) | ≈ 4.7 % |
 | | pawn shop antique display case | Louisville, Rosewood, Brandenburg, Muldraugh | ≈ 2 % (first case) |
 | | church metal shelves | 36 churches, in almost every town | ≈ 1.2 % |
 | | living-room shelves in trailer parks | trailer parks | ≈ 1.2 % |
 | Nest Book | tool cabinets in farm storage | countryside (110 farms) | ≈ 2.4 % |
 | | barns: metal shelves, crates, other furniture | countryside (185 barns) | ≈ 0.2 to 0.65 % |
-| EMBER File Memo | counters in Army storage and control rooms | Army camps between Louisville and Valley Station (Knox Boundary Camp), near Brandenburg, Echo Creek, Riverside and Rosewood (see map) | ≈ 2.4 % |
-| | the Cold War bunker of March Ridge (basement): storage, lockers | March Ridge | ≈ 1.3 % / ≈ 0.7 % |
+| EMBER File Memo | the Cold War bunker of March Ridge (basement): storage, lockers | March Ridge | ≈ 1.3 % / ≈ 0.7 % |
+| EMBER File Withdrawal Slip | counters in Army storage and control rooms | Army camps between Louisville and Valley Station (Knox Boundary Camp), near Brandenburg, Echo Creek, Riverside and Rosewood (see map) | ≈ 2.4 % |
 | | army surplus shelves | Louisville, Irvington, Muldraugh + 3 out of town | ≈ 0.13 % |
+| Copy of a 1789 Deed | the mayor's desk in **West Point** | West Point (a single room) | ≈ 4.7 % |
+| | the sheriff's desk, living-room shelves and side tables of the old houses of Coalfield | Coalfield | ≈ 2.4 % / ≈ 1.2 % |
+| Letter from a Louisville Publisher | book boxes, family keepsakes, bedroom desks | everywhere | 0.16 % or less |
+| Smithy Ledger Page | counters of the old Coalfield smithy | Coalfield | ≈ 7 % |
+| | shelves of today's smithy (only one on the map) | out of town, south-east of Riverside | ≈ 2.4 % |
+| Lime Sack Label | tool cabinets in farm storage; barns | countryside (110 farms, 185 barns) | ≈ 1.2 %; ≈ 0.2 to 0.65 % |
+| Showing Quilt | dressers, side tables and wardrobes in the bedrooms of the old houses of Coalfield | Coalfield (22 houses) | ≈ 2.4 % |
 | Manuals I / II / III | the farming shelf of each bookstore (one per bookstore) | 20 bookstores, 11 of them in Louisville | ≈ 2.4 / 1.9 / 1.4 % |
 | | the outdoors shelf of each library (one per library) | 29 libraries, 12 of them in Louisville | ≈ 2.4 / 1.9 / 1.4 % |
 | | bedroom shelves of the old houses of Coalfield | Coalfield (22 houses) | ≈ 1.2 / 0.7 / 0.5 % |
 | | living-room shelves in trailer parks | trailer parks | ≈ 0.5 / 0.24 / 0.12 % |
 
-The Bible Page, the Nest Book and the Manuals are also found, more rarely (about 0.1 % or less), in closets, attics,
-garages, sheds and book boxes. The sandbox option *Story items in loot* multiplies these chances (0 = never, 10 = common). Mamaw's Letter is not loot. Nothing to
+The Register leaf, the Nest Book, the Manuals and several 0.8 papers are also found, more rarely (about 0.1 % or
+less), in closets, attics, garages, sheds, book and linen boxes, and in pawn shop antique cases (≈ 0.2 to 0.6 %). The sandbox option *Story items in loot* multiplies these chances (0 = never, 10 = common). Mamaw's Letter is not loot. Nothing to
 craft: the mod has no recipe.
 
 Every place, the odds of each container and coordinates (in French): [docs/ou-trouver.md](docs/ou-trouver.md).
@@ -359,7 +373,7 @@ Every place, the odds of each container and coordinates (in French): [docs/ou-tr
 ## Multiplayer
 
 - **Nothing changes for players**, except the passenger. Everyone sees the same dragons in the same place, wounds
-  from dragons stay, breath fires burn for everyone. Every Dragon Rider has their own dragon, tied to their account.
+  from dragons stay, breath fires burn for everyone. Every Hollow Rider has their own dragon, tied to their account.
 - **The server decides**: wild dragons, your dragon (owner, name, nest, stamina, charges, needs), XP, real fires,
   zombies set on fire, loot and Mamaw's Letter. The rider's computer steers without waiting; the server checks speed
   and altitude against the rider's level.
@@ -367,10 +381,12 @@ Every place, the odds of each container and coordinates (in French): [docs/ou-tr
   published). Keep `AntiCheatNoClip` disabled (the default).
 - **A rider who disconnects in flight**: with a passenger, the dragon lands straight down and the passenger gets off
   unharmed; without one, it flies home.
-- **Status (0.7.2)**: checked by an off-game test bench, then tried on 2026-12-05 with a local dedicated server and
+- **Status (0.8.0)**: checked by an off-game test bench, then tried on 2026-12-05 with a local dedicated server and
   two games on one computer: calling, passenger, flight, breath, claw defence, disconnecting in flight and
   reconnecting work. The first message to the server, lost on joining, is fixed in 0.7.2 (checked in game the same
-  day). Not yet tried by two players on two computers.
+  day). 0.8.0 was tried the same day on a dedicated server and in a hosted game: papers drawn by the server reach
+  the player with the same family, and the replaced-dragon message shows. Not yet tried by two players on two
+  computers.
 
 <details><summary>For the server admin</summary>
 
@@ -389,7 +405,7 @@ Who runs what, log lines, how to test with several players (in French): [docs/mu
 ## Compatibility
 
 - **Game**: Build 42.22 or later (checked on 42.22.2).
-- **Existing save**: add it anytime; to become a Dragon Rider, create a new character.
+- **Existing save**: add it anytime; to become a Hollow Rider, create a new character.
 - **Removing the mod**: ⚠️ don't remove it from a save where a character has the trait: the game would probably fail
   to load that character (read in the game code, not tried). Back up your save first.
 - **Game files**: none replaced. The mod adds a profession, a trait, a skill, 7 story items, 59 hidden technical
@@ -435,12 +451,12 @@ All limits:
 ## Languages
 
 English, French, Spanish (also for Mexico and Chile), Brazilian Portuguese, Russian, Simplified Chinese. The last
-four are AI translations: corrections welcome. A missing line stays in English. In Chinese, the four papers and the
+four are AI translations: corrections welcome. A missing line stays in English. In Chinese, the papers and the
 30 dragon names stay in English: the game's print window has no Chinese characters.
 
 ## FAQ
 
-**I can't call a dragon.** You need the *Dragon Rider* profession (a new character) and to be outdoors. If your
+**I can't call a dragon.** You need the *Hollow Rider* profession (a new character) and to be outdoors. If your
 dragon is already landed or on its way: "A dragon is already here".
 
 **My dragon won't breathe fire.** You need Dragon Handling 2, a charge ("fire 0/3": about 1 min 15 per charge) and

@@ -13,7 +13,7 @@ métier **Dragonnier** et ils vous épargnent : vous avez **votre propre dragon*
 des toits et faites cracher du feu sur les morts. Nourrissez-le, caressez-le, volez ensemble : votre lien et votre
 compétence **Dressage de dragon** débloquent ce qu'il sait faire.
 
-Version **0.7.2** · Build 42.22+ · solo et multijoueur · 6 langues · Mod ID `DragonBloodline` · Workshop : bientôt
+Version **0.8.0** · Build 42.22+ · solo et multijoueur · 6 langues · Mod ID `DragonBloodline` · Workshop : bientôt
 
 ## En 30 secondes
 
@@ -39,8 +39,8 @@ Version **0.7.2** · Build 42.22+ · solo et multijoueur · 6 langues · Mod ID 
 
 Pour essayer une version précise (un tag) sans le Workshop :
 
-1. Sur GitHub, ouvrez **Tags**, choisissez la version (par exemple `v0.7.2`) et téléchargez **Source code (zip)**.
-2. Dézippez-le : vous obtenez un dossier `DragonBloodline-0.7.2/`. Le jeu n'a besoin que de son dossier `mod/` (`Contents/`,
+1. Sur GitHub, ouvrez **Tags**, choisissez la version (par exemple `v0.8.0`) et téléchargez **Source code (zip)**.
+2. Dézippez-le : vous obtenez un dossier `DragonBloodline-0.8.0/`. Le jeu n'a besoin que de son dossier `mod/` (`Contents/`,
    `preview.png`, `workshop.txt`) ; le reste est la documentation.
 3. Copiez `mod/` dans votre dossier `Zomboid/Workshop/` et renommez-le `DragonBloodline` :
    - Windows : `C:\Users\<nom>\Zomboid\Workshop\DragonBloodline`
@@ -255,7 +255,7 @@ trois **Manuels du dragonnier** accélèrent. Avec *Progression du dragonnier* d
 | *Faim de ton dragon* | 1 | 0 à 10 | vitesse à laquelle votre dragon a faim ; 0 = jamais |
 | *Blessures de ton dragon* | 1 | 0 à 10 | multiplie ce qui le blesse ; 0 = invulnérable |
 | *Lien avec ton dragon* | 1 | 0 à 10 | vitesse à laquelle le lien monte et baisse ; 0 = il ne bouge plus |
-| *Le dragon peut mourir* | non | — | cochée : il meurt à 0 de santé (votre prochain appel en fait venir un nouveau, lien 30) ; décochée : il s'enfuit à son nid pour 12 heures de jeu |
+| *Le dragon peut mourir* | non | — | cochée : il meurt à 0 de santé (votre prochain appel en fait venir un nouveau, lien 30 : « Un autre dragon du Creux a répondu à ton sifflet ») ; décochée : il s'enfuit à son nid pour 12 heures de jeu |
 | *Humeur de ton dragon* | oui | — | décochée : il reste toujours calme |
 | *Nourrir le dragon d'un autre* | non | — | multijoueur ; cochée : clic droit sur le dragon posé d'un autre > *Dragon d'un autre* > *Nourrir* (ou *Info*) ; vous gagnez votre propre lien avec lui |
 
@@ -293,19 +293,26 @@ Un Dragonnier n'est jamais attaqué (par défaut : option *Les dragonniers sont 
 
 ## L'histoire
 
-À sept ans, chaque enfant des familles du Creux est « présenté au Creux » : le dragon apprend son odeur. En 1958,
-l'armée a ouvert un dossier, « BRAISE », puis l'a classé. En juillet 1993, les familles sont mortes ou ont tourné, et
-leurs dragons sont sortis chasser.
+À sept ans, chaque enfant des familles du Creux est « présenté au Creux » : le dragon apprend son odeur. Un seul par
+génération reçoit le sifflet de la famille. En 1958, l'armée a ouvert un dossier, « BRAISE », puis l'a classé. En
+juillet 1993, les familles sont mortes ou ont tourné, et leurs dragons sont sortis chasser.
 
-Les quatre papiers s'ouvrent avec clic droit > *Inspecter*, comme les prospectus du jeu ; les trois Manuels sont des
-livres de compétence (clic droit > *Lire*).
+Les papiers s'ouvrent avec clic droit > *Inspecter*, comme les prospectus du jeu ; les trois Manuels sont des livres
+de compétence (clic droit > *Lire*). Chaque feuillet du Registre parle d'une des quatre familles, tirée au hasard
+quand il apparaît. Avec le mod Knox Visitor du même auteur, un carnet du nid sur deux a une ligne de plus.
 
 | | Objet | Comment l'avoir | Ce que c'est |
 |---|---|---|---|
 | <img src="docs/images/icone_lettre_meme.png" width="32" alt="Lettre pliée, cachet de cire rouille à la flamme"> | **Lettre de Mémé** | donnée au nouveau Dragonnier | la lettre de votre grand-mère : comment siffler votre dragon, et son nom |
-| <img src="docs/images/icone_page_bible.png" width="32" alt="Page déchirée et roussie, flamme dans la marge"> | **Page de Bible de famille** | butin | les enfants d'une famille « présentés au Creux », et ses dragons |
-| <img src="docs/images/icone_carnet_nid.png" width="32" alt="Carnet de cuir noir marqué au fer d'une flamme"> | **Carnet du nid** | butin | le carnet de celui qui nourrissait le dragon du « trou du haut », jusqu'au 8 juillet 1993 |
-| <img src="docs/images/icone_note_braise.png" width="32" alt="Note de l'armée au coin roussi, tampon rouge à la flamme"> | **Note du dossier BRAISE** | butin | une note de l'armée du 14 novembre 1958, tamponnée « CLASSÉ » |
+| <img src="docs/images/icone_page_bible.png" width="32" alt="Page déchirée et roussie, flamme dans la marge"> | **Feuillet du Registre du Creux** (« Page de Bible de famille » avant la 0.8) | butin | les héritiers du sifflet d'une famille (Pruitt, Sexton, Spurlock ou Akers), ses dragons et son sifflet |
+| <img src="docs/images/icone_carnet_nid.png" width="32" alt="Carnet de cuir noir marqué au fer d'une flamme"> | **Carnet du nid** | butin | le carnet de celui qui nourrissait le dragon des Sexton, jusqu'au 8 juillet 1993 |
+| <img src="docs/images/icone_note_braise.png" width="32" alt="Note de l'armée au coin roussi, tampon rouge à la flamme"> | **Note du dossier BRAISE** | butin, au bunker seulement | une note de l'armée du 14 novembre 1958, tamponnée « CLASSÉ » : l'original |
+| | **Fiche de renvoi du dossier BRAISE** | butin | la fiche laissée dans les archives du camp à la place du dossier |
+| | **Copie d'un acte de 1789** | butin | une vente de terres, et une note dans la marge |
+| | **Lettre d'un éditeur de Louisville** | butin | 1961 : une maison d'édition refuse un manuscrit d'Ada Pruitt |
+| | **Page du livre de comptes de la forge** | butin | le maréchal-ferrant de Coalfield, en 1882 |
+| | **Étiquette de sac de chaux** | butin | « Chaux du Creux », Pruitt & fils |
+| | **Courtepointe de Présentation** | butin | une courtepointe d'enfant au bord roussi (un souvenir : rien à lire) |
 | <img src="docs/images/icone_manuel_1.png" width="32" alt="Livre rouille, flamme sur le plat"> | **Manuel du dragonnier I - "Le sifflet et la selle"** | butin | livre de Dressage de dragon, niveaux 3-4 (XP × 5 au plus) |
 | <img src="docs/images/icone_manuel_2.png" width="32" alt="Livre noir, flamme sur le plat"> | **Manuel du dragonnier II - "Vents, toits et atterrissages"** | butin, plus rare | niveaux 5-6 (XP × 8 au plus) |
 | <img src="docs/images/icone_manuel_3.png" width="32" alt="Livre gris-bleu, flamme sur le plat"> | **Manuel du dragonnier III - "Le feu qui cuit"** | butin, encore plus rare | niveaux 7-8 (XP × 12 au plus) |
@@ -329,7 +336,7 @@ livres de compétence (clic droit > *Lire*).
 > Je t'embrasse fort.
 > Mémé
 
-Les trois autres papiers sont à découvrir en jeu. L'histoire, les conseils de l'écran de chargement et les Manuels en
+Les autres papiers sont à découvrir en jeu. L'histoire, les conseils de l'écran de chargement et les Manuels en
 détail : [docs/histoire.md](docs/histoire.md).
 
 </details>
@@ -344,22 +351,30 @@ Ces objets sont **rares**. Chance qu'**un** meuble contienne l'objet, avec le pr
 
 | Objet | Où chercher | Villes | Chance |
 |---|---|---|---|
-| Page de Bible de famille | étagères et tables de chevet des salons des vieilles maisons en bois de **Coalfield** | Coalfield (au sud-est de Brandenburg ; 16 maisons) | ≈ 4,7 % |
+| Feuillet du Registre du Creux | étagères et tables de chevet des salons des vieilles maisons en bois de **Coalfield** | Coalfield (au sud-est de Brandenburg ; 16 maisons) | ≈ 4,7 % |
 | | vitrine d'antiquités des prêteurs sur gages | Louisville, Rosewood, Brandenburg, Muldraugh | ≈ 2 % (première vitrine) |
 | | étagères métalliques des églises | 36 églises, dans presque toutes les villes | ≈ 1,2 % |
 | | étagères des salons des parcs de mobile homes | parcs de mobile homes | ≈ 1,2 % |
 | Carnet du nid | armoires à outils des remises de ferme | campagne (110 fermes) | ≈ 2,4 % |
 | | granges : étagères métalliques, caisses, autres meubles | campagne (185 granges) | ≈ 0,2 à 0,65 % |
-| Note du dossier BRAISE | comptoirs des réserves de l'armée et des salles de contrôle | camps de l'armée entre Louisville et Valley Station (Knox Boundary Camp), près de Brandenburg, Echo Creek, Riverside et Rosewood (voir la carte) | ≈ 2,4 % |
-| | bunker de la guerre froide de March Ridge (sous-sol) : rangements, casiers | March Ridge | ≈ 1,3 % / ≈ 0,7 % |
+| Note du dossier BRAISE | bunker de la guerre froide de March Ridge (sous-sol) : rangements, casiers | March Ridge | ≈ 1,3 % / ≈ 0,7 % |
+| Fiche de renvoi du dossier BRAISE | comptoirs des réserves de l'armée et des salles de contrôle | camps de l'armée entre Louisville et Valley Station (Knox Boundary Camp), près de Brandenburg, Echo Creek, Riverside et Rosewood (voir la carte) | ≈ 2,4 % |
 | | étagères des surplus de l'armée | Louisville, Irvington, Muldraugh + 3 hors ville | ≈ 0,13 % |
+| Copie d'un acte de 1789 | bureau du maire de **West Point** | West Point (une seule pièce) | ≈ 4,7 % |
+| | bureau du shérif, étagères et tables des salons des vieilles maisons de Coalfield | Coalfield | ≈ 2,4 % / ≈ 1,2 % |
+| Lettre d'un éditeur de Louisville | cartons de livres, souvenirs de famille, bureaux des chambres | partout | 0,16 % ou moins |
+| Page du livre de comptes de la forge | comptoirs de la forge du vieux Coalfield | Coalfield | ≈ 7 % |
+| | étagères de la forge d'aujourd'hui (une seule sur la carte) | hors ville, au sud-est de Riverside | ≈ 2,4 % |
+| Étiquette de sac de chaux | armoires à outils des remises de ferme ; granges | campagne (110 fermes, 185 granges) | ≈ 1,2 % ; ≈ 0,2 à 0,65 % |
+| Courtepointe de Présentation | commodes, tables de chevet et armoires des chambres des vieilles maisons de Coalfield | Coalfield (22 maisons) | ≈ 2,4 % |
 | Manuels I / II / III | étagère « agriculture » de chaque librairie (une par librairie) | 20 librairies, dont 11 à Louisville | ≈ 2,4 / 1,9 / 1,4 % |
 | | étagère « nature » de chaque bibliothèque (une par bibliothèque) | 29 bibliothèques, dont 12 à Louisville | ≈ 2,4 / 1,9 / 1,4 % |
 | | étagères des chambres des vieilles maisons de Coalfield | Coalfield (22 maisons) | ≈ 1,2 / 0,7 / 0,5 % |
 | | étagères des salons des parcs de mobile homes | parcs de mobile homes | ≈ 0,5 / 0,24 / 0,12 % |
 
-La Page de Bible, le Carnet du nid et les Manuels se trouvent aussi, plus rarement (environ 0,1 % ou moins), dans les
-placards, greniers, garages, cabanes et cartons de livres. L'option de partie *Objets de l'histoire dans le butin* multiplie ces chances (0 = jamais, 10 = fréquent).
+Le feuillet du Registre, le Carnet du nid, les Manuels et plusieurs papiers de la 0.8 se trouvent aussi, plus
+rarement (environ 0,1 % ou moins), dans les placards, greniers, garages, cabanes, cartons de livres et de linge, et
+dans la vitrine d'antiquités des prêteurs sur gages (≈ 0,2 à 0,6 %). L'option de partie *Objets de l'histoire dans le butin* multiplie ces chances (0 = jamais, 10 = fréquent).
 La Lettre de Mémé n'est pas du butin. Rien ne se fabrique : le mod n'a pas de recette.
 
 Tous les lieux, la chance de chaque meuble et les coordonnées : [docs/ou-trouver.md](docs/ou-trouver.md).
@@ -376,10 +391,12 @@ Tous les lieux, la chance de chaque meuble et les coordonnées : [docs/ou-trouve
   publié). Laissez `AntiCheatNoClip` désactivé (le défaut).
 - **Un Dragonnier qui se déconnecte en vol** : avec un passager, le dragon se pose à la verticale et le passager
   descend sans dégâts ; sans passager, il rentre au nid.
-- **État (0.7.2)** : vérifié hors jeu par un banc d'essai, puis essayé le 2026-12-05 avec un serveur dédié local et
+- **État (0.8.0)** : vérifié hors jeu par un banc d'essai, puis essayé le 2026-12-05 avec un serveur dédié local et
   deux jeux sur le même ordinateur : l'appel, le passager, le vol, le souffle, la griffe qui défend, la déconnexion
   en vol et la reconnexion marchent. Le premier message au serveur, perdu à la connexion, est corrigé en 0.7.2 (vérifié
-  en jeu le jour même). Pas encore essayé à deux sur deux ordinateurs.
+  en jeu le jour même). La 0.8.0 a été essayée le même jour sur serveur dédié et en partie hébergée : les papiers
+  tirés par le serveur arrivent chez le joueur avec la même famille, et le message du dragon remplacé s'affiche.
+  Pas encore essayé à deux sur deux ordinateurs.
 
 <details><summary>Pour l'administrateur du serveur</summary>
 
@@ -447,7 +464,7 @@ Toutes les limites : [docs/technique.md](docs/technique.md#limites-connues) ; le
 
 Anglais, français, espagnol (aussi pour le Mexique et le Chili), portugais du Brésil, russe, chinois simplifié. Les
 quatre dernières sont traduites par IA : corrections bienvenues. Une phrase qui manque reste en anglais. En chinois,
-les quatre papiers et les 30 noms de dragon restent en anglais : la fenêtre des imprimés du jeu n'a pas de caractères
+les papiers et les 30 noms de dragon restent en anglais : la fenêtre des imprimés du jeu n'a pas de caractères
 chinois.
 
 ## Questions fréquentes

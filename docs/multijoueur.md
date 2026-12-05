@@ -75,7 +75,13 @@ Mac) : connexion et reconnexion, appel, passager (lien d'au moins 60), vol, souf
 deux joueurs), déconnexion en vol avec un passager (descente à la verticale, sans blessure), griffe de défense ✅ ;
 premier « hello » perdu 5 fois sur 5 ❌, corrigé en 0.7.2 (§ 4) et vérifié en jeu le jour même ✅ : `snap` reçu
 0,2 s (J1) et 0,7 s (J2) après le premier « hello », sans renvoi, alors que J2 avait déjà reçu 2 états de dragon
-pendant « Cliquez pour commencer ». Pas encore à deux sur deux ordinateurs ⏳.
+pendant « Cliquez pour commencer ». **0.8.0** (même jour, serveur dédié local puis partie hébergée) : 20 papiers
+créés par le serveur dans l'inventaire du joueur J2 (8 feuillets, 6 carnets, les 5 nouveaux papiers, la
+courtepointe) arrivent chez lui avec la même variante, 20 sur 20 dans les deux cas (`OnCreate` ne tourne que sur le
+serveur ; le `modData` suit l'objet) ; un feuillet Spurlock créé par le serveur s'ouvre chez J2 avec son texte ✅.
+C8 : santé du dragon de J2 mise à 0 sur le serveur (option *Le dragon peut mourir*), `store.lost` noté, nouveau
+dragon au rappel suivant, et J2 voit « Un autre dragon du Creux a répondu à ton sifflet » une seule fois ✅. Pas
+encore à deux sur deux ordinateurs ⏳.
 
 **Banc hors jeu** (`tests/sim_mp.lua`, 0.4 :
 scénarios j à p pour le dragon à soi, la compétence, l'XP, l'endurance, les charges, le nom, le nid et une partie

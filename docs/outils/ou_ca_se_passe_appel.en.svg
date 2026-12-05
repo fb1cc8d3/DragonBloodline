@@ -2,7 +2,7 @@
 <defs><marker id="mr" markerWidth="16" markerHeight="16" refX="14" refY="8" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L16,8 L0,16 Z" fill="#c62828"/></marker><marker id="mg" markerWidth="16" markerHeight="16" refX="14" refY="8" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L16,8 L0,16 Z" fill="#2e7d32"/></marker></defs>
 <rect width="800" height="800" fill="#fbfaf6"/>
 <text x="36.0" y="46.0" font-size="26" text-anchor="start" fill="#222" font-weight="bold">Your dragon, called (top view, to scale)</text>
-<text x="36.0" y="74.0" font-size="16" text-anchor="start" fill="#555" font-weight="normal">Dragon Riders only, outdoors: left arrow, or right-click > Call a dragon.</text>
+<text x="36.0" y="74.0" font-size="16" text-anchor="start" fill="#555" font-weight="normal">Hollow Riders only, outdoors: left arrow, or right-click > Call a dragon.</text>
 <circle cx="330.0" cy="350.0" r="238.0" stroke="#9e9e9e" stroke-width="2" fill="none" fill-opacity="1.0" stroke-dasharray="6,6"/>
 <text x="330.0" y="612.0" font-size="15" text-anchor="middle" fill="#666" font-weight="normal">100 tiles</text>
 <line x1="147.7" y1="197.0" x2="293.5" y2="319.4" stroke="#2e7d32" stroke-width="3"/>

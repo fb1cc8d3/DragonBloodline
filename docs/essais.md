@@ -5,6 +5,16 @@ Le détail de chaque version (ce qui a changé, ce qui a été vu, ✅ / ❌ / �
 [essais_0.7.md](essais_0.7.md) (le nouveau dragon) et [essais_0.6.md](essais_0.6.md). Ce document résume l'état des essais et reprend la partie « Tests en jeu » de
 l'ancien README.
 
+## État de la version 0.8.0
+
+- **0.8.0 en jeu** (2026-12-05, 42.22.2, `-debug`, français, avec Knox Visitor) : en solo, 60 feuillets créés
+  donnent les quatre familles (Pruitt 14, Sexton 16, Spurlock 17, Akers 13) et 30 carnets donnent 18 variantes de
+  Knox ; les 11 imprimés nouveaux ou changés s'ouvrent dans la fenêtre du jeu, texte entier sur la feuille ; la
+  courtepointe n'a pas d'imprimé ; C8 : « Ton dragon est mort », puis au rappel « Un autre dragon du Creux a répondu
+  à ton sifflet », une seule fois ✅. Sur serveur dédié local et en partie hébergée : les variantes tirées par le
+  serveur arrivent chez le joueur (20 sur 20) et C8 marche ✅ ([multijoueur.md](multijoueur.md#état-des-tests)).
+- **Hors jeu** : bancs solo, histoire et multijoueur OK ; mutations : 277 sur 277 attrapées (`tests/mutations_04.py`, dont 10 pour la 0.8) ; contrôle des traductions sans erreur.
+
 ## État de la version 0.7.2
 
 - **Solo** : testé en jeu jusqu'à la 0.5.3 (42.22.2, avec le mode debug). La 0.6.0 a été essayée en jeu **sans

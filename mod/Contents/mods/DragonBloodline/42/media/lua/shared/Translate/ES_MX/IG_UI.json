@@ -29,7 +29,7 @@
     "IGUI_perks_DBL_DragonHandling_Description8": "Nivel 8: un aliento cada 3 segundos.",
     "IGUI_perks_DBL_DragonHandling_Description9": "Nivel 9: tu dragón se cansa una décima parte menos en vuelo.",
     "IGUI_perks_DBL_DragonHandling_Description10": "Nivel 10: velocidad x 1.1.",
-    "IGUI_DBL_WildNoMount": "Un dragón salvaje no se deja montar",
+    "IGUI_DBL_WildNoMount": "Una bestia de la Hondonada te deja pasar. Solo lleva a quien ella eligió.",
     "IGUI_DBL_NotYourDragon": "Este no es tu dragón",
     "IGUI_DBL_NoPassengerYet": "Este jinete aún no sabe llevar a un pasajero (Doma de dragones 4)",
     "IGUI_DBL_BreathLocked": "Tu dragón aún no escupe fuego a tus órdenes (Doma de dragones 2)",
@@ -88,11 +88,12 @@
     "IGUI_DBL_CallIgnored": "Tu dragón no hace caso al silbido: aún no se fía lo bastante de ti",
     "IGUI_DBL_DragonFled": "Tu dragón, sin fuerzas, huye a su nido",
     "IGUI_DBL_DragonDied": "Tu dragón ha muerto",
+    "IGUI_DBL_NewDragon": "Otro dragón de la Hondonada ha acudido a tu silbido",
     "IGUI_DBL_DragonBack": "Tu dragón se ha recuperado: volverá a acudir al silbido",
     "IGUI_DBL_OnFoot": "Echa pie a tierra, junto a tu dragón",
     "IGUI_DBL_PetTooSoon": "Ya has acariciado a tu dragón: vuelve dentro de una hora",
     "IGUI_DBL_Petted": "Tu dragón ronronea bajito, como una fragua",
-    "IGUI_DBL_Fed": "Tu dragón devora la carne",
+    "IGUI_DBL_Fed": "Tu dragón chamusca la carne y luego se la traga",
     "IGUI_DBL_NoSuchMeat": "Ya no tienes esa carne",
     "IGUI_DBL_NotMeat": "Tu dragón solo come carne",
     "IGUI_DBL_MeatRotten": "Esta carne está podrida: tu dragón no la quiere",
@@ -184,5 +185,5 @@
     "IGUI_DBL_Moodle_Hurt_3": "Maltrecho / Al límite, huirá a su nido, o morirá si la opción de partida lo permite.",
     "IGUI_DBL_Moodle_Nervous": "Nervioso / Acudirá la mitad de rápido. Acarícialo, déjalo tranquilo.",
     "IGUI_DBL_Moodle_TooNervous": "Demasiado nervioso / Durante unos minutos no deja que lo monten.",
-    "IGUI_DBL_Moodle_Fled": "En el nido / Herido, ha huido a la Hondonada. Volverá en %1 h."
+    "IGUI_DBL_Moodle_Fled": "En el nido / Herido, ha huido a su agujero. Volverá en %1 h."
 }

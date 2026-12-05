@@ -8,16 +8,27 @@
     (shared/TimedActions/ISReadABook.lua, displayPrintMedia). Textes : Translate/<langue>/Print_Media.json
     (titre, mise en page) et Print_Text.json (texte).
       - DBL_MamawLetter   Lettre de Mémé : donnée au Dragonnier à sa création (lua/server/DragonBloodline/DBL_LoreServer.lua)
-      - DBL_BiblePage     Page de Bible de famille : butin des vieilles maisons
-      - DBL_NestNotebook  Carnet du nid : butin des granges et des affaires de chasse
-      - DBL_EmberNote     Note du dossier BRAISE : butin des bureaux et du bunker de l'armée
+      - DBL_BiblePage     Feuillet du Registre du Creux (« Page de Bible de famille » avant la 0.8) : butin des
+                          vieilles maisons ; 0.8 : quatre familles (Pruitt, Sexton, Spurlock, Akers), tirées par le serveur
+      - DBL_NestNotebook  Carnet du nid : butin des granges et des affaires de chasse (0.8 : une variante de plus
+                          quand Knox Visitor est actif)
+      - DBL_EmberNote     Note du dossier BRAISE : l'original, seulement au bunker de l'armée en 0.8
+    0.8, « Le Registre du Creux » : cinq papiers de plus, qui marchent de la même façon,
+      - DBL_EmberCopy        Fiche de renvoi du dossier BRAISE : bureaux de l'armée (la note y était avant)
+      - DBL_LandDeed         Copie d'un acte de 1789 : bureau du maire de West Point, shérif de Coalfield, greniers
+      - DBL_PublisherLetter  Lettre d'un éditeur de Louisville (1961) : bureaux des maisons, cartons de livres
+      - DBL_FarrierLedger    Page du livre de comptes de la forge de Coalfield (1882) : forges
+      - DBL_LimeLabel        Étiquette de sac de chaux : granges, remises de ferme
+    et un souvenir sans texte à lire (infobulle seulement) :
+      - DBL_ShowingQuilt     Courtepointe de Présentation : chambres des vieilles maisons, linge, greniers
     Trois livres de compétence « Dressage de dragon » (DBL_DragonHandling) : niveaux 3-4, 5-6 et 7-8, comme les
     volumes 2 à 4 des livres du jeu (un Dragonnier commence au niveau 2 : un livre des niveaux 1-2 ne lui servirait
     à rien) ; table SkillBook : lua/server/DragonBloodline/DBL_LoreLoot.lua.
     Où les trouver : lua/server/DragonBloodline/DBL_LoreLoot.lua.
 
     ICÔNES : style « Marque du Creux » choisi par le joueur sur une page de variantes (0.4) ; Icon = X affiche
-    media/textures/Item_X.png (32 × 32). Dessinées par docs/outils/icones/style_c.py.
+    media/textures/Item_X.png (32 × 32). Dessinées par docs/outils/icones/style_c.py. Les objets de la 0.8 prennent
+    pour l'instant les icônes et les modèles d'objets du jeu (fiche, titre, courrier, papier quadrillé, ticket, drap).
 */
 module DragonBloodline
 {
@@ -83,6 +94,92 @@ module DragonBloodline
         Tags = base:fastread,
         Tooltip = Tooltip_DBL_EmberNote,
         OnCreate = DragonBloodline.Lore.onCreate,
+    }
+
+    /* 0.8 : fiche de renvoi du dossier BRAISE, laissée dans les archives du camp à la place du dossier. */
+    item DBL_EmberCopy
+    {
+        DisplayCategory = Literature,
+        ItemType = base:literature,
+        Weight = 0.1,
+        Icon = IndexCard,
+        ReadType = newspaper,
+        StaticModel = IndexCard,
+        WorldStaticModel = IndexCard,
+        Tags = base:fastread,
+        Tooltip = Tooltip_DBL_EmberCopy,
+        OnCreate = DragonBloodline.Lore.onCreate,
+    }
+
+    /* 0.8 : copie d'un acte de vente de 1789, avec la clause des deux vaches. */
+    item DBL_LandDeed
+    {
+        DisplayCategory = Memento,
+        ItemType = base:literature,
+        Weight = 0.1,
+        Icon = StockCertificate1,
+        ReadType = newspaper,
+        StaticModel = StockCertificate1,
+        WorldStaticModel = StockCertificate1,
+        Tags = base:fastread,
+        Tooltip = Tooltip_DBL_LandDeed,
+        OnCreate = DragonBloodline.Lore.onCreate,
+    }
+
+    /* 0.8 : lettre de refus d'un éditeur de Louisville à Ada Pruitt (1961) : qui a écrit le Manuel. */
+    item DBL_PublisherLetter
+    {
+        DisplayCategory = Memento,
+        ItemType = base:literature,
+        Weight = 0.1,
+        Icon = Paperwork5,
+        ReadType = newspaper,
+        StaticModel = Paperwork5,
+        WorldStaticModel = Paperwork5,
+        Tags = base:fastread,
+        Tooltip = Tooltip_DBL_PublisherLetter,
+        OnCreate = DragonBloodline.Lore.onCreate,
+    }
+
+    /* 0.8 : page du livre de comptes du maréchal-ferrant de Coalfield (1882). */
+    item DBL_FarrierLedger
+    {
+        DisplayCategory = Memento,
+        ItemType = base:literature,
+        Weight = 0.1,
+        Icon = GraphPaper,
+        ReadType = newspaper,
+        StaticModel = GraphPaper,
+        WorldStaticModel = GraphPaper,
+        Tags = base:fastread,
+        Tooltip = Tooltip_DBL_FarrierLedger,
+        OnCreate = DragonBloodline.Lore.onCreate,
+    }
+
+    /* 0.8 : étiquette d'un sac de « Chaux du Creux ». */
+    item DBL_LimeLabel
+    {
+        DisplayCategory = Memento,
+        ItemType = base:literature,
+        Weight = 0.1,
+        Icon = Receipt,
+        ReadType = newspaper,
+        StaticModel = Receipt,
+        WorldStaticModel = Receipt,
+        Tags = base:fastread,
+        Tooltip = Tooltip_DBL_LimeLabel,
+        OnCreate = DragonBloodline.Lore.onCreate,
+    }
+
+    /* 0.8 : courtepointe de Présentation, un souvenir sans texte à lire (comme le drap du jeu, Base.Sheet). */
+    item DBL_ShowingQuilt
+    {
+        DisplayCategory = Memento,
+        ItemType = base:normal,
+        Weight = 1.0,
+        Icon = Sheet,
+        WorldStaticModel = Sheet,
+        Tooltip = Tooltip_DBL_ShowingQuilt,
     }
 
     /* Manuel du dragonnier : calqués sur les livres d'élevage du jeu (BookHusbandry2 à 4 : niveaux, pages, poids).

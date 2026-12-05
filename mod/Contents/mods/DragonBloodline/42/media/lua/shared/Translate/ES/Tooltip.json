@@ -1,7 +1,13 @@
 {
     "Tooltip_DBL_MamawLetter": "Una carta de tu abuela, doblada en cuatro. Todavía huele a humo.",
-    "Tooltip_DBL_BiblePage": "Una página arrancada de una vieja Biblia familiar. Nombres, fechas y bestias.",
+    "Tooltip_DBL_BiblePage": "Una página del Registro de la Hondonada, que cada familia llevaba al final de su Biblia. Nombres, fechas y bestias.",
     "Tooltip_DBL_NestNotebook": "Un cuaderno manchado de grasa, de alguien que daba de comer a \"la bestia de arriba\".",
-    "Tooltip_DBL_EmberNote": "Una nota del ejército de 1958, con el sello CERRADO.",
-    "Tooltip_DBL_RiderManual": "Autoeditado en el condado y vendido como manual de ganadería. Nadie se lo tomó en serio."
+    "Tooltip_DBL_EmberNote": "Una nota del ejército de 1958, con el sello CERRADO. El original.",
+    "Tooltip_DBL_EmberCopy": "Una ficha del ejército: el expediente BRASA fue retirado del archivo.",
+    "Tooltip_DBL_LandDeed": "La copia de una vieja escritura de tierras. Alguien copió también la nota del margen.",
+    "Tooltip_DBL_PublisherLetter": "Una carta de rechazo de 1961, guardada en su sobre.",
+    "Tooltip_DBL_FarrierLedger": "Una página de 1882 arrancada del libro de cuentas de un herrador de Coalfield.",
+    "Tooltip_DBL_LimeLabel": "Una etiqueta de papel grueso, despegada de un viejo saco de cal.",
+    "Tooltip_DBL_ShowingQuilt": "Una colcha infantil cosida a mano, con un nombre y un año bordados en una esquina. El borde está chamuscado, y el olor a humo no se va al lavarla.",
+    "Tooltip_DBL_RiderManual": "Escrito por Ada Pruitt, autoeditado en el condado y vendido como manual de ganadería. Nadie se lo tomó en serio."
 }

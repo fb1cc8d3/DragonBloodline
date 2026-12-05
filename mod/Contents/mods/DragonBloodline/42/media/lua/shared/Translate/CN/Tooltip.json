@@ -1,7 +1,13 @@
 {
     "Tooltip_DBL_MamawLetter": "奶奶的一封信, 折成了四折. 仍有烟味.",
-    "Tooltip_DBL_BiblePage": "从一本老家族圣经上撕下的一页. 上面有名字, 日期, 以及牲口.",
+    "Tooltip_DBL_BiblePage": "山坳名簿中的一页. 各家都把名簿留在自家圣经的最后几页. 上面有名字, 日期, 以及牲口.",
     "Tooltip_DBL_NestNotebook": "一本沾着油污的本子, 主人曾喂\"上面那头牲口\".",
-    "Tooltip_DBL_EmberNote": "一份1958年的军方便函, 盖着CLOSED (封存) 的印章.",
-    "Tooltip_DBL_RiderManual": "在本地自掏腰包印的, 以畜牧书的名义出售. 无人在意."
+    "Tooltip_DBL_EmberNote": "一份1958年的军方便函, 盖着CLOSED (封存) 的印章. 是原件.",
+    "Tooltip_DBL_EmberCopy": "一份军方卡片: 炭火卷宗已从案卷存放处撤走.",
+    "Tooltip_DBL_LandDeed": "一份老地契的抄本. 页边的批注也有人一并抄下了.",
+    "Tooltip_DBL_PublisherLetter": "一封1961年的退稿信, 仍装在原信封里.",
+    "Tooltip_DBL_FarrierLedger": "从煤田镇一位蹄铁匠的收支簿上撕下的一页, 1882年.",
+    "Tooltip_DBL_LimeLabel": "从一只老石灰袋上揭下的厚实厂牌.",
+    "Tooltip_DBL_ShowingQuilt": "一床手工做的童被, 一角刺着一个名字和一个年份. 被子边上燎焦了, 烟味怎么洗也洗不掉.",
+    "Tooltip_DBL_RiderManual": "作者是Ada Pruitt, 在本地自掏腰包印的, 以畜牧书的名义出售. 无人在意."
 }

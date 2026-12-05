@@ -2427,10 +2427,17 @@ run(1.5)
 zd.x = 300
 assert(mineD() == nil and hasHalo(h1, "IGUI_DBL_DragonDied"), "option « peut mourir » : il ne meurt pas")
 SV.DragonCanDie = false
+assert(DBL.store().lost and DBL.store().lost[DBL.account(player)] == true, "0.8 : la mort du dragon n'est pas notée (store.lost)")
 run(5.1)
+h1 = #halos
 Server.handle("call", player, {})
 mine = mineD()
 assert(mine and Needs.bondOf(mine) == 30, "après sa mort, pas de nouveau dragon (lien 30) au prochain appel")
+-- 0.8 (C8) : le premier appel après la mort le dit, une seule fois
+assert(hasHalo(h1, "IGUI_DBL_NewDragon") and not hasHalo(h1, "IGUI_DBL_Calling"),
+    "0.8 : après sa mort, le nouveau dragon ne dit pas « Un autre dragon du Creux a répondu à ton sifflet »")
+assert(not mine.replaced and not DBL.store().lost[DBL.account(player)], "0.8 : la marque du dragon remplacé n'est pas effacée")
+print("0.8 : après la mort de son dragon, « Un autre dragon du Creux a répondu à ton sifflet », une fois")
 t = 0
 while not DBL.Ride.nearestLanded(player, 6) and t < 45 do run(0.5); t = t + 0.5 end
 keepLanded(mine)

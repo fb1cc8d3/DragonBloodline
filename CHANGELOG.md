@@ -2,6 +2,91 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.8.0 — 2026-12-05 « Le Registre du Creux »
+
+L'histoire ne se contredit plus, et elle s'enrichit : quatre familles, cinq papiers de plus, un souvenir, deux
+conseils de chargement. Le métier s'appelle **Hollow Rider** en anglais (« Dragonnier » ne change pas). Une seule
+règle de jeu nouvelle : après la mort de votre dragon (option *Le dragon peut mourir*), le suivant le dit.
+
+**Dix contradictions corrigées** (page « Le feu qui cuit » du 05/12/2026, choix de l'auteur)
+- C1 : blessé, le dragon s'enfuit « à son trou », plus « au Creux » (chaque famille a son trou ; le Creux est le
+  vallon).
+- C2 : conseil de chargement « Les dragons sauvages portent encore la selle de leur dernier cavalier. Personne n'est
+  venu la leur ôter. »
+- C3 : la Note du dossier BRAISE (« copie unique ») ne se trouve plus qu'au bunker de March Ridge. Les comptoirs de
+  l'armée et les surplus ont la nouvelle **Fiche de renvoi du dossier BRAISE**.
+- C4 : le Carnet du nid parle du trou des Sexton (« il ») ; Vieille-Rouille (« elle ») reste aux Pruitt.
+- C5 : « la vache de la semaine » ; le reste, il le chasse (le dragon mange en jeu 1,5 à 2,5 kg de viande par jour).
+- C6 : le repas : « Ton dragon roussit la viande, puis l'avale ».
+- C7 : les feuillets nomment les **héritiers du sifflet** ; « tous nos enfants sont présentés, le sifflet ne passe
+  qu'à un seul ».
+- C8 : après la mort du dragon, le premier appel réussi dit « Un autre dragon du Creux a répondu à ton sifflet ». Le
+  serveur note la mort (`store.lost[compte]`, `Server.flee`), marque le dragon suivant (`d.replaced`,
+  `Server.ensureDragon`) et choisit le message (`H.call`).
+- C9 : conseil de chargement « Au Creux, on ne refuse jamais une place à table, ni sur la selle. » (le passager).
+- C10 : monter un sauvage : « Une bête du Creux te laisse passer. Elle ne porte que celui qu'elle a choisi. »
+- Le conseil « Les dragonniers sifflent deux notes » devient « Chaque famille du Creux a son sifflet : deux notes,
+  trois, ou une seule, longue. »
+
+**Le Registre du Creux** (`DBL_Lore.lua`, `Lore.VARIANTS`)
+- La « Page de Bible de famille » devient le **Feuillet du Registre du Creux**. Le serveur tire au hasard, à la
+  création de l'objet, l'une des quatre familles : Pruitt (l'ancien texte, même identifiant : les pages déjà
+  trouvées le gardent), Sexton (Noir de gouffre), Spurlock (Gris de rivière, la Salt River), Akers (Pie calcaire :
+  « les pierres dorment au fond du trou, dans un nid de sable chaud »). Les dragons nommés sont des noms que votre
+  dragon peut porter (le banc vérifie qu'ils suivent `IGUI_DBL_DragonName<n>` dans chaque langue).
+- Un objet qui a déjà son imprimé le garde : la variante n'est jamais tirée deux fois.
+- **Pont avec Knox Visitor** : si ce mod est actif (`getActivatedMods`), un Carnet du nid sur deux a la variante où
+  « une lumière est tombée, loin derrière les collines » le soir du 4 juillet. Rien de plus, aucun mot d'ovni.
+
+**Cinq papiers et un souvenir** (même fenêtre des imprimés, clic droit > *Inspecter*) ; icônes et modèles d'objets
+du jeu pour l'instant
+- Fiche de renvoi du dossier BRAISE (`DBL_EmberCopy`) : réserves de l'armée, salles de contrôle, surplus.
+- Copie d'un acte de 1789 (`DBL_LandDeed`) : bureau du maire de West Point, bureau du shérif et salons du vieux
+  Coalfield, souvenirs de famille. « Item : deux vaches par hiver, portées au trou du haut, à perpétuité. »
+- Lettre d'un éditeur de Louisville (`DBL_PublisherLetter`, 1961) : qui a écrit le Manuel. L'infobulle des Manuels
+  dit maintenant « Écrit par Ada Pruitt ». L'éditeur, « Hite & Barlow », est inventé (aucune maison réelle de ce
+  nom, recherche du 05/12/2026).
+- Page du livre de comptes de la forge (`DBL_FarrierLedger`, 1882) : forge du vieux Coalfield et forge
+  d'aujourd'hui.
+- Étiquette de sac de chaux (`DBL_LimeLabel`) : « Chaux du Creux », Pruitt & fils ; granges et remises de ferme.
+- Courtepointe de Présentation (`DBL_ShowingQuilt`) : un souvenir sans texte (objet ordinaire, infobulle) ; chambres
+  du vieux Coalfield, linge, souvenirs de famille.
+- Butin vérifié avec `pz_where.py` et `loot_chance.py` : chaque liste est tirée par des pièces de la carte (la liste
+  « histoire » des bibliothèques, presque jamais tirée, a été écartée).
+
+**Hollow Rider** (anglais seulement) : métier, Manuels (« Hollow Rider's Manual »), options, touches, messages,
+`mod.info`, README anglais, page Workshop. « the dragon rider » (nom commun) devient « the rider ». Les autres
+langues gardent leur mot.
+
+**Langues** : tous les textes nouveaux en FR, EN, ES (copié dans ES_MX et ES_CL), PTBR, RU, CN (CN : papiers en
+anglais, comme avant). Glossaire du mod complété (§ 7).
+
+**Bancs**
+- `tests/sim_lore.lua` : 13 objets ; 13 imprimés (variantes comprises) mesurés sur leur feuille dans chaque langue ;
+  6 conseils ; noms des dragons des feuillets ; tirage des variantes, variante gardée, carnet de Knox seulement avec
+  Knox Visitor ; note BRAISE seulement au bunker ; règles de l'histoire (pas de magie, de virus expliqué, de mot
+  d'ovni ni de légende amérindienne) en FR et EN.
+- `tests/sim_dbl.lua` : après la mort du dragon, le message du nouveau dragon, une seule fois.
+- `tests/mutations_04.py` : 10 mutations de plus (C8 : mort pas notée, dragon pas marqué, message habituel, marque
+  jamais effacée ; variantes jamais tirées, imprimé retiré au second `onCreate`, carnet de Knox sans Knox Visitor,
+  note BRAISE de retour dans les bureaux de l'armée, mot d'ovni, dragon du Registre hors des noms du mod).
+
+Tests (2026-12-05) :
+- ✅ bancs hors jeu : `sim_lore.lua`, `sim_dbl.lua` et `sim_mp.lua` OK ; mutations : 277 sur 277 attrapées (dont les 10 nouvelles) ; contrôle des traductions :
+  0 erreur ; `check_readme.py` : 0 erreur.
+- ✅ en jeu, solo (42.22.2, `-debug`, français, avec Knox Visitor) : 60 feuillets créés → Pruitt 14, Sexton 16,
+  Spurlock 17, Akers 13 ; 30 carnets → 18 variantes de Knox ; les 11 imprimés nouveaux ou changés ouverts dans la
+  fenêtre du jeu, texte entier sur la feuille, titres et noms en français ; la courtepointe sans imprimé ; C8 : « Ton
+  dragon est mort », puis au rappel « Un autre dragon du Creux a répondu à ton sifflet », une seule fois (l'appel
+  suivant : message habituel). Vu à la lecture et corrigé : dans les deux carnets, le « : » de « Si je ne remonte
+  pas : » passait seul en début de ligne (virgule à la place).
+- ✅ serveur dédié local (deux jeux sur le même Mac) : 20 papiers créés par le serveur dans l'inventaire du joueur
+  arrivent chez lui avec la même variante (20 sur 20, dont 5 carnets de Knox sur 6) ; un feuillet Spurlock créé par
+  le serveur s'ouvre chez le joueur avec son texte ; C8 : le serveur note la mort, crée le dragon suivant, et le
+  joueur voit le message.
+- ✅ partie hébergée : pareil (20 sur 20 ; C8, journal du serveur hébergé : « answers in place of the dead one »).
+- ⏳ à deux sur deux ordinateurs ; icônes propres des nouveaux objets (icônes du jeu pour l'instant).
+
 ## 0.7.2 — 2026-12-05
 
 En multijoueur, le premier message du jeu au serveur (« hello ») n'est plus perdu à la connexion. Rien ne change en

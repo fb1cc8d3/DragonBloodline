@@ -26,7 +26,8 @@ local Lore = DBL.Lore
 -- L'option de partie « Objets de l'histoire dans le butin » (DragonBloodline.LoreLoot) multiplie tous ces poids
 -- (0 = jamais, 1 = normal). La Lettre de Mémé n'est pas du butin : elle est donnée au Dragonnier.
 Lore.LOOT = {
-    -- Page de Bible de famille : souvenirs de famille des vieilles maisons de campagne.
+    -- Feuillet du Registre du Creux (Page de Bible de famille avant la 0.8 ; quatre familles, Lore.VARIANTS) :
+    -- souvenirs de famille des vieilles maisons de campagne.
     ["DragonBloodline.DBL_BiblePage"] = {
         { 1,   "Antiques" },               -- souvenirs de famille : cartons des greniers, placards, couloirs, salons
         { 2,   "WildWestLivingRoom" },     -- salons des vieilles maisons de bois près de Coalfield (la distillerie de 1882)
@@ -40,12 +41,47 @@ Lore.LOOT = {
         { 0.5, "Hunter" },                 -- affaires de chasse rangées dans les placards, greniers et garages
         { 0.5, "CrateCamping" },           -- caisses de camping des cabanes de jardin
     },
-    -- Note du dossier BRAISE : l'armée (la pincée de 1958).
+    -- Note du dossier BRAISE : l'original, « copie unique, à ne pas archiver à Fort Knox » (0.8 : seulement au
+    -- bunker ; avant, aussi dans les bureaux de l'armée, où se trouve maintenant la fiche de renvoi).
     ["DragonBloodline.DBL_EmberNote"] = {
-        { 1,   "ControlRoomCounter" },     -- comptoirs des réserves de l'armée et des salles de contrôle
         { 2,   "ArmyBunkerStorage" },      -- le bunker de la guerre froide de March Ridge (fermé en 1991)
         { 1,   "ArmyBunkerLockers" },      -- ... et ses casiers
+    },
+    -- 0.8 : fiche de renvoi du dossier BRAISE (« dossier retiré »), là où la note était avant la 0.8.
+    ["DragonBloodline.DBL_EmberCopy"] = {
+        { 1,   "ControlRoomCounter" },     -- comptoirs des réserves de l'armée et des salles de contrôle
         { 0.5, "ArmySurplusLiterature" },  -- étagères de lecture des surplus de l'armée (vieux papiers déclassés)
+    },
+    -- 0.8 : copie d'un acte de 1789 (les papiers de terres se gardent chez soi, chez le maire ou chez le shérif).
+    ["DragonBloodline.DBL_LandDeed"] = {
+        { 2,   "MayorWestPointDesk" },     -- bureau du maire de West Point (une seule pièce)
+        { 1,   "WildWestSheriffDesk" },    -- bureau du shérif, dans le vieux Coalfield
+        { 0.5, "WildWestLivingRoom" },     -- salons des vieilles maisons de bois près de Coalfield
+        { 0.3, "Antiques" },               -- souvenirs de famille : greniers, placards, couloirs, salons
+    },
+    -- 0.8 : lettre de refus de l'éditeur (les papiers d'Ada Pruitt, rangés avec ses livres).
+    ["DragonBloodline.DBL_PublisherLetter"] = {
+        { 0.3,  "CrateBooks" },            -- cartons de livres (greniers, réserves)
+        { 0.2,  "Antiques" },
+        { 0.05, "OfficeDeskHome" },        -- bureaux des chambres (très nombreux : poids très bas)
+    },
+    -- 0.8 : page du livre de comptes du maréchal-ferrant de Coalfield (1882).
+    ["DragonBloodline.DBL_FarrierLedger"] = {
+        { 3,   "WildWestBlacksmith" },     -- la forge du vieux Coalfield (comptoirs)
+        { 1,   "BlacksmithLiterature" },   -- étagères de la forge d'aujourd'hui (une seule sur la carte)
+        { 0.1, "Antiques" },
+    },
+    -- 0.8 : étiquette de sac de « Chaux du Creux ».
+    ["DragonBloodline.DBL_LimeLabel"] = {
+        { 1,   "BarnTools" },              -- granges
+        { 0.5, "ToolCabinetFarming" },     -- armoires à outils des remises de ferme
+        { 0.2, "CrateFarming" },           -- caisses de ferme (granges, remises, garages, placards)
+    },
+    -- 0.8 : courtepointe de Présentation (souvenir, sans texte à lire).
+    ["DragonBloodline.DBL_ShowingQuilt"] = {
+        { 1,   "WildWestBedroom" },        -- chambres des vieilles maisons de bois près de Coalfield
+        { 0.2, "Antiques" },
+        { 0.1, "CrateLinens" },            -- cartons de linge (chambres, placards, salles de bains, greniers)
     },
     -- Manuel du dragonnier : librairies, bibliothèques et vieilles maisons. Mêmes proportions entre les volumes que
     -- les livres du jeu (10 / 8 / 6), divisées par 10.
