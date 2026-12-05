@@ -8,6 +8,9 @@ travail (chemins.py). Les 4 robes du jeu, elles, sont peintes par make_dragon3d.
   python3 -I -B robes.py <dépôt> prep                  atlas + occlusion (une fois), cache/atlas.pkl
   python3 -I -B robes.py <dépôt> paint ID [ID...]       textures/ID.png (ID de robes_versions.ROBES, ou all)
   python3 -I -B robes.py <dépôt> check                  R1 == texture du mod ?
+  python3 -I -B robes.py <dépôt> mod                    textures/R1, N3, G1, P3.png = les 4 textures du mod
+                                                        (depuis la 0.7, peintes par make_dragon3d.py avec la lumière
+                                                        cuite dans Blender : paint ne les refait plus à l'identique)
 """
 import os, pickle, sys, time
 
@@ -29,7 +32,7 @@ def mod_dir(repo):
 
 def prep(repo):
     t0 = time.time()
-    d = M.Dragon(M.SRC_GLB)
+    d = M.load_dragon()            # le dragon du mod (0.7 : le retravaillé)
     rig = M.Rig(d)
     print(f"rig {time.time() - t0:.1f} s ; {len(rig.vsrc)} sommets, {len(rig.faces)} faces, S = {rig.S:.4f}")
     # les UV de notre rig doivent être celles des .glb du mod (sinon une autre texture ne collerait pas)
@@ -71,6 +74,16 @@ def paint(ids):
         print(f"{rid} : {time.time() - t0:.1f} s")
 
 
+def from_mod(repo):
+    """Les 4 robes du jeu telles que le mod les livre, sous le nom de leur version (robes_def.ROBES_JEU)."""
+    import shutil
+    import robes_def
+    for _, rid, tex in robes_def.ROBES_JEU:
+        shutil.copyfile(os.path.join(mod_dir(repo), "textures", "DragonBloodline", tex + ".png"),
+                        os.path.join(TEXDIR, rid + ".png"))
+        print(f"{rid} : {tex}.png du mod")
+
+
 def check(repo):
     a = M.read_png(os.path.join(TEXDIR, "R1.png"))[2]
     b = M.read_png(os.path.join(mod_dir(repo), "textures", "DragonBloodline", "DBL_Dragon.png"))[2]
@@ -87,3 +100,5 @@ if __name__ == "__main__":
         paint(sys.argv[3:])
     elif cmd == "check":
         check(repo)
+    elif cmd == "mod":
+        from_mod(repo)

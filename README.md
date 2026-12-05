@@ -12,7 +12,7 @@ profession and they spare you: you get **your own dragon**, which you whistle fo
 breathe fire on the dead. Feed it, pet it and fly together: your bond and your **Dragon Handling** skill unlock what
 it can do.
 
-Version **0.7.0** · Build 42.22+ · single player and multiplayer · 6 languages · Mod ID `DragonBloodline` · Workshop: coming soon
+Version **0.7.1** · Build 42.22+ · single player and multiplayer · 6 languages · Mod ID `DragonBloodline` · Workshop: coming soon
 
 ## In 30 seconds
 
@@ -36,8 +36,8 @@ Version **0.7.0** · Build 42.22+ · single player and multiplayer · 6 language
 
 To try a given version (a tag) without the Workshop:
 
-1. On GitHub, open **Tags**, pick the version (for example `v0.7.0`) and download **Source code (zip)**.
-2. Unzip it: you get a folder `DragonBloodline-0.7.0/`. The game only needs its `mod/` folder (`Contents/`, `preview.png`,
+1. On GitHub, open **Tags**, pick the version (for example `v0.7.1`) and download **Source code (zip)**.
+2. Unzip it: you get a folder `DragonBloodline-0.7.1/`. The game only needs its `mod/` folder (`Contents/`, `preview.png`,
    `workshop.txt`); the rest is documentation.
 3. Copy `mod/` into your `Zomboid/Workshop/` folder and rename it `DragonBloodline`:
    - Windows: `C:\Users\<name>\Zomboid\Workshop\DragonBloodline`
@@ -367,7 +367,7 @@ Every place, the odds of each container and coordinates (in French): [docs/ou-tr
   published). Keep `AntiCheatNoClip` disabled (the default).
 - **A rider who disconnects in flight**: with a passenger, the dragon lands straight down and the passenger gets off
   unharmed; without one, it flies home.
-- **Status (0.7.0)**: checked off-game by a multiplayer test bench; never tried in game yet, not even a hosted game.
+- **Status (0.7.1)**: checked off-game by a multiplayer test bench; never tried in game yet, not even a hosted game.
 
 <details><summary>For the server admin</summary>
 

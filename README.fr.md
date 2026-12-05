@@ -13,7 +13,7 @@ métier **Dragonnier** et ils vous épargnent : vous avez **votre propre dragon*
 des toits et faites cracher du feu sur les morts. Nourrissez-le, caressez-le, volez ensemble : votre lien et votre
 compétence **Dressage de dragon** débloquent ce qu'il sait faire.
 
-Version **0.7.0** · Build 42.22+ · solo et multijoueur · 6 langues · Mod ID `DragonBloodline` · Workshop : bientôt
+Version **0.7.1** · Build 42.22+ · solo et multijoueur · 6 langues · Mod ID `DragonBloodline` · Workshop : bientôt
 
 ## En 30 secondes
 
@@ -39,8 +39,8 @@ Version **0.7.0** · Build 42.22+ · solo et multijoueur · 6 langues · Mod ID 
 
 Pour essayer une version précise (un tag) sans le Workshop :
 
-1. Sur GitHub, ouvrez **Tags**, choisissez la version (par exemple `v0.7.0`) et téléchargez **Source code (zip)**.
-2. Dézippez-le : vous obtenez un dossier `DragonBloodline-0.7.0/`. Le jeu n'a besoin que de son dossier `mod/` (`Contents/`,
+1. Sur GitHub, ouvrez **Tags**, choisissez la version (par exemple `v0.7.1`) et téléchargez **Source code (zip)**.
+2. Dézippez-le : vous obtenez un dossier `DragonBloodline-0.7.1/`. Le jeu n'a besoin que de son dossier `mod/` (`Contents/`,
    `preview.png`, `workshop.txt`) ; le reste est la documentation.
 3. Copiez `mod/` dans votre dossier `Zomboid/Workshop/` et renommez-le `DragonBloodline` :
    - Windows : `C:\Users\<nom>\Zomboid\Workshop\DragonBloodline`
@@ -376,7 +376,7 @@ Tous les lieux, la chance de chaque meuble et les coordonnées : [docs/ou-trouve
   publié). Laissez `AntiCheatNoClip` désactivé (le défaut).
 - **Un Dragonnier qui se déconnecte en vol** : avec un passager, le dragon se pose à la verticale et le passager
   descend sans dégâts ; sans passager, il rentre au nid.
-- **État (0.7.0)** : vérifié hors jeu par un banc d'essai multijoueur ; jamais essayé en jeu, pas même dans une partie
+- **État (0.7.1)** : vérifié hors jeu par un banc d'essai multijoueur ; jamais essayé en jeu, pas même dans une partie
   hébergée.
 
 <details><summary>Pour l'administrateur du serveur</summary>

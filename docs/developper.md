@@ -152,10 +152,16 @@ python3 -I -B $O/dragon_imgs.py . docs/images anim attack 340 64 attaque_dragon.
 python3 -I -B $O/png_tools.py sheet docs/images/sprites_2d.png $M/media/textures/DragonBloodline/DBL_fly_1_{0..7}.png --scale 1 --cols 4 --gap 12 --bg 64784e
 python3 -I -B $O/dragon_imgs.py . docs/images sprite2d fly 1 vol_2d.png 278
 qlmanage -t -s 1000 -o docs/images $O/ou_ca_se_passe_sauvage.svg $O/ou_ca_se_passe_appel.svg $O/ou_ca_se_passe_sauvage.en.svg $O/ou_ca_se_passe_appel.en.svg   # puis retirer « .svg » du nom des PNG
-python3 -I -B $O/robes/robes.py . prep && python3 -I -B $O/robes/robes.py . paint R1 N3 G1 P3
+python3 -I -B $O/robes/robes.py . mod   # les 4 textures du mod (0.7 ; prep + paint repeignaient l'ancien dragon)
 python3 -I -B $O/robes/robes_planches.py panels R1 N3 G1 P3 && python3 -I -B $O/robes/image_readme.py docs/images/robes.png
 python3 -I -B $O/formes_dragon.py . <sortie> rendus && cp <sortie>/rendus/formes_4_vol.png docs/images/formes_vol.png && cp <sortie>/rendus/formes_4_sol.png docs/images/formes_sol.png
 ```
+
+Avant ces images : `make_assets.py` (icône, affiche et aperçu du mod) et `make_dragon3d.py … .` (planche
+`apercu_dragon3d.png` à la racine) ; la fiche du dragon (`soins_fiche.png`, `soins_fiche.en.png`) se refait avec
+l'outil Swift de `docs/outils/ui/` (plus haut). La bannière B (`banniere.png`, `banniere.fr.png`) est faite par
+`make_banniere_dragon.swift` du skill `pz-mod-docs` de l'auteur (hors dépôt), à partir de `vol_dragon.png` : à
+refaire après les rendus, avec `SEULEMENT=B`, puis `SEULEMENT=B LANGUE=fr`.
 
 La carte `docs/images/ou_trouver_histoire.png` est dessinée par `pz_map.py` (outil de documentation de l'auteur,
 hors dépôt) à partir des fichiers de carte du jeu :

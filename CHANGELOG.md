@@ -2,6 +2,29 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.7.1 — 2026-12-05
+
+Les images de présentation montrent le dragon de la 0.7. Rien ne change dans le jeu : ni Lua, ni modèle, ni texture.
+
+- **Dans le mod** : l'icône (`icon.png`), l'affiche (`poster.png`) et l'aperçu Workshop (`mod/preview.png`, 256 × 256,
+  33 Ko), refaits par `make_assets.py`, même composition (ciel du soir, toits, cavalier, souffle de feu).
+- **Images du README et des docs** (`docs/images/`) : bannière B (anglais et français), affiche, icône, dragon posé,
+  vol et attaque animés, planche et animation des images 2D, les quatre robes, les quatre formes en vol et posées,
+  fiche du dragon (français et anglais) ; et la planche `apercu_dragon3d.png` à la racine. Mêmes outils, mêmes
+  cadrages : seul le dragon change. Les rendus sont un peu plus grands (le dragon de la 0.7 l'est de 2,8 %) ; la
+  planche des robes passe de 1140 × 1004 à 1156 × 1032 pixels.
+- **Outils** : `docs/outils/robes/robes.py mod` prend les quatre textures du mod (`prep` et `paint` repeignaient
+  l'ancien dragon) ; `image_readme.py` lit la taille des rendus au lieu de la supposer. Commandes :
+  [docs/developper.md](docs/developper.md).
+- Les textes alternatifs du README restent justes : ils ne décrivent rien que le nouveau dragon n'ait plus.
+- Bloc « Installer une version téléchargée sur GitHub » : l'exemple parle de la 0.7.1.
+
+Tests :
+- ✅ bancs hors jeu : solo (`real`), histoire (avec le contrôle des traductions), multijoueur `--real` ;
+- mutations pas relancées : aucun fichier Lua ne change (265 sur 265 en 0.7.0) ;
+- ✅ contrôle du README : 0 erreur ;
+- ⏳ en jeu : l'icône et l'affiche dans le menu Mods.
+
 ## 0.7.0 — 2026-12-05
 
 Le dragon plus beau : la version D (« silhouette lisse ») de la page de comparaison, choisie par le joueur sans

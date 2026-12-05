@@ -2,18 +2,18 @@
 nom de chaque robe, sa chance et ce qu'elle change. Aucune capture d'écran : seulement les rendus sur fond neutre
 de robes_planches.py (panels), assemblés par planche.swift (macOS).
 
-  python3 -I -B docs/outils/robes/robes.py . prep
-  python3 -I -B docs/outils/robes/robes.py . paint R1 N3 G1 P3
+  python3 -I -B docs/outils/robes/robes.py . mod      (0.7 : les textures du mod ; avant : prep, puis paint R1 N3 G1 P3)
   python3 -I -B docs/outils/robes/robes_planches.py panels R1 N3 G1 P3
   python3 -I -B docs/outils/robes/image_readme.py docs/images/robes.png
 """
-import json, os, subprocess, sys
+import json, os, struct, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import chemins as C   # noqa: E402
 
-W0, H0 = 546, 414     # taille des rendus « vol » (robes_planches.boxes, 66 px par case)
+W0, H0 = 546, 414     # taille des rendus « vol » jusqu'à la 0.7.0 ; lue dans les rendus (robes_planches.boxes, 66 px
+                      # par case : le dragon de la 0.7 est un peu plus grand, ses rendus aussi)
 PAD, LAB = 16, 64
 ROBES = [
     ("R1", "Rouille des collines", "40 % des dragons - endurance qui baisse 20 % moins vite"),
@@ -23,7 +23,15 @@ ROBES = [
 ]
 
 
+def png_size(path):
+    with open(path, "rb") as f:
+        head = f.read(24)
+    return struct.unpack(">II", head[16:24])
+
+
 def main(out):
+    global W0, H0
+    W0, H0 = png_size(os.path.join(C.WORK, "rendus", ROBES[0][0] + "_vol.png"))
     items = []
     for k, (rid, name, txt) in enumerate(ROBES):
         x = PAD + (k % 2) * (W0 + PAD)
