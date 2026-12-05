@@ -17,8 +17,7 @@ Trois retouches de texte trouvées à la relecture du README public. Rien ne cha
 
 Tests :
 - ✅ bancs hors jeu : solo (`real`), histoire (avec le contrôle des traductions), multijoueur `--real` ;
-- ✅ mutations (`tests/mutations_04.py`) : aucune ne touche les fichiers changés (traductions, `DBL_LoreLoot.lua`,
-  `workshop.txt`, `mod.info`) ;
+- ✅ mutations (`tests/mutations_04.py`), relancées sur la 0.6.2 : 265 sur 265 attrapées ;
 - ✅ contrôle du README : 0 erreur ;
 - ⏳ en jeu : l'info-bulle, sur la page d'options « Lignée du dragon » d'une nouvelle partie
   ([docs/essais_0.6.md](docs/essais_0.6.md)).
