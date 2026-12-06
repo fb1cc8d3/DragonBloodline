@@ -43,5 +43,18 @@
     "Sandbox_DragonBloodline_Mood": "Ánimo de tu dragón",
     "Sandbox_DragonBloodline_Mood_tooltip": "Activado: tu dragón puede estresarse (zombis a su alrededor, hambre, una larga ausencia): acude la mitad de rápido y, muy nervioso, se niega a que lo monten durante un rato. Las caricias, la comida y el descanso lo calman. Desactivado: siempre está tranquilo.",
     "Sandbox_DragonBloodline_FeedOthers": "Alimentar al dragón de otro jinete",
-    "Sandbox_DragonBloodline_FeedOthers_tooltip": "Multijugador. Activado: un jugador puede alimentar al dragón de otro jugador (clic derecho sobre el dragón en el suelo, Dragón de otro, Alimentar) y forma su propio vínculo con él. Solo su jinete puede acariciarlo, montarlo y renombrarlo."
+    "Sandbox_DragonBloodline_FeedOthers_tooltip": "Multijugador. Activado: un jugador puede alimentar al dragón de otro jugador (clic derecho sobre el dragón en el suelo, Dragón de otro, Alimentar) y forma su propio vínculo con él. Solo su jinete puede acariciarlo, montarlo y renombrarlo.",
+    "Sandbox_DragonBloodline_CokeBreath": "Aliento de coquería",
+    "Sandbox_DragonBloodline_CokeBreath_tooltip": "Tu dragón posado cuece 8 carbones vegetales en 4 de coque (el rendimiento del horno de cúpula del juego) por una carga de aliento: su menú, Cocer coque. Requiere el nivel 2 de Doma de dragones (el aliento).",
+    "Sandbox_DragonBloodline_MoltScales": "Escamas de muda",
+    "Sandbox_DragonBloodline_MoltScales_tooltip": "Un dragón bien cuidado muda: acariciarlo (vínculo 40, salud a la mitad o más) a veces da una escama del color de su pelaje, como mucho una por día de juego (dos con vínculo 80). También, muy raramente, al buscar en bosques y campos (si hay dragones salvajes) y donde descansan los salvajes.",
+    "Sandbox_DragonBloodline_RestingTraces": "Reposaderos de los salvajes",
+    "Sandbox_DragonBloodline_RestingTraces_tooltip": "Un dragón salvaje que se posó un rato a veces deja huesos (cráneo de ciervo, huesos grandes) y, más raramente, una escama de muda donde se posó. Nunca en un pueblo, nunca dos a menos de 40 casillas en 3 días de juego.",
+    "Sandbox_DragonBloodline_WhistleLure": "El silbato atrae a los salvajes",
+    "Sandbox_DragonBloodline_WhistleLure_tooltip": "Un superviviente que nunca fue presentado y sopla al aire libre un silbato de la Hondonada atrae a un dragón salvaje, que se lanza en picado sobre él. Como mucho una vez por día de juego, nunca si la probabilidad de ataque es 0. El jinete de dragón, en cambio, llama a su propio dragón.",
+    "Sandbox_DragonBloodline_WhistleLure_option1": "Nunca",
+    "Sandbox_DragonBloodline_WhistleLure_option2": "Solo en un jugador",
+    "Sandbox_DragonBloodline_WhistleLure_option3": "Siempre",
+    "Sandbox_DragonBloodline_ParachuteJump": "Salto en paracaídas (Knox Parachute)",
+    "Sandbox_DragonBloodline_ParachuteJump_tooltip": "Con el mod Knox Parachute: un jinete que lleva un paracaídas plegado puede saltar de su dragón en vuelo (al menos 3 pisos sobre el suelo, tecla de acción o clic derecho, Saltar). El paracaídas se abre como en cualquier caída; el dragón vuelve a su nido."
 }

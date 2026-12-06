@@ -20,7 +20,11 @@ if isClient() then return end
 --   - 0.5 : tient ses besoins (lien, faim, santé, humeur, DBL_Needs.lua) une fois par minute de jeu avec le
 --     rattrapage du temps passé au nid ou hors ligne, et chaque demi-seconde ce qui blesse un dragon posé
 --     (zombies collés, feux sous lui) ; caresser et nourrir (« pet », « feed » : il retire lui-même la viande de
---     l'inventaire) ; la fuite au nid d'un dragon à bout de forces ; la défense du cavalier posé (lien 80).
+--     l'inventaire) ; la fuite au nid d'un dragon à bout de forces ; la défense du cavalier posé (lien 80) ;
+--   - 0.9.0 (« Le souffle qui cuit », DBL_Crafts.lua) : souffle de cokerie (« coke »), écaille de mue à la caresse,
+--     onguents (« heal »), sifflet du Creux (« whistle »), saut en parachute avec Knox Parachute (« jump »), traces des
+--     sauvages qui se sont posés (reposoirs), tertre d'un dragon mort ; la petite API publique (DBL_API.lua) : signal
+--     après chaque souffle, cases protégées des vrais feux, souffle « outil » pour les autres mods.
 -- En solo, le même code tourne sur la machine du joueur : les « envois » sont des appels directs
 -- (DBL_Net.lua) et les vérifications donnent les mêmes réponses qu'en 0.2.
 
@@ -31,6 +35,8 @@ require "DragonBloodline/DBL_Skill"
 require "DragonBloodline/DBL_Dragon"
 require "DragonBloodline/DBL_Robes"
 require "DragonBloodline/DBL_Needs"
+require "DragonBloodline/DBL_API"
+require "DragonBloodline/DBL_Crafts"
 
 local DBL = DragonBloodline
 DBL.Server = DBL.Server or {}
@@ -41,6 +47,8 @@ local Skill = DBL.Skill
 local Dragon = DBL.Dragon
 local Robes = DBL.Robes
 local Needs = DBL.Needs
+local API = DBL.API
+local Crafts = DBL.Crafts
 
 local ST_PERIOD = 0.25          -- état des dragons envoyé 4 fois par seconde
 local RIDE_MIN_MS = 80          -- en moyenne, au plus un message « ride » toutes les 80 ms par joueur...
@@ -85,7 +93,8 @@ local function pl(player)
     local id = DBL.netId(player) or -1
     local p = PL[id]
     if not p then
-        p = { rideMs = 0, rideBudget = RIDE_BURST, callMs = -1e12, feedMs = -1e12 }
+        p = { rideMs = 0, rideBudget = RIDE_BURST, callMs = -1e12, feedMs = -1e12, cokeMs = -1e12, healMs = -1e12,
+              whistleMs = -1e12 }
         PL[id] = p
     end
     return p
@@ -164,8 +173,9 @@ end
 
 local function needsKey(d)
     local f = serverFlags(d)
-    return string.format("%d/%.2f/%.2f/%d/%s/%s/%s/%s%s%s%s%s%s", math.floor(Needs.bondOf(d) + 0.5), d.hunger or 0, d.health or 1,
+    return string.format("%d/%.2f/%.2f/%d/%s/%s/%s/%s/%s/%s%s%s%s%s%s", math.floor(Needs.bondOf(d) + 0.5), d.hunger or 0, d.health or 1,
         math.floor((d.stress or 0) + 0.5), tostring(d.nervous == true), tostring(d.fled == true), tostring(d.petAt),
+        tostring(d.healAt), tostring(d.calmAt),
         tostring(f.hungry), tostring(f.starving), tostring(f.hurt), tostring(f.restless), tostring(f.canFly), tostring(f.canBreathe))
 end
 
@@ -199,6 +209,8 @@ function Server.sendStats(d, force)
         args.fl = d.fled == true
         args.pa = d.petAt
         args.fu = d.fledUntil
+        args.ha = d.healAt                  -- (0.9.0) dernier soin qui guérit, dernière fumée (DBL_Crafts.lua)
+        args.ca = d.calmAt
         args.sf = serverFlags(d)
     end
     DBL.toClients("dst", args, p)
@@ -256,6 +268,13 @@ function Server.ensureDragon(player)
             st.lost[account] = nil
             d.replaced = true
         end
+        -- 0.9.0 : un tertre a été dressé pour le dragon d'avant (Server.checkGraves) : lien 40 au lieu de 30
+        if st.cairn and st.cairn[account] then
+            st.cairn[account] = nil
+            d.bond = d.bond or {}
+            d.bond[account] = math.max(d.bond[account] or 0, Crafts.CAIRN_BOND)
+            DBL.log(string.format("dragon #%d starts at bond %d (cairn of the previous one)", d.id, d.bond[account]))
+        end
     end
     rt(d).dirty = true
     Server.sendStats(d, true)
@@ -282,6 +301,14 @@ end
 
 Sim.listener.changed = function(d)
     rt(d).dirty = true
+end
+
+-- (0.9.0) un dragon posé repart calmement : un sauvage laisse parfois une trace (reposoir, Server.leaveTrace)
+Sim.listener.tookOff = function(d)
+    if d and d.wild then
+        local ok, err = pcall(Server.leaveTrace, d)
+        if not ok then DBL.logError("trace", "trace error: " .. tostring(err)) end
+    end
 end
 
 Sim.listener.removed = function(d)
@@ -967,6 +994,7 @@ function H.breath(player, args)
                                       r = reach + 4, untilMs = now + 6000 })
     end
     local queued = 0
+    local burns = {}                         -- (0.9.0) pour le signal « après un souffle » (DBL_API.lua)
     if Skill.realFires(t) and DBL.sandbox("BreathBurns", true) and type(args.t) == "table" then
         local nowS = now / 1000
         for k = 1, BURN_MAX do
@@ -979,13 +1007,16 @@ function H.breath(player, args)
                 -- dans le cône devant le dragon (28° chez le cavalier ; ici 40° et 2 cases de marge pour le réseau)
                 local fa = (tx + 0.5 - ox) * hx + (ty + 0.5 - oy) * hy
                 local fl = math.abs((ty + 0.5 - oy) * hx - (tx + 0.5 - ox) * hy)
-                if far <= reach * 1.15 + 3 and tz >= 0 and tz <= math.floor(d.z) + 1 and fa >= 0 and fl <= fa * 0.84 + 2 then
+                -- (0.9.0) une case protégée par un autre mod (sa forge, par exemple : API.addBurnFilter) ne prend pas feu
+                if far <= reach * 1.15 + 3 and tz >= 0 and tz <= math.floor(d.z) + 1 and fa >= 0 and fl <= fa * 0.84 + 2
+                    and not API.isProtected(tx, ty, tz) then
                     -- délai : distance le long du jet (donnée par le cavalier, sinon calculée ici)
                     local along = Net.num(tg.d)
                     if along == nil then along = (tx + 0.5 - d.x) * hx + (ty + 0.5 - d.y) * hy end
                     along = math.max(0, math.min(reach + 3, along))
                     local kind = (type(tg.k) == "string" and KINDS[tg.k]) and tg.k or "flammable"
                     table.insert(Server.burnQueue, { at = nowS + BURN_DELAY + along * 0.02, x = tx, y = ty, z = tz, kind = kind })
+                    table.insert(burns, { x = tx, y = ty, z = tz })
                     queued = queued + 1
                 end
             end
@@ -1000,6 +1031,10 @@ function H.breath(player, args)
     if #zs > 0 then Needs.addBond(d, d.owner, Needs.BOND_BREATH) end
     Server.staminaEvents(d, before, player)
     Server.sendStats(d, true)
+    -- (0.9.0) le signal public « après un souffle », pour les autres mods (DBL_API.lua)
+    API.emitBreath({ kind = "breath", dragon = d.id, owner = d.owner, robe = d.robe or "R", player = player,
+                     x = x, y = y, z = math.floor(z), ox = ox, oy = oy, hx = hx, hy = hy, reach = reach,
+                     zombies = #zs, burns = burns })
     DBL.log(string.format("breath #%d from %s: %d zombie(s), relayed to %d player(s), %d real fire(s) queued, "
         .. "%d server zombie(s) guarded, %d charge(s) left, stamina %.0f/100",
         d.id, who(player), #zs, relayed, queued, guarded, d.charges, d.stamina * 100))
@@ -1062,8 +1097,15 @@ function H.pet(player, args)
     Needs.addBond(d, d.owner, Needs.BOND_PET)
     Needs.addStress(d, -Needs.STRESS_PET)
     Skill.addXp(player, Skill.XP_PET, "pet")
+    -- (0.9.0) un dragon bien soigné mue : parfois, une écaille de mue de sa robe (DBL_Crafts.lua, Crafts.moltDue)
+    local molted = Crafts.moltDue(d, Needs.bondOf(d), nowH, ZombRand(100))
+    if molted then
+        d.moltAt = nowH
+        local it = API.giveItem(player, API.scaleType(d.robe), 1)[1]
+        DBL.log(string.format("dragon #%d molted: %s given to %s", d.id, it and it:getFullType() or "nothing", who(player)))
+    end
     Server.sendStats(d, true)
-    reply(player, "pet", true, "IGUI_DBL_Petted")
+    reply(player, "pet", true, molted and "IGUI_DBL_PettedMolt" or "IGUI_DBL_Petted")
     DBL.log(string.format("dragon #%d petted by %s: bond %.0f, stress %.0f", d.id, who(player), Needs.bondOf(d), d.stress or 0))
 end
 
@@ -1125,6 +1167,340 @@ function H.feed(player, args)
     reply(player, "feed", true, "IGUI_DBL_Fed")
     DBL.log(string.format("dragon #%d fed by %s with %s: hunger -%.3f -> %.2f, rewards x%.2f, bond %.1f", d.id, who(player),
         tostring(name), before - d.hunger, d.hunger, k, Needs.bondOf(d, DBL.account(player))))
+end
+
+-- ---------------------------------------------------------------- le souffle qui cuit (0.9.0, DBL_Crafts.lua)
+-- Donne n objets à ce joueur : le serveur les crée et prévient son jeu (sendAddItemToContainer, comme la Lettre de
+-- Mémé, DBL_LoreServer.lua). Aussi pour les autres mods (API.giveItem). Renvoie la liste des objets.
+function API.giveItem(player, fullType, n)
+    local out = {}
+    if not player or type(fullType) ~= "string" then return out end
+    local inv = player:getInventory()
+    if not inv then return out end
+    local count = math.max(0, math.min(50, math.floor(tonumber(n) or 1)))
+    for _ = 1, count do
+        local ok, it = pcall(function() return inv:AddItem(fullType) end)
+        if not ok or not it then
+            DBL.log("giveItem: could not create " .. tostring(fullType))
+            break
+        end
+        if DBL.mode() == "server" then
+            local okS, err = pcall(sendAddItemToContainer, inv, it)
+            if not okS then DBL.log("sendAddItemToContainer error: " .. tostring(err)) end
+        end
+        table.insert(out, it)
+    end
+    return out
+end
+
+-- Le dragon de ce joueur, en copie (un autre mod ne peut rien y changer). nil s'il n'en a pas.
+function API.dragonOf(player)
+    local d = player and Dragon.ofAccount(DBL.account(player)) or nil
+    if not d then return nil end
+    return { id = d.id, name = d.name, nameId = d.nameId, robe = d.robe or "R", state = d.state,
+             x = d.x, y = d.y, z = d.z, ground = d.ground or 0, bond = Needs.bondOf(d), hunger = d.hunger or 0,
+             health = d.health or 1, stress = d.stress or 0, charges = d.charges or 0, chargesMax = Dragon.chargesMax(d),
+             stamina = d.stamina or 1, fled = d.fled == true }
+end
+
+-- Un souffle « outil » du dragon posé à côté de son propriétaire (cokerie, ou un autre mod par l'API) : palier 2 de la
+-- compétence, faim, une charge. Vérifie tout, puis consomme (charge, 5 % d'endurance, faim d'un souffle), relaie un jet
+-- court et bas devant la gueule, sans feu au sol, à tous les joueurs proches (le propriétaire compris), et envoie le
+-- signal « après un souffle ». Renvoie ok, clé du refus.
+local function toolBreath(player, d, why)
+    local ok, err = careCheck(player, d, false)
+    if not ok then return false, err end
+    Dragon.defaults(d)
+    if not Skill.canBreathe(Skill.tier(player)) then return false, "IGUI_DBL_BreathLocked" end
+    local hungerOk, hungerWhy = Needs.canBreathe(d)
+    if not hungerOk then return false, hungerWhy end
+    local nowH = DBL.hours()
+    Dragon.recharge(d, nowH)
+    if (d.charges or 0) < 1 then return false, "IGUI_DBL_NoCharge" end
+    Dragon.useCharge(d, nowH)
+    local before = d.stamina
+    d.stamina = math.max(0, d.stamina - Dragon.BREATH_COST)
+    Needs.addHunger(d, Needs.HUNGER_BREATH)
+    Server.staminaEvents(d, before, player)
+    local hx, hy = d.hx or 1, d.hy or 0
+    local l = math.sqrt(hx * hx + hy * hy)
+    if l < 1e-6 then hx, hy, l = 1, 0, 1 end
+    hx, hy = hx / l, hy / l
+    local gz = d.ground or 0
+    local tx, ty = d.x + hx * 2, d.y + hy * 2
+    DBL.toNear("breathFx", { i = d.id, x = tx, y = ty, z = gz, a = hx, b = hy, r = 2, zs = {}, ck = true },
+        d.x, d.y, Net.NEAR, nil)
+    Server.sendStats(d, true)
+    API.emitBreath({ kind = why, dragon = d.id, owner = d.owner, robe = d.robe or "R", player = player,
+                     x = tx, y = ty, z = gz, ox = d.x, oy = d.y, hx = hx, hy = hy, reach = 2, zombies = 0, burns = {} })
+    return true, nil
+end
+
+function API.useBreath(player, why)
+    local d = player and Dragon.ofAccount(DBL.account(player)) or nil
+    local ok, key = toolBreath(player, d, type(why) == "string" and why or "mod")
+    DBL.log(string.format("API.useBreath(%s) by %s: %s", tostring(why), who(player), ok and "ok" or tostring(key)))
+    return ok, key
+end
+
+-- Souffle de cokerie : 8 charbons de bois de l'inventaire (sacs compris) → 4 cokes. Le serveur choisit lui-même les
+-- charbons (le joueur n'envoie que le numéro du dragon).
+function H.coke(player, args)
+    local d = dragonOf(args)
+    local P = pl(player)
+    local nowMs = getTimestampMs()
+    if nowMs - P.cokeMs < Crafts.COKE_EVERY_MS then return end
+    local ok, why = true, nil
+    if not Crafts.cokeOn() then ok, why = false, "IGUI_DBL_CokeOff" end
+    if ok then ok, why = careCheck(player, d, false) end
+    local coal = ok and Crafts.charcoalOf(player) or {}
+    if ok and #coal < Crafts.COKE_IN then ok, why = false, "IGUI_DBL_NoCharcoal" end
+    if ok then ok, why = toolBreath(player, d, "coke") end
+    if not ok then
+        reply(player, "coke", false, why)
+        if d then Server.sendStats(d, true) end
+        DBL.log(string.format("coke by %s on dragon #%s refused (%s, %d charcoal)", who(player), tostring(args.i),
+            tostring(why), #coal))
+        return
+    end
+    P.cokeMs = nowMs
+    for k = 1, Crafts.COKE_IN do removeItem(player, coal[k]) end
+    local given = API.giveItem(player, Crafts.COKE_TYPE, Crafts.COKE_OUT)
+    Skill.addXp(player, Crafts.COKE_XP, "coke")
+    reply(player, "coke", true, "IGUI_DBL_CokeDone")
+    DBL.log(string.format("coke: dragon #%d of %s turned %d charcoal into %d coke, %d charge(s) left", d.id, who(player),
+        Crafts.COKE_IN, #given, d.charges or 0))
+end
+
+-- Un usage d'un objet à usages (onguent au saindoux, 3 usages) : le jeu le retire tout seul au dernier
+-- (ReplaceOnDeplete : la jarre vide). Sur le serveur, UseAndSync prévient le jeu du joueur (le jeu fait de même,
+-- server/BuildingObjects/ISBuildUtil.lua).
+local function useOnce(player, item)
+    if DBL.mode() == "server" and item.UseAndSync then
+        local ok, err = pcall(function() item:UseAndSync() end)
+        if ok then return end
+        DBL.log("UseAndSync error: " .. tostring(err))
+    end
+    local ok, err = pcall(function() item:Use() end)
+    if not ok then
+        DBL.log("Use error: " .. tostring(err) .. " (item removed)")
+        removeItem(player, item)
+    end
+end
+
+-- Soigner son dragon (action de 3 s chez le joueur) avec un onguent du Creux de son inventaire : cataplasme
+-- (+0,25 de santé), onguent au saindoux (+0,15, un usage), fumée de camomille (humeur -20, nervosité deux fois plus
+-- courte). Lien +1, XP +1 (son propre dragon). Option « Nourrir le dragon d'un autre » : aussi le dragon d'un autre.
+function H.heal(player, args)
+    local d = dragonOf(args)
+    local ok, why = careCheck(player, d, Needs.feedOthers())
+    local P = pl(player)
+    local nowMs = getTimestampMs()
+    if ok and nowMs - P.healMs < Crafts.HEAL_EVERY_MS then return end
+    local item = ok and itemOf(player, Net.itemId(args.it)) or nil
+    if ok and not item then ok, why = false, "IGUI_DBL_NotASalve" end
+    local nowH = DBL.hours()
+    if ok then ok, why = Crafts.salveReady(d, item, nowH) end
+    if not ok then
+        reply(player, "heal", false, why)
+        DBL.log(string.format("heal by %s on dragon #%s refused (%s)", who(player), tostring(args.i), tostring(why)))
+        return
+    end
+    P.healMs = nowMs
+    local s = Crafts.salveOf(item)
+    local name = Crafts.fullType(item)
+    if s.uses then useOnce(player, item) else removeItem(player, item) end
+    local healed, calmed = 0, 0
+    if s.heal then
+        d.healAt = nowH
+        healed = Needs.heal(d, s.heal)
+        Needs.addStress(d, -Crafts.SALVE_STRESS)
+    end
+    if s.calm then
+        d.calmAt = nowH
+        calmed = -Needs.addStress(d, -s.calm)
+        if d.nervousUntil ~= nil and d.nervousUntil > nowH then
+            d.nervousUntil = nowH + (d.nervousUntil - nowH) / 2
+        end
+    end
+    Needs.addBond(d, DBL.account(player), Crafts.SALVE_BOND)
+    if DBL.isRider(player) and Sim.isOwner(player, d) then Skill.addXp(player, Crafts.SALVE_XP, "salve") end
+    Server.sendStats(d, true)
+    reply(player, "heal", true, s.heal and "IGUI_DBL_Healed" or "IGUI_DBL_Calmed")
+    DBL.log(string.format("dragon #%d cared for by %s with %s: health +%.2f -> %.2f, stress -%.0f -> %.0f", d.id, who(player),
+        tostring(name), healed, d.health or 1, calmed, d.stress or 0))
+end
+
+-- Siffler dans un sifflet du Creux. Le Dragonnier appelle son dragon (le même appel que la touche, H.call). Un survivant
+-- qui n'a jamais été présenté attire un dragon sauvage, qui pique sur lui (option « Le sifflet attire les sauvages » :
+-- en solo seulement par défaut ; une fois par jour de jeu au plus ; dehors ; jamais si la chance d'attaque est 0).
+function H.whistle(player, args)
+    local item = itemOf(player, Net.itemId(args.it))
+    if not item or Crafts.fullType(item) ~= Crafts.WHISTLE then
+        reply(player, "whistle", false, "IGUI_DBL_NoWhistle")
+        DBL.log("whistle by " .. who(player) .. " refused: no Hollow whistle")
+        return
+    end
+    if DBL.isRider(player) then
+        H.call(player, args)
+        return
+    end
+    local P = pl(player)
+    local now = getTimestampMs()
+    if now - P.whistleMs < CALL_MIN_MS then return end
+    P.whistleMs = now
+    local x, y, z = player:getX(), player:getY(), player:getZ()
+    DBL.toNear("ev", { i = 0, e = "call", x = x, y = y, z = z }, x, y, Net.NEAR, player)
+    local why = nil
+    if not Crafts.lureOn() then why = "option off"
+    elseif not DBL.isExposed(player) then why = "not outside"
+    elseif DBL.sandbox("AttackChance", 35) <= 0 then why = "attack chance 0" end
+    local st = DBL.store()
+    st.lures = st.lures or {}
+    local key = DBL.account(player) or "solo"
+    local nowH = DBL.hours()
+    if not why and st.lures[key] and nowH - st.lures[key] < Crafts.LURE_EVERY_H then why = "already today" end
+    local d = nil
+    if not why then
+        d = Sim.lure(player)
+        if not d then why = "no wild dragon free" end
+    end
+    if why then
+        reply(player, "whistle", true, "IGUI_DBL_WhistleNothing", true)
+        DBL.log("whistle by " .. who(player) .. " (not Shown): nothing comes (" .. why .. ")")
+        return
+    end
+    st.lures[key] = nowH
+    rt(d).dirty = true
+    DBL.log(string.format("whistle by %s (not Shown): wild dragon #%d comes and dives", who(player), d.id))
+end
+
+-- Sauter de son dragon en vol avec un parachute plié de Knox Parachute sur le dos (3 étages de vide au moins). Le
+-- serveur libère la selle (le dragon repart, ou se pose doucement s'il porte un passager : riderLost) ; le jeu du
+-- cavalier le laisse tomber, et Knox Parachute ouvre la voile comme pour toute chute (KP_Client.lua, ouverture
+-- automatique ou touche).
+function H.jump(player, args)
+    local d = dragonOf(args)
+    if not d or d.state ~= "mounted" or not isRiderOf(d, player) then
+        reply(player, "jump", false, "IGUI_DBL_LandFirst")
+        DBL.log("jump by " .. who(player) .. " refused: not the rider of dragon #" .. tostring(args.i))
+        return
+    end
+    local ok, why = Crafts.canJump(player)
+    local claimed = Net.num(args.g)
+    local ground = groundAt(d.x, d.y, d.z, claimed and math.floor(claimed) or nil)
+    local h = d.z - ground
+    if ok and h < Crafts.JUMP_MIN_H - 0.5 then ok, why = false, "IGUI_DBL_TooLowToJump" end
+    if not ok then
+        reply(player, "jump", false, why)
+        DBL.log(string.format("jump by %s from dragon #%d refused (%s, %.1f levels above the ground)", who(player), d.id,
+            tostring(why), h))
+        return
+    end
+    Server.riderLost(d, string.format("jumped with a parachute, %.1f levels above the ground", h))
+    reply(player, "jump", true, "IGUI_DBL_Jumped")
+end
+
+-- Reposoirs : un sauvage qui s'est posé et repart calmement laisse parfois des os (crâne de cerf, os de grosse bête)
+-- et, plus rarement, une écaille de mue de sa robe, là où il s'est posé. Jamais en ville, jamais deux traces à moins
+-- de 40 cases en 3 jours. Le serveur pose les objets (AddWorldInventoryItem les envoie lui-même aux joueurs :
+-- IsoGridSquare.AddWorldInventoryItem, transmitCompleteItemToClients).
+function Server.leaveTrace(d)
+    if not d or not d.wild or not Crafts.tracesOn() then return false end
+    if ZombRand(100) >= Crafts.TRACE_CHANCE then return false end
+    local x, y, z = math.floor(d.x), math.floor(d.y), d.ground or 0
+    if z ~= 0 or not Crafts.wildGround(x, y) then return false end
+    local st = DBL.store()
+    st.traces = st.traces or {}
+    local nowH = DBL.hours()
+    for _, t in ipairs(st.traces) do
+        if nowH - (t.at or 0) < Crafts.TRACE_GAP_H and DBL.dist2(x, y, t.x, t.y) < Crafts.TRACE_GAP then return false end
+    end
+    local cell = getCell()
+    local sq = cell and cell:getGridSquare(x, y, z)
+    if not sq then return false end
+    local put = {}
+    for _ = 1, 1 + ZombRand(2) do
+        local tp = Crafts.TRACE_BONES[ZombRand(#Crafts.TRACE_BONES) + 1]
+        if sq:AddWorldInventoryItem(tp, ZombRandFloat(0.15, 0.85), ZombRandFloat(0.15, 0.85), 0) then table.insert(put, tp) end
+    end
+    if Crafts.moltOn() and ZombRand(100) < Crafts.TRACE_SCALE then
+        local tp = API.scaleType(d.robe)
+        if sq:AddWorldInventoryItem(tp, ZombRandFloat(0.15, 0.85), ZombRandFloat(0.15, 0.85), 0) then table.insert(put, tp) end
+    end
+    table.insert(st.traces, { x = x, y = y, at = nowH })
+    while #st.traces > Crafts.TRACE_MAX do table.remove(st.traces, 1) end
+    DBL.log(string.format("wild dragon #%d left a trace at %d,%d: %s", d.id, x, y, table.concat(put, ", ")))
+    return true
+end
+
+-- Tertre (option « Le dragon peut mourir ») : là où un dragon est mort, son tombeau est noté (données de la partie) ;
+-- un cairn de pierres du jeu dressé à moins de 3 cases dans les 30 jours fait commencer le dragon suivant au lien 40.
+function Server.noteGrave(d)
+    if not d or d.owner == nil then return end
+    local st = DBL.store()
+    st.graves = st.graves or {}
+    local x, y, z = d.x, d.y, d.ground or 0
+    if d.state == "away" then x, y, z = d.homeX or x, d.homeY or y, 0 end
+    st.graves[d.owner] = { x = math.floor(x), y = math.floor(y), z = z, name = d.name, nameId = d.nameId, at = DBL.hours() }
+    DBL.log(string.format("grave of dragon #%d noted at %d,%d,%d", d.id, math.floor(x), math.floor(y), z))
+end
+
+local function cairnNear(cell, g)
+    for dx = -Crafts.CAIRN_DIST, Crafts.CAIRN_DIST do
+        for dy = -Crafts.CAIRN_DIST, Crafts.CAIRN_DIST do
+            local sq = cell:getGridSquare(g.x + dx, g.y + dy, g.z or 0)
+            if sq then
+                local objs = sq:getObjects()
+                for i = 0, objs:size() - 1 do
+                    local o = objs:get(i)
+                    local spr = o and o:getSprite()
+                    if spr and spr:getName() == Crafts.CAIRN_SPRITE then return true end
+                end
+            end
+        end
+    end
+    return false
+end
+
+-- Le lien d'un compte avec ce dragon monte à 40 au moins (tertre). Renvoie true s'il a changé.
+local function cairnBond(d, account)
+    if not Needs.has(d) then return false end
+    d.bond = d.bond or {}
+    local before = d.bond[account] or Needs.BOND_START
+    if before >= Crafts.CAIRN_BOND then return false end
+    d.bond[account] = Crafts.CAIRN_BOND
+    return true
+end
+
+-- Toutes les 5 s (Server.onTick) : un tertre est-il dressé près d'un tombeau ? (seulement là où la carte est chargée)
+function Server.checkGraves()
+    local st = DBL.store()
+    if not st.graves then return end
+    local cell = getCell()
+    if not cell then return end
+    local nowH = DBL.hours()
+    for account, g in pairs(st.graves) do
+        if nowH - (g.at or nowH) > Crafts.GRAVE_H then
+            st.graves[account] = nil
+            DBL.log("grave of " .. tostring(account) .. " forgotten (30 days without a cairn)")
+        elseif cell:getGridSquare(g.x, g.y, g.z or 0) and cairnNear(cell, g) then
+            st.graves[account] = nil
+            local d = Dragon.ofAccount(account)
+            if d then
+                cairnBond(d, account)
+                rt(d).dirty = true
+                Server.sendStats(d, true)
+            else
+                st.cairn = st.cairn or {}
+                st.cairn[account] = true     -- le prochain dragon de ce compte (Server.ensureDragon)
+            end
+            local p = DBL.playerByAccount(account)
+            if p then reply(p, "needs", true, "IGUI_DBL_CairnRaised") end
+            DBL.log(string.format("cairn raised for the dragon of %s at %d,%d: next bond %d", tostring(account), g.x, g.y,
+                Crafts.CAIRN_BOND))
+        end
+    end
 end
 
 -- Point d'entrée de toutes les demandes (multijoueur : OnClientCommand ; solo : appel direct, DBL_Net.lua).
@@ -1307,6 +1683,9 @@ function Server.flee(d, nowH)
             local st = DBL.store()
             st.lost = st.lost or {}
             st.lost[d.owner] = true          -- le prochain dragon de ce compte sera « un autre dragon du Creux »
+            -- (0.9.0) son tombeau : un tertre dressé là fera commencer le suivant au lien 40 (Server.checkGraves)
+            Server.noteGrave(d)
+            if owner then reply(owner, "needs", true, "IGUI_DBL_GraveHint", true) end
         end
         Sim.removeDragon(d)
         return
@@ -1469,6 +1848,7 @@ local lastCheck = -1
 local xpAcc = 0
 local started = false
 local seatAcc = 0
+local graveAcc = 0
 
 local function step(dt)
     local mp = DBL.mode() == "server"
@@ -1527,6 +1907,18 @@ local function step(dt)
     if #Server.guards > 0 then
         local ok, err = pcall(Server.guardStep)
         if not ok then Server.guards = {}; DBL.logError("guard", "guard error: " .. tostring(err)) end
+    end
+    -- (0.9.0) tertres, toutes les 5 s, seulement s'il y a un tombeau en attente
+    graveAcc = graveAcc + dt
+    if graveAcc >= 5 then
+        graveAcc = 0
+        local st = DBL.store()
+        local any = false
+        for _ in pairs(st.graves or {}) do any = true; break end        -- (Kahlua n'a pas next)
+        if any then
+            local ok, err = pcall(Server.checkGraves)
+            if not ok then DBL.logError("graves", "graves error: " .. tostring(err)) end
+        end
     end
 end
 

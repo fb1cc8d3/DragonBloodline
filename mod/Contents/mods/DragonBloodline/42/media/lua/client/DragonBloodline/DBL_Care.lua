@@ -8,6 +8,9 @@
 -- XP (DBL_Server.lua). Ces actions n'ont pas de « complete » : le jeu ne les rejoue pas sur le serveur (40 actions
 -- du jeu font de même, par exemple ISPlantInfoAction) ; c'est notre message qui porte la demande.
 --
+-- 0.9.0 : « Soigner » > les onguents du Creux de l'inventaire, et « Faire cuire du coke » (8 charbons de bois → 4 cokes,
+-- une charge de souffle) : mêmes actions de 3 s, demandes « heal » et « coke » (DBL_Server.lua ; valeurs : DBL_Crafts.lua).
+--
 -- La fiche : la fiche B choisie par le joueur (comme ISAnimalUI, avec des barres) ; ses données viennent de
 -- Dragon.sheetData (DBL_Dragon.lua). Les moodles du dragon (jauges C) sont dans DBL_Moodles.lua.
 
@@ -17,6 +20,7 @@ require "DragonBloodline/DBL_Dragon"
 require "DragonBloodline/DBL_Needs"
 require "DragonBloodline/DBL_Skill"
 require "DragonBloodline/DBL_Robes"
+require "DragonBloodline/DBL_Crafts"
 
 local DBL = DragonBloodline
 DBL.Care = DBL.Care or {}
@@ -24,6 +28,7 @@ local Care = DBL.Care
 local Dragon = DBL.Dragon
 local Needs = DBL.Needs
 local Skill = DBL.Skill
+local Crafts = DBL.Crafts
 
 Care.ACTION_TIME = 150          -- durée des actions (comme ISFeedAnimalFromHand : 150, ≈ 3 s)
 
@@ -70,6 +75,10 @@ local function actionClass()
             DBL.toServer("pet", { i = self.dragonId })
         elseif self.kind == "feed" and self.item then
             DBL.toServer("feed", { i = self.dragonId, it = self.item:getID() })
+        elseif self.kind == "heal" and self.item then
+            DBL.toServer("heal", { i = self.dragonId, it = self.item:getID() })
+        elseif self.kind == "coke" then
+            DBL.toServer("coke", { i = self.dragonId })
         end
         ISBaseTimedAction.perform(self)
     end
@@ -101,6 +110,21 @@ function Care.feed(player, id, item)
     local A = actionClass()
     if not d or not A or not item then return end
     ISTimedActionQueue.add(A:new(player, d, "feed", item))
+end
+
+-- (0.9.0) soigner avec un onguent du Creux ; faire cuire du coke (le serveur prend lui-même les charbons)
+function Care.heal(player, id, item)
+    local d = DBL.viewDragon(id)
+    local A = actionClass()
+    if not d or not A or not item then return end
+    ISTimedActionQueue.add(A:new(player, d, "heal", item))
+end
+
+function Care.coke(player, id)
+    local d = DBL.viewDragon(id)
+    local A = actionClass()
+    if not d or not A then return end
+    ISTimedActionQueue.add(A:new(player, d, "coke", nil))
 end
 
 -- ---------------------------------------------------------------- fiche du dragon (fiche B, choisie par le joueur)
@@ -365,6 +389,43 @@ local function gray(option, key)
     tooltip(option, key)
 end
 
+-- Sous-menu « Soigner » : les onguents de l'inventaire, grisés avec la raison (pas blessé, trop tôt, déjà calme). info :
+-- ce que ce jeu sait du dragon (nil pour le dragon d'un autre : le serveur répond).
+function Care.addHealMenu(player, sub, d, info, block)
+    local heal = sub:addOption(getText("ContextMenu_DBL_Heal"), nil, nil)
+    local salves = Crafts.salvesOf(player)
+    if block then gray(heal, block)
+    elseif #salves == 0 then gray(heal, "IGUI_DBL_NoSalve")
+    else
+        local hsub = ISContextMenu:getNew(sub)
+        sub:addSubMenu(heal, hsub)
+        local seen = {}
+        for _, it in ipairs(salves) do
+            local t = it:getFullType()
+            if not seen[t] then                  -- une ligne par sorte d'onguent
+                seen[t] = true
+                local o = hsub:addOption(it:getDisplayName(), player, Care.heal, d.id, it)
+                if info then
+                    local ok, why = Crafts.salveReady(info, it, DBL.hours())
+                    if not ok then gray(o, why) end
+                end
+            end
+        end
+    end
+    return heal
+end
+
+-- « Faire cuire du coke » : grisé sans 8 charbons, sans souffle (palier 2), option coupée, ou affamé.
+function Care.addCokeMenu(player, sub, d, info, block)
+    if not Crafts.cokeOn() then return nil end
+    local o = sub:addOption(getText("ContextMenu_DBL_Coke", Crafts.COKE_IN, Crafts.COKE_OUT), player, Care.coke, d.id)
+    if block then gray(o, block)
+    elseif #Crafts.charcoalOf(player) < Crafts.COKE_IN then gray(o, "IGUI_DBL_NoCharcoal")
+    elseif not Skill.canBreathe(Skill.tier(player)) then gray(o, "IGUI_DBL_BreathLocked")
+    elseif info and not Needs.canBreathe(info) then gray(o, "IGUI_DBL_TooHungryBreath") end
+    return o
+end
+
 -- Pourquoi on ne peut pas s'occuper de ce dragon maintenant (clé du texte), ou nil.
 function Care.careBlock(player, d)
     -- (0.6) en selle (fiche ouverte depuis le dragon posé) : « mets pied à terre », pas « ton dragon doit être posé »
@@ -405,6 +466,9 @@ function Care.fillMenu(player, context, own, onRename)
             fsub:addOption(it:getDisplayName(), player, Care.feed, own.id, it)
         end
     end
+    -- (0.9.0) soigner, faire cuire du coke
+    Care.addHealMenu(player, sub, own, info, block)
+    Care.addCokeMenu(player, sub, own, info, block)
     local ren = sub:addOption(getText("ContextMenu_DBL_RenameRobe", DBL.Robes.displayName(info)), player, onRename, own.id)
     Care.onRename = onRename
     if own.state ~= "landed" then gray(ren, "IGUI_DBL_CareFlying")
@@ -430,5 +494,6 @@ function Care.fillOthersMenu(player, context, d)
         sub:addSubMenu(feed, fsub)
         for _, it in ipairs(meats) do fsub:addOption(it:getDisplayName(), player, Care.feed, d.id, it) end
     end
+    Care.addHealMenu(player, sub, d, nil, block)       -- (0.9.0) l'option « Nourrir le dragon d'un autre » vaut aussi pour les soins
     return sub
 end

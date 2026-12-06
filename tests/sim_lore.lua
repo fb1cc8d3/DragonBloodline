@@ -132,6 +132,45 @@ say("%d objets, champs connus du jeu ; icônes : %s", nItems, (function()
     return table.concat(t, ", ")
 end)())
 
+-- ================================================================== 1 bis. objets à usages, version
+-- (0.9.0, essai en jeu du 2026-12-06) Un objet à usages utilisé par le serveur (UseAndSync) arrive chez le joueur par
+-- le paquet ItemStats : le serveur envoie usages × UseDelta (getCurrentUsesFloat, en flottant 32 bits) et le joueur
+-- refait usages = (int)(getMaxUses() × cette valeur) (ItemStatsPacket.applyItemStats, troncature ; getMaxUses =
+-- floor(1 / UseDelta), DrainableComboItem). Avec UseDelta = 0.33, 3 × 0,66 = 1,98 → 1 : le joueur voyait un usage de
+-- moins que le serveur. La valeur doit survivre à ce calcul pour chaque nombre d'usages.
+print("== 1 bis. objets à usages (DBL_Crafts.txt) et numéro de version")
+local function f32(x) return (string.unpack("f", string.pack("f", x))) end
+local function trunc(x) return x >= 0 and math.floor(x) or -math.floor(-x) end
+local craftsSrc = readFile(MEDIA .. "/scripts/DragonBloodline/DBL_Crafts.txt")
+assert(craftsSrc, "introuvable : scripts/DragonBloodline/DBL_Crafts.txt")
+local _, CRAFT_ITEMS = parseScript(craftsSrc)
+local nDrain = 0
+for name, f in pairs(CRAFT_ITEMS) do
+    if f.ItemType == "base:drainable" then
+        nDrain = nDrain + 1
+        local d = f32(tonumber(f.UseDelta) or 0)
+        check(d > 0, name .. " : UseDelta")
+        local maxUses = math.floor(f32(1 / d))
+        local bad = {}
+        for u = 1, maxUses do
+            local seen = trunc(f32(maxUses * f32(u * d)))
+            if seen ~= u then table.insert(bad, u .. "→" .. seen) end
+        end
+        check(#bad == 0, name .. " : UseDelta = " .. tostring(f.UseDelta) .. " : le joueur verrait " .. table.concat(bad, ", ")
+              .. " usages après UseAndSync (ItemStatsPacket : troncature)")
+        check(f.ReplaceOnDeplete ~= nil, name .. " : ReplaceOnDeplete attendu")
+        if #bad == 0 then say("%s : UseDelta %s → %d usages, synchro du joueur juste", name, f.UseDelta, maxUses) end
+    end
+end
+check(nDrain == 1, "1 objet à usages attendu (onguent au saindoux), " .. nDrain .. " trouvé(s)")
+-- Le numéro de version du code (envoyé dans « hello ») suit celui de mod.info (oublié en 0.9.0 avant l'essai en jeu).
+local modInfo = readFile(MEDIA .. "/../mod.info") or ""
+local modVersion = modInfo:match("modversion=([%d%.]+)")
+local coreVersion = (readFile(MEDIA .. "/lua/shared/DragonBloodline/DBL_Core.lua") or ""):match('DBL%.VERSION%s*=%s*"([^"]+)"')
+check(modVersion ~= nil and modVersion == coreVersion, "DBL.VERSION (" .. tostring(coreVersion) .. ") = modversion de mod.info ("
+      .. tostring(modVersion) .. ") attendu")
+say("version %s (mod.info et DBL_Core.lua)", tostring(modVersion))
+
 -- ================================================================== 2. traductions
 print("== 2. traductions (EN, FR, ES, ES_MX, ES_CL, PTBR, RU, CN)")
 -- Lecteur JSON strict d'un objet { "clé": "texte", … } : refuse le JSON invalide et les clés en double.
@@ -1116,6 +1155,7 @@ local okMP, errMP = xpcall(function()
     local C = H:connect("C", { id = 12, user = "joueurC", name = "Earl Pruitt", x = 100.5, y = 106.5,
                                 profession = "dragonbloodline:dragonrider_job", trait = true })                    -- nouveau Dragonnier
     local function letters(p) return p:getInventory():getCountType("DragonBloodline.DBL_MamawLetter") end
+    local function whistles(p) return p:getInventory():getCountType("DragonBloodline.DBL_HollowWhistle") end   -- 0.9.0
     local sA, sB, sC = S.players[3], S.players[7], S.players[12]
     -- création du personnage de C : OnNewGame sur le serveur (CreatePlayerPacket.processServer) ; le jeu de C le
     -- reçoit aussi (IsoWorld.init), où le fichier du serveur ne tourne pas
@@ -1140,7 +1180,11 @@ local okMP, errMP = xpcall(function()
         if e.proc == "S" then sends = sends + 1 else fromClients = fromClients + 1 end
     end
     check(letters(sA) == 1 and letters(A.localPlayer) == 1, "A : toujours 1 lettre après 24 s")
-    check(sends == 1 and fromClients == 0, "un seul envoi, par le serveur (" .. sends .. " du serveur, " .. fromClients .. " des joueurs)")
+    -- (0.9.0) A reçoit aussi le sifflet de la famille : deux envois en tout, la lettre et le sifflet
+    check(sends == 2 and fromClients == 0, "deux envois à A (lettre, sifflet), par le serveur (" .. sends .. " du serveur, " .. fromClients .. " des joueurs)")
+    check(whistles(sC) == 1 and whistles(C.localPlayer) == 0, "C (nouveau Dragonnier) : le sifflet créé par le serveur avec la lettre")
+    check(whistles(sA) == 1 and whistles(A.localPlayer) == 1, "A (d'avant la 0.9.0) : 1 sifflet, arrivé dans son jeu")
+    check(whistles(sB) == 0 and whistles(B.localPlayer) == 0, "B (ordinaire) : aucun sifflet")
     for _, c in ipairs({ A, B, C }) do
         check(c.handlers.OnNewGame == nil or #c.handlers.OnNewGame == 0, c.name .. " : aucun gestionnaire OnNewGame chez le joueur")
     end

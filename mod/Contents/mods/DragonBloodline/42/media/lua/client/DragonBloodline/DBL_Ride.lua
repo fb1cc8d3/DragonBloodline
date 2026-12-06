@@ -48,6 +48,7 @@ require "DragonBloodline/DBL_Skill"
 require "DragonBloodline/DBL_Dragon"
 require "DragonBloodline/DBL_Robes"
 require "DragonBloodline/DBL_Needs"
+require "DragonBloodline/DBL_Crafts"
 
 local DBL = DragonBloodline
 DBL.Ride = DBL.Ride or {}
@@ -361,10 +362,45 @@ local function placeBeside(player, d, side)
     return x, y, gz
 end
 
--- Demande à descendre (dragon posé). Le serveur répond « seat » : Ride.finishDismount.
+-- (0.9.0) Sauter en parachute (Knox Parachute) : pourquoi pas maintenant (clé du texte), ou nil. En vol, avec un
+-- parachute plié sur le dos, 3 étages de vide au moins sous le dragon (DBL_Crafts.lua).
+function Ride.jumpBlock(player, d)
+    local ok, why = DBL.Crafts.canJump(player)
+    if not ok then return why end
+    if not d or d.z - DBL.floorZ(d.x, d.y, d.z) < DBL.Crafts.JUMP_MIN_H then return "IGUI_DBL_TooLowToJump" end
+    return nil
+end
+
+-- Demande à sauter. Le serveur libère la selle et répond « seat » : Ride.finishJump.
+function Ride.jump(player)
+    local d = Ride.getDragon()
+    if not d then return false end
+    local why = Ride.jumpBlock(player, d)
+    if why then
+        HaloTextHelper.addBadText(player, getText(why))
+        return false
+    end
+    if pendingIs("jump") then return false end
+    setPending("jump")
+    DBL.toServer("jump", { i = d.id, x = d.x, y = d.y, z = d.z, g = DBL.floorZ(d.x, d.y, d.z) })
+    return true
+end
+
+-- Le serveur a libéré la selle : le cavalier lâche tout et tombe. Knox Parachute ouvre la voile comme pour toute chute
+-- (ouverture automatique à 2 étages de vide, ou sa touche) ; ce mod ne touche plus au personnage.
+function Ride.finishJump(player, d)
+    release(player)
+    settleCopy(d)
+    DBL.log(string.format("jumped from dragon #%d at %.1f,%.1f z=%.2f (ground %d)", d.id, player:getX(), player:getY(),
+        player:getZ(), DBL.floorZ(player:getX(), player:getY(), player:getZ())))
+end
+
+-- Demande à descendre (dragon posé). Le serveur répond « seat » : Ride.finishDismount. (0.9.0 : en vol, avec un
+-- parachute de Knox Parachute sur le dos, la même touche fait sauter.)
 function Ride.dismount(player)
     local d = Ride.getDragon()
     if d and not Ride.isGrounded(d) then
+        if DBL.Crafts.canJump(player) then return Ride.jump(player) end
         HaloTextHelper.addBadText(player, getText("IGUI_DBL_LandFirst"))
         return false
     end
@@ -503,6 +539,9 @@ function Ride.onSeat(d)
         if pendingIs("dismount") then
             Ride.pending = nil
             Ride.finishDismount(player, d)
+        elseif pendingIs("jump") then
+            Ride.pending = nil
+            Ride.finishJump(player, d)
         else
             Ride.forcedOff(player, d, "rider seat taken back")
         end

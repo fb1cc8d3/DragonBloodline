@@ -9,6 +9,10 @@
 # besoins de ton dragon (0.5) : rapport M5 ; relecture 0.5 et interface (fiche B, moodles C, ligne A) : rapport M6 ;
 # 0.6 stabilisation (vol en solo sans debug, journal de test, « % » de Kahlua, relecture) : rapport R_stabilisation ;
 # 0.8 (C8, variantes du Registre, carnet de Knox, note BRAISE, règles de l'histoire) : 10 de plus, 277 sur 277 le 2026-12-05.
+# 0.9 (« Le souffle qui cuit » : cokerie, API, mue, onguents, sifflet, saut, reposoirs, tertre, cueillette) : 39 de plus,
+# dont 11 sur le banc multijoueur (scénario v) ; 11 anciennes mutations précisées (le code de la 0.9 reprend leurs lignes).
+# Essai en jeu de la 0.9 (2026-12-06) : 2 de plus sur le banc « lore » (UseDelta de l'onguent, DBL.VERSION) ; mod.info
+# est relié dans chaque copie (le banc « lore » compare sa version à DBL.VERSION).
 import os, shutil, subprocess, sys, json
 WT, OUT = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2])
 ONLY = set(int(a) for a in sys.argv[3:])
@@ -37,8 +41,8 @@ M = [
  ("serveur : souffle permis au niveau 0 (MP)", SV, ("    if not Skill.canBreathe(t) then\n        reply(player, \"breath\"", "    if false then\n        reply(player, \"breath\""), MP, "j"),
  ("serveur : pas de délai entre deux souffles", SV, ("    if now - r.breathMs < cooldownMs then", "    if false then"), SOLO, None),
  ("serveur : pas de délai entre deux souffles (MP)", SV, ("    if now - r.breathMs < cooldownMs then", "    if false then"), MP, "m"),
- ("les souffles n'usent pas de charge", SV, ("    Dragon.useCharge(d, nowH)\n", ""), SOLO, None),
- ("serveur : souffle sans charge accepté", SV, ("    if (d.charges or 0) < 1 then", "    if false then"), MP, "m"),
+ ("les souffles n'usent pas de charge", SV, ("    r.breathMs = now\n    Dragon.useCharge(d, nowH)\n", "    r.breathMs = now\n"), SOLO, None),
+ ("serveur : souffle sans charge accepté", SV, ("    if (d.charges or 0) < 1 then\n        reply(player, \"breath\"", "    if false then\n        reply(player, \"breath\""), MP, "m"),
  ("pas de plafond de zombies par souffle", SV, ("Dragon.breathMaxZombies(d))", "99)"), SOLO, None),
  ("zombies à l'abri touchés", DR, ("\n                and not Dragon.underCover(cell, z:getX(), z:getY(), z:getZ()) then", " then"), SOLO, None),
  ("XP d'appel sans limite d'une heure", SV, ("if d.callXpAt == nil or nowH - d.callXpAt >= Skill.XP_CALL_EVERY_H then", "if true then"), MP, "k"),
@@ -76,7 +80,7 @@ M = [
  ("5. dragon de la 0.3 effacé avant le retour de son cavalier", SIM, ("    if d.owner ~= nil or d.legacyRider ~= nil then\n        Sim.sendHome(d)", "    if d.owner ~= nil then\n        Sim.sendHome(d)"), MP, "p"),
  ("6. vitesse annoncée pas bornée (regard des toits)", SV, ("    if v > vmax then u, w = u * vmax / v, w * vmax / v end\n", ""), MP, "j"),
  ("6. direction du souffle pas comparée au cap", SV, ("    if hx * d.hx + hy * d.hy < 0.5 then", "    if false then"), MP, "m"),
- ("6. vrais feux hors du cône acceptés", SV, (" and fa >= 0 and fl <= fa * 0.84 + 2 then", " then"), MP, "m"),
+ ("6. vrais feux hors du cône acceptés", SV, (" and fa >= 0 and fl <= fa * 0.84 + 2\n", "\n"), MP, "m"),
  ("8. charge prédite jamais rendue", R, ("    if Ride.predicted then Ride.checkPrediction() end\n", ""), MP, "m"),
  ("8. souffle ignoré sans « dst »", SV, ("DBL.dist2(d.x, d.y, x, y), reach))\n        Server.sendStats(d, true)\n", "DBL.dist2(d.x, d.y, x, y), reach))\n"), MP, "m"),
  ("9. petites flammes hors de la limite du souffle", FI, ("local ok, err = pcall(Fire.capGroundFires)", "local ok, err = true, nil"), SOLO, None),
@@ -135,18 +139,18 @@ M = [
  ("faim : pas de rattrapage du temps passé (MP)", SV, ("    local elapsed = math.min(nowH - (d.needsAt or nowH), Needs.CATCHUP_MAX_H)", "    local elapsed = math.min(nowH - (d.needsAt or nowH), 1 / 60)"), MP, "s"),
  ("faim > 0,5 : endurance pleine", NE, ("    if Needs.isHungry(info) then return Needs.STAMINA_HUNGRY end\n", ""), SOLO, None),
  ("affamé : souffle permis chez le joueur", R, ("    local fed, why = Needs.canBreathe(info)", "    local fed, why = true, nil"), SOLO, None),
- ("affamé : souffle permis par le serveur", SV, ("    local hungerOk, hungerWhy = Needs.canBreathe(d)", "    local hungerOk, hungerWhy = true, nil"), SOLO, None),
- ("affamé : souffle permis par le serveur (MP)", SV, ("    local hungerOk, hungerWhy = Needs.canBreathe(d)", "    local hungerOk, hungerWhy = true, nil"), MP, "s"),
+ ("affamé : souffle permis par le serveur", SV, ("    local hungerOk, hungerWhy = Needs.canBreathe(d)\n    if not hungerOk then\n        reply(player, \"breath\"", "    local hungerOk, hungerWhy = true, nil\n    if not hungerOk then\n        reply(player, \"breath\""), SOLO, None),
+ ("affamé : souffle permis par le serveur (MP)", SV, ("    local hungerOk, hungerWhy = Needs.canBreathe(d)\n    if not hungerOk then\n        reply(player, \"breath\"", "    local hungerOk, hungerWhy = true, nil\n    if not hungerOk then\n        reply(player, \"breath\""), MP, "s"),
  ("affamé : il décolle", DR, ("    local ok, why = Needs.canTakeOff(info)\n    if not ok then return why end\n", ""), SOLO, None),
  ("affamé : le serveur le laisse décoller (MP)", DR, ("    local ok, why = Needs.canTakeOff(info)\n    if not ok then return why end\n", ""), MP, "s"),
  ("affamé : lien gardé", NE, ("    if starving then Needs.addBond(d, d.owner, -Needs.BOND_STARVE_H * dtH) end\n", ""), SOLO, None),
  ("affamé : santé gardée", NE, ("        Needs.hurt(d, Needs.STARVE_HIT_H * dtH, night)\n", ""), SOLO, None),
  ("vol ensemble : pas de faim", SV, ("            Needs.addHunger(d, Needs.HUNGER_FLIGHT_MIN / 60 * dt)\n", ""), SOLO, None),
  ("vol ensemble : pas de lien", SV, ("                Needs.addBond(d, d.owner, 1)\n", ""), SOLO, None),
- ("souffle : pas de faim", SV, ("    Needs.addHunger(d, Needs.HUNGER_BREATH)\n", ""), SOLO, None),
+ ("souffle : pas de faim", SV, ("    Needs.addHunger(d, Needs.HUNGER_BREATH)\n    if #zs > 0", "    if #zs > 0"), SOLO, None),
  ("souffle : pas de lien pour les zombies brûlés", SV, ("    if #zs > 0 then Needs.addBond(d, d.owner, Needs.BOND_BREATH) end\n", ""), SOLO, None),
- ("nourrir : viande pas retirée", SV, ("    removeItem(player, item)\n", ""), SOLO, None),
- ("nourrir : viande pas retirée (MP)", SV, ("    removeItem(player, item)\n", ""), MP, "s"),
+ ("nourrir : viande pas retirée", SV, ("    removeItem(player, item)\n    local before = d.hunger or 0\n", "    local before = d.hunger or 0\n"), SOLO, None),
+ ("nourrir : viande pas retirée (MP)", SV, ("    removeItem(player, item)\n    local before = d.hunger or 0\n", "    local before = d.hunger or 0\n"), MP, "s"),
  ("nourrir : jeu du joueur pas prévenu (sendRemoveItemFromContainer)", SV, ("local ok, err = pcall(sendRemoveItemFromContainer, c, item)", "local ok, err = true, nil"), MP, "s"),
  ("nourrir : viande pourrie acceptée", NE, ("    if okr and rotten == true then return false, \"IGUI_DBL_MeatRotten\" end\n", ""), SOLO, None),
  ("nourrir : boîte ouverte acceptée", NE, ("    if metal ~= nil and item:hasTag(metal) then return false, \"IGUI_DBL_NotMeat\" end\n", ""), SOLO, None),
@@ -156,7 +160,7 @@ M = [
  ("soins : de trop loin", SV, ("    if DBL.dist2(player:getX(), player:getY(), d.x, d.y) > Needs.CARE_DIST + slack() then return false, \"IGUI_DBL_TooFar\" end\n", ""), SOLO, None),
  ("soins : dragon en vol", SV, ("    if d.state ~= \"landed\" then return false, \"IGUI_DBL_NotLanded\" end\n    if Sim.seatedOn", "    if Sim.seatedOn"), SOLO, None),
  ("soins : le dragon d'un autre (MP)", SV, ("    if not Sim.isOwner(player, d) and not others then return false, \"IGUI_DBL_NotYourDragon\" end\n", ""), MP, "s"),
- ("option « nourrir le dragon d'un autre » ignorée (MP)", SV, ("local ok, why = careCheck(player, d, Needs.feedOthers())", "local ok, why = careCheck(player, d, false)"), MP, "s"),
+ ("option « nourrir le dragon d'un autre » ignorée (MP)", SV, ("local ok, why = careCheck(player, d, Needs.feedOthers())\n    -- au plus un repas", "local ok, why = careCheck(player, d, false)\n    -- au plus un repas"), MP, "s"),
  ("caresser : plusieurs fois par heure", SV, ("    if ok and not Needs.petReady(d, nowH) then ok, why = false, \"IGUI_DBL_PetTooSoon\" end\n", ""), SOLO, None),
  ("caresser : plusieurs fois par heure (MP)", SV, ("    if ok and not Needs.petReady(d, nowH) then ok, why = false, \"IGUI_DBL_PetTooSoon\" end\n", ""), MP, "s"),
  ("caresser : pas d'XP", SV, ("    Skill.addXp(player, Skill.XP_PET, \"pet\")\n", ""), SOLO, None),
@@ -217,8 +221,8 @@ M = [
  ("fiche : reste ouverte, le dragon parti", CA, ("        if not d or not p or p:isDead() or DBL.dist2(p:getX(), p:getY(), d.x, d.y) > Care.SHEET_MAX_DIST + (self.mounted and 30 or 0) then", "        if not d or not p then"), SOLO, None),
  ("texte du dragon monté : faim pas affichée", DR, ("    elseif f.hungry then piece(getText(\"IGUI_DBL_LabelHungry\")) end", "    end"), SOLO, None),
  # ---- relecture 0.5 (rapport M6) : point 1, numéros d'objets
- ("nourrir : numéro d'objet passé par Net.num (1e7 au plus)", SV, ("itemOf(player, Net.itemId(args.it))", "itemOf(player, Net.num(args.it))"), SOLO, None),
- ("nourrir : numéro d'objet passé par Net.num (MP)", SV, ("itemOf(player, Net.itemId(args.it))", "itemOf(player, Net.num(args.it))"), MP, "s"),
+ ("nourrir : numéro d'objet passé par Net.num (1e7 au plus)", SV, ("itemOf(player, Net.itemId(args.it)) or nil\n    if ok and not item then ok, why = false, \"IGUI_DBL_NoSuchMeat\"", "itemOf(player, Net.num(args.it)) or nil\n    if ok and not item then ok, why = false, \"IGUI_DBL_NoSuchMeat\""), SOLO, None),
+ ("nourrir : numéro d'objet passé par Net.num (MP)", SV, ("itemOf(player, Net.itemId(args.it)) or nil\n    if ok and not item then ok, why = false, \"IGUI_DBL_NoSuchMeat\"", "itemOf(player, Net.num(args.it)) or nil\n    if ok and not item then ok, why = false, \"IGUI_DBL_NoSuchMeat\""), MP, "s"),
  ("numéro d'objet : un nombre à virgule accepté", NT, ("    if v ~= math.floor(v) or v < -2147483648 or v > 2147483647 then return nil end", "    if v < -2147483648 or v > 2147483647 then return nil end"), SOLO, None),
  ("numéro d'objet : négatif refusé", NT, ("    if v ~= math.floor(v) or v < -2147483648 or v > 2147483647 then return nil end", "    if v ~= math.floor(v) or v < 0 or v > 2147483647 then return nil end"), SOLO, None),
  # ---- point 2 : hasTag prend un ItemTag
@@ -324,6 +328,55 @@ M = [
  ("0.8 mot d'ovni dans le carnet de Knox (FR)", PTF, ("une lumière est tombée, loin derrière les collines", "un ovni est tombé, loin derrière les collines"), LORE, None),
  ("0.8 dragon du Registre hors des noms du mod (FR)", PTF, ("Charbon, sorti de sa pierre en 1781", "Goudron, sorti de sa pierre en 1781"), LORE, None),
 ]
+# ---------------------------------------------------------------- 0.9.0 « Le souffle qui cuit »
+CR = "lua/shared/DragonBloodline/DBL_Crafts.lua"; FO = "lua/shared/DragonBloodline/DBL_Forage.lua"
+CT = "scripts/DragonBloodline/DBL_Crafts.txt"
+LS = "lua/server/DragonBloodline/DBL_LoreServer.lua"
+M090 = [
+ ("0.9 cokerie : 7 charbons acceptés par le serveur", SV, ('    if ok and #coal < Crafts.COKE_IN then ok, why = false, "IGUI_DBL_NoCharcoal" end', '    if false then ok, why = false, "IGUI_DBL_NoCharcoal" end'), SOLO, None),
+ ("0.9 cokerie : charbons pas retirés", SV, ("    for k = 1, Crafts.COKE_IN do removeItem(player, coal[k]) end\n", ""), SOLO, None),
+ ("0.9 cokerie : charbons pas retirés (MP)", SV, ("    for k = 1, Crafts.COKE_IN do removeItem(player, coal[k]) end\n", ""), MP, "v"),
+ ("0.9 cokerie : option ignorée par le serveur", SV, ('    if not Crafts.cokeOn() then ok, why = false, "IGUI_DBL_CokeOff" end\n', ""), SOLO, None),
+ ("0.9 cokerie : pas de charge usée", SV, ("    Dragon.useCharge(d, nowH)\n    local before = d.stamina\n    d.stamina = math.max(0, d.stamina - Dragon.BREATH_COST)\n    Needs.addHunger(d, Needs.HUNGER_BREATH)\n    Server.staminaEvents(d, before, player)\n    local hx",
+                                           "    local before = d.stamina\n    d.stamina = math.max(0, d.stamina - Dragon.BREATH_COST)\n    Needs.addHunger(d, Needs.HUNGER_BREATH)\n    Server.staminaEvents(d, before, player)\n    local hx"), SOLO, None),
+ ("0.9 cokerie : jet pas montré au propriétaire (MP)", SV, ("        d.x, d.y, Net.NEAR, nil)\n", "        d.x, d.y, Net.NEAR, player)\n"), MP, "v"),
+ ("0.9 API : pas de signal après la cokerie", SV, ("    API.emitBreath({ kind = why,", "    local _ = ({ kind = why,"), SOLO, None),
+ ("0.9 API : pas de signal après la cokerie (MP)", SV, ("    API.emitBreath({ kind = why,", "    local _ = ({ kind = why,"), MP, "v"),
+ ("0.9 API.dragonOf rend le vrai dragon", SV, ("    if not d then return nil end\n    return { id = d.id, name = d.name,", "    if true then return d end\n    return { id = d.id, name = d.name,"), SOLO, None),
+ ("0.9 mue : pas de délai d'un jour", CR, ("    if d.moltAt and nowH - d.moltAt < every then return false end\n", ""), SOLO, None),
+ ("0.9 mue : lien ignoré", CR, ("    if bond < Crafts.MOLT_BOND or (d.health or 1) < Crafts.MOLT_HEALTH then return false end", "    if (d.health or 1) < Crafts.MOLT_HEALTH then return false end"), SOLO, None),
+ ("0.9 mue : option ignorée", CR, ("    if not Crafts.moltOn() then return false end\n    if bond", "    if bond"), SOLO, None),
+ ("0.9 mue : écaille pas envoyée au joueur (MP)", SV, ("        if DBL.mode() == \"server\" then\n            local okS, err = pcall(sendAddItemToContainer, inv, it)", "        if false then\n            local okS, err = pcall(sendAddItemToContainer, inv, it)"), MP, "v"),
+ ("0.9 onguents : pas de délai de 2 heures", CR, ('        if info.healAt and nowH - info.healAt < Crafts.HEAL_EVERY_H then return false, "IGUI_DBL_HealTooSoon" end\n', ""), SOLO, None),
+ ("0.9 onguents : dragon en forme soigné", CR, ('        if (info.health or 1) >= 0.999 then return false, "IGUI_DBL_NotHurt" end\n', ""), SOLO, None),
+ ("0.9 onguents : objet pas retiré", SV, ("    if s.uses then useOnce(player, item) else removeItem(player, item) end", "    if s.uses then useOnce(player, item) end"), SOLO, None),
+ ("0.9 onguents : objet pas retiré (MP)", SV, ("    if s.uses then useOnce(player, item) else removeItem(player, item) end", "    if s.uses then useOnce(player, item) end"), MP, "v"),
+ ("0.9 onguents : usages pas synchronisés (Use sur le serveur)", SV, ('    if DBL.mode() == "server" and item.UseAndSync then', "    if false then"), MP, "v"),
+ ("0.9 fumée : nervosité pas raccourcie", SV, ("            d.nervousUntil = nowH + (d.nervousUntil - nowH) / 2", "            d.nervousUntil = d.nervousUntil"), SOLO, None),
+ ("0.9 menu Soigner pas grisé sans onguent", CA, ('    elseif #salves == 0 then gray(heal, "IGUI_DBL_NoSalve")', "    elseif false then gray(heal, \"IGUI_DBL_NoSalve\")"), SOLO, None),
+ ("0.9 menu cokerie pas grisé avec 7 charbons", CA, ('    elseif #Crafts.charcoalOf(player) < Crafts.COKE_IN then gray(o, "IGUI_DBL_NoCharcoal")\n', ""), SOLO, None),
+ ("0.9 sifflet : sauvage attiré en multijoueur par défaut", CR, ('    if v == Crafts.LURE_SOLO then return DBL.mode() == "sp" end', "    if v == Crafts.LURE_SOLO then return true end"), MP, "v"),
+ ("0.9 sifflet : plusieurs sauvages par jour", SV, ('    if not why and st.lures[key] and nowH - st.lures[key] < Crafts.LURE_EVERY_H then why = "already today" end\n', ""), SOLO, None),
+ ("0.9 sifflet : n'importe quel objet siffle", SV, ("    if not item or Crafts.fullType(item) ~= Crafts.WHISTLE then", "    if not item then"), SOLO, None),
+ ("0.9 sifflet : sifflet pas donné au Dragonnier", LS, ("    if not Lore.whistleGiven(player) then Lore.giveWhistle(player, false) end\n", ""), LORE, None),
+ ("0.9 saut : sans parachute sur le dos", CR, ('    if not Crafts.wearsParachute(player) then return false, "IGUI_DBL_LandFirst" end\n', ""), SOLO, None),
+ ("0.9 saut : sans Knox Parachute", CR, ("    if not Crafts.jumpOn() or not Crafts.modActive(Crafts.KP_MOD) then", "    if not Crafts.jumpOn() then"), SOLO, None),
+ ("0.9 saut : serveur, hauteur ignorée", SV, ('    if ok and h < Crafts.JUMP_MIN_H - 0.5 then ok, why = false, "IGUI_DBL_TooLowToJump" end\n', ""), SOLO, None),
+ ("0.9 saut : serveur, n'importe qui libère la selle (MP)", SV, ('    if not d or d.state ~= "mounted" or not isRiderOf(d, player) then\n        reply(player, "jump"', '    if not d or d.state ~= "mounted" then\n        reply(player, "jump"'), MP, "v"),
+ ("0.9 reposoir en ville", CR, ("        if okt and t and Crafts.TRACE_NOT_IN[t] then return false end\n", ""), SOLO, None),
+ ("0.9 reposoir en ville (MP)", CR, ("        if okt and t and Crafts.TRACE_NOT_IN[t] then return false end\n", ""), MP, "v"),
+ ("0.9 reposoir : écart de 40 cases ignoré", SV, ("        if nowH - (t.at or 0) < Crafts.TRACE_GAP_H and DBL.dist2(x, y, t.x, t.y) < Crafts.TRACE_GAP then return false end\n", ""), SOLO, None),
+ ("0.9 reposoir laissé par un dragon qui a un propriétaire", SV, ("    if not d or not d.wild or not Crafts.tracesOn() then return false end", "    if not d or not Crafts.tracesOn() then return false end"), SOLO, None),
+ ("0.9 reposoir pas branché sur le départ des sauvages", SV, ("        local ok, err = pcall(Server.leaveTrace, d)", "        local ok, err = true, nil"), SOLO, None),
+ ("0.9 tertre : dragon suivant pas au lien 40", SV, ("            d.bond[account] = math.max(d.bond[account] or 0, Crafts.CAIRN_BOND)", "            d.bond[account] = d.bond[account]"), SOLO, None),
+ ("0.9 tertre : tombeau jamais oublié", SV, ("        if nowH - (g.at or nowH) > Crafts.GRAVE_H then", "        if false then"), SOLO, None),
+ ("0.9 tertre : jamais vérifié par le tic du serveur", SV, ("            local ok, err = pcall(Server.checkGraves)", "            local ok, err = true, nil"), SOLO, None),
+ ("0.9 cueillette : la Pie aussi", FO, ('Forage.ROBES = { "R", "N", "G" }', 'Forage.ROBES = { "R", "N", "G", "P" }'), SOLO, None),
+ ("0.9 cueillette sans dragon sauvage", FO, ('    return DBL.Crafts.moltOn() and (tonumber(DBL.sandbox("WildDragons", 1)) or 1) > 0', "    return DBL.Crafts.moltOn()"), SOLO, None),
+ ("0.9 onguent : UseDelta 0.33 (le joueur voit un usage de moins)", CT, ("        UseDelta = 0.33333334,", "        UseDelta = 0.33,"), LORE, None),
+ ("0.9 DBL.VERSION pas changé avec mod.info", CO, ('DBL.VERSION = "0.9.0"', 'DBL.VERSION = "0.8.0"'), LORE, None),
+]
+M += M090
 os.makedirs(OUT, exist_ok=True)
 res = []
 for i, (name, rel, change, bench, only) in enumerate(M, 1):
@@ -332,6 +385,7 @@ for i, (name, rel, change, bench, only) in enumerate(M, 1):
     d = os.path.join(base, "media")
     if os.path.exists(base): shutil.rmtree(base)
     os.makedirs(d)
+    os.symlink(os.path.join(MEDIA, "..", "mod.info"), os.path.join(base, "mod.info"))
     for e in os.listdir(MEDIA):
         if e in COPIED: shutil.copytree(os.path.join(MEDIA, e), os.path.join(d, e))
         else: os.symlink(os.path.join(MEDIA, e), os.path.join(d, e))

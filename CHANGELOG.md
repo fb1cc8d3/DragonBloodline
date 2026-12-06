@@ -2,6 +2,118 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.9.0 — 2026-12-06 « Le souffle qui cuit »
+
+Le feu du dragon devient un outil, comme pour les familles du Creux : il cuit du coke, il mue, on le soigne avec les
+onguents de Mémé, et le sifflet de la famille devient un vrai objet. Avec Knox Parachute, on peut sauter du dragon en
+vol. Cinq options nouvelles (27 en tout), et une petite API pour les mods qui voudront se servir du feu d'un dragon.
+
+**Souffle de cokerie** (option *Souffle de cokerie*, cochée)
+- Menu du dragon posé > *Faire cuire du coke (8 charbons pour 4)* : 8 charbons de bois de l'inventaire, sacs compris
+  (`Base.Charcoal` ou `Base.CharcoalCrafted`), donnent 4 cokes (`Base.Coke`), le rendement du four à dôme du jeu
+  (`MakeCoke`). Cela coûte une charge de souffle, 5 % d'endurance et la faim d'un souffle, et demande le niveau 2 du
+  Dressage de dragon. Action de 3 s ; +2 XP de Dressage.
+- Le jet est court et bas, sans feu au sol, et il est montré à tous les joueurs proches, le propriétaire compris.
+- Grisé avec la raison : moins de 8 charbons, souffle pas encore appris, dragon affamé, pas de charge.
+
+**Écailles de mue** (option *Écailles de mue*, cochée) : une par robe (Rouille des collines, Noir de gouffre, Gris de
+rivière, Pie calcaire)
+- Votre dragon en perd une quand vous le caressez, s'il a un lien d'au moins 40 et la moitié de sa santé : une fois
+  sur cinq, une par jour de jeu au plus (deux avec un lien de 80). « Ton dragon gronde doucement. Une écaille de mue
+  tombe »
+- Très rarement à la cueillette, dans les bois et les champs, comme les objets anciens du jeu (catégorie
+  « Artifacts », chance 1). On n'y trouve que la Rouille, le Noir et le Gris, et seulement s'il y a des dragons
+  sauvages (`DBL_Forage.lua`, événement du jeu `preAddItemDefs`).
+- Aux reposoirs des sauvages (plus bas). Pour l'instant, c'est un souvenir et une matière pour les autres mods.
+
+**Onguents du Creux** : trois recettes, avec des objets du jeu seulement, que tout le monde peut faire
+- *Cataplasme d'argile du Creux* (Premiers soins 3, mortier) : 1 argile + 3 consoudes → +0,25 de santé à votre dragon.
+- *Onguent au saindoux* (mortier) : 1 saindoux + 2 consoudes ou plantains + 1 jarre d'argile cuite → +0,15, trois
+  usages ; la jarre revient vide.
+- *Fumée de camomille* : 3 camomilles séchées + 1 charbon de bois, dans un bol gardé → humeur −20, nervosité deux fois
+  plus courte.
+- Menu du dragon > *Soigner* > l'onguent. Il faut 2 heures de jeu entre deux soins qui guérissent et 1 heure entre
+  deux fumées. Chaque soin donne +1 de lien, et +1 XP de Dressage sur son propre dragon. Avec l'option *Nourrir le
+  dragon d'un autre*, on peut aussi soigner le dragon d'un autre (ses entrées : Info, Nourrir, Soigner).
+
+**Sifflet du Creux** (`DBL_HollowWhistle`, modèle du sifflet d'os du jeu)
+- Le Dragonnier reçoit celui de sa famille avec la Lettre de Mémé. Un personnage d'avant la 0.9.0 le reçoit à la
+  minute suivante.
+- D'autres sifflets restent dans les maisons des familles : salons des vieilles maisons de bois près de Brandenburg,
+  souvenirs de famille (greniers, placards, prêteurs sur gages), granges, affaires de chasse. Butin vérifié avec
+  `pz_where.py`.
+- Clic droit sur l'objet > *Siffler* : le Dragonnier appelle son dragon, comme avec la touche.
+- Un survivant qui n'a jamais été présenté attire un dragon sauvage, qui pique sur lui (option *Le sifflet attire les
+  sauvages* : *Jamais*, *En solo seulement* par défaut, *Toujours*). Cela arrive une fois par jour de jeu au plus,
+  dehors seulement, et jamais si la chance d'attaque est 0. Sinon, « Rien ne répond ». Les voisins entendent le sifflet.
+
+**Saut en parachute avec Knox Parachute** (option *Saut en parachute (Knox Parachute)*, cochée)
+- Un cavalier qui porte un parachute plié de Knox Parachute peut sauter de son dragon en vol, à 3 étages au moins
+  au-dessus du sol. Il saute avec la touche d'appel, ou avec clic droit > *Sauter (parachute)* à la place de
+  *Descendre*. Plus bas, l'entrée est grisée (« Trop bas pour sauter : monte encore »).
+- Le serveur libère la selle et le dragon repart à son nid (ou se pose doucement s'il porte un passager). Knox
+  Parachute ouvre la voile comme pour toute chute. Rien ne change dans Knox Parachute.
+
+**Reposoirs des sauvages** (option *Reposoirs des sauvages*, cochée)
+- Un sauvage qui s'est posé et repart calmement laisse une fois sur trois, là où il s'est posé, des os (crâne de cerf,
+  gros os). Une fois sur quatre, il y a aussi une écaille de mue de sa robe.
+- Il n'y en a jamais en ville ni dans les parcs de mobile homes, ni deux à moins de 40 cases en 3 jours de jeu. Le
+  serveur pose les objets au sol.
+
+**Tertre** (option *Le dragon peut mourir*)
+- Là où votre dragon est mort, son tombeau est noté. Six pierres en tertre (le cairn de pierres du jeu) dressées à
+  moins de 3 cases dans les 30 jours font commencer le dragon suivant au lien 40 au lieu de 30 : « Le tertre est
+  dressé. Le prochain dragon du Creux le saura ». À sa mort, le message le dit : « Six pierres en tertre, là où il
+  est tombé : le Creux s'en souviendra »
+
+**API pour les autres mods** (`DBL_API.lua`, `DragonBloodline.API`, version 1)
+- `onBreath(fn)` ou `Events.OnDragonBreath.Add(fn)` : après chaque souffle, avec le dragon, le cavalier, le point visé
+  et les cases qui prennent feu.
+- `addBurnFilter(fn)` : une case protégée des vrais feux du souffle (la forge d'un autre mod).
+- `dragonOf(player)` (copie en lecture seule), `useBreath(player, why)` (souffle « outil » du dragon posé),
+  `giveItem(player, type, n)`, `scaleType(robe)`.
+- Les fonctions écoutées tournent dans un pcall : l'erreur d'un autre mod ne casse pas le souffle. Chez un joueur en
+  multijoueur, les fonctions du serveur répondent `nil` ou `false` (`useBreath` : `IGUI_DBL_ServerOnly`, traduit dans
+  les 8 langues). Détail : [docs/developper.md](docs/developper.md).
+
+**Multijoueur** : le serveur décide de tout.
+- Il vérifie la distance, le propriétaire, les délais et les objets.
+- Il retire les charbons et les onguents, chez lui et chez le joueur (`sendRemoveItemFromContainer`).
+- Il crée les cokes et les écailles et les envoie au joueur (`sendAddItemToContainer`). Les usages de l'onguent sont
+  synchronisés par `UseAndSync`. Son `UseDelta` vaut 0.33333334 (le flottant le plus proche de 1/3), pas 0.33 : le
+  jeu renvoie les usages au joueur par le paquet ItemStats, qui tronque (`(int)(3 × 0,66) = 1`). Avec 0.33, le joueur
+  voyait un usage de moins que le serveur après chaque soin (trouvé pendant l'essai sur serveur dédié).
+- Le jet de la cokerie part à tous les joueurs proches.
+- Le sifflet attire les sauvages seulement en solo par défaut.
+
+**Icônes** : style « marque du Creux » (0.4) ; trois versions proposées sur une page de choix. En attendant le choix
+⏳, les nouveaux objets montrent des icônes du jeu, comme ceux de la 0.8 : sifflet d'os, herbes écrasées (cataplasme),
+jarre d'argile cuite (onguent au saindoux), camomille séchée (fumée), éclat de silex (écailles).
+
+**Traductions** : 8 dossiers (EN, FR, ES, ES_CL, ES_MX, PTBR, RU, CN), `Recipes.json` nouveau partout.
+`check_translations.py` : 0 erreur. En chinois, « écaille » s'écrit 鱗 (le caractère simplifié 鳞 manque aux polices
+du jeu) et le lien se dit 感情, comme ailleurs dans le mod.
+
+**Tests**
+- Banc solo : scénario 14. Il couvre l'API, la cokerie, la mue, les onguents, le sifflet, le saut, les reposoirs
+  (branchés sur le départ des sauvages), le tertre et la cueillette ; chaque refus est aussi forgé côté serveur. Les
+  objets créés par le serveur (`AddItem(type)`) et les objets posés au sol sont maintenant simulés.
+- Banc multijoueur : scénario v. Nouveaux stubs : vêtements portés, mods actifs, objets à usages et `UseAndSync`,
+  zones de la carte, objets au sol, sprites.
+- Banc de l'histoire (`sim_lore.lua`) : deux contrôles nouveaux. Chaque objet à usages doit survivre au calcul du
+  paquet ItemStats (flottants 32 bits, troncature) pour chaque nombre d'usages. `DBL.VERSION` (envoyé dans « hello »)
+  doit être égal à `modversion` de `mod.info` : il était resté à 0.8.0, corrigé.
+- Mutations : 41 de plus, dont 11 sur le banc multijoueur et 2 sur le banc de l'histoire (onguent à 0.33,
+  `DBL.VERSION` oublié). 11 anciennes mutations ont été précisées, parce que le code de la 0.9 reprend leurs lignes.
+  `mod.info` est maintenant relié dans chaque copie. Suite complète : 318 sur 318 attrapées.
+- `check_readme.py` : 0 erreur. Les chances du sifflet viennent de `loot_chance.py` (préréglage Apocalypse).
+- Tests en jeu (2026-12-06, 42.22.2, `-debug`, avec Knox Parachute) : solo, serveur dédié et partie hébergée ✅,
+  détail dans [docs/essais.md](docs/essais.md). Solo : menus, cokerie, trois onguents, mue, sifflet (un sauvage
+  pique), saut, reposoir (et refus en ville), tertre. Serveur dédié : tout cela, avec ce que le serveur crée ou retire
+  vu des deux côtés ; le sauvage appelé par le sifflet et la voile du sauteur sont vus par l'autre joueur. Partie
+  hébergée : cokerie, onguent au saindoux, sifflet, saut. Pas vus ⏳ : les onguents fabriqués depuis le menu de
+  fabrication, une écaille en cueillette, l'API utilisée par un autre mod.
+
 ## 0.8.0 — 2026-12-05 « Le Registre du Creux »
 
 L'histoire ne se contredit plus, et elle s'enrichit : quatre familles, cinq papiers de plus, un souvenir, deux

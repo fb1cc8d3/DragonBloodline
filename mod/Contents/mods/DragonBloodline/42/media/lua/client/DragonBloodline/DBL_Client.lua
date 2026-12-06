@@ -7,6 +7,10 @@
 -- clic droit sur son dragon posé > « Renommer ».
 -- 0.5 : clic droit près de son dragon > un sous-menu à son nom : Info (la fiche), Caresser, Nourrir, Renommer
 -- (DBL_Care.lua) ; en selle : Info.
+-- 0.9.0 : en vol, avec un parachute de Knox Parachute sur le dos, « Sauter » (et la touche d'action) ; clic droit sur
+-- un Sifflet du Creux dans l'inventaire > « Siffler » (le Dragonnier appelle son dragon ; un autre attire un sauvage,
+-- si l'option le permet : le serveur décide, DBL_Server.lua, H.whistle) ; « Soigner » et « Faire cuire du coke » dans
+-- le sous-menu du dragon (DBL_Care.lua).
 
 require "PZAPI/ModOptions"
 require "DragonBloodline/DBL_Core"
@@ -17,6 +21,7 @@ require "DragonBloodline/DBL_Render"
 require "DragonBloodline/DBL_NetClient"
 require "DragonBloodline/DBL_Dragon"
 require "DragonBloodline/DBL_Care"
+require "DragonBloodline/DBL_Crafts"
 
 local DBL = DragonBloodline
 local Ride = DBL.Ride
@@ -169,10 +174,21 @@ local function onFillWorldMenu(playerNum, context, worldobjects, test)
     if not player or player:isDead() then return end
     if Ride.isMounted() then
         if test then return ISWorldObjectContextMenu.setTest() end
-        local opt = context:addOption(getText("ContextMenu_DBL_Dismount"), player, Ride.dismount)
-        if not Ride.isGrounded(Ride.getDragon()) then
-            opt.notAvailable = true
-            tooltip(opt, "IGUI_DBL_LandFirst")
+        local rd = Ride.getDragon()
+        if not Ride.isGrounded(rd) and DBL.Crafts.canJump(player) then
+            -- (0.9.0) parachute de Knox Parachute sur le dos : sauter (3 étages de vide au moins)
+            local jump = context:addOption(getText("ContextMenu_DBL_Jump"), player, Ride.jump)
+            local why = Ride.jumpBlock(player, rd)
+            if why then
+                jump.notAvailable = true
+                tooltip(jump, why)
+            end
+        else
+            local opt = context:addOption(getText("ContextMenu_DBL_Dismount"), player, Ride.dismount)
+            if not Ride.isGrounded(rd) then
+                opt.notAvailable = true
+                tooltip(opt, "IGUI_DBL_LandFirst")
+            end
         end
         context:addOption(getText("ContextMenu_DBL_Breathe"), player, Ride.breathe)
         context:addOption(getText("ContextMenu_DBL_Info"), player, Care.openSheet, Ride.dragonId)
@@ -230,6 +246,45 @@ local function onFillWorldMenu(playerNum, context, worldobjects, test)
     end
 end
 
+-- ---------------------------------------------------------------- sifflet du Creux (0.9.0)
+local lastWhistle = -1e9
+
+-- Siffler : le son part tout de suite chez ce joueur (deux notes, le sifflet du mod), le serveur fait le reste.
+local function onWhistle(player, item)
+    if not player or not item then return end
+    local now = getTimestampMs() / 1000
+    if now - lastWhistle < 5 then return end
+    if DBL.isRider(player) then
+        if not DBL.isExposed(player) then
+            HaloTextHelper.addBadText(player, getText("IGUI_DBL_GoOutside"))
+            return
+        end
+        if now - lastCall < CALL_COOLDOWN then return end
+        lastCall = now
+    end
+    lastWhistle = now
+    DBL.playAt("DBL_Call", player:getX(), player:getY(), player:getZ())
+    DBL.toServer("whistle", { it = item:getID() })
+end
+
+local function onFillInventoryMenu(playerNum, context, items)
+    if playerNum ~= 0 then return end
+    local player = getSpecificPlayer(playerNum)
+    if not player or player:isDead() then return end
+    for _, v in ipairs(items) do
+        local it = v
+        if type(v) == "table" and v.items then it = v.items[1] end
+        if it and it.getFullType and it:getFullType() == DBL.Crafts.WHISTLE then
+            local opt = context:addOption(getText("ContextMenu_DBL_Whistle"), player, onWhistle, it)
+            if DBL.isRider(player) and not DBL.isExposed(player) then
+                opt.notAvailable = true
+                tooltip(opt, "IGUI_DBL_GoOutside")
+            end
+            return
+        end
+    end
+end
+
 -- ---------------------------------------------------------------- début de partie
 local hintAt = nil
 
@@ -256,5 +311,6 @@ end
 
 Events.OnKeyPressed.Add(onKeyPressed)
 Events.OnFillWorldObjectContextMenu.Add(onFillWorldMenu)
+Events.OnFillInventoryObjectContextMenu.Add(onFillInventoryMenu)
 Events.OnCreatePlayer.Add(onCreatePlayer)
 Events.OnTick.Add(onTick)

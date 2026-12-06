@@ -3,7 +3,7 @@
 Ce document complète les sections « Les dragons sauvages » et « Où trouver les objets de l'histoire » du
 [README](../README.fr.md) : toutes les valeurs, la chance de chaque meuble et les adresses (coordonnées). Les chances
 viennent de `loot_chance.py` et les pièces de la carte de `pz_where.py` (outils de documentation de l'auteur, hors
-dépôt), lus sur le jeu 42.22.2 et le mod 0.6.1.
+dépôt), lus sur le jeu 42.22.2 et le mod 0.6.1 (0.8.0 pour les papiers de la 0.8, 0.9.0 pour le sifflet).
 
 ## Les dragons sauvages : partout, là où vous êtes
 
@@ -73,6 +73,10 @@ suivantes rarement.
 | | étagères des remises de ferme, cabanes, caisses de ferme | campagne, partout | ≈ 0,4 % ou moins |
 | Courtepointe de Présentation (0.8) | commodes, tables de chevet, armoires des chambres et casiers des salons des vieilles maisons de Coalfield | Coalfield (22 maisons) | ≈ 2,4 % par meuble |
 | | vitrine d'antiquités des prêteurs sur gages ; cartons de linge, souvenirs de famille | Louisville, Rosewood, Brandenburg, Muldraugh ; partout | ≈ 0,4 % (première vitrine) ; ≈ 0,01 à 0,04 % |
+| Sifflet du Creux (0.9) | étagères et tables de chevet des salons des vieilles maisons en bois de **Coalfield** | Coalfield (16 maisons) | ≈ 1,2 % par meuble |
+| | vitrine d'antiquités des prêteurs sur gages ; souvenirs de famille | Louisville, Rosewood, Brandenburg, Muldraugh ; partout | ≈ 0,6 % (première vitrine) ; ≈ 0,01 à 0,03 % |
+| | granges : étagères métalliques, autres meubles, caisses | campagne (185 granges) | ≈ 0,04 à 0,13 % par meuble |
+| | affaires de chasse (greniers, placards, garages, salons) | partout | 0,01 % ou moins |
 | Manuels I / II / III | étagère « agriculture » des librairies (une par librairie) | 20 librairies : Louisville (11), Rosewood (2), Brandenburg, Fallas Lake, Muldraugh, Riverside, Valley Station, West Point, et une hors ville près de Valley Station | ≈ 2,4 / 1,9 / 1,4 % par librairie |
 | | étagère « nature » des bibliothèques (une par bibliothèque) | 29 bibliothèques : Louisville (12), Rosewood (4), Riverside (3), Ekron (2), Brandenburg, Irvington, March Ridge, Muldraugh, West Point, et 3 hors ville | ≈ 2,4 / 1,9 / 1,4 % par bibliothèque |
 | | étagères des chambres des vieilles maisons de Coalfield (et du couloir et du bureau du shérif) | Coalfield (22 maisons) | ≈ 1,2 / 0,7 / 0,5 % par étagère |
@@ -86,7 +90,30 @@ Sur la carte du jeu (touche M), Coalfield, March Ridge et les villes sont écrit
 lire les rues. Les coordonnées ci-dessous servent en mode debug (Téléporter) ou à un admin (`/teleportto x,y,z`) :
 Coalfield ≈ 3454, 8208, 0 ; bunker de March Ridge ≈ 9958, 12626, −4.
 
-Rien ne se fabrique : le mod n'a pas de recette.
+Le Dragonnier reçoit le sifflet de sa famille avec la Lettre de Mémé : il n'a pas besoin d'en chercher un.
+
+## Les écailles de mue (0.9)
+
+Pas de butin : votre dragon en perd une quand vous le caressez (lien 40, au moins la moitié de sa santé), on en
+trouve très rarement à la cueillette dans les bois et les champs (pas la Pie calcaire ; seulement s'il y a des
+dragons sauvages), et là où un dragon sauvage s'est posé hors des villes, parmi des os. Détail :
+[jeu.md](jeu.md#les-écailles-de-mue).
+
+## Les ingrédients des onguents du Creux (0.9)
+
+Les seules recettes du mod sont les trois onguents ([jeu.md](jeu.md#les-onguents-du-creux)). Leurs ingrédients sont
+tous des objets du jeu :
+
+| Ingrédient | Où le trouver (fichiers du jeu 42.22.2) |
+|---|---|
+| Consoude, plantain | cueillette, catégorie des plantes médicinales (`Foraging/Categories/MedicinalPlants.lua`) ; ils se cultivent aussi (graines du jeu) |
+| Camomille séchée | camomille de cueillette (catégorie des herbes, `Herbs.lua`), séchée sur le séchoir à herbes du jeu (`entity_Herb_Drying_Rack_craftRecipe.txt`) |
+| Argile | cueillette, catégorie des pierres (`Stones.lua`, plus souvent après la pluie) ; un sac d'argile plein en donne 8 (`recipes_sacks.txt`) |
+| Saindoux | cuisines (par exemple la liste des boulangeries `BakeryKitchenBaking`) ; parfois dans les détritus à la cueillette (`JunkFood.lua`) |
+| Jarre d'argile cuite | poterie : jarre crue au tour de potier, cuite au four (`craftrecipe_potterywheel.txt`, `craftrecipe_kiln.txt`) |
+| Mortier et pilon | objet du jeu, en pierre ou en céramique (`MortarPestle`, `CeramicMortarandPestle`) ; gardé par la recette |
+| Charbon de bois | objet du jeu (`Base.Charcoal`, aussi à la cueillette dans les détritus, `Junk.lua`) ou fait au four (`Base.CharcoalCrafted`) |
+| Bol | un bol du jeu ou un bol d'argile ; gardé par la recette |
 
 <details><summary>Chance de chaque meuble, liste par liste (sortie de <code>loot_chance.py</code>)</summary>
 
@@ -128,6 +155,10 @@ carte (0 pièce) : elles ne comptent pas.
 | Courtepointe (0.8) | WildWestBedroom | ww_bedroom / dresser, sidetable, wardrobe ; ww_livingroom / locker | 100 % | 2,38 % |
 | Courtepointe (0.8) | Antiques | pawnshop / displaycase ; autres | 83,3 % (la première) ; 0,2 à 4,9 % | 0,40 % ; 0,02 % au plus |
 | Courtepointe (0.8) | CrateLinens | bathroom / other, bedroom / cardboardbox, crate… | 4,6 à 18 % | 0,04 % au plus |
+| Sifflet (0.9) | WildWestLivingRoom | ww_livingroom / shelves, sidetable | 100 % | 1,19 % |
+| Sifflet (0.9) | Antiques | pawnshop / displaycase ; lockers, autres meubles | 83,3 / 15,2 / 1,5 % ; 0,2 à 4,9 % | 0,60 / 0,11 / 0,01 % ; 0,03 % au plus |
+| Sifflet (0.9) | BarnTools | barn / other, metal_shelves, crate | 8,0 à 27,6 % | 0,04 à 0,13 % |
+| Sifflet (0.9) | Hunter | attic, closet, garagestorage, hall, livingroom, storageunit | 0,2 à 1,8 % | 0,01 % ou moins |
 | Manuel I / II / III | BookstoreFarming | bookstore / shelves (une étagère par librairie) | une par librairie | 2,38 / 1,91 / 1,43 % |
 | Manuel I / II / III | LibraryOutdoors | library / shelves (une étagère par bibliothèque) | une par bibliothèque | 2,38 / 1,91 / 1,43 % |
 | Manuel I / II / III | WildWestShelves | ww_bedroom, ww_hall, ww_sherrif / shelves | 100 % | 1,19 / 0,72 / 0,48 % |

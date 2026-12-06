@@ -12,7 +12,7 @@ profession and they spare you: you get **your own dragon**, which you whistle fo
 breathe fire on the dead. Feed it, pet it and fly together: your bond and your **Dragon Handling** skill unlock what
 it can do.
 
-Version **0.8.0** · Build 42.22+ · single player and multiplayer · 6 languages · Mod ID `DragonBloodline` · Workshop: coming soon
+Version **0.9.0** · Build 42.22+ · single player and multiplayer · 6 languages · Mod ID `DragonBloodline` · Workshop: coming soon
 
 ## In 30 seconds
 
@@ -20,7 +20,10 @@ Version **0.8.0** · Build 42.22+ · single player and multiplayer · 6 language
 - **Whistle, ride, fly**: left arrow to call and mount, movement keys to steer, up and down arrows for altitude; your
   dragon climbs over roofs on its own.
 - **Breathe fire** (right arrow) on the zombies below; from skill level 5, real fires.
-- **Look after it**: bond, hunger (it eats meat), health and mood, with its own sheet and moodles.
+- **Look after it**: bond, hunger (it eats meat), health and mood, with its own sheet and moodles; tend it with
+  the Hollow salves.
+- **Its fire is a tool too**: it bakes coke, it molts (molted scales), and the family whistle calls your dragon.
+  With the Knox Parachute mod, jump off its back in flight.
 - **Train Dragon Handling** (new skill, 0 to 10): each level unlocks altitude, speed, the breath, a passenger…
 - **Everyone else, take cover**: wild dragons dive at anyone caught in the open. Old papers and three books tell the
   story of the Hollow families.
@@ -124,8 +127,8 @@ captures.*
    breath at most), which spreads.
 6. **Land**: down arrow to the ground. **Get off**: left arrow, or right-click > *Get off the dragon*. Your dragon
    waits 7 min 30, then flies home.
-7. **Look after it**: near your landed dragon, right-click > *its name* > *Info*, *Pet*, *Feed* or *Rename your
-   dragon (Hill Rust)*, the coat in brackets.
+7. **Look after it**: near your landed dragon, right-click > *its name* > *Info*, *Pet*, *Feed*, *Tend*, *Bake
+   coke* or *Rename your dragon (Hill Rust)*, the coat in brackets.
 
 In multiplayer, any other player can **ride behind** a Hollow Rider of level 4 or more whose bond with their dragon
 is 60 or more: right-click > *Climb on behind the rider*. The passenger doesn't steer, breathe fire or earn XP.
@@ -140,8 +143,10 @@ reserve and makes a new one every 20 game minutes.
 |---|---|---|
 | *Call a dragon* | Hollow Rider, your dragon not landed within 6 tiles | indoors or in a vehicle ("Go outside to call a dragon") |
 | *Ride the dragon* | a landed dragon within 6 tiles (yours first) | not a Hollow Rider, not your dragon, wild dragon, in a vehicle, more than 4.5 tiles away, on another floor or dragon too nervous (reason in the tooltip) |
-| *your dragon's name* > *Info*, *Pet*, *Feed*, *Rename your dragon (Hill Rust)* | your dragon within 12 tiles, not at its nest | see [docs/jeu.md](docs/jeu.md) |
+| *your dragon's name* > *Info*, *Pet*, *Feed*, *Tend*, *Bake coke (8 charcoal into 4)*, *Rename your dragon (Hill Rust)* | your dragon within 12 tiles, not at its nest | see [docs/jeu.md](docs/jeu.md) |
 | *Get off the dragon* | mounted | in the air ("Land first (fly down to the ground)") |
+| *Jump (parachute)* (instead of *Get off the dragon*) | mounted, in the air, Knox Parachute active and a packed parachute on your back | less than 3 floors above the ground ("Too low to jump: climb higher") |
+| *Whistle* (right-click the Hollow Whistle) | the item in your inventory | Hollow Rider indoors |
 | *Info* | mounted | — |
 | *Fire breath* | mounted | — (before level 2, without a charge or too soon: refused with a message) |
 | *Climb on behind the rider* | multiplayer, a landed dragon with a Hollow Rider in the saddle, within 6 tiles | in the air, seat taken, in a vehicle, more than 4.5 tiles away or on another floor, rider under level 4, bond under 60 |
@@ -157,6 +162,41 @@ reserve and makes a new one every 20 game minutes.
 | Take-off | not below 30 % ("Your dragon is too tired to take off") |
 | Breaths in reserve | 3; one more every 20 game minutes (≈ 1 min 15 real time) |
 | Delay between breaths | 6 s (levels 2 to 4), 4 s (5 to 7), 3 s (8 to 10) |
+
+</details>
+
+### The breath that cooks (0.9)
+
+Your dragon's fire is a tool too, as it was for the Hollow families.
+
+- **Coke**: near your landed dragon, right-click > *its name* > *Bake coke (8 charcoal into 4)*. Eight pieces of
+  charcoal from your inventory become four coke, for one breath charge (Dragon Handling level 2).
+- **Molted scales**: a well-kept dragon (bond 40, at least half its health) sometimes sheds a scale of its colour when
+  you pet it, one per game day at most. You can also find them, very rarely, when foraging in the woods, and where
+  a wild dragon rested, among bones.
+- **Hollow salves**: three recipes made from game items, that anyone can prepare. Give them to your dragon with
+  right-click > *its name* > *Tend*.
+- **Hollow Whistle**: a new Hollow Rider gets their family's whistle with Mamaw's Letter. Right-click > *Whistle*
+  calls your dragon. A survivor who was never Shown draws a wild dragon instead, which dives at them (single player
+  only, by default).
+- **Parachute jump**: with the Knox Parachute mod and a packed parachute on your back, the call key (or right-click >
+  *Jump (parachute)*) makes you jump off your dragon in flight, at least 3 floors above the ground. The canopy opens
+  as in any fall, and your dragon flies home.
+- **Cairn** (option *The dragon can die*): six stones in a cairn (the game's stone cairn), raised within 3 tiles of
+  where your dragon died, within 30 days, make the next one start at bond 40.
+
+<details><summary>Recipes and remedies in numbers</summary>
+
+| Recipe | Ingredients | Effect |
+|---|---|---|
+| *Make Hollow Clay Poultice* (First Aid 3) | mortar and pestle (kept), 1 clay, 3 comfrey, fresh or dried | +0.25 health |
+| *Make Lard Salve* | mortar and pestle (kept), 1 lard, 2 comfrey or plantain, 1 fired clay jar | +0.15 health, three times; the jar comes back empty |
+| *Make Chamomile Smudge* | 3 dried chamomile, 1 charcoal, a bowl (kept) | mood −20, nervousness half as long |
+
+Two game hours must pass between two healing remedies, and one hour between two smudges. Each remedy gives +1 bond,
+and +1 Dragon Handling XP on your own dragon. With the option *Feed another rider's dragon*, you can also tend
+another player's dragon. Baking coke costs one charge, 5 % stamina and the hunger of one breath, and gives +2 Dragon
+Handling XP.
 
 </details>
 
@@ -221,10 +261,10 @@ With *Hollow Rider progression* unchecked, everything is unlocked from the start
 
 ### Sandbox options (page "Dragon Bloodline")
 
-22 options, among them *Wild dragons* (1), *Attack chance (%)* (35), *Hollow Riders are spared* (on), *Fire breath
+27 options, among them *Wild dragons* (1), *Attack chance (%)* (35), *Hollow Riders are spared* (on), *Fire breath
 burns buildings and trees* (on), *Story items in loot* (1), *Dragon coats* (on) and *The dragon can die* (off).
 
-<details><summary>All 22 sandbox options</summary>
+<details><summary>All 27 sandbox options</summary>
 
 | Option | Default | Range | Effect |
 |---|---|---|---|
@@ -249,7 +289,12 @@ burns buildings and trees* (on), *Story items in loot* (1), *Dragon coats* (on) 
 | *Bond with your dragon* | 1 | 0 to 10 | how fast the bond rises and falls; 0 = it no longer moves |
 | *The dragon can die* | off | — | on: it dies at 0 health (your next call brings a new one, bond 30: "Another Hollow dragon answered your whistle"); off: it flees to its nest for 12 game hours |
 | *Your dragon's mood* | on | — | off: it always stays calm |
-| *Feed another rider's dragon* | off | — | multiplayer; on: right-click another rider's landed dragon > *Someone else's dragon* > *Feed* (or *Info*); you build your own bond with it |
+| *Feed another rider's dragon* | off | — | multiplayer; on: right-click another rider's landed dragon > *Someone else's dragon* > *Feed*, *Tend* (or *Info*); you build your own bond with it |
+| *Coke breath* | on | — | your landed dragon bakes 8 pieces of charcoal into 4 coke for one breath charge |
+| *Molted scales* | on | — | scales when petting, when foraging (if there are wild dragons) and at resting places |
+| *Wild dragon resting places* | on | — | a wild dragon that landed sometimes leaves bones and a scale behind; never in town |
+| *The whistle draws wild dragons* | Single player only | Never, Single player only, Always | a survivor who was never Shown and whistles outdoors makes a wild dragon dive at them, once per game day at most |
+| *Parachute jump (Knox Parachute)* | on | — | with the Knox Parachute mod, jump off your dragon in flight (3 floors at least) |
 
 The mod reads each option when it uses it: a new value counts right away (except *Story items in loot*,
 applied when the game loads, and *Hours between flyovers*, which counts at the dragon's next departure). In an existing single-player save, these
@@ -308,6 +353,8 @@ With the author's Knox Visitor mod, one Nest Book in two has an extra line.
 | <img src="docs/images/icone_manuel_1.png" width="32" alt="Rust book, flame on the cover"> | **Hollow Rider's Manual I: "The Whistle and the Saddle"** | loot | Dragon Handling skill book, levels 3-4 (XP × 5 at most) |
 | <img src="docs/images/icone_manuel_2.png" width="32" alt="Black book, flame on the cover"> | **Hollow Rider's Manual II: "Winds, Roofs and Landings"** | loot, rarer | levels 5-6 (XP × 8 at most) |
 | <img src="docs/images/icone_manuel_3.png" width="32" alt="Grey-blue book, flame on the cover"> | **Hollow Rider's Manual III: "Fire That Cooks"** | loot, rarest | levels 7-8 (XP × 12 at most) |
+| | **Hollow Whistle** | given to a new Hollow Rider; loot | a family's bone whistle: *Whistle* calls your dragon |
+| | **Molted Scale (Hill Rust)**, **Molted Scale (Sinkhole Black)**, **Molted Scale (River Grey)**, **Molted Scale (Limestone Pied)**: one per coat | your dragon, when petted; foraging; wild dragon resting places | as big as a hand, hard as horn |
 
 <details><summary>Spoiler: Mamaw's Letter</summary>
 
@@ -359,14 +406,17 @@ These items are **rare**. Chance that **one** container holds the item, with the
 | | shelves of today's smithy (only one on the map) | out of town, south-east of Riverside | ≈ 2.4 % |
 | Lime Sack Label | tool cabinets in farm storage; barns | countryside (110 farms, 185 barns) | ≈ 1.2 %; ≈ 0.2 to 0.65 % |
 | Showing Quilt | dressers, side tables and wardrobes in the bedrooms of the old houses of Coalfield | Coalfield (22 houses) | ≈ 2.4 % |
+| Hollow Whistle | shelves and side tables in the living rooms of the old wooden houses of **Coalfield** | Coalfield (16 houses) | ≈ 1.2 % |
+| | pawn shop antique display case | Louisville, Rosewood, Brandenburg, Muldraugh | ≈ 0.6 % (first case) |
+| | barns: metal shelves, other furniture | countryside (185 barns) | ≈ 0.1 % |
 | Manuals I / II / III | the farming shelf of each bookstore (one per bookstore) | 20 bookstores, 11 of them in Louisville | ≈ 2.4 / 1.9 / 1.4 % |
 | | the outdoors shelf of each library (one per library) | 29 libraries, 12 of them in Louisville | ≈ 2.4 / 1.9 / 1.4 % |
 | | bedroom shelves of the old houses of Coalfield | Coalfield (22 houses) | ≈ 1.2 / 0.7 / 0.5 % |
 | | living-room shelves in trailer parks | trailer parks | ≈ 0.5 / 0.24 / 0.12 % |
 
-The Register leaf, the Nest Book, the Manuals and several 0.8 papers are also found, more rarely (about 0.1 % or
-less), in closets, attics, garages, sheds, book and linen boxes, and in pawn shop antique cases (≈ 0.2 to 0.6 %). The sandbox option *Story items in loot* multiplies these chances (0 = never, 10 = common). Mamaw's Letter is not loot. Nothing to
-craft: the mod has no recipe.
+The Register leaf, the Nest Book, the Manuals, the whistle and several 0.8 papers are also found, more rarely (about 0.1 % or
+less), in closets, attics, garages, sheds, book and linen boxes, and in pawn shop antique cases (≈ 0.2 to 0.6 %). The sandbox option *Story items in loot* multiplies these chances (0 = never, 10 = common). Mamaw's Letter is not loot. The mod's only
+recipes are the three Hollow salves (above).
 
 Every place, the odds of each container and coordinates (in French): [docs/ou-trouver.md](docs/ou-trouver.md).
 
@@ -375,18 +425,23 @@ Every place, the odds of each container and coordinates (in French): [docs/ou-tr
 - **Nothing changes for players**, except the passenger. Everyone sees the same dragons in the same place, wounds
   from dragons stay, breath fires burn for everyone. Every Hollow Rider has their own dragon, tied to their account.
 - **The server decides**: wild dragons, your dragon (owner, name, nest, stamina, charges, needs), XP, real fires,
-  zombies set on fire, loot and Mamaw's Letter. The rider's computer steers without waiting; the server checks speed
+  zombies set on fire, loot, Mamaw's Letter and the whistle, coke, scales and salves (items taken and given by the
+  server). The rider's computer steers without waiting; the server checks speed
   and altitude against the rider's level.
 - **Server**: `Mods=DragonBloodline` in `Zomboid/Server/<server>.ini` (and `WorkshopItems=` once the mod is
   published). Keep `AntiCheatNoClip` disabled (the default).
 - **A rider who disconnects in flight**: with a passenger, the dragon lands straight down and the passenger gets off
   unharmed; without one, it flies home.
-- **Status (0.8.0)**: checked by an off-game test bench, then tried on 2026-12-05 with a local dedicated server and
+- **Status (0.9.0)**: checked by an off-game test bench, then tried on 2026-12-05 with a local dedicated server and
   two games on one computer: calling, passenger, flight, breath, claw defence, disconnecting in flight and
   reconnecting work. The first message to the server, lost on joining, is fixed in 0.7.2 (checked in game the same
   day). 0.8.0 was tried the same day on a dedicated server and in a hosted game: papers drawn by the server reach
   the player with the same family, and the replaced-dragon message shows. Not yet tried by two players on two
-  computers.
+  computers. 0.9.0 was tried in game on 2026-12-06, in single player, on a dedicated server and in a hosted game:
+  coke, molt, salves, whistle, the Knox Parachute jump, resting places and the cairn work, and what the server
+  creates or removes reaches the player. The lard salve showed one use less on the player's side: fixed in 0.9.0
+  before release. By default, a survivor's whistle
+  doesn't draw wild dragons in multiplayer (option *The whistle draws wild dragons*).
 
 <details><summary>For the server admin</summary>
 
@@ -408,10 +463,13 @@ Who runs what, log lines, how to test with several players (in French): [docs/mu
 - **Existing save**: add it anytime; to become a Hollow Rider, create a new character.
 - **Removing the mod**: ⚠️ don't remove it from a save where a character has the trait: the game would probably fail
   to load that character (read in the game code, not tried). Back up your save first.
-- **Game files**: none replaced. The mod adds a profession, a trait, a skill, 7 story items, 59 hidden technical
-  items (one per frame of the 3D dragon), 6 sounds and loading-screen tips. It wraps one game function, the one that
+- **Game files**: none replaced. The mod adds a profession, a trait, a skill, 21 items (papers, Manuals, whistle,
+  scales, salves), 3 recipes, 59 hidden technical items (one per frame of the 3D dragon), 6 sounds and loading-screen tips. It wraps one game function, the one that
   shows the text of a paper you read, for its own papers only.
-- **Other mods**: no known conflict. The log line "mod "DragonBloodline" overrides media/registries.lua" is not a
+- **Knox Parachute** (same author): jump off your dragon in flight with a packed parachute (option *Parachute
+  jump*).
+- **Other mods**: no known conflict. Mods that want to use a dragon's fire have a small API (`DragonBloodline.API`,
+  [docs/developper.md](docs/developper.md), in French). The log line "mod "DragonBloodline" overrides media/registries.lua" is not a
   conflict: the game runs each mod's file separately.
 
 ## How it works
@@ -441,7 +499,8 @@ Full details, with the game code each point was checked against (in French): [do
 
 A whole game without debug mode, high flight since the black-tile fix, the sheet, a day of hunger, a dragon too
 nervous to ride, its return after fleeing, the Manuals, night, the Limestone Pied coat, the 2D images, an old save,
-the four new languages, multiplayer on two computers.
+the four new languages, multiplayer on two computers; in 0.9.0: the three salves made from the crafting menu, a
+scale found while foraging, the API used by another mod, the final icons ⏳.
 
 </details>
 

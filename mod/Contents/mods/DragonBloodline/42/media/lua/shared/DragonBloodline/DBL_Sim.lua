@@ -57,6 +57,7 @@ local WAKE_DIST = 6         -- un dragon posé attaque qui s'approche à moins d
 local CALLED_WAIT_H = 2.0   -- un dragon appelé attend 2 heures de jeu qu'on le monte
 local SOFT_DESCENT = 1.5    -- étages par seconde au plus quand le dragon se pose avec un passager seul
 local MOUNT_DIST = 4.5      -- on monte sur un dragon (ou derrière le dragonnier) à 4,5 cases au plus
+local LURE_FROM = 60        -- (0.9.0) un sauvage attiré par un sifflet arrive de 60 cases (≈ 5,5 s de piqué)
 
 Sim.MOUNT_DIST = MOUNT_DIST
 
@@ -65,6 +66,7 @@ Sim.MOUNT_DIST = MOUNT_DIST
 --   strike(d, player, kind, hits) : le dragon vient de blesser ce joueur (kind = "claw" ou "fire")
 --   changed(d) : l'état du dragon a changé (à envoyer tout de suite aux joueurs)
 --   removed(d) : le dragon n'existe plus
+--   tookOff(d) : (0.9.0) un dragon posé repart calmement (pas réveillé) ; le serveur y pose parfois une trace
 Sim.listener = Sim.listener or {}
 
 local function emit(d, e, x, y, z, target)
@@ -340,6 +342,34 @@ local function startDive(d, player)
     setState(d, "dive")
 end
 
+-- (0.9.0) Un survivant qui n'a jamais été présenté siffle dans un sifflet du Creux (DBL_Server.lua, H.whistle) : un
+-- sauvage libre (au loin, ou de passage) vient droit sur lui et pique. Un sauvage de passage à moins de 100 cases part
+-- de là où il est ; sinon il arrive de 60 cases, d'une direction au hasard. Renvoie le dragon, ou nil.
+function Sim.lure(player)
+    local pick = nil
+    for _, d in ipairs(DBL.dragons()) do
+        if d.wild and (d.state == "away" or d.state == "pass") then
+            pick = d
+            break
+        end
+    end
+    if not pick then return nil end
+    local px, py = player:getX(), player:getY()
+    if pick.state ~= "pass" or DBL.dist2(px, py, pick.x, pick.y) > 100 then
+        local a = ZombRandFloat(0, 2 * math.pi)
+        pick.x, pick.y = px + math.cos(a) * LURE_FROM, py + math.sin(a) * LURE_FROM
+        pick.hx, pick.hy = -math.cos(a), -math.sin(a)
+        pick.ground = 0
+        pick.z = cruiseAlt()
+        pick.cruise = pick.z
+    end
+    pick.rolled = true
+    pick.rest = false
+    startDive(pick, player)
+    DBL.log(string.format("lure: wild dragon #%d dives on a whistler from %.0f tiles", pick.id, DBL.dist2(px, py, pick.x, pick.y)))
+    return pick
+end
+
 -- ---------------------------------------------------------------- appel d'un dragon par un dragonnier
 -- Le dragonnier appelle SON dragon (d, celui de son compte, DBL_Server.lua le crée au besoin). Renvoie true si
 -- le dragon arrive, false s'il est déjà là (posé, appelé, en train de se poser à moins de 60 cases) ou monté.
@@ -532,6 +562,7 @@ function Sim.update(d, dt, player, now)
             return
         end
         if now >= (d.restUntil or 0) and d.p == nil then
+            if Sim.listener.tookOff then Sim.listener.tookOff(d) end
             setState(d, "takeoff")
         end
         return

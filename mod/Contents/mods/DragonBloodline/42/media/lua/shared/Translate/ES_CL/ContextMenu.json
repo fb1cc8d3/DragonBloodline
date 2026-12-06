@@ -9,5 +9,9 @@
     "ContextMenu_DBL_RenameRobe": "Renombrar a tu dragón (%1)",
     "ContextMenu_DBL_Info": "Información",
     "ContextMenu_DBL_Pet": "Acariciar",
-    "ContextMenu_DBL_Feed": "Alimentar"
+    "ContextMenu_DBL_Feed": "Alimentar",
+    "ContextMenu_DBL_Jump": "Saltar (paracaídas)",
+    "ContextMenu_DBL_Whistle": "Silbar",
+    "ContextMenu_DBL_Heal": "Curar",
+    "ContextMenu_DBL_Coke": "Cocer coque (%1 carbones dan %2)"
 }

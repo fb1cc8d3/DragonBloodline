@@ -2089,6 +2089,160 @@ return function(opts)
         return "« hello » répété sans effet sur les besoins ; dragon retiré oublié par son propriétaire"
     end }
 
+    -- 0.9.0 « Le souffle qui cuit » : tout passe par le serveur. Cokerie (charbons retirés et cokes donnés chez V et sur
+    -- le serveur, jet court montré aux voisins, aucun vrai feu), mue (écaille créée par le serveur), onguents (objet
+    -- retiré, usages synchronisés), sifflet d'un survivant (coupé par défaut en multijoueur), saut en parachute, reposoir.
+    SC[#SC + 1] = { id = "v", v04 = true, title = "0.9 — le souffle qui cuit : cokerie, mue, onguents, sifflet, saut, reposoir (le serveur décide)", fn = function()
+        sandbox("Progression", true); sandbox("WildDragons", 0); sandbox("Robes", false); sandbox("AttackChance", 0)
+        sandbox("HungerRate", 1.0); sandbox("DragonDamage", 0); sandbox("Mood", true); sandbox("FeedOthers", false)
+        local SD = S.env.DragonBloodline
+        local V = H:connect("V", { id = 45, user = "joueurV", x = 100.5, y = 112.5, z = 0, trait = true, level = 8 })
+        H:run(5)
+        local heard = {}
+        SD.API.onBreath(function(info) table.insert(heard, info) end)
+        -- chez un joueur, l'API ne fait rien : les vrais dragons sont sur le serveur
+        local VD = V.env.DragonBloodline
+        local okc, whyc = VD.API.useBreath(lp(V), "forge")
+        H:check(not okc and whyc == "IGUI_DBL_ServerOnly" and VD.API.dragonOf(lp(V)) == nil,
+            "API chez un joueur : souffle ou dragon donnés hors du serveur")
+        H:press(V, KEY.action)
+        H:check(H:runUntil(function() return ownLandedNear(V) end, 70, 0.2), "V : son dragon n'est pas posé près de lui")
+        local d = ownDragon("joueurV")
+        local id = d.id
+        d.restUntil = H:worldHours() + 1000
+        H:walkTo(V, d.x + 1.5, d.y, 10)
+        local invV, invS = lp(V):getInventory(), S.players[45]:getInventory()
+        local function coalOf(inv) return inv:getCountType("Base.Charcoal") + inv:getCountType("Base.CharcoalCrafted") end
+        -- ---------------------------------------------------------------- cokerie
+        for k = 1, 8 do Stubs.giveItem(H, V, { ft = (k % 2 == 0) and "Base.Charcoal" or "Base.CharcoalCrafted", class = "InventoryItem" }) end
+        local t1, ch1 = H.now, d.charges
+        V.env.sendClientCommand(lp(V), NET, "coke", { i = id })
+        H:run(1.0)
+        say("cokerie : cokes %d sur le serveur, %d chez V ; charbons %d / %d ; charges %d -> %d", invS:getCountType("Base.Coke"),
+            invV:getCountType("Base.Coke"), coalOf(invS), coalOf(invV), ch1, d.charges)
+        H:check(invS:getCountType("Base.Coke") == 4 and invV:getCountType("Base.Coke") == 4, "cokerie : 4 cokes pas donnés (serveur ou V)")
+        H:check(coalOf(invS) == 0 and coalOf(invV) == 0, "cokerie : charbons pas retirés (serveur ou V)")
+        H:check(d.charges == ch1 - 1 and haloSince(V, t1, "IGUI_DBL_CokeDone"), "cokerie : pas de charge usée ou pas de réponse")
+        local toV, toC = false, false
+        for _, e in ipairs(H.net:find({ dir = "S>C", cmd = "breathFx", since = t1 })) do
+            if type(e.args) == "table" and e.args.i == id and e.args.ck then
+                if e.to == "V" then toV = true elseif e.to == "C" then toC = true end
+            end
+        end
+        H:check(toV and toC, "cokerie : jet court pas montré à V et à C (voisin)")
+        H:check(#serverFiresSince(t1) == 0, "cokerie : vrai feu allumé")
+        H:check(#heard == 1 and heard[1].kind == "coke" and heard[1].owner == "joueurV" and heard[1].dragon == id,
+            "API du serveur : pas de signal « après un souffle » pour la cokerie")
+        -- B (pas le propriétaire) : cokerie forgée sur le dragon de V
+        for _ = 1, 8 do Stubs.giveItem(H, B, { ft = "Base.Charcoal", class = "InventoryItem" }) end
+        H:walkTo(B, d.x - 1.5, d.y, 30)
+        local t2 = H.now
+        B.env.sendClientCommand(lp(B), NET, "coke", { i = id })
+        H:run(0.8)
+        H:check(haloSince(B, t2, "IGUI_DBL_NotYourDragon") and S.players[B.spec.id]:getInventory():getCountType("Base.Charcoal") == 8
+            and d.charges == ch1 - 1, "cokerie forgée par B sur le dragon de V : acceptée")
+        -- ---------------------------------------------------------------- mue (tirage forcé sur le serveur)
+        local zr = S.env.ZombRand
+        S.env.ZombRand = function(a, b) if b == nil and a == 100 then return 0 end return zr(a, b) end
+        d.robe, d.bond.joueurV, d.petAt, d.moltAt = "N", 45, nil, nil
+        local t3 = H.now
+        V.env.sendClientCommand(lp(V), NET, "pet", { i = id })
+        H:run(0.8)
+        S.env.ZombRand = zr
+        H:check(invS:getCountType("DragonBloodline.DBL_MoltScaleN") == 1 and invV:getCountType("DragonBloodline.DBL_MoltScaleN") == 1
+            and haloSince(V, t3, "IGUI_DBL_PettedMolt"), "mue : écaille pas créée par le serveur (ou pas reçue par V)")
+        -- ---------------------------------------------------------------- onguents
+        local pV, pS, pU = Stubs.giveItem(H, V, { ft = "DragonBloodline.DBL_ClayPoultice", class = "InventoryItem" })
+        d.health = 0.5
+        local t4 = H.now
+        V.env.sendClientCommand(lp(V), NET, "heal", { i = id, it = pU })
+        H:run(0.8)
+        H:check(math.abs(d.health - 0.75) < 0.01 and not invS:contains(pS) and not invV:contains(pV) and haloSince(V, t4, "IGUI_DBL_Healed"),
+            "cataplasme : santé, ou objet pas retiré chez V et sur le serveur")
+        local lV, lS, lU = Stubs.giveItem(H, V, { ft = "DragonBloodline.DBL_LardSalve", class = "InventoryItem" })
+        for k = 1, 3 do
+            H:run(3.0)
+            d.health, d.healAt = 0.5, nil
+            V.env.sendClientCommand(lp(V), NET, "heal", { i = id, it = lU })
+            H:run(0.8)
+            H:check(math.abs(d.health - 0.65) < 0.01, "onguent au saindoux : soin " .. k .. " (santé " .. d.health .. ")")
+        end
+        say("onguent au saindoux : %d usages synchronisés, jarre vide %d sur le serveur, %d chez V", #(H.useLog or {}),
+            invS:getCountType("Base.ClayJar"), invV:getCountType("Base.ClayJar"))
+        H:check(not invS:contains(lS) and not invV:contains(lV) and invS:getCountType("Base.ClayJar") == 1
+            and invV:getCountType("Base.ClayJar") == 1 and #(H.useLog or {}) == 3, "onguent au saindoux : usages pas synchronisés chez V")
+        d.health = 1
+        -- ---------------------------------------------------------------- sifflet d'un survivant (B)
+        sandbox("WildDragons", 1); sandbox("AttackChance", 100)    -- (chance d'attaque > 0 : seule l'option décide)
+        local w = SD.newDragon(true)
+        w.state = "away"
+        local _, _, wU = Stubs.giveItem(H, B, { ft = "DragonBloodline.DBL_HollowWhistle", class = "InventoryItem" })
+        local t5 = H.now
+        B.env.sendClientCommand(lp(B), NET, "whistle", { it = wU })
+        H:run(0.8)
+        -- (le serveur fait vivre ce sauvage : « away » peut devenir « pass » ; il ne doit simplement pas piquer)
+        H:check(w.state ~= "dive" and haloSince(B, t5, "IGUI_DBL_WhistleNothing"),
+            "sifflet de B en multijoueur, option par défaut (solo seulement) : un sauvage attiré")
+        local heardBy = {}
+        for _, e in ipairs(H.net:find({ dir = "S>C", cmd = "ev", since = t5 })) do
+            if type(e.args) == "table" and e.args.e == "call" then heardBy[e.to] = true end
+        end
+        H:check(heardBy.V and not heardBy.B, "sifflet de B : pas entendu chez V (ou rejoué chez B)")
+        sandbox("WhistleLure", 3)
+        H:run(5.5)
+        B.env.sendClientCommand(lp(B), NET, "whistle", { it = wU })
+        H:run(0.5)
+        H:check(w.state == "dive", "option « toujours » : aucun sauvage ne pique sur B (" .. tostring(w.state) .. ")")
+        sandbox("WhistleLure", 2); sandbox("AttackChance", 0)
+        -- ---------------------------------------------------------------- reposoir (serveur seul), jamais en ville
+        w.state, w.x, w.y, w.ground, w.robe = "landed", 160.5, 160.5, 0, "G"
+        S.env.ZombRand = function(a, b) if b == nil then return 0 end return zr(a, b) end
+        local n0 = #(H.worldItems or {})
+        local okT = SD.Server.leaveTrace(w)
+        H.zones = { { 150, 100, 170, 120, "TownZone" } }
+        w.x, w.y = 160.5, 110.5
+        H:check(S.cell:getGridSquare(160, 110, 0) ~= nil, "banc : case du reposoir en ville pas chargée")
+        local okTown = SD.Server.leaveTrace(w)
+        H.zones = nil
+        S.env.ZombRand = zr
+        local items = H.worldItems or {}
+        H:check(okT and #items == n0 + 2 and items[n0 + 2].ft == "DragonBloodline.DBL_MoltScaleG" and not okTown,
+            "reposoir : os et écaille pas posés par le serveur, ou posés en ville")
+        SD.Sim.removeDragon(w)
+        sandbox("WildDragons", 0)
+        -- ---------------------------------------------------------------- saut en parachute (Knox Parachute)
+        H.activeMods = { "KnoxParachute" }
+        lp(V)._worn = { Stubs.newItem(V, "KnoxParachute.Parachute") }
+        S.players[45]._worn = { Stubs.newItem(S, "KnoxParachute.Parachute") }
+        H:walkTo(V, d.x + 1.5, d.y, 10)
+        H:press(V, KEY.action)
+        H:check(H:runUntil(function() return seated(V) end, 3), "V ne monte pas sur son dragon")
+        H:pilotTo(V, { z = 6 }, 20)
+        H:stopPilot(V)
+        H:run(0.5)
+        local h = d.z - (d.ground or 0)
+        say("V en vol pour le saut : %.2f étages au-dessus du sol", h)
+        H:check(h >= 3, "V pas assez haut pour sauter")
+        -- B, parachute sur le dos lui aussi, forge un saut depuis le dragon de V en vol : refusé (pas son cavalier)
+        lp(B)._worn = { Stubs.newItem(B, "KnoxParachute.Parachute") }
+        S.players[B.spec.id]._worn = { Stubs.newItem(S, "KnoxParachute.Parachute") }
+        local t6 = H.now
+        B.env.sendClientCommand(lp(B), NET, "jump", { i = id, g = d.ground or 0 })
+        H:run(0.5)
+        H:check(d.r ~= nil and seated(V) and haloSince(B, t6, "IGUI_DBL_LandFirst"), "saut forgé par B : selle de V libérée")
+        local t7 = H.now
+        H:check(VD.Ride.jump(lp(V)), "Ride.jump refusé chez V (" .. tostring(VD.Ride.jumpBlock(lp(V), VD.Ride.getDragon())) .. ")")
+        H:run(1.0)
+        say("saut : assis %s, cavalier du dragon %s, état %s, V à z=%.2f", tostring(seated(V)), tostring(d.r), d.state, lp(V)._z)
+        H:check(not seated(V) and d.r == nil and d.state ~= "mounted" and haloSince(V, t7, "IGUI_DBL_Jumped"),
+            "saut : selle pas libérée par le serveur, ou V encore assis")
+        H.activeMods = nil
+        H:disconnect(V)
+        sandbox("HungerRate", 0); sandbox("Mood", false); sandbox("Progression", false)
+        return "cokerie, mue, onguents (usages synchronisés), sifflet coupé par défaut puis sauvage attiré, reposoir hors des villes, "
+            .. "saut en parachute : tout décidé par le serveur, les objets arrivent chez le joueur"
+    end }
+
     -- ================================================================ déroulement
     local only
     if opts.only then

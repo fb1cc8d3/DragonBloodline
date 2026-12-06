@@ -9,5 +9,9 @@
     "ContextMenu_DBL_RenameRobe": "重命名你的龙 (%1)",
     "ContextMenu_DBL_Info": "信息",
     "ContextMenu_DBL_Pet": "摸摸",
-    "ContextMenu_DBL_Feed": "喂食"
+    "ContextMenu_DBL_Feed": "喂食",
+    "ContextMenu_DBL_Jump": "跳下 (降落伞)",
+    "ContextMenu_DBL_Whistle": "吹哨",
+    "ContextMenu_DBL_Heal": "治疗",
+    "ContextMenu_DBL_Coke": "烧焦炭 (%1 块木炭换 %2 块)"
 }

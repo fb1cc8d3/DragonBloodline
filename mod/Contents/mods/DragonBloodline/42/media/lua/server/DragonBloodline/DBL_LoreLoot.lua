@@ -83,6 +83,14 @@ Lore.LOOT = {
         { 0.2, "Antiques" },
         { 0.1, "CrateLinens" },            -- cartons de linge (chambres, placards, salles de bains, greniers)
     },
+    -- 0.9.0 : sifflet du Creux (le Dragonnier a déjà celui de sa famille ; les autres sont restés dans les maisons des
+    -- familles mortes ou tournées). Listes déjà vérifiées plus haut.
+    ["DragonBloodline.DBL_HollowWhistle"] = {
+        { 0.5, "WildWestLivingRoom" },     -- salons des vieilles maisons de bois près de Coalfield
+        { 0.3, "Antiques" },               -- souvenirs de famille
+        { 0.2, "BarnTools" },              -- granges (« le sifflet sur le clou »)
+        { 0.2, "Hunter" },                 -- affaires de chasse
+    },
     -- Manuel du dragonnier : librairies, bibliothèques et vieilles maisons. Mêmes proportions entre les volumes que
     -- les livres du jeu (10 / 8 / 6), divisées par 10.
     ["DragonBloodline.DBL_RiderManual1"] = {

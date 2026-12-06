@@ -319,6 +319,15 @@ function SurvivorDesc.m:getCharacterProfession()
 end
 function Player.m:getDescriptor() return SurvivorDesc.new({ _proc = self._proc, _player = self }) end
 
+-- (0.9.0) vêtements portés (IsoGameCharacter.getWornItems → WornItems, WornItem.getItem) : p._worn = { objets }
+local WornItem = Strict.class("WornItem")
+function WornItem.m:getItem() return self._item end
+function Player.m:getWornItems()
+    local out = {}
+    for _, it in ipairs(self._worn or {}) do table.insert(out, WornItem.new({ _proc = self._proc, _item = it })) end
+    return W.list(self._proc, out)
+end
+
 function Player.m:hasTrait(t)
     if not (Strict.isGameObject(t) and t._proc == self._proc) then
         error("hasTrait : objet trait d'un autre processus ou invalide", 2)
@@ -397,6 +406,19 @@ function Emitter.m:setVolumeAll() end
 local World = Strict.class("IsoWorld")
 function World.m:getFreeEmitter(x, y, z) return Stubs.newEmitter(self._proc, x, y, z, nil) end
 function World.m:getCell() return self._proc.cell end
+-- (0.9.0) zones de la carte (IsoWorld.getMetaGrid():getZonesAt, comme la cueillette du jeu) : H.zones = { { x1, y1, x2,
+-- y2, "TownZone" }, ... } ; aucune par défaut (les bois). Les reposoirs des sauvages n'en laissent pas en ville.
+local MetaGrid = Strict.class("IsoMetaGrid")
+local Zone = Strict.class("Zone")
+function Zone.m:getType() return self._type end
+function MetaGrid.m:getZonesAt(x, y, z)
+    local out = {}
+    for _, zn in ipairs(self._proc.H.zones or {}) do
+        if x >= zn[1] and x <= zn[3] and y >= zn[2] and y <= zn[4] then table.insert(out, Zone.new({ _proc = self._proc, _type = zn[5] })) end
+    end
+    return W.list(self._proc, out)
+end
+function World.m:getMetaGrid() return MetaGrid.new({ _proc = self._proc }) end
 
 -- ---------------------------------------------------------------- dessin (clients ; repris de sim_dbl.lua)
 local InventoryItem = Strict.class("InventoryItem")
@@ -489,6 +511,33 @@ function ItemContainer.m:Remove(it)
     error("Remove : objet absent de ce conteneur", 2)
 end
 function InventoryItem.m:getContainer() return self._container end
+-- (0.9.0) objets à usages (Drainable : UseDelta, ReplaceOnDeplete) : Use retire un usage ; au dernier, l'objet laisse sa
+-- place à son remplaçant (la jarre vide). UseAndSync (serveur, comme server/BuildingObjects/ISBuildUtil.lua) fait de même
+-- dans l'inventaire du propriétaire chez lui ; noté dans H.useLog.
+local DRAIN = { ["DragonBloodline.DBL_LardSalve"] = { uses = 3, replace = "Base.ClayJar" } }
+function InventoryItem.m:Use()
+    local spec = DRAIN[self._ft]
+    if not spec then error("Use : objet sans usages dans le banc (" .. tostring(self._ft) .. ")", 2) end
+    self._uses = (self._uses or spec.uses) - 1
+    if self._uses <= 0 and self._container then
+        local c = self._container
+        c:Remove(self)
+        c:AddItem(spec.replace)
+    end
+end
+function InventoryItem.m:UseAndSync()
+    local proc = self._proc
+    if not proc.isServer then error("UseAndSync chez un joueur : le serveur décide des usages", 2) end
+    local owner = self._container and self._container._owner
+    local uid = self._uid
+    self:Use()
+    proc.H.useLog = proc.H.useLog or {}
+    table.insert(proc.H.useLog, { t = proc.H.now, uid = uid, user = owner and owner._user })
+    local c = owner and proc.H:clientOf(owner)
+    local inv = c and c.localPlayer and c.localPlayer:getInventory()
+    local mine = inv and inv:getItemWithID(uid)
+    if mine then mine:Use() end
+end
 function InventoryItem.m:getFullType() return self._ft end
 function InventoryItem.m:getDisplayName() return "DisplayName_" .. self._ft end
 -- 42.22 : hasTag prend un ItemTag (ItemTag.HAS_METAL) ; une chaîne plante dans le jeu (relecture 0.5, point 2)
@@ -612,6 +661,10 @@ local EVENTS = {
 Stubs.EVENTS = EVENTS
 -- butin (IsoWorld.init, histoire de la 0.4 : DBL_LoreLoot.lua)
 for _, e in ipairs({ "OnPreDistributionMerge", "OnDistributionMerge", "OnPostDistributionMerge" }) do table.insert(EVENTS, e) end
+-- cueillette (0.9.0 : DBL_Forage.lua) : événements déclarés par le jeu (zombie/Lua/LuaEventManager.class, 42.22.2) et
+-- déclenchés par forageSystem.init (shared/Foraging/forageSystem.lua l. 711-728)
+for _, e in ipairs({ "OnLoadMapZones", "OnLoadedMapZones", "preAddForageDefs", "preAddSkillDefs", "preAddCatDefs",
+                     "preAddZoneDefs", "preAddItemDefs", "onAddForageDefs" }) do table.insert(EVENTS, e) end
 
 local function newEvents(proc)
     local known = {}
@@ -769,6 +822,8 @@ function Stubs.install(proc)
 
     -- monde, cases, feux
     g.getCell = function() return proc.cell end
+    -- (0.9.0) mods actifs (getActivatedMods) : H.activeMods = { "KnoxParachute", ... } ; aucun par défaut
+    g.getActivatedMods = function() return W.list(proc, H.activeMods or {}) end
     g.getWorld = function() return World.new({ _proc = proc }) end
     g.getSoundManager = function() return Strict.static("SoundManager", {}, proc.name) end
     g.IsoFire = Strict.static("IsoFire", {

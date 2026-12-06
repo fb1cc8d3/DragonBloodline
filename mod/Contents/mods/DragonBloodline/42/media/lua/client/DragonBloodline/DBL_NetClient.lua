@@ -406,6 +406,11 @@ function H.breathFx(args)
     local d = DBL.viewDragon(Net.id(args.i))
     local x, y, z, reach = Net.num(args.x), Net.num(args.y), Net.num(args.z), Net.num(args.r)
     if not (d and x and y and z and reach) then return end
+    if args.ck == true then
+        -- (0.9.0) souffle « outil » du dragon posé (cokerie, ou un autre mod) : jet court et bas, droit, sans feu au sol
+        if DBL.Fire then DBL.Fire.breath(d, x, y, z, 0.8, { groundFires = false, sweep = 0, cone = 0.6, follow = false }) end
+        return
+    end
     if DBL.Fire then DBL.Fire.breath(d, x, y, z, 1.2, {}) end
     local burned = NC.igniteIds(args.zs)
     DBL.logEvery("breathFx", 2000, string.format("breathFx from dragon #%d: %d own zombie(s) set on fire", d.id, burned))
@@ -447,6 +452,8 @@ function H.dst(args)
         m.fled = args.fl == true
         m.petAt = Net.num(args.pa)
         m.fledUntil = Net.num(args.fu)
+        m.healAt = Net.num(args.ha)         -- (0.9.0) dernier soin qui guérit, dernière fumée (DBL_Crafts.lua)
+        m.calmAt = Net.num(args.ca)
         -- les états calculés par le serveur (relecture 0.5, point 7) : DBL_Needs les lit avant de recomparer
         local sf = type(args.sf) == "table" and args.sf or {}
         m.srv = { hungry = sf.hungry == true, starving = sf.starving == true, hurt = sf.hurt == true,

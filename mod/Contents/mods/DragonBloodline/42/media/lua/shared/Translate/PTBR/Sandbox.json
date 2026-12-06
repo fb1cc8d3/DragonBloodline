@@ -43,5 +43,18 @@
     "Sandbox_DragonBloodline_Mood": "Humor do Seu Dragão",
     "Sandbox_DragonBloodline_Mood_tooltip": "Ativado: o seu dragão pode ficar estressado (zumbis por perto, fome, longa ausência): vem duas vezes mais devagar e, muito nervoso, se recusa a ser montado por um tempo. Carinho, comida e descanso o acalmam. Desativado: ele fica sempre calmo.",
     "Sandbox_DragonBloodline_FeedOthers": "Alimentar o Dragão de Outro Cavaleiro",
-    "Sandbox_DragonBloodline_FeedOthers_tooltip": "Multijogador. Ativado: um jogador pode alimentar o dragão de outro jogador (clique com o botão direito no dragão pousado, Dragão de Outro, Alimentar) e cria o próprio vínculo com ele. Só o cavaleiro dele pode fazer carinho, montar e renomear."
+    "Sandbox_DragonBloodline_FeedOthers_tooltip": "Multijogador. Ativado: um jogador pode alimentar o dragão de outro jogador (clique com o botão direito no dragão pousado, Dragão de Outro, Alimentar) e cria o próprio vínculo com ele. Só o cavaleiro dele pode fazer carinho, montar e renomear.",
+    "Sandbox_DragonBloodline_CokeBreath": "Sopro de Coqueria",
+    "Sandbox_DragonBloodline_CokeBreath_tooltip": "Seu dragão pousado transforma 8 carvões em 4 coques (o rendimento do forno de cúpula do jogo) por uma carga de sopro: menu dele, Fazer Coque. Exige o nível 2 de Adestramento de Dragão (o sopro).",
+    "Sandbox_DragonBloodline_MoltScales": "Escamas de Muda",
+    "Sandbox_DragonBloodline_MoltScales_tooltip": "Um dragão bem cuidado troca de escamas: acariciá-lo (vínculo 40, saúde pela metade ou mais) às vezes dá uma escama da cor da pelagem dele, no máximo uma por dia de jogo (duas com vínculo 80). Também, muito raramente, ao coletar em matas e campos (se houver dragões selvagens) e onde os selvagens descansam.",
+    "Sandbox_DragonBloodline_RestingTraces": "Pousos dos Selvagens",
+    "Sandbox_DragonBloodline_RestingTraces_tooltip": "Um dragão selvagem que pousou um tempo às vezes deixa ossos (crânio de cervo, ossos grandes) e, mais raramente, uma escama de muda onde pousou. Nunca na cidade, nunca dois a menos de 40 quadrados em 3 dias de jogo.",
+    "Sandbox_DragonBloodline_WhistleLure": "O Apito Atrai os Selvagens",
+    "Sandbox_DragonBloodline_WhistleLure_tooltip": "Um sobrevivente que nunca foi apresentado e sopra ao ar livre um apito da Grota atrai um dragão selvagem, que mergulha sobre ele. No máximo uma vez por dia de jogo, nunca se a chance de ataque for 0. Já o Cavaleiro de Dragão chama o próprio dragão.",
+    "Sandbox_DragonBloodline_WhistleLure_option1": "Nunca",
+    "Sandbox_DragonBloodline_WhistleLure_option2": "Só no Modo Solo",
+    "Sandbox_DragonBloodline_WhistleLure_option3": "Sempre",
+    "Sandbox_DragonBloodline_ParachuteJump": "Salto de Paraquedas (Knox Parachute)",
+    "Sandbox_DragonBloodline_ParachuteJump_tooltip": "Com o mod Knox Parachute: um cavaleiro usando um paraquedas dobrado pode saltar do dragão em voo (ao menos 3 andares acima do chão, tecla de ação ou clique direito, Saltar). O velame abre como em qualquer queda; o dragão volta ao ninho."
 }

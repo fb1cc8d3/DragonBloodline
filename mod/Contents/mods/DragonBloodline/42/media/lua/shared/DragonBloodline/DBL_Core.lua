@@ -21,7 +21,7 @@ require "DragonBloodline/DBL_SpriteData"
 DragonBloodline = DragonBloodline or {}
 local DBL = DragonBloodline
 
-DBL.VERSION = "0.8.0"           -- version du mod, envoyée au serveur dans « hello »
+DBL.VERSION = "0.9.0"           -- version du mod, envoyée au serveur dans « hello »
 DBL.TRAIT_ID = "dragonbloodline:dragonrider"
 DBL.MODDATA = "DragonBloodline"
 DBL.NET = "DragonBloodline"     -- nom de « module » de nos messages réseau (le jeu les mélange avec ceux des autres mods)

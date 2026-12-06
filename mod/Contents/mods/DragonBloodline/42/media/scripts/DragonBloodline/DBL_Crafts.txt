@@ -1,0 +1,176 @@
+/*
+    Dragon Bloodline : ce que le dragon fait et ce qu'il laisse (version 0.9.0, « Le souffle qui cuit »).
+    Règles et valeurs : lua/shared/DragonBloodline/DBL_Crafts.lua ; le serveur décide de tout (DBL_Server.lua).
+
+      - DBL_MoltScaleR/N/G/P  Écaille de mue, une par robe (Rouille des collines, Noir de gouffre, Gris de rivière,
+                              Pie calcaire). Votre dragon en perd une quand vous le caressez (lien 40, santé 0,5) ;
+                              aussi à la cueillette (rare, pas la Pie : lua/shared/DragonBloodline/DBL_Forage.lua) et
+                              aux reposoirs des sauvages. Un souvenir, et une matière pour les autres mods (API).
+      - DBL_HollowWhistle     Sifflet du Creux : celui de la famille, donné au Dragonnier avec la Lettre de Mémé
+                              (lua/server/DragonBloodline/DBL_LoreServer.lua) ; d'autres dans les vieilles maisons
+                              (DBL_LoreLoot.lua). Clic droit > « Siffler » (lua/client/DragonBloodline/DBL_Client.lua).
+      - DBL_ClayPoultice      Cataplasme d'argile du Creux : +0,25 de santé à votre dragon.
+      - DBL_LardSalve         Onguent au saindoux : +0,15, trois usages ; la jarre revient vide.
+      - DBL_ChamomileSmoke    Fumée de camomille : humeur -20, nervosité deux fois plus courte.
+    Les trois onguents se donnent depuis le menu du dragon > « Soigner » (DBL_Care.lua).
+
+    Recettes : comme les cataplasmes du jeu (recipes_medical.txt : MixingMortarPestle, mortier gardé), avec des objets
+    du jeu seulement (argile, consoude, plantain, saindoux, camomille séchée, charbon de bois, jarre d'argile, bol).
+    Elles ne s'apprennent pas : tout le monde peut les faire ; elles ne servent qu'aux dragons.
+
+    ICÔNES : style « Marque du Creux » (0.4), trois versions proposées sur une page de choix. En attendant le choix,
+    des icônes du jeu (comme pour les objets de la 0.8) : sifflet d'os, herbes écrasées des cataplasmes, jarre d'argile
+    cuite, camomille séchée, éclat de silex pour les écailles. Icon = X affiche Item_X.png ; les icônes choisies
+    (Item_DBL_*.png) iront dans media/textures. Modèles 3D : ceux du jeu (sifflet d'os, cataplasme, jarre, herbes) ;
+    l'écaille n'a pas de modèle : posée au sol, le jeu montre son icône.
+*/
+module DragonBloodline
+{
+    imports
+    {
+        Base
+    }
+
+    /* ---------------------------------------------------------------- écailles de mue (une par robe) */
+    item DBL_MoltScaleR
+    {
+        DisplayCategory = Material,
+        ItemType = base:normal,
+        Weight = 0.05,
+        Icon = FlintAngular,
+        Tooltip = Tooltip_DBL_MoltScale,
+    }
+    item DBL_MoltScaleN
+    {
+        DisplayCategory = Material,
+        ItemType = base:normal,
+        Weight = 0.05,
+        Icon = FlintAngular,
+        Tooltip = Tooltip_DBL_MoltScale,
+    }
+    item DBL_MoltScaleG
+    {
+        DisplayCategory = Material,
+        ItemType = base:normal,
+        Weight = 0.05,
+        Icon = FlintAngular,
+        Tooltip = Tooltip_DBL_MoltScale,
+    }
+    item DBL_MoltScaleP
+    {
+        DisplayCategory = Material,
+        ItemType = base:normal,
+        Weight = 0.05,
+        Icon = FlintAngular,
+        Tooltip = Tooltip_DBL_MoltScale,
+    }
+
+    /* ---------------------------------------------------------------- sifflet du Creux (modèle du sifflet d'os du jeu) */
+    item DBL_HollowWhistle
+    {
+        DisplayCategory = Memento,
+        ItemType = base:normal,
+        Weight = 0.1,
+        Icon = Whistle_Bone,
+        primaryAnimMask = HoldingTorchRight,
+        secondaryAnimMask = HoldingTorchLeft,
+        StaticModel = Whistle_Bone,
+        WorldStaticModel = Whistle_Bone,
+        Tooltip = Tooltip_DBL_HollowWhistle,
+    }
+
+    /* ---------------------------------------------------------------- onguents du Creux */
+    item DBL_ClayPoultice
+    {
+        DisplayCategory = FirstAid,
+        ItemType = base:normal,
+        Weight = 0.3,
+        Icon = MashedHerbs,
+        WorldStaticModel = Poultice,
+        Tooltip = Tooltip_DBL_ClayPoultice,
+    }
+    /* UseDelta : le flottant le plus proche de 1/3. Avec 0.33, le jeu du joueur voyait un usage de moins que le serveur
+       après chaque soin (ItemStatsPacket : (int)(3 × 0,66) = 1 ; essai en jeu du 2026-12-06, contrôle dans
+       tests/sim_lore.lua). */
+    item DBL_LardSalve
+    {
+        DisplayCategory = FirstAid,
+        ItemType = base:drainable,
+        Weight = 0.5,
+        Icon = ClayJar_Fired,
+        UseDelta = 0.33333334,
+        UseWhileEquipped = false,
+        ReplaceOnDeplete = Base.ClayJar,
+        StaticModel = ClayJar,
+        WorldStaticModel = ClayJar,
+        Tooltip = Tooltip_DBL_LardSalve,
+    }
+    item DBL_ChamomileSmoke
+    {
+        DisplayCategory = FirstAid,
+        ItemType = base:normal,
+        Weight = 0.5,
+        Icon = Chamomile_Dried,
+        WorldStaticModel = MedicinalHerbsLeafBundleDried,
+        Tooltip = Tooltip_DBL_ChamomileSmoke,
+    }
+
+    /* Cataplasme : 1 argile + 3 consoudes (fraîches ou séchées), au mortier. Premiers soins 3. */
+    craftRecipe DBL_MakeClayPoultice
+    {
+        timedAction = MixingMortarPestle,
+        time = 80,
+        Tags = AnySurfaceCraft;Health,
+        category = Medical,
+        SkillRequired = Doctor:3,
+        inputs
+        {
+            item 1 tags[base:mortarpestle] mode:keep,
+            item 1 [Base.Clay],
+            item 3 tags[base:comfrey],
+        }
+        outputs
+        {
+            item 1 DragonBloodline.DBL_ClayPoultice,
+        }
+    }
+
+    /* Onguent : 1 saindoux + 2 consoudes ou plantains, au mortier, dans une jarre d'argile cuite (rendue vide). */
+    craftRecipe DBL_MakeLardSalve
+    {
+        timedAction = MixingMortarPestle,
+        time = 100,
+        Tags = AnySurfaceCraft;Health,
+        category = Medical,
+        inputs
+        {
+            item 1 tags[base:mortarpestle] mode:keep,
+            item 1 [Base.Lard],
+            item 2 tags[base:comfrey;base:plantain],
+            item 1 [Base.ClayJar],
+        }
+        outputs
+        {
+            item 1 DragonBloodline.DBL_LardSalve,
+        }
+    }
+
+    /* Fumée de camomille : 3 camomilles séchées + 1 charbon de bois, préparés dans un bol (gardé). */
+    craftRecipe DBL_MakeChamomileSmoke
+    {
+        timedAction = Making,
+        time = 60,
+        Tags = AnySurfaceCraft;Health,
+        category = Medical,
+        inputs
+        {
+            item 3 [Base.ChamomileDried],
+            item 1 [Base.Charcoal;Base.CharcoalCrafted],
+            item 1 [Base.Bowl;Base.ClayBowl] mode:keep,
+        }
+        outputs
+        {
+            item 1 DragonBloodline.DBL_ChamomileSmoke,
+        }
+    }
+}

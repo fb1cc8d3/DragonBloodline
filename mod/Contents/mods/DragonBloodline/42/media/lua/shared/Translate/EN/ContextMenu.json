@@ -9,5 +9,9 @@
     "ContextMenu_DBL_RenameRobe": "Rename your dragon (%1)",
     "ContextMenu_DBL_Info": "Info",
     "ContextMenu_DBL_Pet": "Pet",
-    "ContextMenu_DBL_Feed": "Feed"
+    "ContextMenu_DBL_Feed": "Feed",
+    "ContextMenu_DBL_Jump": "Jump (parachute)",
+    "ContextMenu_DBL_Whistle": "Whistle",
+    "ContextMenu_DBL_Heal": "Tend",
+    "ContextMenu_DBL_Coke": "Bake coke (%1 charcoal into %2)"
 }

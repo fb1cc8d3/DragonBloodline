@@ -239,7 +239,7 @@ Vérifications faites dans le code du jeu 42.22.2 (classes et fichiers dans [sou
   Dragonnier d'avant la 0.4 la reçoit dans la minute de jeu qui suit sa connexion (`EveryOneMinute`) ; en
   multijoueur, le serveur l'envoie alors à son jeu (`sendAddItemToContainer`, comme `server/ClientCommands.lua`
   du jeu).
-- **Le butin** : 27 entrées ajoutées à 16 listes de `ProceduralDistributions` (`OnPreDistributionMerge`), refaites
+- **Le butin** : 47 entrées ajoutées à 24 listes de `ProceduralDistributions` (27 entrées dans 16 listes en 0.4) (`OnPreDistributionMerge`), refaites
   quand l'option « Objets de l'histoire dans le butin » de la sauvegarde est connue (`OnInitGlobalModData`, puis
   `ItemPickerJava.Parse`), même méthode que le Retro Ray Gun du même auteur. Seul le serveur (ou le solo) tire le
   butin. Chance par meuble : `ItemPickerJava` (`doRollItemInternal`, `getActualSpawnChance`), calculée par
@@ -254,6 +254,69 @@ Vérifications faites dans le code du jeu 42.22.2 (classes et fichiers dans [sou
   mods (`GameLoadingState.loadQuickTipList`, recherche 11) ⏳ vu en jeu.
 - **Le texte au-dessus du cavalier** est écrit chez lui seul, à chaque image (`OnPreUIDraw`,
   `getTextManager():DrawStringCentre`).
+
+### Le souffle qui cuit (0.9)
+
+Valeurs et petites vérifications communes : `DBL_Crafts.lua` (partagé). Le serveur (ou le solo) décide de tout et
+crée ou retire lui-même chaque objet : il le retire de l'inventaire du joueur puis prévient son jeu
+(`sendRemoveItemFromContainer`), ou le crée et l'envoie (`sendAddItemToContainer`, comme la Lettre de Mémé). Le joueur
+n'envoie qu'un numéro de dragon ou d'objet ; le serveur choisit les charbons, vérifie l'objet et la distance.
+
+- **Souffle de cokerie** : 8 charbons de bois (`Base.Charcoal` ou `Base.CharcoalCrafted`, sacs compris) donnent
+  4 `Base.Coke`, le rendement du four à dôme du jeu (`MakeCoke`, `entity_dome_kiln_craftRecipe.txt`). C'est un
+  souffle « outil » (`toolBreath`, aussi utilisé par `API.useBreath`) : votre dragon posé, vous à pied à côté, palier 2
+  de la compétence, pas affamé, une charge. Il coûte la charge, 5 % d'endurance et la faim d'un souffle, et donne
+  +2 XP. Le jet est court et bas devant la gueule, sans feu au sol (`breathFx` avec `ck`), relayé aux joueurs proches.
+  Au plus une cuisson toutes les 2,5 s par joueur.
+- **Écaille de mue** : à chaque caresse acceptée par le serveur (`H.pet`), `Crafts.moltDue` : lien 40, santé 0,5,
+  1 chance sur 5 (`ZombRand` du serveur), une par 24 heures de jeu (12 avec un lien de 80). Une écaille par robe
+  (`DBL_MoltScaleR/N/G/P`) ; la Pie calcaire n'est jamais à la cueillette.
+- **Cueillette** (`DBL_Forage.lua`) : le jeu prépare ses tables de cueillette au chargement de la carte et prévient
+  les mods juste avant d'y mettre les objets (événement `preAddItemDefs`, `forageSystem.lua`). Le mod y ajoute trois
+  définitions (`forageSystem.addForageDef`) dans la catégorie « Artifacts », chance 1 comme la pièce d'or du jeu
+  (`Foraging/Categories/Artifacts.lua`), dans les zones de bois et de champs seulement. Rien si l'option *Écailles de
+  mue* est décochée ou s'il n'y a aucun dragon sauvage. En multijoueur, le serveur donne l'objet ramassé
+  (`forageServer.onPickup`) ⏳ vu en jeu.
+- **Onguents du Creux** (`DBL_Crafts.txt`) : trois recettes `craftRecipe` faites comme les cataplasmes du jeu
+  (`recipes_medical.txt` : action `MixingMortarPestle`, mortier gardé), avec des objets du jeu seulement. Elles ne
+  s'apprennent pas. *Soigner* (`H.heal`) : un soin qui guérit toutes les 2 heures de jeu, une fumée par heure ; lien
+  +1, XP +1 sur son propre dragon. L'onguent au saindoux a 3 usages (`base:drainable`, `UseDelta = 0.33333334`) : le serveur
+  en retire un avec `UseAndSync`, qui prévient le jeu du joueur (comme `ISBuildUtil.lua`), et le jeu remplace l'objet
+  vide par sa jarre (`ReplaceOnDeplete = Base.ClayJar`). Pourquoi 0.33333334 : `UseAndSync` envoie aussi un paquet
+  ItemStats, qui porte `usages × UseDelta` en flottant 32 bits ; le jeu du joueur refait
+  `usages = (int)(getMaxUses() × valeur)`, avec `getMaxUses() = floor(1 / UseDelta)` (`ItemStatsPacket.applyItemStats`,
+  `DrainableComboItem`, lus avec `jdis.py`). Avec 0.33 : 3 × 0,66 = 1,98 → 1, le joueur voyait un usage de moins
+  que le serveur (vu sur serveur dédié le 2026-12-06). Avec le flottant le plus proche de 1/3, le calcul tombe juste
+  (vérifié en jeu : 3 → 2 → 1 → jarre, des deux côtés). `tests/sim_lore.lua` refait ce calcul pour chaque objet à
+  usages du mod.
+- **Sifflet du Creux** : le modèle du sifflet d'os du jeu (`Whistle_Bone`). Le Dragonnier reçoit celui de sa famille
+  avec la Lettre de Mémé (`DBL_LoreServer.lua`) ; un Dragonnier d'avant la 0.9 le reçoit dans la minute de jeu qui
+  suit sa connexion, une seule fois, comme la lettre. Les autres sifflets sont du butin (4 listes). *Siffler* (`H.whistle`) : un
+  Dragonnier appelle son dragon (la même commande que la touche d'appel). Un survivant jamais présenté fait entendre
+  le sifflet autour de lui ; si l'option *Le sifflet attire les sauvages* le permet (par défaut : en solo seulement),
+  qu'il est dehors et que la chance d'attaque n'est pas 0, un sauvage libre vient piquer sur lui (`Sim.lure`), une
+  fois par jour de jeu et par compte.
+- **Saut en parachute** (`H.jump`) : Knox Parachute actif (`getActivatedMods`, même fonction que pour Knox Visitor)
+  et un parachute plié porté (`KnoxParachute.Parachute`, `getWornItems`). Le serveur recalcule la hauteur sous la selle
+  (3 étages au moins), libère la selle (`riderLost` : le dragon repart, ou se pose doucement s'il porte un passager) ;
+  le jeu du cavalier le laisse tomber et Knox Parachute ouvre la voile comme pour toute chute (vu en jeu en solo, sur
+  serveur dédié et en partie hébergée).
+- **Reposoirs** (`Server.leaveTrace`) : un sauvage qui s'est posé et repart calmement laisse, 1 fois sur 3, 1 ou 2 os
+  (crâne de cerf, os de grosse bête, crâne de vache) et, 1 fois sur 4, une écaille de sa robe, posés au sol par le
+  serveur (`IsoGridSquare.AddWorldInventoryItem`, qui les envoie lui-même aux joueurs). Jamais au-dessus du sol, jamais
+  en ville (zones `TownZone` et `TrailerPark` de la carte, `getWorld():getMetaGrid():getZonesAt`), jamais deux traces
+  à moins de 40 cases en 3 jours (12 traces gardées en mémoire).
+- **Tertre** (`Server.noteGrave`, `Server.checkGraves`) : à la mort d'un dragon (option *Le dragon peut mourir*), le
+  serveur note son tombeau dans les données de la partie. Toutes les 5 s, là où la carte est chargée, il cherche à
+  moins de 3 cases le sprite du cairn de pierres du jeu (`location_community_cemetary_01_30`,
+  `entity_stone_cairn.txt`). Trouvé dans les 30 jours : le dragon suivant commence au lien 40 au lieu de 30.
+- **API pour les autres mods** (`DBL_API.lua`) : signal « après un souffle », filtre des vrais feux, copie du dragon,
+  souffle « outil », don d'objets. Détail et exemple : [developper.md](developper.md#lapi-pour-les-autres-mods-09).
+
+Vérifié par les bancs hors jeu (scénario 14 du banc solo, scénario « v » du banc multijoueur) et par 41 mutations ;
+vu en jeu le 2026-12-06 en solo, sur serveur dédié et en partie hébergée ([essais.md](essais.md)). Pas encore vus ⏳ :
+les onguents fabriqués depuis le menu de fabrication, une écaille trouvée en cueillette, l'API utilisée par un autre
+mod.
 
 ### Le dragon, le vol, le feu (0.1 à 0.3)
 
@@ -411,16 +474,20 @@ Vérifications faites dans le code du jeu 42.22.2 (classes et fichiers dans [sou
   serait simplement ignorée (`IsoGameCharacter$XP.load` saute une compétence inconnue). Ne pas sauvegarder en plein
   vol avant de le retirer (le personnage retomberait ⏳ non essayé). Faire une copie de la sauvegarde avant.
 - **Ce que le mod change dans le jeu de base** : aucun fichier du jeu remplacé. Il ajoute 3 nœuds d'animation
-  (actifs seulement en selle), 6 sons, 66 objets (59 techniques, cachés, + 7 de l'histoire), 413 scripts de modèle (59 images × 4 robes,
-  plus 59 par forme), un métier, un trait,
-  une compétence, une entrée de la table `SkillBook`, des objets dans 16 listes de butin et 4 conseils de
-  chargement. Une seule fonction du jeu est enveloppée : `ISReadABook.displayPrintMedia`, pour les imprimés du mod
+  (actifs seulement en selle), 6 sons, 80 objets (59 techniques, cachés, + 21 : papiers, Manuels, sifflet, écailles,
+  onguents), 3 recettes, 413 scripts de modèle (59 images × 4 robes, plus 59 par forme), un métier, un trait,
+  une compétence, une entrée de la table `SkillBook`, des objets dans 24 listes de butin, 3 définitions de cueillette
+  et 4 conseils de chargement. Une seule fonction du jeu est enveloppée : `ISReadABook.displayPrintMedia`, pour les imprimés du mod
   seulement (les autres passent par la fonction d'origine).
 - **Mods en conflit connus** : aucun connu. Testé (v0.1.0) avec Retro Ray Gun et Plasma Saber chargés. Le
   journal du jeu écrit « mod "DragonBloodline" overrides media/registries.lua » quand un autre mod (comme
   Retro Ray Gun) a aussi ce fichier : ce n'est pas un conflit, le jeu exécute le `registries.lua` de chaque
   mod séparément (`ModRegistries.init`, 42.22.2). Un autre mod qui remplacerait lui aussi
   `ISReadABook.displayPrintMedia` ⏳ non essayé.
+- **Knox Parachute** (même auteur, 0.9) : sauter de son dragon en vol avec un parachute plié. Rien n'est changé dans
+  Knox Parachute : Dragon Bloodline lit seulement s'il est actif et si le joueur porte son parachute.
+- **Les autres mods** peuvent se servir du feu d'un dragon par `DragonBloodline.API` (0.9,
+  [developper.md](developper.md#lapi-pour-les-autres-mods-09)).
 
 ## Limites connues
 
@@ -467,9 +534,16 @@ Les problèmes qu'un joueur peut rencontrer sont résumés dans la section « Li
   0.6.0 avec le maillage allégé, 64 Mo en 0.5.3, 18 Mo en 0.4.2) : les trois formes ajoutent 3 × 59 maillages
   (60 Mo) et 3 × 72 images 2D (6 Mo).
 - Seuls les zombies collés à votre dragon posé, les feux sous lui et la famine le blessent (pas les armes des joueurs) ;
-  il ne meurt que si l'option « Le dragon peut mourir » est cochée. Pas de soin par objet (bandage) : seulement le
-  repos.
+  il ne meurt que si l'option « Le dragon peut mourir » est cochée. Soins : le repos, et depuis la 0.9 les trois
+  onguents du Creux (pas les bandages du jeu).
 - Le dragon ne marche jamais au sol : l'animation de marche n'est plus livrée depuis la 0.6 (elle n'était jamais jouée).
+- **0.9 en jeu** : essayée le 2026-12-06 en solo, sur serveur dédié et en partie hébergée (voir
+  [essais.md](essais.md)). Pas encore vus ⏳ : les onguents fabriqués depuis le menu de fabrication, une écaille
+  trouvée en cueillette, l'API utilisée par un autre mod ; les icônes des nouveaux objets attendent le choix de
+  l'auteur (icônes du jeu en attendant : sifflet d'os, herbes écrasées, jarre d'argile cuite, camomille séchée, éclat
+  de silex pour les écailles).
+- La Pie calcaire ne laisse jamais d'écaille à la cueillette (seulement à son propre dragon ou au reposoir d'un sauvage
+  de cette robe).
 
 Limites des soins (0.5) :
 

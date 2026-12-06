@@ -9,5 +9,9 @@
     "ContextMenu_DBL_RenameRobe": "Renomear Seu Dragão (%1)",
     "ContextMenu_DBL_Info": "Informações",
     "ContextMenu_DBL_Pet": "Acariciar",
-    "ContextMenu_DBL_Feed": "Alimentar"
+    "ContextMenu_DBL_Feed": "Alimentar",
+    "ContextMenu_DBL_Jump": "Saltar (Paraquedas)",
+    "ContextMenu_DBL_Whistle": "Assobiar",
+    "ContextMenu_DBL_Heal": "Tratar",
+    "ContextMenu_DBL_Coke": "Fazer Coque (%1 carvões viram %2)"
 }

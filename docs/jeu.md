@@ -2,7 +2,7 @@
 
 Ce document reprend, en détail, tout ce que le [README](../README.fr.md) résume : le métier, votre dragon, ses
 robes, l'endurance et le souffle, les soins, la compétence, les menus, les touches et toutes les options. Les
-valeurs sont celles des réglages par défaut, lues dans le code du mod (version 0.7.2). Ce qui n'a pas encore été vu
+valeurs sont celles des réglages par défaut, lues dans le code du mod (version 0.7.2 ; le souffle qui cuit : version 0.9.0). Ce qui n'a pas encore été vu
 en jeu est marqué ⏳ ; la liste complète des essais est dans [essais.md](essais.md).
 
 Les phrases entre « » sont les textes affichés par le jeu, recopiés tels quels (le mod tutoie le joueur en jeu).
@@ -13,6 +13,7 @@ Les phrases entre « » sont les textes affichés par le jeu, recopiés tels que
 - [Devenir Dragonnier](#devenir-dragonnier)
 - [Votre dragon](#votre-dragon)
 - [Prendre soin de votre dragon (0.5)](#prendre-soin-de-votre-dragon-05)
+- [Le souffle qui cuit (0.9)](#le-souffle-qui-cuit-09)
 - [La compétence « Dressage de dragon »](#la-compétence--dressage-de-dragon-)
 - [Dans le jeu, pas à pas](#dans-le-jeu-pas-à-pas)
 - [Questions fréquentes](#questions-fréquentes)
@@ -241,13 +242,15 @@ Clic droit près de votre dragon (à 12 cases au plus, posé ou en train d'arriv
 | Entrée | Ce qu'elle fait | Grisée si (raison dans l'info-bulle) |
 |---|---|---|
 | Info | ouvre la **fiche du dragon** | à pied, à plus de 5 cases de votre dragon (0.6) |
-| Caresser | une action d'environ 3 s : lien +2, humeur −10, +2 XP de Dressage ; une fois par heure de jeu | il vole (« Ton dragon doit être posé »), vous êtes à plus de 3 cases, déjà caressé (« reviens dans une heure ») |
+| Caresser | une action d'environ 3 s : lien +2, humeur −10, +2 XP de Dressage ; une fois par heure de jeu ; parfois une écaille de mue (0.9) | il vole (« Ton dragon doit être posé »), vous êtes à plus de 3 cases, déjà caressé (« reviens dans une heure ») |
 | Nourrir > *les viandes de votre inventaire* | une action d'environ 3 s : le serveur retire la viande ; faim − sa valeur ; lien, humeur et XP au prorata (gain plein pour 0,1 de faim : lien +3, humeur −5, +2 XP) ; un repas toutes les 2,5 s au plus (« Laisse-le avaler ! ») | il vole, trop loin, pas de viande (crue ou cuite, pas pourrie), il n'a pas faim (moins de 5 %) |
+| Soigner > *les onguents du Creux de votre inventaire* (0.9) | une action d'environ 3 s : cataplasme +0,25 de santé, onguent au saindoux +0,15 (un usage sur trois), fumée de camomille humeur −20 ; lien +1, +1 XP | il vole, trop loin, aucun onguent (« Aucun onguent du Creux sur toi »), pas blessé (« Ton dragon n'est pas blessé »), déjà calme (« Ton dragon est déjà calme »), trop tôt (« Trop tôt : laisse agir le dernier soin ») |
+| Faire cuire du coke (8 charbons pour 4) (0.9) | une action d'environ 3 s : 8 charbons de bois de votre inventaire deviennent 4 cokes ; une charge de souffle | il vole, trop loin, moins de 8 charbons (« Il te faut 8 charbons de bois »), avant le niveau 2, affamé ; absente si l'option *Souffle de cokerie* est décochée |
 | Renommer ton dragon (*robe*) | comme en 0.4 (voir [Votre dragon](#votre-dragon)) | il vole ; vous êtes à plus de 8 cases (« Approche-toi du dragon » : au-delà, le serveur refuserait le nom) |
 
 **Le dragon d'un autre** (option « Nourrir le dragon d'un autre », multijoueur, décochée par défaut) : clic droit
 près du dragon posé d'un autre dragonnier > *Dragon d'un autre (sa robe)* > **Info** (seulement sa robe et sa
-forme : ses besoins ne vont qu'à son dragonnier) et **Nourrir**. Vous gagnez votre propre lien avec lui (en partant
+forme : ses besoins ne vont qu'à son dragonnier), **Nourrir** et **Soigner** (0.9). Vous gagnez votre propre lien avec lui (en partant
 de 0), sans XP de Dressage ; seul son dragonnier peut le caresser, le monter et le renommer.
 
 **Quelles viandes** : tout objet du jeu de type viande (`FoodType` Meat, Beef, Poultry, Game, Venison, Sausage,
@@ -305,7 +308,9 @@ fenêtre des clapiers) :
 ### Options des soins
 
 « Faim de ton dragon », « Blessures de ton dragon », « Lien avec ton dragon » (0 à 10, défaut 1), « Le dragon peut
-mourir » (non), « Humeur de ton dragon » (oui), « Nourrir le dragon d'un autre » (non) : détail dans
+mourir » (non), « Humeur de ton dragon » (oui), « Nourrir le dragon d'un autre » (non) ; depuis la 0.9, « Souffle de
+cokerie », « Écailles de mue », « Reposoirs des sauvages », « Le sifflet attire les sauvages » et « Saut en
+parachute (Knox Parachute) » : détail dans
 [Options de partie](#options-de-partie-page--lignée-du-dragon-). La fiche et les moodles n'ont pas d'option : ils
 suivent la « Taille des moodles » et la police du jeu.
 
@@ -313,6 +318,80 @@ Le fonctionnement technique de la fiche, des moodles et des soins est dans
 [technique.md](technique.md#fiche-moodles-soins-05) ; leurs limites dans
 [technique.md](technique.md#limites-connues) ; le code du jeu lu pour eux dans
 [sources.md](sources.md#code-du-jeu-lu-pour-les-soins-05).
+
+## Le souffle qui cuit (0.9)
+
+Le feu de votre dragon sert aussi d'outil, comme pour les familles du Creux. Rien de tout cela ne vient en ville :
+ce sont des gestes de ferme et de bois.
+
+### Le coke
+
+À pied, près de votre dragon posé, clic droit > *son nom* > **Faire cuire du coke (8 charbons pour 4)**. Huit
+charbons de bois de votre inventaire (sacs compris) deviennent quatre cokes,
+le rendement du four à dôme du jeu. Il faut le niveau 2 du Dressage (le souffle) et un dragon pas affamé. Une cuisson
+coûte une charge de souffle, 5 % d'endurance et la faim d'un souffle, et donne +2 XP de Dressage. Le jet est court et
+bas, devant la gueule : il n'allume rien. « Ton dragon cuit le charbon : 4 cokes ».
+
+### Les écailles de mue
+
+Une écaille par robe : *Écaille de mue (Rouille des collines)*, *(Noir de gouffre)*, *(Gris de rivière)*, *(Pie
+calcaire)*, « Grande comme une main, dure comme de la corne, chaude au soleil ». Un souvenir, et une matière pour les
+autres mods.
+
+| Où | Quand |
+|---|---|
+| votre dragon | quand vous le caressez, s'il a un lien d'au moins 40 et au moins la moitié de sa santé : 1 fois sur 5, une par jour de jeu au plus (deux avec un lien de 80). « Ton dragon gronde doucement. Une écaille de mue tombe » |
+| la cueillette | très rarement, dans les bois et les champs (catégorie des objets anciens, comme la pièce d'or du jeu), jamais en ville ; pas la Pie calcaire ; seulement s'il y a des dragons sauvages |
+| les reposoirs des sauvages | voir plus bas |
+
+### Les onguents du Creux
+
+Trois recettes, que tout le monde peut faire sans les apprendre (menu d'artisanat du jeu, catégorie Médical). Elles
+ne servent qu'aux dragons.
+
+| Recette | Ingrédients | Effet |
+|---|---|---|
+| Préparer un cataplasme d'argile du Creux (Premiers soins 3) | mortier et pilon (gardés), 1 argile, 3 consoudes fraîches ou séchées | +0,25 de santé |
+| Préparer un onguent au saindoux | mortier et pilon (gardés), 1 saindoux, 2 consoudes ou plantains, 1 jarre d'argile cuite | +0,15 de santé, trois fois ; la jarre revient vide |
+| Préparer une fumée de camomille | 3 camomilles séchées, 1 charbon de bois, un bol (gardé) | humeur −20, nervosité deux fois plus courte |
+
+Donnez-les par clic droit > *son nom* > **Soigner** : 2 heures de jeu entre deux soins qui guérissent, 1 heure entre
+deux fumées. Chaque soin donne +1 de lien et +1 XP de Dressage (sur votre propre dragon), et un soin qui guérit le
+calme un peu. « Tu panses ses plaies. Il se laisse faire » ; « La fumée de camomille le calme ».
+
+### Le sifflet du Creux
+
+Un petit sifflet d'os à deux trous, une encoche par génération. Le Dragonnier reçoit celui de sa famille avec la
+Lettre de Mémé ; un Dragonnier d'avant la 0.9 le reçoit dans la minute qui suit sa connexion. D'autres dorment dans
+les vieilles maisons ([ou-trouver.md](ou-trouver.md)).
+
+Clic droit sur le sifflet > **Siffler** :
+
+- **Dragonnier** : appelle votre dragon, comme la touche d'appel (dehors seulement).
+- **Survivant jamais présenté** : le sifflet s'entend autour de vous. Si l'option *Le sifflet attire les sauvages* le
+  permet (par défaut : en solo seulement), que vous êtes dehors et que la chance d'attaque n'est pas 0, un dragon
+  sauvage vient piquer sur vous, une fois par jour de jeu au plus. Sinon : « Rien ne répond ».
+
+### Le saut en parachute (avec Knox Parachute)
+
+Avec le mod Knox Parachute du même auteur et un parachute plié sur le dos, la touche d'appel en vol (ou clic droit >
+**Sauter (parachute)**, à la place de *Descendre du dragon*) vous fait sauter, à 3 étages au moins au-dessus du sol
+(« Trop bas pour sauter : monte encore »). « Tu sautes ! » : la voile s'ouvre comme pour toute chute avec Knox
+Parachute, et votre dragon rentre à son nid (s'il porte un passager, il se pose d'abord doucement). Sans parachute,
+ou sans le mod, rien ne change : « Pose-toi d'abord (descends jusqu'au sol) ».
+
+### Les reposoirs des sauvages
+
+Un dragon sauvage qui s'est posé et repart calmement laisse, une fois sur trois, un ou deux os (crâne de cerf, gros
+os, crâne de vache) là où il s'est posé, et une fois sur quatre de plus, une écaille de sa robe. Jamais en ville ni
+dans un parc de mobile homes, jamais deux à moins de 40 cases en 3 jours de jeu.
+
+### Le tertre
+
+Avec l'option *Le dragon peut mourir* : quand votre dragon meurt, « Six pierres en tertre, là où il est tombé : le
+Creux s'en souviendra ». Dressez le cairn de pierres du jeu à moins de 3 cases de là où il est tombé, dans les 30 jours
+de jeu : « Le tertre est dressé. Le prochain dragon du Creux le saura ». Le dragon suivant commence au lien 40 au lieu
+de 30.
 
 ## La compétence « Dressage de dragon »
 
@@ -386,8 +465,8 @@ d'après le code ⏳ à confirmer en jeu) ; enflammer des zombies et lire les Ma
    (refusé en l'air : « Pose-toi d'abord (descends jusqu'au sol) »). Votre dragon attend encore 7 min 30, puis
    rentre à son nid.
 7. **Renommer** : à pied, près de votre dragon posé, clic droit > *son nom* > *Renommer ton dragon*.
-8. **S'occuper de lui** (0.5) : à pied, à 3 cases au plus de votre dragon posé, clic droit > *son nom* > *Caresser*
-   ou *Nourrir* > une viande de votre inventaire ; *Info* ouvre sa fiche ; en vol, ses moodles s'affichent à côté
+8. **S'occuper de lui** (0.5) : à pied, à 3 cases au plus de votre dragon posé, clic droit > *son nom* > *Caresser*,
+   *Nourrir* > une viande de votre inventaire, *Soigner* > un onguent du Creux ou *Faire cuire du coke* (0.9) ; *Info* ouvre sa fiche ; en vol, ses moodles s'affichent à côté
    des vôtres quand quelque chose ne va pas (voir [Prendre soin de votre dragon](#prendre-soin-de-votre-dragon-05)).
 
 Un personnage **sans le métier** voit passer les dragons sauvages, et doit courir se mettre à l'abri quand l'un
@@ -403,8 +482,10 @@ d'eux pique sur lui. En multijoueur, il peut aussi **monter derrière un Dragonn
 |---|---|---|
 | Appeler un dragon | Dragonnier, votre dragon n'est pas posé à moins de 6 cases | pas dehors ou en véhicule (« Sors dehors pour appeler un dragon ») |
 | Monter sur le dragon | un dragon posé à moins de 6 cases (le vôtre d'abord) | pas Dragonnier, pas votre dragon, dragon sauvage, en véhicule, à plus de 4,5 cases, à un autre étage ou dragon trop nerveux (raison dans l'info-bulle) |
-| *Nom de votre dragon* > Info, Caresser, Nourrir, Renommer ton dragon (Rouille des collines), avec sa robe (0.5) | votre dragon à moins de 12 cases, pas au nid | voir [Le menu](#le-menu) |
+| *Nom de votre dragon* > Info, Caresser, Nourrir, Soigner, Faire cuire du coke (8 charbons pour 4), Renommer ton dragon (Rouille des collines), avec sa robe (0.5, 0.9) | votre dragon à moins de 12 cases, pas au nid | voir [Le menu](#le-menu) |
 | Descendre du dragon | monté | en l'air |
+| Sauter (parachute) (0.9, à la place de Descendre du dragon) | monté, en l'air, Knox Parachute actif et un parachute plié sur le dos | à moins de 3 étages du sol |
+| Siffler (0.9, clic droit sur le Sifflet du Creux) | le sifflet dans l'inventaire | Dragonnier pas dehors |
 | Info (0.5) | monté | — |
 | Souffle de feu | monté | — (avant le niveau 2, sans charge ou trop tôt : refusé avec un message) |
 | Monter derrière le dragonnier | multijoueur, un dragon posé avec un Dragonnier en selle, à moins de 6 cases | en l'air, siège pris, en véhicule, à plus de 4,5 cases ou à un autre étage, Dragonnier sous le niveau 4 (« Ce dragonnier ne sait pas encore emmener un passager (Dressage de dragon 4) »), lien du dragon sous 60 (« Ce dragon n'accepte pas encore de passager (lien 60 avec son dragonnier) ») |
@@ -448,9 +529,14 @@ le mode debug ; une partie d'avant la 0.4 prend la valeur par défaut des nouvel
 | **Faim de ton dragon** (0.5) | 1 | 0 à 10 | multiplie la vitesse à laquelle votre dragon a faim (le temps, le vol, le souffle) ; 0 = jamais faim. Au nid, il chasse un peu seul (sa faim n'y dépasse pas 0,5) ; en multijoueur, ses besoins ne bougent pas quand son dragonnier n'est pas connecté |
 | **Blessures de ton dragon** (0.5) | 1 | 0 à 10 | multiplie ce qui le blesse (zombies collés à lui posé, en temps réel ; feux sous lui ; famine) ; 0 = invulnérable |
 | **Lien avec ton dragon** (0.5) | 1 | 0 à 10 | multiplie la vitesse à laquelle le lien monte et baisse ; 0 = le lien ne bouge plus |
-| **Le dragon peut mourir** (0.5) | non | — | cochée : à 0 de santé il meurt (votre prochain appel en fait venir un nouveau, lien 30) ; décochée : il s'enfuit à son nid pour 12 heures de jeu |
+| **Le dragon peut mourir** (0.5) | non | — | cochée : à 0 de santé il meurt (votre prochain appel en fait venir un nouveau, lien 30 ; 40 avec un tertre, 0.9) ; décochée : il s'enfuit à son nid pour 12 heures de jeu |
 | **Humeur de ton dragon** (0.5) | oui | — | décochée : il reste toujours calme (jamais plus lent à l'appel, jamais trop nerveux pour être monté) |
-| **Nourrir le dragon d'un autre** (0.5) | non | — | multijoueur ; cochée : clic droit sur le dragon posé d'un autre > *Dragon d'un autre* > *Nourrir* (ou *Info* : sa robe et sa forme) ; on gagne son propre lien avec lui ; seul son dragonnier peut le caresser, le monter et le renommer |
+| **Nourrir le dragon d'un autre** (0.5) | non | — | multijoueur ; cochée : clic droit sur le dragon posé d'un autre > *Dragon d'un autre* > *Nourrir*, *Soigner* (0.9) (ou *Info* : sa robe et sa forme) ; on gagne son propre lien avec lui ; seul son dragonnier peut le caresser, le monter et le renommer |
+| **Souffle de cokerie** (0.9) | oui | — | votre dragon posé cuit 8 charbons de bois en 4 cokes pour une charge de souffle (niveau 2) ; décochée : l'entrée du menu disparaît |
+| **Écailles de mue** (0.9) | oui | — | écailles à la caresse, à la cueillette (s'il y a des dragons sauvages) et aux reposoirs ; décochée : aucune |
+| **Reposoirs des sauvages** (0.9) | oui | — | un sauvage qui s'est posé laisse parfois des os et une écaille ; jamais en ville, jamais deux à moins de 40 cases en 3 jours |
+| **Le sifflet attire les sauvages** (0.9) | En solo seulement | Jamais, En solo seulement, Toujours | un survivant jamais présenté qui siffle dehors fait piquer un sauvage sur lui, une fois par jour de jeu au plus, jamais si la chance d'attaque est 0 ; un Dragonnier appelle toujours son propre dragon |
+| **Saut en parachute (Knox Parachute)** (0.9) | oui | — | avec le mod Knox Parachute, sauter de son dragon en vol avec un parachute plié (3 étages au moins) |
 
 ### Options du jeu
 

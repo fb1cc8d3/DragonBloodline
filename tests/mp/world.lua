@@ -55,6 +55,11 @@ function Props.m:has(f) return self._sq._flags[f] == true end
 
 -- objets : données de mod, case
 function IsoObject.m:getSquare() return self._square end
+-- (0.9.0) sprite d'un objet (IsoObject.getSprite → IsoSprite.getName ; nil pour un objet sans sprite) : le tertre se
+-- reconnaît au sprite du cairn du jeu
+local IsoSprite = Strict.class("IsoSprite")
+function IsoSprite.m:getName() return self._name end
+function IsoObject.m:getSprite() return self._sprite and IsoSprite.new({ _proc = self._proc, _name = self._sprite }) or nil end
 function IsoObject.m:getModData() self._md = self._md or {}; return self._md end
 function IsoObject.m:hasModData()
     if not self._md then return false end
@@ -180,6 +185,18 @@ function Square.m:getProperties() return Props.new({ _proc = self._proc, _sq = s
 function Square.m:getObjects() return W.list(self._proc, self._objs) end
 function Square.m:getModData() self._md = self._md or {}; return self._md end
 -- ajout local (aucun réseau, R3 §5.1)
+-- (0.9.0) objet posé au sol (IsoGridSquare.AddWorldInventoryItem) : seulement par le serveur, qui l'envoie lui-même aux
+-- joueurs (transmitCompleteItemToClients) ; noté dans H.worldItems
+function Square.m:AddWorldInventoryItem(ft, xo, yo, zo)
+    if type(ft) ~= "string" or not ft:find(".", 1, true) or type(xo) ~= "number" or type(yo) ~= "number" or type(zo) ~= "number" then
+        error("AddWorldInventoryItem(nom complet, x, y, z)", 2)
+    end
+    if not self._proc.isServer then error("AddWorldInventoryItem chez un joueur : les autres ne verraient pas l'objet", 2) end
+    local H = self._proc.H
+    H.worldItems = H.worldItems or {}
+    table.insert(H.worldItems, { t = H.now, ft = ft, x = self._x, y = self._y, z = self._z })
+    return IsoObject.new({ _proc = self._proc, _square = self })
+end
 function Square.m:AddTileObject(o)
     assert(Strict.isGameObject(o) and o._proc == self._proc, "AddTileObject : objet d'un autre processus ou pas un objet du jeu")
     table.insert(self._objs, o)

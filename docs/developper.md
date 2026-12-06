@@ -19,7 +19,7 @@ compétence `DBL_DragonHandling` · Workshop ID : pas encore publié. Objets de 
 | `.../media/registries.lua` | déclare le trait et le métier |
 | `.../media/perks.txt` | la compétence « Dressage de dragon » (0.4) |
 | `.../media/sandbox-options.txt` | les options de partie |
-| `.../media/scripts/DragonBloodline/` | le trait (`DBL_Traits.txt`), le métier (`DBL_Professions.txt`), les objets de l'histoire (`DBL_Lore.txt`), les sons, les modèles 3D (`DBL_Models3D.txt` : un par image et par robe, 236 ; `DBL_Models3D_<forme>.txt` : les 59 de chaque forme, 0.4.3) et un objet technique par image du dragon (`DBL_Frames.txt`) |
+| `.../media/scripts/DragonBloodline/` | le trait (`DBL_Traits.txt`), le métier (`DBL_Professions.txt`), les objets de l'histoire (`DBL_Lore.txt`), les écailles, le sifflet, les onguents et leurs 3 recettes (`DBL_Crafts.txt`, 0.9), les sons, les modèles 3D (`DBL_Models3D.txt` : un par image et par robe, 236 ; `DBL_Models3D_<forme>.txt` : les 59 de chaque forme, 0.4.3) et un objet technique par image du dragon (`DBL_Frames.txt`) |
 | `.../media/textures/` | icônes du métier (`profession_dbl_dragonnier.png`) et des objets de l'histoire (`Item_DBL_*.png`) ; textures du dragon (`DragonBloodline/DBL_Dragon.png` pour la Rouille, `DBL_Dragon_N.png`, `_G`, `_P` pour les autres robes ; `DragonBloodline/<forme>/` : images 2D de secours de chaque forme) et du feu |
 | `.../media/models_X/DragonBloodline/` | les 59 images du dragon en 3D (`.glb` immobiles, maillage complet) ; `massif/`, `elance/`, `belier/` : les 59 de chaque forme (0.4.3) |
 | `.../media/AnimSets/player/sitonground*/DBL_Ride*.xml` | la pose du cavalier |
@@ -29,13 +29,16 @@ compétence `DBL_DragonHandling` · Workshop ID : pas encore publié. Objets de 
 | `.../media/lua/shared/DragonBloodline/DBL_Needs.lua` | les besoins du dragon du joueur (0.5) : lien, faim, santé, humeur, leurs valeurs, effets, viandes |
 | `.../media/lua/shared/DragonBloodline/DBL_Robes.lua` | les robes (0.4.2) : chances, caractéristiques, tirage, option, et la forme de chaque robe (images 3D, points, échelle) |
 | `.../media/lua/shared/DragonBloodline/DBL_Lore.lua` | l'histoire : objets à lire, nom du dragon dans la lettre, compétence des livres (0.4) |
+| `.../media/lua/shared/DragonBloodline/DBL_Crafts.lua` | le souffle qui cuit (0.9) : valeurs et petites vérifications communes de la cokerie, de la mue, des onguents, du sifflet, du saut, des reposoirs et du tertre |
+| `.../media/lua/shared/DragonBloodline/DBL_API.lua` | l'API pour les autres mods (0.9, plus bas) ; ses fonctions du serveur sont remplies par `DBL_Server.lua` |
+| `.../media/lua/shared/DragonBloodline/DBL_Forage.lua` | l'écaille de mue à la cueillette (0.9 ; événement du jeu `preAddItemDefs`) |
 | `.../media/lua/shared/DragonBloodline/DBL_ModelData.lua` | animations du dragon 3D, selle et gueule de chaque image, suffixes des modèles de chaque robe (généré) |
 | `.../media/lua/shared/DragonBloodline/DBL_SpriteData.lua` | taille et ancrage des images 2D de secours (généré) |
 | `.../media/lua/shared/DragonBloodline/DBL_ModelData_<forme>.lua`, `DBL_SpriteData_<forme>.lua` | les formes (0.4.3) : animations, selle, gueule et passager de chaque image, suffixes des modèles ; images 2D (générés par `docs/outils/formes_dragon.py`) |
 | `.../media/lua/shared/DragonBloodline/DBL_Net.lua` | messages entre joueurs et serveur (et appel direct en solo), comptes |
 | `.../media/lua/shared/DragonBloodline/DBL_Sim.lua` | vie des dragons : passages, attaques, appel, atterrissage, nid (sur le serveur, ou en solo) |
 | `.../media/lua/server/DragonBloodline/DBL_Server.lua` | le serveur : simulation, vérification des demandes, sièges, blessures, vrais incendies ; 0.4 : dragon du joueur, XP, paliers, endurance, charges, nom |
-| `.../media/lua/server/DragonBloodline/DBL_LoreServer.lua` | la Lettre de Mémé (0.4) |
+| `.../media/lua/server/DragonBloodline/DBL_LoreServer.lua` | la Lettre de Mémé (0.4) et le sifflet de la famille donné avec elle (0.9) |
 | `.../media/lua/server/DragonBloodline/DBL_LoreLoot.lua` | butin de l'histoire et table `SkillBook` des Manuels (0.4 ; tourne aussi chez les joueurs) |
 | `.../media/lua/client/DragonBloodline/DBL_NetClient.lua` | ce que reçoit un joueur : copies des dragons et lissage, description de son dragon |
 | `.../media/lua/client/DragonBloodline/DBL_World.lua` | animations des dragons |
@@ -43,7 +46,7 @@ compétence `DBL_DragonHandling` · Workshop ID : pas encore publié. Objets de 
 | `.../media/lua/client/DragonBloodline/DBL_Render.lua` | dessin du dragon en 3D (ou en 2D), ombre au sol |
 | `.../media/lua/client/DragonBloodline/DBL_Fire.lua` | le souffle : flammes, braises, fumée, lumières, petites flammes au sol |
 | `.../media/lua/client/DragonBloodline/DBL_Client.lua` | touches, menu clic droit (dont « Renommer »), messages |
-| `.../media/lua/client/DragonBloodline/DBL_Care.lua` | s'occuper de son dragon (0.5) : sous-menu (et celui du dragon d'un autre), actions Caresser et Nourrir, fiche du dragon (B, avec des barres) |
+| `.../media/lua/client/DragonBloodline/DBL_Care.lua` | s'occuper de son dragon (0.5) : sous-menu (et celui du dragon d'un autre), actions Caresser, Nourrir, Soigner et Faire cuire du coke (0.9), fiche du dragon (B, avec des barres) |
 | `.../media/lua/client/DragonBloodline/DBL_Moodles.lua` | les moodles du dragon (0.5) : colonne d'icônes à côté de celles du joueur, bulle d'aide |
 | `.../media/ui/DragonBloodline/Moodles/<32\|48\|64\|96\|128>/` | les icônes des moodles du dragon (style « Écailles ») : fond, cadre et 11 motifs, dont la tête de chaque robe |
 | `.../media/lua/client/DragonBloodline/DBL_LoreClient.lua` | affichage des papiers de l'histoire (0.4) |
@@ -60,7 +63,7 @@ compétence `DBL_DragonHandling` · Workshop ID : pas encore publié. Objets de 
 | `tests/sim_dbl.lua` | banc d'essai hors jeu (solo) : simule le jeu et déroule les scénarios |
 | `tests/sim_mp.lua` (+ `tests/mp/`) | banc d'essai hors jeu multijoueur : un serveur et plusieurs joueurs, chacun dans son propre Lua, reliés par un faux réseau qui suit les règles du jeu (voir `tests/mp/LISEZMOI.md`) |
 | `tests/sim_lore.lua` | banc d'essai de l'histoire (0.4) : scripts des objets, traductions des 8 dossiers de langue (0.6 : mêmes clés, `Mod.json`, pas de papiers en chinois, hauteur des papiers mesurée avec les polices du jeu), « % » de Kahlua sur des nombres positifs, listes de butin vraiment tirées, lettre donnée une fois par le serveur, livres |
-| `tests/mutations_04.py` | casse une à une 277 règles des 0.4 à 0.8.0 (dont les corrections des relectures, les robes, les formes, les besoins, l'interface du dragon, le « hello » du multijoueur et l'histoire de la 0.8) dans une copie du Lua et des scripts, et vérifie que le banc échoue sur une vérification (les formes avec les données du mod : bancs `solo-real` et `mp-real`) |
+| `tests/mutations_04.py` | casse une à une 318 règles des 0.4 à 0.9.0 (dont les corrections des relectures, les robes, les formes, les besoins, l'interface du dragon, le « hello » du multijoueur, l'histoire de la 0.8 et le souffle qui cuit de la 0.9) dans une copie du Lua et des scripts, et vérifie que le banc échoue sur une vérification (les formes avec les données du mod : bancs `solo-real` et `mp-real`) |
 | `docs/` | cette documentation (sommaire : [README.md](README.md)) : plans ([plan_0.4.md](plan_0.4.md), [plan_0.5.md](plan_0.5.md)), recherches ([recherche/](recherche/README.md)), conventions du modèle 3D ([modele3d.md](modele3d.md)), images du README et des docs (`docs/images/`) et leurs outils (`docs/outils/`) |
 
 ## Installation et tests
@@ -184,6 +187,72 @@ Les deux schémas « Où ça se passe » sont des SVG (`docs/outils/`) dessinés
 dragon sauvage d'après `DBL_Sim.lua`, l'appel de votre dragon (mis à jour en 0.4) d'après `DBL_Sim.lua` et
 `DBL_Dragon.lua` ; ils sont convertis en PNG par Quick Look de macOS. Depuis la 0.6.1, chaque schéma a une version
 anglaise (`.en.svg` → `.en.png`) pour le README anglais, et le texte français vouvoie.
+
+## L'API pour les autres mods (0.9)
+
+Les commandes du serveur du mod sont privées et changent d'une version à l'autre. Un autre mod qui veut se servir du
+feu d'un dragon (une verrerie, une forge, un mod de la même série) passe par `DragonBloodline.API`, et seulement par
+elle (`media/lua/shared/DragonBloodline/DBL_API.lua`). Sans Dragon Bloodline, la table n'existe pas : vérifiez
+`DragonBloodline and DragonBloodline.API`.
+
+**Où ça tourne** : là où vivent les vrais dragons, c'est-à-dire sur le serveur en multijoueur (dédié ou partie
+hébergée) et sur la machine du joueur en solo. Chez un joueur en multijoueur, `dragonOf` répond `nil`, `useBreath`
+répond `false, "IGUI_DBL_ServerOnly"` et `giveItem` une liste vide : envoyez votre propre commande à votre code du
+serveur (`sendClientCommand`) et appelez l'API là-bas.
+
+| Fonction | Ce qu'elle fait |
+|---|---|
+| `API.VERSION` | numéro de l'API : 1 en 0.9.0. Il ne monte que si une fonction change |
+| `API.onBreath(fn)` | `fn(info)` après chaque souffle d'un dragon de joueur : en vol, à la cokerie ou par `useBreath` |
+| `Events.OnDragonBreath.Add(fn)` | la même chose, à la façon des événements du jeu |
+| `API.addBurnFilter(fn)` | `fn(x, y, z)` renvoie `true` : pas de vrai feu du souffle sur cette case (les zombies brûlent quand même) |
+| `API.dragonOf(player)` | le dragon de ce joueur, en copie (`id`, `name`, `robe`, `state`, `x`, `y`, `z`, `ground`, `bond`, `hunger`, `health`, `stress`, `charges`, `chargesMax`, `stamina`, `fled`), ou `nil` |
+| `API.useBreath(player, why)` | le dragon posé à côté de son propriétaire souffle pour votre mod : palier 2 de la compétence, une charge, 5 % d'endurance, la faim d'un souffle ; un jet court et bas, sans feu au sol, vu par les joueurs proches ; renvoie `ok, clé du refus` |
+| `API.giveItem(player, type, n)` | donne `n` objets (50 au plus) ; le serveur les crée et prévient le jeu du joueur ; renvoie la liste des objets |
+| `API.scaleType(robe)` | le type de l'écaille de mue d'une robe (`"R"`, `"N"`, `"G"`, `"P"`) |
+
+`info` (après un souffle) : `kind` (`"breath"` pour un souffle en vol, sinon le `why` de `useBreath`, `"coke"` pour la
+cokerie du mod), `dragon` (numéro), `owner` (compte), `robe`, `player` (le cavalier), `x`, `y`, `z` (point visé),
+`ox`, `oy` (départ du jet), `hx`, `hy` (direction), `reach` (portée en cases), `zombies` (zombies touchés), `burns`
+(cases où un vrai feu va prendre, `{ {x, y, z}, ... }`, souvent vide). Les fonctions écoutées tournent dans un
+`pcall` : une erreur de votre mod ne casse pas le souffle, elle est écrite dans le journal du jeu.
+
+Les clés de refus de `useBreath` sont des clés de traduction du mod (`getText(cle)`) : `IGUI_DBL_NotYourDragon`,
+`IGUI_DBL_NotLanded`, `IGUI_DBL_OnFoot`, `IGUI_DBL_TooFar`, `IGUI_DBL_BreathLocked`, `IGUI_DBL_NoCharge`, celles de la
+faim, et `IGUI_DBL_ServerOnly` chez un joueur en multijoueur.
+
+Exemple : une verrerie qui fait fondre du sable au souffle du dragon.
+
+```lua
+-- media/lua/server/MaVerrerie/MaVerrerie_Dragon.lua : un fichier du serveur (il tourne aussi en solo)
+local function api()
+    return DragonBloodline and DragonBloodline.API and DragonBloodline.API.VERSION >= 1 and DragonBloodline.API or nil
+end
+
+-- Le joueur a demandé « Faire fondre au souffle » (commande envoyée par le client de votre mod).
+local function onClientCommand(module, command, player, args)
+    if module ~= "MaVerrerie" or command ~= "melt" then return end
+    local API = api()
+    if not API then return end
+    local ok, why = API.useBreath(player, "verre")
+    if not ok then
+        sendServerCommand(player, "MaVerrerie", "refused", { key = why })   -- le client affiche getText(key)
+        return
+    end
+    -- retirez vous-même le sable du joueur (sendRemoveItemFromContainer), puis :
+    API.giveItem(player, "MaVerrerie.Verre", 1)   -- un objet de votre mod
+end
+Events.OnClientCommand.Add(onClientCommand)
+
+-- Pas de vrai feu dans votre atelier.
+if api() then
+    DragonBloodline.API.addBurnFilter(function(x, y, z) return MaVerrerie.inWorkshop(x, y, z) end)
+end
+```
+
+En solo, faites comme Dragon Bloodline (`DBL.toServer`, `DBL_Net.lua`) : quand `not isClient() and not isServer()`,
+le client appelle directement la fonction du serveur, et affiche lui-même le refus (en solo, `sendServerCommand` ne
+fait rien).
 
 ## Les 59 objets techniques `DragonBloodline.DBLF_<anim>_<NN>`
 

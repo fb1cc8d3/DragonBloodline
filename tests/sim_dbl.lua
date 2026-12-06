@@ -346,6 +346,13 @@ local function square(x, y, z)
             table.insert(objs, o); o.square = self
             if o._class == "IsoFire" then flags.burning = true end   -- IsoFire.update pose ce drapeau
         end,
+        -- (0.9.0) objets posés au sol (IsoGridSquare.AddWorldInventoryItem) : leurs types, dans items
+        items = {},
+        AddWorldInventoryItem = function(self, tp, xo, yo, zo)
+            assert(type(tp) == "string" and xo >= 0 and xo <= 1 and yo >= 0 and yo <= 1, "AddWorldInventoryItem(type, x, y, z)")
+            table.insert(self.items, tp)
+            return { getFullType = function() return tp end }
+        end,
         transmitRemoveItemFromSquare = function(self, o)
             for i, v in ipairs(objs) do if v == o then table.remove(objs, i); o.square = nil; return 1 end end
             return 0
@@ -416,7 +423,11 @@ end
 local function newInventory()
     local inv = { items = {} }
     local function list(t) return { size = function() return #t end, get = function(_, i) return t[i + 1] end } end
-    function inv:AddItem(it) table.insert(self.items, it); it.container = self; return it end
+    -- AddItem(type) : le jeu crée l'objet (0.9.0 : écailles, coke, jarre vide donnés par le serveur, API.giveItem)
+    function inv:AddItem(it)
+        if type(it) == "string" then it = newFood(it, nil, 0, { class = "InventoryItem" }) end
+        table.insert(self.items, it); it.container = self; return it
+    end
     function inv:contains(it, deep) for _, v in ipairs(self.items) do if v == it then return true end end return false end
     -- (le jeu prend un int : un nombre à virgule venu de Lua y est tronqué, comme un cast Java)
     function inv:getItemWithID(id)
@@ -2879,9 +2890,12 @@ SV.FeedOthers = true
 menu = newMenu()
 fire("OnFillWorldObjectContextMenu", 0, menu, {}, false)
 local other = findOpt(menu, "^IGUI_DBL_OtherDragon")
-assert(other and other.sub and #other.sub.opts == 2 and other.sub.opts[1].text == "ContextMenu_DBL_Info"
-    and other.sub.opts[2].text == "ContextMenu_DBL_Feed" and other.sub.opts[2].sub and findOpt(menu, "^ContextMenu_DBL_Pet") == nil,
-    "option cochée : sous-menu du dragon d'un autre (Info, Nourrir), sans Caresser ni Renommer")
+-- (0.9.0 : « Soigner » aussi, grisé sans onguent)
+assert(other and other.sub and #other.sub.opts == 3 and other.sub.opts[1].text == "ContextMenu_DBL_Info"
+    and other.sub.opts[2].text == "ContextMenu_DBL_Feed" and other.sub.opts[2].sub
+    and other.sub.opts[3].text == "ContextMenu_DBL_Heal" and tipOf(other.sub.opts[3]) == "IGUI_DBL_NoSalve"
+    and findOpt(menu, "^ContextMenu_DBL_Pet") == nil,
+    "option cochée : sous-menu du dragon d'un autre (Info, Nourrir, Soigner), sans Caresser ni Renommer")
 local meatOpt = other.sub.opts[2].sub.opts[1]
 local xpFeed0 = #xpCalls
 meatOpt.f(meatOpt.a, meatOpt.b, meatOpt.c)
@@ -3057,6 +3071,423 @@ player.rider = false
 assert(e:current() == nil, "moodles du dragon montrés à un personnage sans le métier")
 player.rider = true
 d.health = 1
+end)()
+
+-- ------------------------------------------------------------------ scénario 14 : le souffle qui cuit (0.9.0)
+-- API publique (signal « après un souffle », événement du jeu, mod voisin en panne), souffle de cokerie, écaille de mue,
+-- onguents du Creux, sifflet du Creux (appel et sauvage attiré), saut en parachute (Knox Parachute), reposoirs des
+-- sauvages, tertre, cueillette. Chaque refus est aussi forgé côté serveur.
+;(function()
+print("== scénario 14 : le souffle qui cuit (0.9) — API, cokerie, mue, onguents, sifflet, saut, reposoirs, tertre, cueillette")
+local Needs, Server, Crafts, API = DBL.Needs, DBL.Server, DBL.Crafts, DBL.API
+local SV = SandboxVars.DragonBloodline
+SV.Robes, SV.Progression, SV.WildDragons = false, true, 0
+SV.HungerRate, SV.DragonDamage, SV.BondRate, SV.Mood, SV.DragonCanDie, SV.FeedOthers = 1.0, 1.0, 1.0, true, false, false
+worldHours = 3000 + 12
+local function near(a, b, tol) return math.abs(a - b) <= (tol or 1e-6) end
+local function tipOf(o) return o and o.notAvailable and o.toolTip and o.toolTip.description or nil end
+local function advance(h) worldHours = worldHours + h; run(0.034) end
+local function keepLanded(d) d.restUntil = worldHours + 1000; d.called = true end
+local function thing(ft) return newFood(ft, nil, 0, { class = "InventoryItem" }) end
+local function count(ft)
+    local n = 0
+    for _, it in ipairs(player.inv.items) do if it:getFullType() == ft then n = n + 1 end end
+    return n
+end
+local function menuNow() local m = newMenu(); fire("OnFillWorldObjectContextMenu", 0, m, {}, false); return m end
+local function wait(ms) clockMs = clockMs + ms end     -- délais du serveur en temps réel, sans faire tourner le monde
+local realZR, realWorld = ZombRand, getWorld
+local function rollsZero() ZombRand = function(a, b) if b == nil then return 0 end return realZR(a, b) end end
+
+-- ---------------------------------------------------------------- API : auditeurs, événement du jeu
+local heard, events, errs = {}, {}, 0
+API.onBreath(function(info) table.insert(heard, info) end)
+API.onBreath(function() error("mod voisin en panne") end)
+local realLogError = DBL.logError
+DBL.logError = function(key, msg) if key == "breathListener" then errs = errs + 1 else return realLogError(key, msg) end end
+triggerEvent = function(name, info) table.insert(events, { name = name, info = info }) end
+assert(API.VERSION == 1 and API.scaleType("N") == "DragonBloodline.DBL_MoltScaleN" and API.scaleType("P") == "DragonBloodline.DBL_MoltScaleP"
+    and API.scaleType("?") == "DragonBloodline.DBL_MoltScaleR", "API : version, écailles des robes")
+
+freshRider(60.5, 140.5, 8)
+local d = mineD()
+callMount()
+keepLanded(d)
+landDismount()
+keepLanded(d)
+player.x, player.y = d.x + 1.5, d.y
+d.hunger, d.health, d.stress = 0, 1, 0
+local copy = API.dragonOf(player)
+assert(copy and copy ~= d and copy.id == d.id and type(copy.bond) == "number" and near(copy.bond, Needs.bondOf(d))
+    and copy.chargesMax >= 3, "API.dragonOf : pas une copie de son dragon")
+copy.health, copy.bond = 0, 0
+assert(d.health == 1 and Needs.bondOf(d) > 0, "API.dragonOf : la copie change le vrai dragon")
+
+-- ---------------------------------------------------------------- souffle de cokerie
+for _ = 1, 7 do player.inv:AddItem(thing("Base.Charcoal")) end
+local m = menuNow()
+assert(tipOf(findOpt(m, "^ContextMenu_DBL_Coke")) == "IGUI_DBL_NoCharcoal", "cokerie : pas grisée avec 7 charbons")
+local h0 = #halos
+Server.handle("coke", player, { i = d.id })
+assert(count("Base.Charcoal") == 7 and count("Base.Coke") == 0 and hasHalo(h0, "IGUI_DBL_NoCharcoal"),
+    "cokerie forgée avec 7 charbons : acceptée par le serveur")
+player.inv:AddItem(thing("Base.CharcoalCrafted"))
+player.inv:AddItem(thing("Base.Charcoal"))                -- 9 charbons : il en restera 1
+m = menuNow()
+local cokeOpt = findOpt(m, "^ContextMenu_DBL_Coke")
+assert(cokeOpt and not cokeOpt.notAvailable and cokeOpt.text == "ContextMenu_DBL_Coke(8,4)",
+    "cokerie : grisée avec 9 charbons (" .. tostring(tipOf(cokeOpt)) .. ")")
+local ch0, st0, hu0, x0, rb0, f0, n0, e0 = d.charges, d.stamina, d.hunger, #xpCalls, riderBreaths, fires, #heard, #events
+h0 = #halos
+cokeOpt.f(cokeOpt.a, cokeOpt.b)
+assert(doActions() == 1, "action Cokerie pas faite")
+print(string.format("cokerie : %d coke(s), %d charbon(s) restant(s), charges %d -> %d, endurance %.2f -> %.2f, faim %.3f -> %.3f",
+    count("Base.Coke"), count("Base.Charcoal") + count("Base.CharcoalCrafted"), ch0, d.charges, st0, d.stamina, hu0, d.hunger))
+assert(count("Base.Coke") == 4 and count("Base.Charcoal") + count("Base.CharcoalCrafted") == 1, "cokerie : 8 charbons -> 4 cokes")
+assert(d.charges == ch0 - 1 and near(d.stamina, math.max(0, st0 - DBL.Dragon.BREATH_COST)) and d.hunger > hu0,
+    "cokerie : une charge, l'endurance et la faim d'un souffle")
+assert(hasHalo(h0, "IGUI_DBL_CokeDone") and xpSince(x0, "addXp") == 1, "cokerie : message, XP")
+assert(riderBreaths == rb0 + 1 and fires == f0, "cokerie : jet court montré au joueur, aucun vrai feu")
+local last = heard[#heard]
+assert(#heard == n0 + 1 and last.kind == "coke" and last.dragon == d.id and last.player == player and #last.burns == 0,
+    "API : signal « après un souffle » de la cokerie")
+assert(#events == e0 + 1 and events[#events].name == "OnDragonBreath" and events[#events].info == last and errs == 1,
+    "API : événement du jeu ; un mod voisin en panne ne casse rien")
+-- deux fois tout de suite : rien (2,5 s entre deux cuissons)
+for _ = 1, 8 do player.inv:AddItem(thing("Base.Charcoal")) end
+Server.handle("coke", player, { i = d.id })
+assert(count("Base.Coke") == 4, "cokerie deux fois en moins de 2,5 s : acceptée par le serveur")
+-- affamé : grisée, refusée
+wait(3000)
+d.hunger = 0.9
+m = menuNow()
+assert(tipOf(findOpt(m, "^ContextMenu_DBL_Coke")) == "IGUI_DBL_TooHungryBreath", "cokerie : pas grisée, affamé")
+h0 = #halos
+Server.handle("coke", player, { i = d.id })
+assert(count("Base.Charcoal") == 9 and count("Base.Coke") == 4 and hasHalo(h0, "IGUI_DBL_TooHungryBreath"),
+    "cokerie forgée, affamé : acceptée par le serveur")
+d.hunger = 0
+-- option décochée : pas d'entrée, refusée
+SV.CokeBreath = false
+m = menuNow()
+assert(findOpt(m, "^ContextMenu_DBL_Coke") == nil, "option Cokerie décochée : entrée dans le menu")
+h0 = #halos
+Server.handle("coke", player, { i = d.id })
+assert(count("Base.Coke") == 4 and hasHalo(h0, "IGUI_DBL_CokeOff"), "option Cokerie décochée : acceptée par le serveur")
+SV.CokeBreath = nil
+-- API.useBreath : un autre mod fait souffler le dragon posé
+local okB = API.useBreath(player, "forge")
+assert(okB and heard[#heard].kind == "forge", "API.useBreath : souffle pour un autre mod")
+d.state = "called"
+local okC, whyC = API.useBreath(player, "forge")
+assert(not okC and whyC == "IGUI_DBL_NotLanded", "API.useBreath : dragon en vol (" .. tostring(whyC) .. ")")
+d.state = "landed"
+
+-- ---------------------------------------------------------------- écaille de mue
+local fake = { health = 1 }
+assert(not Crafts.moltDue(fake, 39, 0, 0) and Crafts.moltDue(fake, 40, 0, 19) and not Crafts.moltDue(fake, 40, 0, 20),
+    "mue : lien 40, 1 fois sur 5")
+fake.moltAt = 0
+assert(not Crafts.moltDue(fake, 79, 23.9, 0) and Crafts.moltDue(fake, 79, 24, 0) and Crafts.moltDue(fake, 80, 12, 0)
+    and not Crafts.moltDue(fake, 80, 11.9, 0), "mue : une par jour de jeu, deux avec un lien de 80")
+fake.health = 0.4
+assert(not Crafts.moltDue(fake, 90, 100, 0), "mue : dragon blessé")
+d.robe, d.bond.sp, d.petAt, d.moltAt = "G", 45, nil, nil
+rollsZero()
+h0 = #halos
+Server.handle("pet", player, { i = d.id })
+ZombRand = realZR
+assert(count("DragonBloodline.DBL_MoltScaleG") == 1 and hasHalo(h0, "IGUI_DBL_PettedMolt") and near(d.moltAt, worldHours),
+    "mue à la caresse : une écaille de sa robe")
+advance(1.01)
+keepLanded(d)
+rollsZero()
+Server.handle("pet", player, { i = d.id })
+ZombRand = realZR
+assert(count("DragonBloodline.DBL_MoltScaleG") == 1, "mue : deux écailles dans la même journée")
+SV.MoltScales = false
+d.moltAt = nil
+advance(1.01)
+keepLanded(d)
+rollsZero()
+Server.handle("pet", player, { i = d.id })
+ZombRand = realZR
+assert(count("DragonBloodline.DBL_MoltScaleG") == 1, "option Écailles de mue décochée : écaille donnée")
+SV.MoltScales = nil
+print("mue : une écaille Gris de rivière à la caresse, pas deux le même jour, rien avec l'option décochée")
+
+-- ---------------------------------------------------------------- onguents du Creux
+d.health, d.stress, d.nervousUntil, d.healAt, d.calmAt = 0.5, 0, nil, nil, nil
+local poultice = player.inv:AddItem(thing("DragonBloodline.DBL_ClayPoultice"))
+local lard = player.inv:AddItem(thing("DragonBloodline.DBL_LardSalve"))
+lard.uses = 3
+function lard:Use()                                       -- objet à usages : au dernier, la jarre vide (ReplaceOnDeplete)
+    self.uses = self.uses - 1
+    if self.uses <= 0 then
+        local c = self.container
+        c:Remove(self)
+        c:AddItem("Base.ClayJar")
+    end
+end
+local smoke = player.inv:AddItem(thing("DragonBloodline.DBL_ChamomileSmoke"))
+m = menuNow()
+local healOpt = findOpt(m, "^ContextMenu_DBL_Heal")
+assert(healOpt and healOpt.sub and #healOpt.sub.opts == 3, "Soigner : un sous-menu avec les 3 onguents")
+local byName = {}
+for _, o in ipairs(healOpt.sub.opts) do byName[o.text:match("DBL_%a+$")] = o end
+assert(byName.DBL_ClayPoultice and not byName.DBL_ClayPoultice.notAvailable and not byName.DBL_LardSalve.notAvailable
+    and tipOf(byName.DBL_ChamomileSmoke) == "IGUI_DBL_AlreadyCalm", "Soigner : onguents grisés à tort (ou fumée pour un dragon calme)")
+local b0
+b0, x0, h0 = Needs.bondOf(d), #xpCalls, #halos
+local pOpt = byName.DBL_ClayPoultice
+pOpt.f(pOpt.a, pOpt.b, pOpt.c)
+assert(doActions() == 1, "action Soigner pas faite")
+print(string.format("cataplasme : santé %.2f, lien %.1f -> %.1f", d.health, b0, Needs.bondOf(d)))
+assert(near(d.health, 0.75) and not player.inv:contains(poultice) and near(Needs.bondOf(d), b0 + 1, 0.01)
+    and hasHalo(h0, "IGUI_DBL_Healed") and xpSince(x0, "addXp") == 1 and near(d.healAt, worldHours),
+    "cataplasme : +0,25 de santé, retiré par le serveur, lien +1, XP")
+wait(3000)
+h0 = #halos
+Server.handle("heal", player, { i = d.id, it = lard:getID() })
+assert(lard.uses == 3 and near(d.health, 0.75) and hasHalo(h0, "IGUI_DBL_HealTooSoon"), "deuxième soin dans les 2 heures : accepté")
+m = menuNow()
+healOpt = findOpt(m, "^ContextMenu_DBL_Heal")
+assert(tipOf(healOpt.sub.opts[1]) == "IGUI_DBL_HealTooSoon", "Soigner : onguent pas grisé, soin trop tôt")
+for k = 1, 3 do
+    d.health, d.healAt = 0.5, nil
+    wait(3000)
+    Server.handle("heal", player, { i = d.id, it = lard:getID() })
+    assert(near(d.health, 0.65) and lard.uses == 3 - k, "onguent au saindoux : +0,15, un usage (" .. k .. ")")
+end
+assert(not player.inv:contains(lard) and count("Base.ClayJar") == 1, "onguent au saindoux : la jarre vide après 3 usages")
+d.health, d.healAt = 1, nil
+wait(3000)
+h0 = #halos
+local p2 = player.inv:AddItem(thing("DragonBloodline.DBL_ClayPoultice"))
+Server.handle("heal", player, { i = d.id, it = p2:getID() })
+assert(player.inv:contains(p2) and hasHalo(h0, "IGUI_DBL_NotHurt"), "cataplasme sur un dragon en forme : accepté")
+-- un objet qui n'est pas un onguent (forgé)
+local steak = player.inv:AddItem(newFood("Base.Steak", "Beef", -0.4))
+d.health = 0.5
+wait(3000)
+h0 = #halos
+Server.handle("heal", player, { i = d.id, it = steak:getID() })
+assert(player.inv:contains(steak) and near(d.health, 0.5) and hasHalo(h0, "IGUI_DBL_NotASalve"), "soin forgé avec un steak : accepté")
+-- fumée de camomille : humeur -20, nervosité deux fois plus courte
+d.stress, d.nervousUntil = 60, worldHours + 4
+wait(3000)
+h0 = #halos
+Server.handle("heal", player, { i = d.id, it = smoke:getID() })
+print(string.format("fumée de camomille : humeur %.0f, nervosité jusqu'à +%.1f h", d.stress, d.nervousUntil - worldHours))
+assert(near(d.stress, 40) and near(d.nervousUntil, worldHours + 2) and not player.inv:contains(smoke) and hasHalo(h0, "IGUI_DBL_Calmed"),
+    "fumée de camomille : humeur -20, nervosité deux fois plus courte, retirée")
+d.health, d.stress, d.nervousUntil = 1, 0, nil
+
+-- ---------------------------------------------------------------- sifflet du Creux
+local rider = player
+local riderWhistle = player.inv:AddItem(thing("DragonBloodline.DBL_HollowWhistle"))
+-- le Dragonnier : le même appel que la touche (son dragon au nid revient)
+d.state, d.called, d.fled = "away", false, nil
+wait(10000)
+Server.handle("whistle", rider, { it = riderWhistle:getID() })
+assert(d.state ~= "away", "sifflet du Dragonnier : son dragon ne vient pas (" .. tostring(d.state) .. ")")
+-- sans sifflet (forgé) : refusé
+h0 = #halos
+Server.handle("whistle", rider, { it = steak:getID() })
+assert(hasHalo(h0, "IGUI_DBL_NoWhistle"), "sifflet forgé (un steak) : accepté")
+-- un survivant jamais présenté : un sauvage pique sur lui (option : en solo seulement par défaut)
+SV.WildDragons = 1
+local w = DBL.newDragon(true)
+w.state = "away"
+player = newPlayer(false)
+player.x, player.y = 60.5, 175.5
+local wh = player.inv:AddItem(thing("DragonBloodline.DBL_HollowWhistle"))
+local im = newMenu()
+fire("OnFillInventoryObjectContextMenu", 0, im, { wh })
+local wOpt = findOpt(im, "^ContextMenu_DBL_Whistle")
+assert(wOpt and not wOpt.notAvailable, "menu de l'objet : pas d'entrée Siffler")
+wait(10000)
+wOpt.f(wOpt.a, wOpt.b)
+print(string.format("sifflet d'un survivant non présenté : sauvage #%d %s à %.0f cases", w.id, w.state,
+    math.sqrt((w.x - player.x) ^ 2 + (w.y - player.y) ^ 2)))
+assert(w.state == "dive" and near(DBL.store().lures.sp, worldHours), "sifflet d'un survivant non présenté : aucun sauvage ne pique")
+w.state = "away"
+wait(10000)
+h0 = #halos
+Server.handle("whistle", player, { it = wh:getID() })
+assert(w.state == "away" and hasHalo(h0, "IGUI_DBL_WhistleNothing"), "sifflet : deux sauvages attirés le même jour")
+DBL.store().lures = {}
+SV.WhistleLure = Crafts.LURE_NEVER
+wait(10000)
+Server.handle("whistle", player, { it = wh:getID() })
+assert(w.state == "away", "option « Le sifflet attire les sauvages » sur Jamais : sauvage attiré")
+SV.WhistleLure = nil
+DBL.removeDragon(w)
+SV.WildDragons = 0
+player = rider
+
+-- ---------------------------------------------------------------- saut en parachute (Knox Parachute)
+-- (le sifflet l'a fait venir : il est posé ici, au sol, à côté du cavalier)
+d.x, d.y, d.z, d.ground, d.state = player.x - 1.5, player.y, 0, 0, "landed"
+keepLanded(d)
+run(0.5)
+press(Keyboard.KEY_LEFT)
+assert(DBL.Ride.isMounted(), "saut : pas monté")
+climb(10)
+local gz = DBL.floorZ(d.x, d.y, d.z)
+print(string.format("en vol pour le saut : %.2f étages au-dessus du sol", d.z - gz))
+assert(d.z - gz >= Crafts.JUMP_MIN_H, "pas assez haut pour essayer le saut")
+local function seatMenu() return menuNow() end
+-- sans Knox Parachute : « Descendre » grisé, comme avant
+m = seatMenu()
+assert(findOpt(m, "^ContextMenu_DBL_Jump") == nil and tipOf(findOpt(m, "^ContextMenu_DBL_Dismount")) == "IGUI_DBL_LandFirst",
+    "en vol sans Knox Parachute : menu")
+h0 = #halos
+Server.handle("jump", player, { i = d.id, g = gz })
+assert(DBL.Ride.isMounted() and d.state == "mounted" and hasHalo(h0, "IGUI_DBL_LandFirst"), "saut forgé sans Knox Parachute : accepté")
+-- un parachute plié sur le dos, mais Knox Parachute absent : toujours « Descendre » grisé
+local chute = thing("KnoxParachute.Parachute")
+function player:getWornItems()
+    return { size = function() return 1 end, get = function() return { getItem = function() return chute end } end }
+end
+m = seatMenu()
+assert(findOpt(m, "^ContextMenu_DBL_Jump") == nil and tipOf(findOpt(m, "^ContextMenu_DBL_Dismount")) == "IGUI_DBL_LandFirst",
+    "parachute porté sans Knox Parachute : Sauter proposé")
+h0 = #halos
+Server.handle("jump", player, { i = d.id, g = gz })
+assert(DBL.Ride.isMounted() and hasHalo(h0, "IGUI_DBL_LandFirst"), "saut forgé sans Knox Parachute (parachute porté) : accepté")
+getActivatedMods = function() return { size = function() return 1 end, get = function() return "KnoxParachute" end } end
+-- Knox Parachute actif, pas de parachute sur le dos
+local wornFn = player.getWornItems
+player.getWornItems = nil
+m = seatMenu()
+assert(findOpt(m, "^ContextMenu_DBL_Jump") == nil, "Knox Parachute sans parachute porté : Sauter proposé")
+player.getWornItems = wornFn
+-- trop bas : grisé, refusé
+local zHigh = d.z
+d.z = gz + 2
+m = seatMenu()
+assert(tipOf(findOpt(m, "^ContextMenu_DBL_Jump")) == "IGUI_DBL_TooLowToJump", "Sauter : pas grisé à 2 étages")
+h0 = #halos
+Server.handle("jump", player, { i = d.id, g = gz })
+assert(DBL.Ride.isMounted() and hasHalo(h0, "IGUI_DBL_TooLowToJump"), "saut forgé à 2 étages : accepté")
+d.z = zHigh
+-- l'option décochée
+SV.ParachuteJump = false
+m = seatMenu()
+assert(findOpt(m, "^ContextMenu_DBL_Jump") == nil, "option « Saut en parachute » décochée : Sauter proposé")
+SV.ParachuteJump = nil
+-- le saut
+m = seatMenu()
+local jOpt = findOpt(m, "^ContextMenu_DBL_Jump")
+assert(jOpt and not jOpt.notAvailable, "Sauter grisé (" .. tostring(tipOf(jOpt)) .. ")")
+h0 = #halos
+jOpt.f(jOpt.a, jOpt.b)
+print(string.format("saut : monté %s, dragon %s, cavalier à z=%.2f", tostring(DBL.Ride.isMounted()), d.state, player.z))
+assert(not DBL.Ride.isMounted() and d.r == nil and d.state == "takeoff" and hasHalo(h0, "IGUI_DBL_Jumped") and player.z > gz + 2,
+    "saut : selle libérée, dragon reparti, cavalier en l'air (Knox Parachute ouvre la voile)")
+player.getWornItems = nil
+getActivatedMods = nil
+player.z = 0
+player.x, player.y = d.x + 1.5, d.y
+
+-- ---------------------------------------------------------------- reposoirs des sauvages
+local zoneType = "Forest"
+getWorld = function()
+    local wd = realWorld()
+    wd.getMetaGrid = function() return { getZonesAt = function() return { size = function() return 1 end,
+        get = function() return { getType = function() return zoneType end } end } end } end
+    return wd
+end
+local wt = DBL.newDragon(true)
+wt.x, wt.y, wt.ground, wt.robe = 200.5, 200.5, 0, "N"
+rollsZero()
+local tsq = getCell():getGridSquare(200, 200, 0)
+assert(Server.leaveTrace(wt) and #tsq.items == 2 and tsq.items[1] == Crafts.TRACE_BONES[1]
+    and tsq.items[2] == "DragonBloodline.DBL_MoltScaleN", "reposoir : des os et une écaille de sa robe")
+wt.x = 230.5                                             -- 30 cases plus loin, le même jour : rien
+assert(not Server.leaveTrace(wt) and #getCell():getGridSquare(230, 200, 0).items == 0, "reposoir : deux traces à moins de 40 cases")
+wt.x, zoneType = 260.5, "TownZone"
+assert(not Server.leaveTrace(wt), "reposoir en ville")
+zoneType = "Forest"
+assert(Server.leaveTrace(wt), "reposoir à 60 cases dans les bois : pas de trace")
+wt.x, wt.wild = 330.5, false
+assert(not Server.leaveTrace(wt), "reposoir laissé par un dragon qui a un propriétaire")
+wt.wild = true
+-- branché sur la simulation : un sauvage posé qui repart calmement (DBL_Sim.lua, Sim.listener.tookOff)
+wt.x = 330.5
+DBL.Sim.listener.tookOff(wt)
+assert(#getCell():getGridSquare(330, 200, 0).items == 2, "reposoir : pas branché sur le départ d'un sauvage (Sim.listener.tookOff)")
+wt.x = 400.5
+SV.RestingTraces = false
+assert(not Server.leaveTrace(wt), "option Reposoirs décochée : trace laissée")
+SV.RestingTraces = nil
+SV.MoltScales = false
+wt.x = 470.5
+assert(Server.leaveTrace(wt) and #getCell():getGridSquare(470, 200, 0).items == 1, "option Écailles décochée : écaille au reposoir")
+SV.MoltScales = nil
+ZombRand = realZR
+getWorld = realWorld
+DBL.removeDragon(wt)
+print("reposoirs : os et écaille Noir de gouffre, jamais deux à moins de 40 cases, jamais en ville")
+
+-- ---------------------------------------------------------------- tertre
+SV.DragonCanDie = true
+d = mineD()
+d.state = "landed"
+keepLanded(d)
+d.bond.sp = 20
+Server.noteGrave(d)
+local g = DBL.store().graves.sp
+assert(g and g.x == math.floor(d.x) and g.y == math.floor(d.y), "tertre : tombeau pas noté")
+run(6)
+assert(DBL.store().graves.sp ~= nil and Needs.bondOf(d) < 40, "tertre : tombeau oublié sans cairn")
+local cairn = { _class = "IsoObject", getSprite = function() return { getName = function() return Crafts.CAIRN_SPRITE end } end }
+getCell():getGridSquare(g.x + 2, g.y - 1, 0):AddTileObject(cairn)
+h0 = #halos
+run(6)                                                   -- Server.step : un tertre toutes les 5 s
+assert(DBL.store().graves.sp == nil and near(Needs.bondOf(d), 40) and hasHalo(h0, "IGUI_DBL_CairnRaised"),
+    "tertre dressé : lien 40 (" .. Needs.bondOf(d) .. ")")
+-- sans dragon : le suivant commence au lien 40
+Server.noteGrave(d)
+DBL.removeDragon(d)
+Server.checkGraves()
+assert(DBL.store().cairn and DBL.store().cairn.sp == true, "tertre sans dragon : rien de noté pour le suivant")
+local d3 = Server.ensureDragon(player)
+assert(d3 and near(Needs.bondOf(d3), 40) and DBL.store().cairn.sp == nil, "tertre : le dragon suivant ne commence pas au lien 40")
+-- 30 jours sans tertre : oublié
+d3.x, d3.y = 300.5, 300.5
+Server.noteGrave(d3)
+worldHours = worldHours + Crafts.GRAVE_H + 1
+Server.checkGraves()
+assert(DBL.store().graves.sp == nil and not (DBL.store().cairn and DBL.store().cairn.sp), "tertre : tombeau gardé plus de 30 jours")
+SV.DragonCanDie = false
+print("tertre : lien 40 tout de suite ou pour le dragon suivant, tombeau oublié après 30 jours")
+
+-- ---------------------------------------------------------------- cueillette
+require "DragonBloodline/DBL_Forage"
+local function empty(t) for _ in pairs(t) do return false end return true end   -- (pas de next : Kahlua)
+local added = {}
+local fs = { addForageDef = function(name, def) added[name] = def end, doGenericItemSpawn = function() end }
+SV.WildDragons = 1
+fire("preAddItemDefs", fs)
+local R = added.DBL_MoltScaleR
+assert(R and added.DBL_MoltScaleN and added.DBL_MoltScaleG and not added.DBL_MoltScaleP and R.type == "DragonBloodline.DBL_MoltScaleR"
+    and R.zones.Forest == 1 and R.zones.FarmLand == 1 and R.zones.TownZone == nil and R.categories[1] == "Artifacts"
+    and R.spawnFuncs[1] == fs.doGenericItemSpawn, "cueillette : 3 écailles (pas la Pie), bois et champs, chance 1")
+added = {}
+SV.WildDragons = 0
+fire("preAddItemDefs", fs)
+assert(empty(added), "cueillette sans dragon sauvage : écailles")
+SV.WildDragons, SV.MoltScales = 1, false
+fire("preAddItemDefs", fs)
+assert(empty(added), "cueillette, option Écailles décochée : écailles")
+SV.WildDragons, SV.MoltScales = 0, nil
+print("cueillette : Rouille, Noir, Gris dans les bois et les champs ; rien sans sauvage ni avec l'option décochée")
+
+DBL.logError = realLogError
+triggerEvent = nil
+API.listeners = {}
 end)()
 
 local s = {}; for k, v in pairs(sounds) do table.insert(s, k .. "=" .. v) end

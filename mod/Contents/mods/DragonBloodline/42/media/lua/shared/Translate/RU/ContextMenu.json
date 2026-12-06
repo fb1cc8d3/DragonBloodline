@@ -9,5 +9,9 @@
     "ContextMenu_DBL_RenameRobe": "Переименовать дракона (%1)",
     "ContextMenu_DBL_Info": "Информация",
     "ContextMenu_DBL_Pet": "Погладить",
-    "ContextMenu_DBL_Feed": "Кормить"
+    "ContextMenu_DBL_Feed": "Кормить",
+    "ContextMenu_DBL_Jump": "Прыгнуть (парашют)",
+    "ContextMenu_DBL_Whistle": "Свистнуть",
+    "ContextMenu_DBL_Heal": "Лечить",
+    "ContextMenu_DBL_Coke": "Обжечь кокс (из %1 угля выйдет %2)"
 }

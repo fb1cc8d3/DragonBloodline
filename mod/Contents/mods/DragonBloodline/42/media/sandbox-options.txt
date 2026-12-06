@@ -134,3 +134,37 @@ option DragonBloodline.FeedOthers {
     page = DragonBloodline, translation = DragonBloodline_FeedOthers,
     type = boolean, default = false,
 }
+
+/* ---------------------------------------------------------------- 0.9.0 : le souffle qui cuit (lua/shared/DragonBloodline/DBL_Crafts.lua) */
+
+/* Souffle de cokerie : votre dragon posé cuit 8 charbons de bois en 4 cokes (le rendement du four à dôme du jeu), pour une
+   charge de souffle (menu du dragon > « Faire cuire du coke »). */
+option DragonBloodline.CokeBreath {
+    page = DragonBloodline, translation = DragonBloodline_CokeBreath,
+    type = boolean, default = true,
+}
+/* Écailles de mue : à la caresse (lien 40, santé 0,5 : 1 fois sur 5, une par jour de jeu au plus), très rarement à la
+   cueillette (dans les bois et les champs, s'il y a des dragons sauvages) et aux reposoirs des sauvages. */
+option DragonBloodline.MoltScales {
+    page = DragonBloodline, translation = DragonBloodline_MoltScales,
+    type = boolean, default = true,
+}
+/* Reposoirs : un sauvage qui s'est posé et repart laisse parfois des os (et une écaille) là où il s'est posé, jamais en
+   ville, jamais deux à moins de 40 cases en 3 jours. */
+option DragonBloodline.RestingTraces {
+    page = DragonBloodline, translation = DragonBloodline_RestingTraces,
+    type = boolean, default = true,
+}
+/* Sifflet du Creux soufflé par un survivant qui n'a jamais été présenté : 1 = rien ne vient, 2 = un sauvage vient piquer
+   sur lui en solo seulement (par défaut : en multijoueur, on pourrait attirer des dragons sur les autres), 3 = toujours.
+   Une fois par jour de jeu au plus ; jamais si la chance d'attaque est 0. Le Dragonnier, lui, appelle son dragon. */
+option DragonBloodline.WhistleLure {
+    page = DragonBloodline, translation = DragonBloodline_WhistleLure, valueTranslation = DragonBloodline_WhistleLure,
+    type = enum, numValues = 3, default = 2,
+}
+/* Avec le mod Knox Parachute : un cavalier qui porte un parachute plié peut sauter de son dragon en vol (3 étages de vide
+   au moins) ; la voile s'ouvre comme pour toute chute. */
+option DragonBloodline.ParachuteJump {
+    page = DragonBloodline, translation = DragonBloodline_ParachuteJump,
+    type = boolean, default = true,
+}

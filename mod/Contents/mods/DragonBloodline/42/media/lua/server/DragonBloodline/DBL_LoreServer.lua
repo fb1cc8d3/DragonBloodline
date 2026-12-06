@@ -72,20 +72,51 @@ function Lore.giveLetter(player, lateDelivery)
     return item
 end
 
+-- 0.9.0 : le Sifflet du Creux, celui de la famille (« Un seul par génération reçoit le sifflet de la famille »). Donné
+-- avec la lettre, et une fois aux dragonniers d'avant la 0.9.0 (même marque, même liste que la lettre).
+Lore.WHISTLE = "DragonBloodline.DBL_HollowWhistle"
+
+function Lore.whistleGiven(player)
+    if player:getModData().DBL_whistle then return true end
+    local st = store()
+    return st.whistles ~= nil and st.whistles[Lore.characterKey(player)] == true
+end
+
+function Lore.giveWhistle(player, lateDelivery)
+    local inv = player:getInventory()
+    local item = inv and inv:AddItem(Lore.WHISTLE)
+    if item == nil then
+        DBL.log("lore: could not create " .. Lore.WHISTLE)
+        return nil
+    end
+    player:getModData().DBL_whistle = true
+    local st = store()
+    st.whistles = st.whistles or {}
+    st.whistles[Lore.characterKey(player)] = true
+    if lateDelivery and DBL.mode() == "server" then
+        sendAddItemToContainer(inv, item)
+    end
+    DBL.log("lore: Hollow whistle given to " .. Lore.characterKey(player) .. (lateDelivery and " (character from before 0.9.0)" or ""))
+    return item
+end
+
 -- À la création du personnage (serveur ou solo).
 function Lore.onNewGame(player, square)
     if isClient() or player == nil then return end
     if player:getModData().DBL_letter then return end            -- événement reçu deux fois : rien de plus
     if not Lore.isRiderAtCreation(player) then return end
     Lore.giveLetter(player, false)
+    if not Lore.whistleGiven(player) then Lore.giveWhistle(player, false) end
 end
 
--- Personnages d'avant la 0.4 : une fois par minute de jeu, les dragonniers en ligne qui ne l'ont jamais reçue.
+-- Personnages d'avant la 0.4 (lettre) ou la 0.9.0 (sifflet) : une fois par minute de jeu, les dragonniers en ligne qui
+-- ne les ont jamais reçus.
 function Lore.checkLegacy()
     if isClient() then return end
     for _, p in ipairs(DBL.onlinePlayers()) do
-        if not p:isDead() and DBL.isRider(p) and not Lore.letterGiven(p) then
-            Lore.giveLetter(p, true)
+        if not p:isDead() and DBL.isRider(p) then
+            if not Lore.letterGiven(p) then Lore.giveLetter(p, true) end
+            if not Lore.whistleGiven(p) then Lore.giveWhistle(p, true) end
         end
     end
 end

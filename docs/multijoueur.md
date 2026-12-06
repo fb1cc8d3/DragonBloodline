@@ -2,7 +2,7 @@
 
 Ce document commence par le multijoueur vu par les joueurs et l'administrateur (repris de l'ancien README, résumé
 dans la section « Multijoueur » du [README](../README.fr.md)), puis donne le plan technique de la version 0.3 et ses
-ajouts des versions 0.4 et 0.5.
+ajouts des versions 0.4, 0.5 et 0.9.
 
 ## 0. Pour les joueurs et l'administrateur
 
@@ -10,7 +10,7 @@ Ce qui change pour les joueurs : rien, sauf le **passager** (voir [jeu.md](jeu.m
 Tout le monde voit les mêmes dragons au même endroit, les blessures des dragons restent, les incendies du
 souffle brûlent chez tout le monde. Chaque Dragonnier a son dragon, lié à son compte.
 
-Qui fait quoi (détail plus bas, § 2, § 11 pour la 0.4, § 12 pour la 0.5) :
+Qui fait quoi (détail plus bas, § 2, § 11 pour la 0.4, § 12 pour la 0.5, § 13 pour la 0.9) :
 
 | Quoi | Qui |
 |---|---|
@@ -26,6 +26,10 @@ Qui fait quoi (détail plus bas, § 2, § 11 pour la 0.4, § 12 pour la 0.5) :
 | Besoins du dragon d'un Dragonnier : lien, faim, santé, humeur (0.5) | le **serveur**, une fois par minute de jeu avec le rattrapage du temps, et toutes les 0,5 s pour ce qui arrive à un dragon posé ; il les envoie à son propriétaire seulement (`dst`), avec les états qu'il a décidés (`sf`) ; figés quand son propriétaire n'est pas connecté |
 | Caresser, nourrir (0.5) | l'**ordinateur du joueur** fait l'action (environ 3 s), le **serveur** vérifie, retire la viande de l'inventaire et applique |
 | Défense (lien 80, 0.5) : cavalier en selle au sol, ou propriétaire à pied près de son dragon posé | le **serveur** choisit le zombie ; l'ordinateur qui le gère le tue |
+| Cokerie, soins avec les onguents du Creux (0.9) | l'**ordinateur du joueur** fait l'action (environ 3 s), le **serveur** vérifie, choisit les charbons ou l'onguent, retire et donne les objets lui-même |
+| Écailles de mue, reposoirs, sifflet de la famille, tertre (0.9) | le **serveur** (tirages, objets posés au sol ou donnés, données de la partie) |
+| Sifflet d'un survivant jamais présenté (0.9) | le **serveur** décide si un sauvage vient (option coupée par défaut en multijoueur) ; le son est entendu par les joueurs proches |
+| Saut en parachute (0.9) | l'ordinateur du cavalier demande, le **serveur** revérifie (parachute, Knox Parachute actif, hauteur) et libère la selle ; Knox Parachute fait le reste chez le cavalier |
 | Fiche, moodles et ligne au-dessus du cavalier (0.5) | l'ordinateur de chaque joueur, d'après la description de son dragon et les états du serveur |
 | Lecture des papiers et des Manuels (0.4) | chaque ordinateur affiche les textes dans sa langue ; le bonus d'XP du livre est posé par le serveur (`ISReadABook.checkMultiplier` ne tourne pas chez un joueur en multijoueur) ⏳ |
 | Dessin du dragon, flammes, lumières, sons, texte au-dessus du cavalier | chaque ordinateur, d'après les messages reçus |
@@ -81,7 +85,12 @@ courtepointe) arrivent chez lui avec la même variante, 20 sur 20 dans les deux 
 serveur ; le `modData` suit l'objet) ; un feuillet Spurlock créé par le serveur s'ouvre chez J2 avec son texte ✅.
 C8 : santé du dragon de J2 mise à 0 sur le serveur (option *Le dragon peut mourir*), `store.lost` noté, nouveau
 dragon au rappel suivant, et J2 voit « Un autre dragon du Creux a répondu à ton sifflet » une seule fois ✅. Pas
-encore à deux sur deux ordinateurs ⏳.
+encore à deux sur deux ordinateurs ⏳. **0.9.0** (2026-12-06) : vérifiée par le banc hors jeu (scénario v, § 13) et en jeu.
+Serveur dédié ✅ : cokerie, onguents, mue, sifflet d'un survivant (par défaut « Rien ne répond » ; avec *Toujours*,
+un sauvage pique et brûle, vu par les deux joueurs), saut avec Knox Parachute (voile vue par l'autre joueur),
+reposoir vu par les deux joueurs, tombeau, cairn et dragon suivant au lien 40. Partie hébergée ✅ : cokerie, onguent
+au saindoux, sifflet de l'hôte, saut. Trouvé : l'onguent au saindoux montrait un usage de moins chez le joueur
+(paquet ItemStats, voir § 13) → corrigé avant la sortie et revu en jeu.
 
 **Banc hors jeu** (`tests/sim_mp.lua`, 0.4 :
 scénarios j à p pour le dragon à soi, la compétence, l'XP, l'endurance, les charges, le nom, le nid et une partie
@@ -455,3 +464,42 @@ déconnecté 30 heures puis de retour après 30 heures d'un serveur sans tic : r
 `hasTag` qu'avec un `ItemTag` et tronque un numéro d'objet à virgule comme le jeu. Le harnais garde le même objet (même numéro) dans l'inventaire du
 joueur et de sa copie du serveur ; `sendRemoveItemFromContainer` n'existe que sur le serveur et le retire chez le joueur ;
 un zombie n'est tué que par le jeu qui le contrôle.
+
+## 13. Ajouts de la 0.9 (« Le souffle qui cuit »)
+
+Règles et valeurs : `media/lua/shared/DragonBloodline/DBL_Crafts.lua`. Le serveur décide de tout et crée ou retire
+lui-même chaque objet ; en solo, le même code tourne sur la machine du joueur. Le joueur n'envoie que des numéros.
+
+| Sens | Message | Champs | Règle |
+|---|---|---|---|
+| C→S | `coke` | `{i}` | ton dragon, posé, toi à pied à côté (`careCheck`, comme `pet`) ; option *Souffle de cokerie* ; palier 2, pas affamé, une charge ; au plus une cuisson toutes les 2,5 s par joueur ; le **serveur choisit** 8 charbons de bois dans l'inventaire (sacs compris), les retire (`sendRemoveItemFromContainer`) et donne 4 `Base.Coke` (`sendAddItemToContainer`) ; XP +2 ; réponse `res` (`c = "coke"`) |
+| S→C | `breathFx` | + `ck = true` | jet « outil » court et bas devant la gueule, sans feu au sol ni zombie, envoyé aux joueurs proches **et au propriétaire** (cokerie ou `API.useBreath`) |
+| C→S | `heal` | `{i, it}` | `it` = numéro de l'onguent (`Net.itemId`), trouvé par le serveur dans l'inventaire ; mêmes conditions que `feed` (option *Nourrir le dragon d'un autre* comprise) ; `Crafts.salveReady` (blessé, déjà calme, 2 heures de jeu entre deux soins qui guérissent, 1 heure entre deux fumées) ; au plus un soin toutes les 2,5 s ; cataplasme et fumée retirés, onguent au saindoux : un usage (`UseAndSync`, qui prévient le jeu du joueur ; vide, le jeu le remplace par sa jarre) ; lien +1, humeur −5 (soin qui guérit), XP +1 (son propre dragon) |
+| S→C | `dst` | + `ha, ca` | heure de jeu du dernier soin qui guérit et de la dernière fumée : le menu grise « Trop tôt » chez le joueur |
+| C→S | `pet` (inchangé) | `{i}` | le serveur tire la mue (`Crafts.moltDue`, `ZombRand` du serveur) et donne l'écaille de la robe ; réponse « Ton dragon gronde doucement. Une écaille de mue tombe » |
+| C→S | `whistle` | `{it}` | le serveur vérifie que l'objet est un Sifflet du Creux de l'inventaire ; un Dragonnier : la même chose que `call` ; un survivant : `ev` (`e = "call"`) aux joueurs proches **sauf lui** (il l'a déjà joué), puis, si l'option *Le sifflet attire les sauvages* le permet (« En solo seulement » par défaut : jamais en multijoueur), s'il est dehors, si la chance d'attaque n'est pas 0 et s'il n'a pas déjà attiré un sauvage dans la journée de jeu (par compte) : `Sim.lure` envoie un sauvage libre piquer sur lui ; sinon `res` « Rien ne répond » |
+| C→S | `jump` | `{i, x, y, z, g}` | le cavalier de ce dragon, en vol ; le serveur revérifie Knox Parachute (`getActivatedMods`), le parachute plié porté (`getWornItems`) et la hauteur (`groundAt`, 3 étages au moins, 0,5 de marge) ; puis `Server.riderLost` (le dragon repart, ou se pose doucement avec un passager) et `res` ; le jeu du cavalier le lâche (`Ride.finishJump`) |
+| S→C | `res` | `c = "needs"` | « Six pierres en tertre, là où il est tombé : le Creux s'en souviendra » (mort du dragon, option) ; « Le tertre est dressé. Le prochain dragon du Creux le saura » |
+
+Le serveur, sans demande :
+- **reposoirs** (`Server.leaveTrace`) : quand un sauvage posé repart calmement ; os et écaille posés au sol par
+  `IsoGridSquare.AddWorldInventoryItem`, que le jeu envoie lui-même aux joueurs ; seulement là où la carte est
+  chargée (case du serveur existante), jamais en ville (zones de la carte) ;
+- **tertre** (`Server.checkGraves`, toutes les 5 s s'il y a un tombeau en attente) : le sprite du cairn du jeu à
+  moins de 3 cases du tombeau, là où la carte est chargée ; le lien du dragon suivant du compte monte à 40 ;
+- **sifflet de la famille** : donné avec la Lettre de Mémé, ou dans la minute de jeu aux Dragonniers d'avant la 0.9
+  (`sendAddItemToContainer`) ;
+- **cueillette** : chaque machine fait les mêmes tables (`preAddItemDefs`) ; le jeu donne l'objet ramassé depuis le
+  serveur (`forageServer.onPickup`) ⏳ vu en jeu.
+
+Banc (`tests/sim_mp.lua`) : scénario v (un troisième joueur, V, niveau 8) : cokerie (charbons retirés et cokes donnés
+des deux côtés, jet vu par V et un autre joueur, aucun feu, signal de l'API ; une demande forgée par un autre joueur
+refusée), mue avec le tirage du serveur forcé, cataplasme, onguent au saindoux (3 usages par `UseAndSync`, puis la
+jarre des deux côtés), sifflet d'un survivant (option par défaut : rien ne pique et « Rien ne répond » ; son entendu
+par V et pas par celui qui siffle ; « Toujours » : piqué), reposoir hors ville et pas en ville (zones simulées), saut
+(un autre joueur avec un parachute forge un saut en vol : refusé, V toujours en selle ; V saute : selle libérée).
+Le banc ne refait pas le paquet ItemStats du jeu (le stub recopie le nombre d'usages tel quel) : c'est
+`tests/sim_lore.lua` qui contrôle la valeur de `UseDelta` (voir [technique.md](technique.md), onguents ; avec 0.33,
+le joueur voyait un usage de moins sur serveur dédié).
+Le harnais : `getMetaGrid` et ses zones, `UseAndSync` (sur le serveur seulement, recopié chez le joueur),
+`getWornItems`, `getActivatedMods`, `getSprite`, et `AddWorldInventoryItem` (refusé chez un joueur).

@@ -8,10 +8,10 @@ et les outils des versions précédentes. Le journal des versions est dans [CHAN
 
 | Document | Contenu |
 |---|---|
-| [jeu.md](jeu.md) | tout le détail du mod en jeu : métier, votre dragon, robes et formes, endurance, souffle, soins (besoins, menu, fiche, moodles), compétence et XP, menus, touches, les 22 options de partie, options du jeu, questions fréquentes |
-| [ou-trouver.md](ou-trouver.md) | où passent les dragons sauvages ; où trouver les objets de l'histoire : chance de chaque meuble et adresses (coordonnées) |
-| [histoire.md](histoire.md) | l'histoire des Familles du Creux, les 7 objets, les Manuels, les conseils de chargement, la Lettre de Mémé |
-| [multijoueur.md](multijoueur.md) | le multijoueur pour les joueurs et l'administrateur (§ 0), puis le plan technique de la 0.3 et ses ajouts 0.4 et 0.5 |
+| [jeu.md](jeu.md) | tout le détail du mod en jeu : métier, votre dragon, robes et formes, endurance, souffle, soins (besoins, menu, fiche, moodles), le souffle qui cuit (0.9 : coke, écailles, onguents, sifflet, saut, reposoirs, tertre), compétence et XP, menus, touches, les 27 options de partie, options du jeu, questions fréquentes |
+| [ou-trouver.md](ou-trouver.md) | où passent les dragons sauvages ; où trouver les objets de l'histoire et le sifflet : chance de chaque meuble et adresses (coordonnées) ; les écailles de mue ; les ingrédients des onguents |
+| [histoire.md](histoire.md) | l'histoire des Familles du Creux, ses objets (papiers, sifflet), les Manuels, les conseils de chargement, la Lettre de Mémé |
+| [multijoueur.md](multijoueur.md) | le multijoueur pour les joueurs et l'administrateur (§ 0), puis le plan technique de la 0.3 et ses ajouts 0.4, 0.5 et 0.9 |
 | [essais.md](essais.md) | ce qui a été vu en jeu, version par version, et ce qui reste à voir |
 | [essais_0.6.md](essais_0.6.md) | la liste à cocher des essais en jeu de la 0.6 (solo sans debug, partie à deux) |
 | [essais_0.7.md](essais_0.7.md) | la liste à cocher des essais en jeu de la 0.7 (le dragon plus beau : chargement, quatre robes, selle, souffle) |
@@ -21,7 +21,7 @@ et les outils des versions précédentes. Le journal des versions est dans [CHAN
 | Document | Contenu |
 |---|---|
 | [technique.md](technique.md) | comment marche le mod, point par point, avec le code du jeu vérifié ; compatibilité ; limites connues ; langues |
-| [developper.md](developper.md) | identifiants, organisation du dépôt, installation, commandes de régénération (mod, formes, interface, images), bancs d'essai, les 59 objets techniques |
+| [developper.md](developper.md) | identifiants, organisation du dépôt, installation, commandes de régénération (mod, formes, interface, images), bancs d'essai, l'API pour les autres mods (0.9), les 59 objets techniques |
 | [sources.md](sources.md) | ressource de tiers (crédit du modèle de bocdagla), code du jeu vérifié, documentation de la communauté, mods étudiés, outils, recherches, droits |
 | [modele3d.md](modele3d.md) | le dragon 3D : fabrication (0.7 : retravaillé dans Blender) et repères (axes, échelle, rotation) |
 | [plan_0.4.md](plan_0.4.md) | plan des versions 0.4 et 0.5 : l'univers du dragon, les choix du joueur |

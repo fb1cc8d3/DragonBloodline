@@ -5,6 +5,35 @@ Le détail de chaque version (ce qui a changé, ce qui a été vu, ✅ / ❌ / �
 [essais_0.7.md](essais_0.7.md) (le nouveau dragon) et [essais_0.6.md](essais_0.6.md). Ce document résume l'état des essais et reprend la partie « Tests en jeu » de
 l'ancien README.
 
+## État de la version 0.9.0
+
+- **0.9.0 en jeu** (2026-12-06, 42.22.2, `-debug`, français, avec Knox Parachute et les autres mods Knox ; actions
+  lancées par la console de test, menus du jeu ouverts par leurs vrais événements) :
+  - **Solo** ✅ : menu du dragon (Soigner, Faire cuire du coke, entrées grisées avec leur raison) ; cokerie (8
+    charbons → 4 cokes) ; cataplasme, onguent au saindoux (3 usages puis la jarre vide), fumée de camomille ; mue à la
+    caresse (Noir de gouffre) ; sifflet d'un survivant (un sauvage pique) et du Dragonnier ; saut à 11 étages avec
+    Knox Parachute (voile ouverte, dragon reparti) ; reposoir hors ville (os et écaille Rouille) et refus en ville ;
+    tertre (dragon suivant au lien 40) ; trois recettes chargées par le jeu ; cueillette : Rouille, Noir et Gris
+    inscrits, pas la Pie.
+  - **Serveur dédié** ✅ (deux jeux sur le même ordinateur) : sifflet donné à un personnage d'avant la 0.9 ; cokerie
+    (charbons retirés et cokes donnés des deux côtés) ; onguents ; mue (écaille chez le serveur et chez le joueur) ;
+    sifflet d'un survivant : « Rien ne répond » par défaut, et avec *Toujours* un sauvage part de 60 cases, pique et
+    brûle (vu par les deux joueurs) ; saut à 8 étages (selle libérée par le serveur, voile vue par l'autre joueur) ;
+    reposoir vu par les deux joueurs ; mort du dragon, tombeau, cairn, message « Le tertre est dressé », dragon
+    suivant au lien 40.
+  - **Partie hébergée** ✅ : « hello » en 0.9.0, sifflet d'un personnage d'avant la 0.9, cokerie, onguent au saindoux
+    (3 → 2 → 1 → jarre, pareil chez l'hôte et chez l'invité), sifflet de l'hôte (« Rien ne répond »), saut.
+  - **Trouvé et corrigé** : sur serveur dédié, l'onguent au saindoux montrait un usage de moins chez le joueur
+    (`UseDelta = 0.33` ; paquet ItemStats du jeu) → `UseDelta = 0.33333334`, revu en jeu sur les deux serveurs.
+    `DBL.VERSION` était resté à 0.8.0 → corrigé. Deux contrôles nouveaux dans `tests/sim_lore.lua`.
+  - **Icônes provisoires** (icônes du jeu, en attendant le choix) : le jeu trouve les six (`getTex` en solo :
+    `Item_FlintAngular`, `Item_Whistle_Bone`, `Item_MashedHerbs`, `Item_ClayJar_Fired`, `Item_Chamomile_Dried`) ;
+    l'onguent au saindoux y a 3 usages sur 3.
+  - **Pas vus** ⏳ : les trois onguents fabriqués depuis le menu de fabrication (recettes chargées seulement), une
+    écaille trouvée en cueillette (chance 1, comme la pièce d'or du jeu), l'API utilisée par un autre mod, les sons
+    entendus à l'oreille (le jeu de test tourne sans son), les icônes définitives.
+- **Hors jeu** : bancs solo (scénario 14), histoire et multijoueur (scénario v) OK ; mutations : 318 sur 318 attrapées (`tests/mutations_04.py`, dont 41 pour la 0.9) ; contrôle des traductions sans erreur.
+
 ## État de la version 0.8.0
 
 - **0.8.0 en jeu** (2026-12-05, 42.22.2, `-debug`, français, avec Knox Visitor) : en solo, 60 feuillets créés
@@ -35,7 +64,7 @@ l'ancien README.
 
 ## Pas encore vu en jeu ⏳
 
-Une partie entière sans mode debug ; le vol haut depuis la correction des cases noires (0.6.1) ; la fiche du dragon
+Toute la 0.9.0 (voir plus haut) ; une partie entière sans mode debug ; le vol haut depuis la correction des cases noires (0.6.1) ; la fiche du dragon
 (aussi à la manette) ; une journée de faim ; un dragon trop nerveux pour être monté ; son retour 12 heures après une
 fuite ; les Manuels ; la nuit ; la robe Pie calcaire ; les images 2D ; une ancienne sauvegarde (0.3, 0.4) ; les
 quatre nouvelles langues ; le multijoueur sur deux ordinateurs (la griffe qui défend, lien 80, a été vue à l'essai

@@ -13,7 +13,7 @@ métier **Dragonnier** et ils vous épargnent : vous avez **votre propre dragon*
 des toits et faites cracher du feu sur les morts. Nourrissez-le, caressez-le, volez ensemble : votre lien et votre
 compétence **Dressage de dragon** débloquent ce qu'il sait faire.
 
-Version **0.8.0** · Build 42.22+ · solo et multijoueur · 6 langues · Mod ID `DragonBloodline` · Workshop : bientôt
+Version **0.9.0** · Build 42.22+ · solo et multijoueur · 6 langues · Mod ID `DragonBloodline` · Workshop : bientôt
 
 ## En 30 secondes
 
@@ -22,7 +22,10 @@ Version **0.8.0** · Build 42.22+ · solo et multijoueur · 6 langues · Mod ID 
 - **Sifflez, montez, volez** : flèche gauche pour appeler et monter, touches de déplacement pour diriger, flèches haut
   et bas pour l'altitude ; votre dragon passe seul au-dessus des toits.
 - **Crachez le feu** (flèche droite) sur les zombies en dessous ; à partir du niveau 5, de vrais incendies.
-- **Prenez soin de lui** : lien, faim (il mange de la viande), santé et humeur, avec sa fiche et ses moodles.
+- **Prenez soin de lui** : lien, faim (il mange de la viande), santé et humeur, avec sa fiche et ses moodles ;
+  soignez-le avec les onguents du Creux.
+- **Son feu sert aussi d'outil** : il cuit du coke, il mue (écailles de mue), et le sifflet de la famille appelle
+  votre dragon. Avec le mod Knox Parachute, sautez de son dos en vol.
 - **Apprenez le Dressage de dragon** (nouvelle compétence, de 0 à 10) : chaque niveau débloque l'altitude, la vitesse,
   le souffle, un passager…
 - **Les autres, à l'abri** : les dragons sauvages piquent sur qui reste à découvert. De vieux papiers et trois livres
@@ -128,8 +131,8 @@ captures en jeu.*
    vraiment feu (4 feux du jeu au plus par souffle), et le feu se propage.
 6. **Posez-vous** : flèche bas jusqu'au sol. **Descendez** : flèche gauche, ou clic droit > *Descendre du dragon*.
    Votre dragon attend 7 min 30, puis rentre à son nid.
-7. **Occupez-vous de lui** : près de votre dragon posé, clic droit > *son nom* > *Info*, *Caresser*, *Nourrir* ou
-   *Renommer ton dragon (Rouille des collines)*, la robe entre parenthèses.
+7. **Occupez-vous de lui** : près de votre dragon posé, clic droit > *son nom* > *Info*, *Caresser*, *Nourrir*,
+   *Soigner*, *Faire cuire du coke* ou *Renommer ton dragon (Rouille des collines)*, la robe entre parenthèses.
 
 En multijoueur, n'importe quel autre joueur peut **monter derrière** un Dragonnier de niveau 4 ou plus dont le lien
 avec son dragon est d'au moins 60 : clic droit > *Monter derrière le dragonnier*. Le passager ne pilote pas, ne crache
@@ -145,8 +148,10 @@ et en refait un toutes les 20 minutes de jeu.
 |---|---|---|
 | *Appeler un dragon* | Dragonnier, votre dragon n'est pas posé à moins de 6 cases | pas dehors ou en véhicule (« Sors dehors pour appeler un dragon ») |
 | *Monter sur le dragon* | un dragon posé à moins de 6 cases (le vôtre d'abord) | pas Dragonnier, pas votre dragon, dragon sauvage, en véhicule, à plus de 4,5 cases, à un autre étage ou dragon trop nerveux (raison dans l'info-bulle) |
-| *nom de votre dragon* > *Info*, *Caresser*, *Nourrir*, *Renommer ton dragon (Rouille des collines)* | votre dragon à moins de 12 cases, pas au nid | voir [docs/jeu.md](docs/jeu.md) |
+| *nom de votre dragon* > *Info*, *Caresser*, *Nourrir*, *Soigner*, *Faire cuire du coke (8 charbons pour 4)*, *Renommer ton dragon (Rouille des collines)* | votre dragon à moins de 12 cases, pas au nid | voir [docs/jeu.md](docs/jeu.md) |
 | *Descendre du dragon* | monté | en l'air (« Pose-toi d'abord (descends jusqu'au sol) ») |
+| *Sauter (parachute)* (à la place de *Descendre du dragon*) | monté, en l'air, Knox Parachute actif et un parachute plié sur le dos | à moins de 3 étages du sol (« Trop bas pour sauter : monte encore ») |
+| *Siffler* (clic droit sur le Sifflet du Creux) | l'objet dans l'inventaire | Dragonnier pas dehors |
 | *Info* | monté | — |
 | *Souffle de feu* | monté | — (avant le niveau 2, sans charge ou trop tôt : refusé avec un message) |
 | *Monter derrière le dragonnier* | multijoueur, un dragon posé avec un Dragonnier en selle, à moins de 6 cases | en l'air, place prise, en véhicule, à plus de 4,5 cases ou à un autre étage, Dragonnier sous le niveau 4, lien sous 60 |
@@ -162,6 +167,41 @@ et en refait un toutes les 20 minutes de jeu.
 | Décollage | pas sous 30 % (« Ton dragon est trop fatigué pour décoller ») |
 | Souffles d'avance | 3 ; un de plus toutes les 20 minutes de jeu (≈ 1 min 15 réelle) |
 | Délai entre deux souffles | 6 s (niveaux 2 à 4), 4 s (5 à 7), 3 s (8 à 10) |
+
+</details>
+
+### Le souffle qui cuit (0.9)
+
+Le feu de votre dragon sert aussi d'outil, comme pour les familles du Creux.
+
+- **Coke** : près de votre dragon posé, clic droit > *son nom* > *Faire cuire du coke (8 charbons pour 4)*. Huit
+  charbons de bois de votre inventaire deviennent quatre cokes, pour une charge de souffle (niveau 2 du Dressage).
+- **Écailles de mue** : un dragon bien soigné (lien 40, au moins la moitié de sa santé) perd parfois une écaille de sa
+  couleur quand vous le caressez, une par jour de jeu au plus. On en trouve aussi, très rarement, à la cueillette dans
+  les bois, et là où un dragon sauvage s'est reposé, avec des os.
+- **Onguents du Creux** : trois recettes faites avec des objets du jeu, que tout le monde peut préparer. Donnez-les à
+  votre dragon par clic droit > *son nom* > *Soigner*.
+- **Sifflet du Creux** : le Dragonnier reçoit celui de sa famille avec la Lettre de Mémé. Clic droit > *Siffler*
+  appelle votre dragon. Un survivant qui n'a jamais été présenté fait venir un dragon sauvage, qui pique sur lui (en
+  solo seulement, par défaut).
+- **Saut en parachute** : avec le mod Knox Parachute et un parachute plié sur le dos, la touche d'appel (ou clic
+  droit > *Sauter (parachute)*) vous fait sauter de votre dragon en vol, à 3 étages au moins du sol. La voile s'ouvre
+  comme pour toute chute, et votre dragon rentre à son nid.
+- **Tertre** (option *Le dragon peut mourir*) : six pierres en tertre (le cairn du jeu), dressées à moins de 3 cases
+  de là où votre dragon est mort, dans les 30 jours, font commencer le suivant au lien 40.
+
+<details><summary>Les recettes et les soins en chiffres</summary>
+
+| Recette | Ingrédients | Effet |
+|---|---|---|
+| *Préparer un cataplasme d'argile du Creux* (Premiers soins 3) | mortier et pilon (gardés), 1 argile, 3 consoudes fraîches ou séchées | +0,25 de santé |
+| *Préparer un onguent au saindoux* | mortier et pilon (gardés), 1 saindoux, 2 consoudes ou plantains, 1 jarre d'argile cuite | +0,15 de santé, trois fois ; la jarre revient vide |
+| *Préparer une fumée de camomille* | 3 camomilles séchées, 1 charbon de bois, un bol (gardé) | humeur −20, nervosité deux fois plus courte |
+
+Il faut 2 heures de jeu entre deux soins qui guérissent, et 1 heure entre deux fumées. Chaque soin donne +1 de lien,
+et +1 XP de Dressage sur votre propre dragon. Avec l'option *Nourrir le dragon d'un autre*, vous pouvez aussi soigner
+le dragon d'un autre joueur. Une cuisson de coke coûte une charge, 5 % d'endurance et la faim d'un souffle, et donne
++2 XP de Dressage.
 
 </details>
 
@@ -228,11 +268,11 @@ trois **Manuels du dragonnier** accélèrent. Avec *Progression du dragonnier* d
 
 ### Options de partie (page « Lignée du dragon »)
 
-22 options, dont *Nombre de dragons sauvages* (1), *Chance d'attaque (%)* (35), *Les dragonniers sont épargnés*
+27 options, dont *Nombre de dragons sauvages* (1), *Chance d'attaque (%)* (35), *Les dragonniers sont épargnés*
 (oui), *Le souffle brûle bâtiments et arbres* (oui), *Objets de l'histoire dans le butin* (1), *Robes des dragons*
 (oui) et *Le dragon peut mourir* (non).
 
-<details><summary>Les 22 options de partie</summary>
+<details><summary>Les 27 options de partie</summary>
 
 | Option | Défaut | Plage | Effet |
 |---|---|---|---|
@@ -257,7 +297,12 @@ trois **Manuels du dragonnier** accélèrent. Avec *Progression du dragonnier* d
 | *Lien avec ton dragon* | 1 | 0 à 10 | vitesse à laquelle le lien monte et baisse ; 0 = il ne bouge plus |
 | *Le dragon peut mourir* | non | — | cochée : il meurt à 0 de santé (votre prochain appel en fait venir un nouveau, lien 30 : « Un autre dragon du Creux a répondu à ton sifflet ») ; décochée : il s'enfuit à son nid pour 12 heures de jeu |
 | *Humeur de ton dragon* | oui | — | décochée : il reste toujours calme |
-| *Nourrir le dragon d'un autre* | non | — | multijoueur ; cochée : clic droit sur le dragon posé d'un autre > *Dragon d'un autre* > *Nourrir* (ou *Info*) ; vous gagnez votre propre lien avec lui |
+| *Nourrir le dragon d'un autre* | non | — | multijoueur ; cochée : clic droit sur le dragon posé d'un autre > *Dragon d'un autre* > *Nourrir*, *Soigner* (ou *Info*) ; vous gagnez votre propre lien avec lui |
+| *Souffle de cokerie* | oui | — | votre dragon posé cuit 8 charbons de bois en 4 cokes pour une charge de souffle |
+| *Écailles de mue* | oui | — | écailles à la caresse, à la cueillette (s'il y a des dragons sauvages) et aux reposoirs |
+| *Reposoirs des sauvages* | oui | — | un sauvage qui s'est posé laisse parfois des os et une écaille ; jamais en ville |
+| *Le sifflet attire les sauvages* | En solo seulement | Jamais, En solo seulement, Toujours | un survivant jamais présenté qui siffle dehors fait piquer un sauvage sur lui, une fois par jour de jeu au plus |
+| *Saut en parachute (Knox Parachute)* | oui | — | avec le mod Knox Parachute, sauter de son dragon en vol (3 étages au moins) |
 
 Le mod relit chaque option au moment où il s'en sert : une nouvelle valeur compte tout de suite (sauf *Objets de
 l'histoire dans le butin*, appliquée au chargement de la partie, et *Heures entre deux passages*, qui compte au
@@ -316,6 +361,8 @@ quand il apparaît. Avec le mod Knox Visitor du même auteur, un carnet du nid s
 | <img src="docs/images/icone_manuel_1.png" width="32" alt="Livre rouille, flamme sur le plat"> | **Manuel du dragonnier I - "Le sifflet et la selle"** | butin | livre de Dressage de dragon, niveaux 3-4 (XP × 5 au plus) |
 | <img src="docs/images/icone_manuel_2.png" width="32" alt="Livre noir, flamme sur le plat"> | **Manuel du dragonnier II - "Vents, toits et atterrissages"** | butin, plus rare | niveaux 5-6 (XP × 8 au plus) |
 | <img src="docs/images/icone_manuel_3.png" width="32" alt="Livre gris-bleu, flamme sur le plat"> | **Manuel du dragonnier III - "Le feu qui cuit"** | butin, encore plus rare | niveaux 7-8 (XP × 12 au plus) |
+| | **Sifflet du Creux** | donné au nouveau Dragonnier ; butin | le sifflet d'os d'une famille : *Siffler* appelle votre dragon |
+| | **Écaille de mue (Rouille des collines)**, **Écaille de mue (Noir de gouffre)**, **Écaille de mue (Gris de rivière)**, **Écaille de mue (Pie calcaire)** : une par robe | votre dragon, à la caresse ; cueillette ; reposoirs des sauvages | grande comme une main, dure comme de la corne |
 
 <details><summary>Spoiler : la Lettre de Mémé</summary>
 
@@ -367,15 +414,18 @@ Ces objets sont **rares**. Chance qu'**un** meuble contienne l'objet, avec le pr
 | | étagères de la forge d'aujourd'hui (une seule sur la carte) | hors ville, au sud-est de Riverside | ≈ 2,4 % |
 | Étiquette de sac de chaux | armoires à outils des remises de ferme ; granges | campagne (110 fermes, 185 granges) | ≈ 1,2 % ; ≈ 0,2 à 0,65 % |
 | Courtepointe de Présentation | commodes, tables de chevet et armoires des chambres des vieilles maisons de Coalfield | Coalfield (22 maisons) | ≈ 2,4 % |
+| Sifflet du Creux | étagères et tables de chevet des salons des vieilles maisons en bois de **Coalfield** | Coalfield (16 maisons) | ≈ 1,2 % |
+| | vitrine d'antiquités des prêteurs sur gages | Louisville, Rosewood, Brandenburg, Muldraugh | ≈ 0,6 % (première vitrine) |
+| | granges : étagères métalliques, autres meubles | campagne (185 granges) | ≈ 0,1 % |
 | Manuels I / II / III | étagère « agriculture » de chaque librairie (une par librairie) | 20 librairies, dont 11 à Louisville | ≈ 2,4 / 1,9 / 1,4 % |
 | | étagère « nature » de chaque bibliothèque (une par bibliothèque) | 29 bibliothèques, dont 12 à Louisville | ≈ 2,4 / 1,9 / 1,4 % |
 | | étagères des chambres des vieilles maisons de Coalfield | Coalfield (22 maisons) | ≈ 1,2 / 0,7 / 0,5 % |
 | | étagères des salons des parcs de mobile homes | parcs de mobile homes | ≈ 0,5 / 0,24 / 0,12 % |
 
-Le feuillet du Registre, le Carnet du nid, les Manuels et plusieurs papiers de la 0.8 se trouvent aussi, plus
+Le feuillet du Registre, le Carnet du nid, les Manuels, le sifflet et plusieurs papiers de la 0.8 se trouvent aussi, plus
 rarement (environ 0,1 % ou moins), dans les placards, greniers, garages, cabanes, cartons de livres et de linge, et
 dans la vitrine d'antiquités des prêteurs sur gages (≈ 0,2 à 0,6 %). L'option de partie *Objets de l'histoire dans le butin* multiplie ces chances (0 = jamais, 10 = fréquent).
-La Lettre de Mémé n'est pas du butin. Rien ne se fabrique : le mod n'a pas de recette.
+La Lettre de Mémé n'est pas du butin. Les seules recettes du mod sont les trois onguents du Creux (plus haut).
 
 Tous les lieux, la chance de chaque meuble et les coordonnées : [docs/ou-trouver.md](docs/ou-trouver.md).
 
@@ -385,7 +435,8 @@ Tous les lieux, la chance de chaque meuble et les coordonnées : [docs/ou-trouve
   blessures des dragons restent, les incendies du souffle brûlent chez tout le monde. Chaque Dragonnier a son dragon,
   lié à son compte.
 - **Le serveur décide** : les dragons sauvages, votre dragon (propriétaire, nom, nid, endurance, charges, besoins),
-  l'XP, les vrais incendies, les zombies enflammés, le butin et la Lettre de Mémé. L'ordinateur du Dragonnier pilote
+  l'XP, les vrais incendies, les zombies enflammés, le butin, la Lettre de Mémé et le sifflet, les cokes, les écailles
+  et les onguents (objets retirés et donnés par lui). L'ordinateur du Dragonnier pilote
   sans attendre ; le serveur vérifie la vitesse et l'altitude selon son niveau.
 - **Serveur** : `Mods=DragonBloodline` dans `Zomboid/Server/<serveur>.ini` (et `WorkshopItems=` une fois le mod
   publié). Laissez `AntiCheatNoClip` désactivé (le défaut).
@@ -396,7 +447,11 @@ Tous les lieux, la chance de chaque meuble et les coordonnées : [docs/ou-trouve
   en vol et la reconnexion marchent. Le premier message au serveur, perdu à la connexion, est corrigé en 0.7.2 (vérifié
   en jeu le jour même). La 0.8.0 a été essayée le même jour sur serveur dédié et en partie hébergée : les papiers
   tirés par le serveur arrivent chez le joueur avec la même famille, et le message du dragon remplacé s'affiche.
-  Pas encore essayé à deux sur deux ordinateurs.
+  Pas encore essayé à deux sur deux ordinateurs. La 0.9.0 a été essayée en jeu le 2026-12-06, en solo, sur serveur
+  dédié et en partie hébergée : cokerie, mue, onguents, sifflet, saut avec Knox Parachute, reposoir et tertre
+  marchent, et ce que le serveur crée ou retire arrive chez le joueur. L'onguent au saindoux montrait un usage de
+  moins chez le joueur : corrigé dans la 0.9.0 avant sa sortie. Par défaut, le sifflet d'un survivant n'attire pas de sauvage en multijoueur (option *Le sifflet attire les
+  sauvages*).
 
 <details><summary>Pour l'administrateur du serveur</summary>
 
@@ -419,11 +474,13 @@ Qui exécute quoi, lignes du journal, comment tester à plusieurs : [docs/multij
 - **Partie existante** : ajoutez-le quand vous voulez ; pour devenir Dragonnier, créez un nouveau personnage.
 - **Retirer le mod** : ⚠️ ne le retirez pas d'une partie où un personnage a le trait : le jeu ne chargerait
   probablement plus ce personnage (lu dans le code du jeu, pas essayé). Faites d'abord une copie de la sauvegarde.
-- **Fichiers du jeu** : aucun n'est remplacé. Le mod ajoute un métier, un trait, une compétence, 7 objets de
-  l'histoire, 59 objets techniques cachés (un par image du dragon 3D), 6 sons et des conseils d'écran de chargement.
+- **Fichiers du jeu** : aucun n'est remplacé. Le mod ajoute un métier, un trait, une compétence, 21 objets
+  (papiers, Manuels, sifflet, écailles, onguents), 3 recettes, 59 objets techniques cachés (un par image du dragon 3D), 6 sons et des conseils d'écran de chargement.
   Il enveloppe une seule fonction du jeu, celle qui affiche le texte d'un papier qu'on lit, pour ses propres papiers
   seulement.
-- **Autres mods** : aucun conflit connu. La ligne du journal « mod "DragonBloodline" overrides media/registries.lua »
+- **Knox Parachute** (même auteur) : sauter de son dragon en vol avec un parachute plié (option *Saut en parachute*).
+- **Autres mods** : aucun conflit connu. Les mods qui veulent se servir du feu d'un dragon ont une petite API
+  (`DragonBloodline.API`, [docs/developper.md](docs/developper.md)). La ligne du journal « mod "DragonBloodline" overrides media/registries.lua »
   n'est pas un conflit : le jeu exécute le fichier de chaque mod séparément.
 
 ## Comment ça marche
@@ -453,7 +510,9 @@ Le détail, avec le code du jeu vérifié pour chaque point : [docs/technique.md
 
 Une partie entière sans mode debug, le vol haut depuis la correction des cases noires, la fiche, une journée de faim,
 un dragon trop nerveux pour être monté, son retour après une fuite, les Manuels, la nuit, la robe Pie calcaire, les
-images 2D, une ancienne sauvegarde, les quatre nouvelles langues, le multijoueur sur deux ordinateurs.
+images 2D, une ancienne sauvegarde, les quatre nouvelles langues, le multijoueur sur deux ordinateurs ; dans la
+0.9.0 : les trois onguents fabriqués depuis le menu de fabrication, une écaille trouvée en cueillette, l'API utilisée
+par un autre mod, les icônes définitives ⏳.
 
 </details>
 
