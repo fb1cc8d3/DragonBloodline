@@ -34,6 +34,25 @@ l'ancien README.
 - **Trouvés et corrigés dans la 0.10.1** : la fabrication des onguents (camomille et saindoux comptés en portions, jarre
   jamais retirée : une jarre de plus à chaque onguent au saindoux) ; les écailles de cueillette en ville et sur les
   routes, contre ce que disait la doc ; la ligne de l'AEBS redite après un repos du sauvage (relecture).
+- **Vus aussi le 2026-12-06 après-midi, en solo** (`-debug`, rien de changé dans le mod) :
+  - **Les quatre nouvelles langues** ✅ : jeu en espagnol, portugais du Brésil, russe et chinois ; la fiche du dragon et
+    la Lettre de Mémé ouvertes dans chacune ; aucune « Missing translation » pour nos clés ; les textes tiennent dans
+    la fiche. En chinois, le nom du dragon et la lettre restent en anglais, comme prévu ([jeu.md](jeu.md)). En russe, la
+    police manuscrite du jeu (`handwritten_cyrillic.fnt`) laisse un petit blanc après la lettre « з » (« з начит ») :
+    défaut de la police du jeu (avance de 14 pour une largeur de 11), pas du mod ; les papiers russes du jeu l'ont aussi.
+  - **Le Manuel du dragonnier I** ✅ : lu par la vraie action du jeu (`ISReadABook`), Dressage au niveau 2 : 260 pages
+    sur 260, puis multiplicateur d'XP de Dressage × 5 (`maxMultiplier2`), comme prévu.
+  - **La faim** ✅ : + 0,005 en 0,3 heure de jeu (0,33 par jour) ; au nid, elle s'arrête à 0,5 (il chasse un peu seul) ;
+    appelé au sifflet, elle repart au-dessus : « a faim », endurance maximale 75 %, stress qui monte.
+  - **Earl, tout le programme** ✅ : le joueur, talkie-walkie sur 27,2 MHz, entend les nouvelles (jour 0), l'appel des
+    familles (jour 3 : « Earl. Comme hier. Les noms. »…), le sifflet (jour 7), le dernier bulletin (jour 9 : « Elle est
+    venue. Je vais la nourrir. »), puis plus rien au jour 10.
+  - **L'API utilisée par un autre mod** ✅ (le mod d'essai du banc, qui ne passe que par `DragonBloodline.API`) :
+    `VERSION` 1 ; `dragonOf` rend une copie (la changer ne change pas le dragon) ; `giveItem` donne 2 charbons ;
+    `scaleType("N")` ; `useBreath` refuse « pas posé » puis « trop loin », puis accepte le dragon posé à côté : une
+    charge prise, le filtre de feu consulté, le signal reçu par `API.onBreath` et par `Events.OnDragonBreath`
+    (`kind` = la raison donnée) ; une erreur volontaire dans une fonction écoutée est attrapée et écrite au journal,
+    le souffle a lieu quand même. Aucune autre erreur du mod au journal.
 - **Pas vus** ⏳ : une écaille et une cassette ramassées par un joueur dans le monde (le jeu les tire bien) ; une partie
   sans mode debug ; le multijoueur sur deux ordinateurs.
 - **Hors jeu** : bancs solo, histoire et multijoueur OK ; mutations : 350 sur 350 attrapées (`tests/mutations_04.py`,
@@ -129,12 +148,13 @@ l'ancien README.
 
 ## Pas encore vu en jeu ⏳
 
-Les points ⏳ des 0.9.0 et 0.10.0 (voir plus haut) ; une partie entière sans mode debug ; le vol haut depuis la correction des cases noires (0.6.1) ; la fiche du dragon
-(aussi à la manette) ; une journée de faim ; un dragon trop nerveux pour être monté ; son retour 12 heures après une
-fuite ; les Manuels ; la nuit ; la robe Pie calcaire ; les images 2D ; une ancienne sauvegarde (0.3, 0.4) ; les
-quatre nouvelles langues ; le multijoueur sur deux ordinateurs (la griffe qui défend, lien 80, a été vue à l'essai
-multijoueur local). La liste complète, point par point, avec
-les limites encore à vérifier : [technique.md](technique.md#limites-connues).
+Une partie entière sans mode debug ; le vol haut depuis la correction des cases noires (0.6.1) ; la fiche du dragon à
+la manette ; les Manuels II et III ; une ancienne sauvegarde (0.3, 0.4) ; une écaille et une cassette ramassées par un
+joueur ; les sons à l'oreille (le jeu d'essai tourne sans son) ; les icônes définitives ; le multijoueur sur deux
+ordinateurs (la griffe qui défend, lien 80, a été vue à l'essai multijoueur local). Vus le 2026-12-06 : les quatre
+nouvelles langues, le Manuel I, la faim, tout le programme d'Earl, l'API par un autre mod, un dragon trop nerveux, sa
+fuite et son retour, la nuit, la robe Pie calcaire, les images 2D, la fiche du dragon. La liste complète, point par
+point, avec les limites encore à vérifier : [technique.md](technique.md#limites-connues).
 
 Déjà vus avec la 0.5.3 (2026-12-04, solo, `-debug`) : l'attaque d'un dragon sauvage (piqué, griffes, puis souffle de
 feu), le dragon pâli dans un brouillard épais, les soins (caresser, nourrir, renommer) et l'XP de Dressage.

@@ -533,9 +533,9 @@ Full details, with the game code each point was checked against (in French): [do
 
 <details><summary>Not yet seen in game</summary>
 
-A whole game without debug mode, high flight since the black-tile fix, a day of hunger, the Manuals, an old save,
-the four new languages, multiplayer on two computers, the API used by another mod, the final icons; a scale and a
-tape picked up by a player (the game does draw them: seen on 2026-12-06) ⏳.
+A whole game without debug mode, high flight since the black-tile fix, Manuals II and III, an old save, multiplayer on
+two computers, the final icons; a scale and a tape picked up by a player (the game does draw them: seen on 2026-12-06)
+⏳. Seen on 2026-12-06: the four new languages, Manual I, hunger, Earl's whole programme, the API used by another mod.
 
 </details>
 

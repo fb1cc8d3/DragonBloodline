@@ -579,12 +579,14 @@ Les problèmes qu'un joueur peut rencontrer sont résumés dans la section « Li
   personnage (voir [Compatibilité](#compatibilité)). Faites d'abord une copie de la sauvegarde.
 - **Pas encore vu en jeu** ⏳ (liste à cocher : [essais_0.6.md](essais_0.6.md) ; ce qui a été vu : [essais.md](essais.md)) :
   une partie entière sans mode debug (la 0.6.0 a été essayée sans debug : souffle, endurance, dragon nerveux près des
-  zombies) ; le vol haut depuis la correction des cases noires (0.6.1) ; la fiche (et à la manette), la faim sur une
-  journée, un dragon trop nerveux pour être monté, le retour 12 heures après une fuite ; les Manuels ; la nuit ; la
-  robe Pie ; les images 2D ; une ancienne sauvegarde ; les quatre nouvelles langues ; le multijoueur sur deux
-  ordinateurs (la griffe a été vue à l'essai multijoueur local du 2026-12-05). Le
+  zombies) ; le vol haut depuis la correction des cases noires (0.6.1) ; la fiche à la manette ; les Manuels II et
+  III ; une ancienne sauvegarde ; le multijoueur sur deux ordinateurs (la griffe a été vue à l'essai multijoueur
+  local du 2026-12-05). Vus en jeu le 2026-12-06 : la fiche, la faim, un dragon trop nerveux, sa fuite et son retour,
+  le Manuel I, la nuit, la robe Pie, les images 2D, les quatre nouvelles langues, tout le programme d'Earl, l'API. Le
   brouillard et l'attaque d'un dragon sauvage ont été vus avec la 0.5.3 (voir le CHANGELOG). Le rythme de la faim
   (≈ 1,5 à 2,5 kg de viande par jour de jeu) est à ajuster avec l'option « Faim » si c'est trop.
+- En russe, la police manuscrite des papiers (celle du jeu, `handwritten_cyrillic.fnt`) laisse un petit blanc après
+  la lettre « з » : la lettre y avance de 14 points pour 11 de large. Les papiers russes du jeu ont le même défaut.
 - Pas d'option pour couper l'endurance ou les charges : la « Progression du dragonnier » décochée ne les retire
   pas (mettre « Minutes pour regagner un souffle » à 1 rend les charges presque illimitées).
 - Le texte « +1 Dressage de dragon » quand on gagne un niveau ne s'affiche peut-être pas chez le joueur en

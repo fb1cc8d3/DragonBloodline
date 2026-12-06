@@ -548,10 +548,10 @@ Le détail, avec le code du jeu vérifié pour chaque point : [docs/technique.md
 
 <details><summary>Pas encore vus en jeu</summary>
 
-Une partie entière sans mode debug, le vol haut depuis la correction des cases noires, une journée de faim, les
-Manuels, une ancienne sauvegarde, les quatre nouvelles langues, le multijoueur sur deux ordinateurs, l'API utilisée
-par un autre mod, les icônes définitives ; une écaille et une cassette ramassées par un joueur (le jeu les tire bien :
-vu le 2026-12-06) ⏳.
+Une partie entière sans mode debug, le vol haut depuis la correction des cases noires, les Manuels II et III, une
+ancienne sauvegarde, le multijoueur sur deux ordinateurs, les icônes définitives ; une écaille et une cassette ramassées
+par un joueur (le jeu les tire bien : vu le 2026-12-06) ⏳. Vus le 2026-12-06 : les quatre nouvelles langues, le
+Manuel I, la faim, tout le programme d'Earl, l'API utilisée par un autre mod.
 
 </details>
 
