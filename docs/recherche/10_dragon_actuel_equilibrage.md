@@ -1,6 +1,6 @@
 # C — Ce que le dragon donne aujourd'hui (Dragon Bloodline 0.3.2) et comment le rééquilibrer
 
-Analyse en lecture seule du dépôt `~/Documents/Dev/Repo/Projet/DragonBloodline` (commit 8e5be66, v0.3.2, jeu 42.22.2).
+Analyse en lecture seule du dépôt `~/Documents/Dev/Repo/Projet/DragonBloodline` (commit de9d92c, v0.3.2, jeu 42.22.2).
 Rien n'a été modifié. Les deux bancs passent tels quels : `tests/sim_dbl.lua … real` → OK, `tests/sim_mp.lua … --real` → OK.
 
 Abréviations des fichiers (dossier `mod/Contents/mods/DragonBloodline/42/media/lua/`) :
