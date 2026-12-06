@@ -346,7 +346,9 @@ balise de Knox Visitor, lu avec `jdis.py`, jeu 42.22.2).
   et la ligne du mod. Un passage, c'est un dragon sauvage qui entre dans un état de vol (`pass`, `dive`, `climb`,
   `landing`, `takeoff`) : `Sim.setState` → `Sim.listener.changed` (`DBL_Server.lua`) → `RS.onChanged`, gardé dans les
   données de la partie (`radioSeen` : position, heure, « déjà dit »). Il est dit au premier bulletin qui suit, s'il
-  date de moins de 2 heures de jeu, une seule fois. Le côté de la carte : la grille 3 × 3 des bornes de la carte
+  date de moins de 2 heures de jeu, une seule fois pour ce changement d'état. ⚠️ Chaque changement d'état en vol
+  remet « déjà dit » à faux : un sauvage qui se pose puis redécolle pendant un bulletin peut être dit deux fois
+  (relu le 06/12/2026 ; correction proposée : garder « déjà dit » pour le même dragon pendant son passage). Le côté de la carte : la grille 3 × 3 des bornes de la carte
   chargée (`getCellMinX()`… × `getCellSizeInSquares()`, le nord vers les y petits), traduite par les noms de zone du
   bulletin du jeu (`AEBS_zone_name_*`, déjà dans toutes les langues du jeu). Une erreur dans la ligne du mod n'empêche
   jamais le bulletin du jeu.

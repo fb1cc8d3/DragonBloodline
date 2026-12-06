@@ -12,7 +12,10 @@ profession and they spare you: you get **your own dragon**, which you whistle fo
 breathe fire on the dead. Feed it, pet it and fly together: your bond and your **Dragon Handling** skill unlock what
 it can do.
 
-Version **0.10.0** · Build 42.22+ · single player and multiplayer · 6 languages · Mod ID `DragonBloodline` · Workshop: coming soon
+Version **0.10.0** · Build 42.22+ · single player · multiplayer in testing · 6 languages · Mod ID `DragonBloodline` · Workshop: coming soon
+
+More from the author: [the Knox series](https://steamcommunity.com/sharedfiles/filedetails/?id=3851413692), five mods about the night of 4 July 1993 in Knox County; with
+[Knox Parachute](https://steamcommunity.com/sharedfiles/filedetails/?id=3851407334), jump off your dragon in flight.
 
 ## In 30 seconds
 
@@ -174,7 +177,8 @@ Your dragon's fire is a tool too, as it was for the Hollow families.
 - **Coke**: near your landed dragon, right-click > *its name* > *Bake coke (8 charcoal into 4)*. Eight pieces of
   charcoal from your inventory become four coke, for one breath charge (Dragon Handling level 2).
 - **Molted scales**: a well-kept dragon (bond 40, at least half its health) sometimes sheds a scale of its colour when
-  you pet it, one per game day at most. You can also find them, very rarely, when foraging in the woods, and where
+  you pet it, one per game day at most (two with a bond of 80). You can also find them, very rarely, when foraging in
+  the woods and fields, and where
   a wild dragon rested, among bones.
 - **Hollow salves**: three recipes made from game items, that anyone can prepare. Give them to your dragon with
   right-click > *its name* > *Tend*.
@@ -300,7 +304,8 @@ burns buildings and trees* (on), *Story items in loot* (1), *Dragon coats* (on) 
 | *Hollow radio* | on | — | the families' frequency (27.2 MHz) and the emergency broadcast line after a real wild dragon pass; the frequency is set up when the game loads |
 
 The mod reads each option when it uses it: a new value counts right away (except *Story items in loot*,
-applied when the game loads, and *Hours between flyovers*, which counts at the dragon's next departure). In an existing single-player save, these
+applied when the game loads, *Hours between flyovers*, which counts at the dragon's next departure, and the *Hollow radio* frequency, created
+when the game loads: unticking it silences it at the next load). In an existing single-player save, these
 options can only be changed through debug mode.
 
 </details>
@@ -341,6 +346,8 @@ The papers open with right-click > *Inspect*, like the game's flyers; the three 
 (right-click > *Read*). Each Hollow Register leaf tells of one of four families, picked at random when it turns up.
 With the author's Knox Visitor mod, one Nest Book in two has an extra line.
 
+<details><summary>All the story items (19), and how to get them</summary>
+
 | | Item | How to get it | What it is |
 |---|---|---|---|
 | <img src="docs/images/icone_lettre_meme.png" width="32" alt="Folded letter, rust wax seal with a flame"> | **Mamaw's Letter** | given to a new Hollow Rider | your grandmother's letter: how to whistle for your dragon, and its name |
@@ -359,6 +366,8 @@ With the author's Knox Visitor mod, one Nest Book in two has an extra line.
 | | **Hollow Whistle** | given to a new Hollow Rider; loot | a family's bone whistle: *Whistle* calls your dragon |
 | | **Home VHS: Family films 1958-1966** | loot | family films copied onto tape: watch it in a VCR hooked up to a TV |
 | | **Molted Scale (Hill Rust)**, **Molted Scale (Sinkhole Black)**, **Molted Scale (River Grey)**, **Molted Scale (Limestone Pied)**: one per coat | your dragon, when petted; foraging; wild dragon resting places | as big as a hand, hard as horn |
+
+</details>
 
 <details><summary>Spoiler: Mamaw's Letter</summary>
 
@@ -392,7 +401,7 @@ French): [docs/histoire.md](docs/histoire.md).
   the days. After that, the frequency goes silent.
 - **The emergency broadcast** (the game's AEBS, on its usual FM frequency): when a wild dragon really flew by in the
   last two game hours, the next hourly bulletin has one more line, with the side of the map: "Large airborne contact,
-  North-East sector. Non-mechanical. No transponder." Only once per pass.
+  North-East sector. Non-mechanical. No transponder." At most one line per bulletin.
 - **The tape** *Family films 1958-1966*: in a VCR hooked up to a TV, like the game's tapes.
 - Sandbox option *Hollow radio* (on). In multiplayer, the radio speaks the server's language to everyone (English if
   the mod lacks that language); the tape plays in each player's own language.
@@ -400,7 +409,7 @@ French): [docs/histoire.md](docs/histoire.md).
 <details><summary>Spoiler: who talks on the families' frequency</summary>
 
 Earl Pruitt, born in 1938 (the Pruitt leaf). News for the first three days, then he reads out the family names (days
-3 to 6), then you only hear his whistle (days 7 to 9), then silence. His lines (in French):
+4 to 7), then you mostly hear his whistle (days 8 to 10, with one last sentence), then silence. His lines (in French):
 [docs/histoire.md](docs/histoire.md#la-radio-du-creux-010).
 
 </details>
@@ -412,6 +421,8 @@ Earl Pruitt, born in 1938 (the Pruitt leaf). News for the first three days, then
 *The rare places. Bookstores, libraries, churches, farms and houses are in almost every town.*
 
 These items are **rare**. Chance that **one** container holds the item, with the *Apocalypse* preset:
+
+<details><summary>Every place and its chance</summary>
 
 | Item | Where to look | Towns | Chance |
 |---|---|---|---|
@@ -445,9 +456,14 @@ The Register leaf, the Nest Book, the Manuals, the whistle, the tape and several
 less), in closets, attics, garages, sheds, book and linen boxes, and in pawn shop antique cases (≈ 0.2 to 0.6 %). The sandbox option *Story items in loot* multiplies these chances (0 = never, 10 = common). Mamaw's Letter is not loot. The mod's only
 recipes are the three Hollow salves (above).
 
+</details>
+
 Every place, the odds of each container and coordinates (in French): [docs/ou-trouver.md](docs/ou-trouver.md).
 
 ## Multiplayer
+
+> **Multiplayer: in testing.** Tried on one computer (a local server and two games), not yet by players on separate
+> computers. Back up your world first, and please [report any bug](#report-a-bug).
 
 - **Nothing changes for players**, except the passenger. Everyone sees the same dragons in the same place, wounds
   from dragons stay, breath fires burn for everyone. Every Hollow Rider has their own dragon, tied to their account.
@@ -459,18 +475,13 @@ Every place, the odds of each container and coordinates (in French): [docs/ou-tr
   published). Keep `AntiCheatNoClip` disabled (the default).
 - **A rider who disconnects in flight**: with a passenger, the dragon lands straight down and the passenger gets off
   unharmed; without one, it flies home.
-- **Status (0.10.0)**: checked by an off-game test bench, then tried on 2026-12-05 with a local dedicated server and
-  two games on one computer: calling, passenger, flight, breath, claw defence, disconnecting in flight and
-  reconnecting work. The first message to the server, lost on joining, is fixed in 0.7.2 (checked in game the same
-  day). 0.8.0 was tried the same day on a dedicated server and in a hosted game: papers drawn by the server reach
-  the player with the same family, and the replaced-dragon message shows. Not yet tried by two players on two
-  computers. 0.9.0 was tried in game on 2026-12-06, in single player, on a dedicated server and in a hosted game:
-  coke, molt, salves, whistle, the Knox Parachute jump, resting places and the cairn work, and what the server
-  creates or removes reaches the player. The lard salve showed one use less on the player's side: fixed in 0.9.0
-  before release. 0.10.0 was tried the same way on 2026-12-06: Earl, the emergency broadcast line and the tape reach
-  the players; a server's radio spoke English or mixed two languages: fixed before release. By default, a survivor's
-  whistle
-  doesn't draw wild dragons in multiplayer (option *The whistle draws wild dragons*).
+- **Status (0.10.0)**: tried on a dedicated server since 0.7.1, and in a hosted game too since 0.8.0 (details below).
+
+<details><summary>Test results, version by version</summary>
+
+Checked by an off-game test bench, then tried on 2026-12-05 with a local dedicated server and two games on one computer: calling, passenger, flight, breath, claw defence, disconnecting in flight and reconnecting work. The first message to the server, lost on joining, is fixed in 0.7.2 (checked in game the same day). 0.8.0 was tried the same day on a dedicated server and in a hosted game: papers drawn by the server reach the player with the same family, and the replaced-dragon message shows. Not yet tried by two players on two computers. 0.9.0 was tried in game on 2026-12-06, in single player, on a dedicated server and in a hosted game: coke, molt, salves, whistle, the Knox Parachute jump, resting places and the cairn work, and what the server creates or removes reaches the player. The lard salve showed one use less on the player's side: fixed in 0.9.0 before release. 0.10.0 was tried the same way on 2026-12-06: the families' frequency, the emergency broadcast line and the tape reach the players; a server's radio spoke English or mixed two languages: fixed before release. By default, a survivor's whistle doesn't draw wild dragons in multiplayer (option *The whistle draws wild dragons*).
+
+</details>
 
 <details><summary>For the server admin</summary>
 
@@ -492,23 +503,19 @@ Who runs what, log lines, how to test with several players (in French): [docs/mu
 - **Existing save**: add it anytime; to become a Hollow Rider, create a new character.
 - **Removing the mod**: ⚠️ don't remove it from a save where a character has the trait: the game would probably fail
   to load that character (read in the game code, not tried). Back up your save first.
-- **Game files**: none replaced. The mod adds a profession, a trait, a skill, 21 items (papers, Manuals, whistle,
-  scales, salves), 3 recipes, 59 hidden technical items (one per frame of the 3D dragon), 6 sounds and loading-screen tips. It wraps one game function, the one that
-  shows the text of a paper you read, for its own papers only.
+- **Game files**: none replaced. The mod adds a profession, a trait, a skill, 22 items (papers, Manuals, whistle,
+  scales, salves, tape), 3 recipes, 59 hidden technical items (the frames of the 3D dragon), 6 sounds and loading
+  tips. It wraps two game functions: showing a paper you read (for its own papers only) and the AEBS hourly bulletin.
 - **Knox Parachute** (same author): jump off your dragon in flight with a packed parachute (option *Parachute
   jump*).
 - **Other mods**: no known conflict. Mods that want to use a dragon's fire have a small API (`DragonBloodline.API`,
-  [docs/developper.md](docs/developper.md), in French). The log line "mod "DragonBloodline" overrides media/registries.lua" is not a
-  conflict: the game runs each mod's file separately.
+  [docs/developper.md](docs/developper.md), in French).
 
 ## How it works
 
-The dragon is not one of the game's animals (those never leave the ground): it is a Lua record saved with the game,
-flown by the server (in single player, by your game) and drawn as a 3D model swapped 12 times a second, like a
-cartoon. The rider sits in the saddle with the car driver pose; the mod resets the game's falling every frame and adds
-empty air tiles around you so the game keeps drawing you in the sky. Dragon Handling is a real game skill,
-declared like the game's own skills and granted by the server. The breath uses the game's own fires and burning, so everyone sees the
-same thing.
+The dragon is not one of the game's animals (those never leave the ground): it is a record saved with the game,
+flown by the server and drawn as a 3D model swapped 12 times a second. The breath uses the game's own fires and
+burning, so everyone sees the same thing.
 
 Full details, with the game code each point was checked against (in French): [docs/technique.md](docs/technique.md).
 
@@ -516,13 +523,13 @@ Full details, with the game code each point was checked against (in French): [do
 
 | Issue | What happens |
 |---|---|
-| Multiplayer tried on one computer only | a local dedicated server and two games on one computer (2026-12-05); not yet two players on two computers; feedback welcome |
+| Multiplayer in testing | tried on one computer only, not yet by two players on two computers; feedback welcome |
 | No straddling animation in the game | the rider uses the car driver pose |
 | *Display 3D Items* off | the 2D dragon hides its rider in flight |
 | Split screen | only the first player of each computer is handled |
-| ⚠️ Removing the mod from a save with the trait | the game would probably fail to load that character: back up first |
+| ⚠️ Removing the mod from a save with the trait | see [Compatibility](#compatibility) |
 | Speed check of the server | still leaves a margin (a cheater could fly at about 20 tiles/s); to be tightened after a two-player test |
-| Mod size | about 97 MB: four builds of 59 detailed 3D frames each (smoothed dragon since 0.7) |
+| Mod size | about 97 MB: four builds of 59 detailed 3D frames each |
 
 <details><summary>Not yet seen in game</summary>
 
@@ -530,7 +537,7 @@ A whole game without debug mode, high flight since the black-tile fix, the sheet
 nervous to ride, its return after fleeing, the Manuals, night, the Limestone Pied coat, the 2D images, an old save,
 the four new languages, multiplayer on two computers; in 0.9.0: the three salves made from the crafting menu, a
 scale found while foraging, the API used by another mod, the final icons; in 0.10.0: a tape found in real furniture,
-days 3 to 9 of the families' frequency, a server in a language other than French ⏳.
+days 4 to 10 of the families' frequency, a server in a language other than French ⏳.
 
 </details>
 
@@ -545,6 +552,8 @@ four are AI translations: corrections welcome. A missing line stays in English. 
 
 ## FAQ
 
+<details><summary>Six common questions: no dragon, no fire, no take-off, no story items, invisible dragon, a log line</summary>
+
 **I can't call a dragon.** You need the *Hollow Rider* profession (a new character) and to be outdoors. If your
 dragon is already landed or on its way: "A dragon is already here".
 
@@ -558,6 +567,11 @@ and the option *Story items in loot*.
 
 **The dragon is invisible, or an icon floats in the sky.** Check that *Display 3D Items* is on, then look at
 `~/Zomboid/console.txt` (tick *Test log (console.txt)* first).
+
+**The log says "mod "DragonBloodline" overrides media/registries.lua".** It is not a conflict: the game runs each
+mod's file separately.
+
+</details>
 
 ## Report a bug
 
@@ -575,7 +589,8 @@ The dragon is a third-party model, modified for this mod:
 > new UV map, four coats and three builds, smoothed normals, re-posed (low wings at rest, tail and neck
 > motion), saddle added, each animation frame baked into a still 3D model and into 2D images, icon, poster and preview.
 
-Everything else (code, textures, fire, icons, sounds, story texts) was made for this mod. Game code checked,
+Everything else (code, textures, fire, sounds, story texts, most icons) was made for this mod; a few items keep an
+icon or a model from the game. Game code checked,
 community docs, mods studied and tools (in French): [docs/sources.md](docs/sources.md). For developers:
 [docs/developper.md](docs/developper.md).
 

@@ -412,7 +412,8 @@ les joueurs entendent la même chose, dans la langue du serveur (en anglais s'il
   donne un bulletin chaque heure. Quand un dragon sauvage est vraiment passé près de vous dans les deux dernières
   heures de jeu, le bulletin suivant finit par une ligne de plus, avec le côté de la carte où il est passé (« secteur
   du nord-est », « du centre »…) : « Contact aérien de grande taille… », « Pertes de bétail signalées… » ou
-  « Activité aérienne à basse altitude… ». Une seule fois par passage ; sans dragon sauvage (option à 0), jamais.
+  « Activité aérienne à basse altitude… ». Au plus une ligne par bulletin, en général une par passage (une deuxième
+  est possible si le sauvage se pose puis redécolle pendant le même passage) ; sans dragon sauvage (option à 0), jamais.
 - **La cassette** *VHS faite maison : Films de famille 1958-1966* : du butin rare (vieilles maisons de Coalfield,
   parcs de mobile homes, prêteurs sur gages, souvenirs de famille : [ou-trouver.md](ou-trouver.md)). Mettez-la dans un
   magnétoscope branché sur une télé, comme les cassettes du jeu : dix images d'un film muet de famille. Comme toutes

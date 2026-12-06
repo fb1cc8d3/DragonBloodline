@@ -13,7 +13,10 @@ métier **Dragonnier** et ils vous épargnent : vous avez **votre propre dragon*
 des toits et faites cracher du feu sur les morts. Nourrissez-le, caressez-le, volez ensemble : votre lien et votre
 compétence **Dressage de dragon** débloquent ce qu'il sait faire.
 
-Version **0.10.0** · Build 42.22+ · solo et multijoueur · 6 langues · Mod ID `DragonBloodline` · Workshop : bientôt
+Version **0.10.0** · Build 42.22+ · solo · multijoueur en test · 6 langues · Mod ID `DragonBloodline` · Workshop : bientôt
+
+Du même auteur : [la série Knox](https://steamcommunity.com/sharedfiles/filedetails/?id=3851413692), cinq mods sur la nuit du 4 juillet 1993 dans le comté de Knox ; avec
+[Knox Parachute](https://steamcommunity.com/sharedfiles/filedetails/?id=3851407334), sautez de votre dragon en vol.
 
 ## En 30 secondes
 
@@ -179,8 +182,8 @@ Le feu de votre dragon sert aussi d'outil, comme pour les familles du Creux.
 - **Coke** : près de votre dragon posé, clic droit > *son nom* > *Faire cuire du coke (8 charbons pour 4)*. Huit
   charbons de bois de votre inventaire deviennent quatre cokes, pour une charge de souffle (niveau 2 du Dressage).
 - **Écailles de mue** : un dragon bien soigné (lien 40, au moins la moitié de sa santé) perd parfois une écaille de sa
-  couleur quand vous le caressez, une par jour de jeu au plus. On en trouve aussi, très rarement, à la cueillette dans
-  les bois, et là où un dragon sauvage s'est reposé, avec des os.
+  couleur quand vous le caressez, une par jour de jeu au plus (deux avec un lien de 80). On en trouve aussi, très
+  rarement, à la cueillette dans les bois et les champs, et là où un dragon sauvage s'est reposé, avec des os.
 - **Onguents du Creux** : trois recettes faites avec des objets du jeu, que tout le monde peut préparer. Donnez-les à
   votre dragon par clic droit > *son nom* > *Soigner*.
 - **Sifflet du Creux** : le Dragonnier reçoit celui de sa famille avec la Lettre de Mémé. Clic droit > *Siffler*
@@ -308,8 +311,9 @@ trois **Manuels du dragonnier** accélèrent. Avec *Progression du dragonnier* d
 | *La radio du Creux* | oui | — | la fréquence des familles (27,2 MHz) et la ligne du bulletin d'urgence après un vrai passage de sauvage ; la fréquence se crée au chargement de la partie |
 
 Le mod relit chaque option au moment où il s'en sert : une nouvelle valeur compte tout de suite (sauf *Objets de
-l'histoire dans le butin*, appliquée au chargement de la partie, et *Heures entre deux passages*, qui compte au
-prochain départ du dragon). Dans une partie existante en solo, ces options ne se changent que par le mode debug.
+l'histoire dans le butin*, appliquée au chargement de la partie, *Heures entre deux passages*, qui compte au
+prochain départ du dragon, et la fréquence de *La radio du Creux*, créée au chargement : la décocher la fait
+taire au chargement suivant). Dans une partie existante en solo, ces options ne se changent que par le mode debug.
 
 </details>
 
@@ -349,6 +353,8 @@ Les papiers s'ouvrent avec clic droit > *Inspecter*, comme les prospectus du jeu
 de compétence (clic droit > *Lire*). Chaque feuillet du Registre parle d'une des quatre familles, tirée au hasard
 quand il apparaît. Avec le mod Knox Visitor du même auteur, un carnet du nid sur deux a une ligne de plus.
 
+<details><summary>Tous les objets de l'histoire (19), et comment les obtenir</summary>
+
 | | Objet | Comment l'avoir | Ce que c'est |
 |---|---|---|---|
 | <img src="docs/images/icone_lettre_meme.png" width="32" alt="Lettre pliée, cachet de cire rouille à la flamme"> | **Lettre de Mémé** | donnée au nouveau Dragonnier | la lettre de votre grand-mère : comment siffler votre dragon, et son nom |
@@ -367,6 +373,8 @@ quand il apparaît. Avec le mod Knox Visitor du même auteur, un carnet du nid s
 | | **Sifflet du Creux** | donné au nouveau Dragonnier ; butin | le sifflet d'os d'une famille : *Siffler* appelle votre dragon |
 | | **VHS faite maison : Films de famille 1958-1966** | butin | des films de famille recopiés sur cassette : à regarder dans un magnétoscope branché sur une télé |
 | | **Écaille de mue (Rouille des collines)**, **Écaille de mue (Noir de gouffre)**, **Écaille de mue (Gris de rivière)**, **Écaille de mue (Pie calcaire)** : une par robe | votre dragon, à la caresse ; cueillette ; reposoirs des sauvages | grande comme une main, dure comme de la corne |
+
+</details>
 
 <details><summary>Spoiler : la Lettre de Mémé</summary>
 
@@ -400,8 +408,8 @@ détail : [docs/histoire.md](docs/histoire.md).
   6 h à 22 h, puis toutes les trois heures ; ce qu'il dit change avec les jours. Ensuite, la fréquence se tait.
 - **Le bulletin d'urgence** (l'AEBS du jeu, sur sa fréquence FM habituelle) : quand un dragon sauvage est vraiment
   passé dans les deux dernières heures de jeu, le bulletin de l'heure suivante a une ligne de plus, avec le côté de la
-  carte : « Contact aérien de grande taille, secteur du nord-est. Non mécanique. Aucun transpondeur. » Une seule fois
-  par passage.
+  carte : « Contact aérien de grande taille, secteur du nord-est. Non mécanique. Aucun transpondeur. » Au plus une ligne
+  par bulletin.
 - **La cassette** *Films de famille 1958-1966* : dans un magnétoscope branché sur une télé, comme les cassettes du
   jeu.
 - Option de partie *La radio du Creux* (cochée). En multijoueur, la radio parle la langue du serveur pour tout le
@@ -410,7 +418,8 @@ détail : [docs/histoire.md](docs/histoire.md).
 <details><summary>Spoiler : qui parle sur la fréquence des familles</summary>
 
 Earl Pruitt, né en 1938 (le feuillet des Pruitt). Des nouvelles les trois premiers jours, puis il lit le nom des
-familles (jours 3 à 6), puis on n'entend plus que son sifflet (jours 7 à 9), puis le silence. Ses répliques :
+familles (jours 4 à 7), puis on n'entend plus que son sifflet (jours 8 à 10, avec une dernière phrase), puis le
+silence. Ses répliques :
 [docs/histoire.md](docs/histoire.md#la-radio-du-creux-010).
 
 </details>
@@ -422,6 +431,8 @@ familles (jours 3 à 6), puis on n'entend plus que son sifflet (jours 7 à 9), p
 *Les lieux rares. Librairies, bibliothèques, églises, fermes et maisons sont dans presque toutes les villes.*
 
 Ces objets sont **rares**. Chance qu'**un** meuble contienne l'objet, avec le préréglage *Apocalypse* :
+
+<details><summary>Tous les lieux et leur chance</summary>
 
 | Objet | Où chercher | Villes | Chance |
 |---|---|---|---|
@@ -451,14 +462,20 @@ Ces objets sont **rares**. Chance qu'**un** meuble contienne l'objet, avec le pr
 | | étagères des chambres des vieilles maisons de Coalfield | Coalfield (22 maisons) | ≈ 1,2 / 0,7 / 0,5 % |
 | | étagères des salons des parcs de mobile homes | parcs de mobile homes | ≈ 0,5 / 0,24 / 0,12 % |
 
+
 Le feuillet du Registre, le Carnet du nid, les Manuels, le sifflet, la cassette et plusieurs papiers de la 0.8 se trouvent aussi, plus
 rarement (environ 0,1 % ou moins), dans les placards, greniers, garages, cabanes, cartons de livres et de linge, et
 dans la vitrine d'antiquités des prêteurs sur gages (≈ 0,2 à 0,6 %). L'option de partie *Objets de l'histoire dans le butin* multiplie ces chances (0 = jamais, 10 = fréquent).
 La Lettre de Mémé n'est pas du butin. Les seules recettes du mod sont les trois onguents du Creux (plus haut).
 
+</details>
+
 Tous les lieux, la chance de chaque meuble et les coordonnées : [docs/ou-trouver.md](docs/ou-trouver.md).
 
 ## Multijoueur
+
+> **Multijoueur : en test.** Essayé sur un seul ordinateur (un serveur local et deux jeux), pas encore par des joueurs
+> sur des ordinateurs différents. Sauvegardez votre monde avant, et [signalez les bugs](#signaler-un-bug).
 
 - **Pour les joueurs, rien ne change**, sauf le passager. Tout le monde voit les mêmes dragons au même endroit, les
   blessures des dragons restent, les incendies du souffle brûlent chez tout le monde. Chaque Dragonnier a son dragon,
@@ -471,18 +488,14 @@ Tous les lieux, la chance de chaque meuble et les coordonnées : [docs/ou-trouve
   publié). Laissez `AntiCheatNoClip` désactivé (le défaut).
 - **Un Dragonnier qui se déconnecte en vol** : avec un passager, le dragon se pose à la verticale et le passager
   descend sans dégâts ; sans passager, il rentre au nid.
-- **État (0.10.0)** : vérifié hors jeu par un banc d'essai, puis essayé le 2026-12-05 avec un serveur dédié local et
-  deux jeux sur le même ordinateur : l'appel, le passager, le vol, le souffle, la griffe qui défend, la déconnexion
-  en vol et la reconnexion marchent. Le premier message au serveur, perdu à la connexion, est corrigé en 0.7.2 (vérifié
-  en jeu le jour même). La 0.8.0 a été essayée le même jour sur serveur dédié et en partie hébergée : les papiers
-  tirés par le serveur arrivent chez le joueur avec la même famille, et le message du dragon remplacé s'affiche.
-  Pas encore essayé à deux sur deux ordinateurs. La 0.9.0 a été essayée en jeu le 2026-12-06, en solo, sur serveur
-  dédié et en partie hébergée : cokerie, mue, onguents, sifflet, saut avec Knox Parachute, reposoir et tertre
-  marchent, et ce que le serveur crée ou retire arrive chez le joueur. L'onguent au saindoux montrait un usage de
-  moins chez le joueur : corrigé dans la 0.9.0 avant sa sortie. La 0.10.0 a été essayée le 2026-12-06 de la même
-  façon : Earl, la ligne du bulletin d'urgence et la cassette arrivent chez les joueurs ; la radio d'un serveur
-  parlait anglais ou mélangeait deux langues : corrigé avant la sortie. Par défaut, le sifflet d'un survivant n'attire pas de sauvage en multijoueur (option *Le sifflet attire les
-  sauvages*).
+- **État (0.10.0)** : essayé sur serveur dédié depuis la 0.7.1, et aussi en partie hébergée depuis la 0.8.0 (détail
+  ci-dessous).
+
+<details><summary>Résultats des essais, version par version</summary>
+
+Vérifié hors jeu par un banc d'essai, puis essayé le 2026-12-05 avec un serveur dédié local et deux jeux sur le même ordinateur : l'appel, le passager, le vol, le souffle, la griffe qui défend, la déconnexion en vol et la reconnexion marchent. Le premier message au serveur, perdu à la connexion, est corrigé en 0.7.2 (vérifié en jeu le jour même). La 0.8.0 a été essayée le même jour sur serveur dédié et en partie hébergée : les papiers tirés par le serveur arrivent chez le joueur avec la même famille, et le message du dragon remplacé s'affiche. Pas encore essayé à deux sur deux ordinateurs. La 0.9.0 a été essayée en jeu le 2026-12-06, en solo, sur serveur dédié et en partie hébergée : cokerie, mue, onguents, sifflet, saut avec Knox Parachute, reposoir et tertre marchent, et ce que le serveur crée ou retire arrive chez le joueur. L'onguent au saindoux montrait un usage de moins chez le joueur : corrigé dans la 0.9.0 avant sa sortie. La 0.10.0 a été essayée le 2026-12-06 de la même façon : la fréquence des familles, la ligne du bulletin d'urgence et la cassette arrivent chez les joueurs ; la radio d'un serveur parlait anglais ou mélangeait deux langues : corrigé avant la sortie. Par défaut, le sifflet d'un survivant n'attire pas de sauvage en multijoueur (option *Le sifflet attire les sauvages*).
+
+</details>
 
 <details><summary>Pour l'administrateur du serveur</summary>
 
@@ -505,23 +518,19 @@ Qui exécute quoi, lignes du journal, comment tester à plusieurs : [docs/multij
 - **Partie existante** : ajoutez-le quand vous voulez ; pour devenir Dragonnier, créez un nouveau personnage.
 - **Retirer le mod** : ⚠️ ne le retirez pas d'une partie où un personnage a le trait : le jeu ne chargerait
   probablement plus ce personnage (lu dans le code du jeu, pas essayé). Faites d'abord une copie de la sauvegarde.
-- **Fichiers du jeu** : aucun n'est remplacé. Le mod ajoute un métier, un trait, une compétence, 21 objets
-  (papiers, Manuels, sifflet, écailles, onguents), 3 recettes, 59 objets techniques cachés (un par image du dragon 3D), 6 sons et des conseils d'écran de chargement.
-  Il enveloppe une seule fonction du jeu, celle qui affiche le texte d'un papier qu'on lit, pour ses propres papiers
-  seulement.
+- **Fichiers du jeu** : aucun n'est remplacé. Le mod ajoute un métier, un trait, une compétence, 22 objets
+  (papiers, Manuels, sifflet, écailles, onguents, cassette), 3 recettes, 59 objets techniques cachés (les images du
+  dragon 3D), 6 sons et des conseils de chargement. Il enveloppe deux fonctions du jeu : l'affichage d'un papier lu
+  (pour ses propres papiers) et le bulletin horaire de l'AEBS.
 - **Knox Parachute** (même auteur) : sauter de son dragon en vol avec un parachute plié (option *Saut en parachute*).
 - **Autres mods** : aucun conflit connu. Les mods qui veulent se servir du feu d'un dragon ont une petite API
-  (`DragonBloodline.API`, [docs/developper.md](docs/developper.md)). La ligne du journal « mod "DragonBloodline" overrides media/registries.lua »
-  n'est pas un conflit : le jeu exécute le fichier de chaque mod séparément.
+  (`DragonBloodline.API`, [docs/developper.md](docs/developper.md)).
 
 ## Comment ça marche
 
-Le dragon n'est pas un animal du jeu (ceux-là ne quittent jamais le sol) : c'est une fiche Lua sauvegardée avec la
-partie, que le serveur fait voler (en solo, votre jeu), dessinée comme un modèle 3D changé 12 fois par seconde, à la
-façon d'un dessin animé. Le cavalier est assis sur la selle dans la pose du conducteur de voiture ; le mod remet à
-zéro la chute du jeu à chaque image et crée des cases d'air vides autour de vous pour que le jeu continue à vous
-dessiner dans le ciel. Le Dressage de dragon est une vraie compétence du jeu, déclarée comme celles du jeu et
-donnée par le serveur. Le souffle se sert des feux et des brûlures du jeu lui-même : tout le monde voit la même chose.
+Le dragon n'est pas un animal du jeu (ceux-là ne quittent jamais le sol) : c'est une fiche sauvegardée avec la
+partie, que le serveur fait voler, dessinée comme un modèle 3D changé 12 fois par seconde. Le souffle se sert des feux
+et des brûlures du jeu : tout le monde voit la même chose.
 
 Le détail, avec le code du jeu vérifié pour chaque point : [docs/technique.md](docs/technique.md).
 
@@ -529,13 +538,13 @@ Le détail, avec le code du jeu vérifié pour chaque point : [docs/technique.md
 
 | Problème | Ce qui se passe |
 |---|---|
-| Multijoueur essayé sur un seul ordinateur | un serveur dédié local et deux jeux sur le même ordinateur (2026-12-05) ; pas encore à deux sur deux ordinateurs ; vos retours sont bienvenus |
+| Multijoueur en test | essayé sur un seul ordinateur, pas encore à deux sur deux ordinateurs ; vos retours sont bienvenus |
 | Aucune animation du jeu à califourchon | le cavalier a la pose du conducteur de voiture |
 | *Affichage des objets 3D* décochée | le dragon en 2D cache son cavalier en vol |
 | Écran partagé | seul le premier joueur de chaque ordinateur est géré |
-| ⚠️ Retirer le mod d'une partie avec le trait | le jeu ne chargerait probablement plus ce personnage : faites d'abord une copie |
+| ⚠️ Retirer le mod d'une partie avec le trait | voir [Compatibilité](#compatibilité) |
 | Contrôle de vitesse du serveur | il laisse encore une marge (un tricheur pourrait voler à environ 20 cases/s) ; il sera resserré après un essai à deux |
-| Poids du mod | environ 97 Mo : quatre formes de 59 images 3D détaillées chacune (dragon lissé depuis la 0.7) |
+| Poids du mod | environ 97 Mo : quatre formes de 59 images 3D détaillées chacune |
 
 <details><summary>Pas encore vus en jeu</summary>
 
@@ -543,7 +552,7 @@ Une partie entière sans mode debug, le vol haut depuis la correction des cases 
 un dragon trop nerveux pour être monté, son retour après une fuite, les Manuels, la nuit, la robe Pie calcaire, les
 images 2D, une ancienne sauvegarde, les quatre nouvelles langues, le multijoueur sur deux ordinateurs ; dans la
 0.9.0 : les trois onguents fabriqués depuis le menu de fabrication, une écaille trouvée en cueillette, l'API utilisée
-par un autre mod, les icônes définitives ; dans la 0.10.0 : une cassette trouvée dans un vrai meuble, les jours 3 à 9
+par un autre mod, les icônes définitives ; dans la 0.10.0 : une cassette trouvée dans un vrai meuble, les jours 4 à 10
 de la fréquence des familles, un serveur dans une autre langue que le français ⏳.
 
 </details>
@@ -560,6 +569,8 @@ chinois.
 
 ## Questions fréquentes
 
+<details><summary>Six questions courantes : pas de dragon, pas de feu, pas de décollage, pas d'objets de l'histoire, dragon invisible, ligne du journal</summary>
+
 **Je ne peux pas appeler de dragon.** Il faut le métier *Dragonnier* (un nouveau personnage) et être dehors. Si votre
 dragon est déjà posé ou en route : « Un dragon est déjà là ».
 
@@ -575,6 +586,11 @@ butin*.
 
 **Le dragon reste invisible, ou une icône flotte dans le ciel.** Vérifiez que *Affichage des objets 3D* est cochée,
 puis regardez `~/Zomboid/console.txt` (cochez d'abord *Journal de test (console.txt)*).
+
+**Le journal dit « mod "DragonBloodline" overrides media/registries.lua ».** Ce n'est pas un conflit : le jeu exécute
+le fichier de chaque mod séparément.
+
+</details>
 
 ## Signaler un bug
 
@@ -594,7 +610,8 @@ Le dragon est un modèle d'un autre auteur, modifié pour ce mod :
 > re-posé (ailes basses au repos, mouvements de queue et de cou), selle ajoutée, chaque image des animations figée en
 > modèle 3D immobile et en images 2D, icône, affiche et aperçu.
 
-Tout le reste (code, textures, feu, icônes, sons, textes de l'histoire) a été fait pour ce mod. Code du jeu vérifié,
+Tout le reste (code, textures, feu, sons, textes de l'histoire, la plupart des icônes) a été fait pour ce mod ;
+quelques objets gardent une icône ou un modèle du jeu. Code du jeu vérifié,
 documentation de la communauté, mods étudiés et outils : [docs/sources.md](docs/sources.md). Pour développer :
 [docs/developper.md](docs/developper.md).
 
