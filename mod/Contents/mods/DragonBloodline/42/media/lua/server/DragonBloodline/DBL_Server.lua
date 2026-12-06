@@ -301,6 +301,11 @@ end
 
 Sim.listener.changed = function(d)
     rt(d).dirty = true
+    -- (0.10.0) un sauvage en vol : un passage, que l'AEBS dira au bulletin suivant (DBL_RadioServer.lua)
+    if d and d.wild and DBL.RadioServer then
+        local ok, err = pcall(DBL.RadioServer.onChanged, d)
+        if not ok then DBL.logError("radio", "radio error: " .. tostring(err)) end
+    end
 end
 
 -- (0.9.0) un dragon posé repart calmement : un sauvage laisse parfois une trace (reposoir, Server.leaveTrace)

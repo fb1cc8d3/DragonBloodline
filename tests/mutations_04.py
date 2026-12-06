@@ -13,6 +13,9 @@
 # dont 11 sur le banc multijoueur (scénario v) ; 11 anciennes mutations précisées (le code de la 0.9 reprend leurs lignes).
 # Essai en jeu de la 0.9 (2026-12-06) : 2 de plus sur le banc « lore » (UseDelta de l'onguent, DBL.VERSION) ; mod.info
 # est relié dans chaque copie (le banc « lore » compare sa version à DBL.VERSION).
+# 0.10 (« La radio du Creux » : Earl, AEBS, cassette) : 15 de plus, dont 2 sur le banc multijoueur (scénario w) ;
+# après l'essai sur serveur dédié (2026-12-06 : le serveur lit nos traductions lui-même, jamais de ligne mélangée) et en
+# solo (« %1$s » du jeu) : 8 de plus.
 import os, shutil, subprocess, sys, json
 WT, OUT = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2])
 ONLY = set(int(a) for a in sys.argv[3:])
@@ -374,9 +377,38 @@ M090 = [
  ("0.9 cueillette : la Pie aussi", FO, ('Forage.ROBES = { "R", "N", "G" }', 'Forage.ROBES = { "R", "N", "G", "P" }'), SOLO, None),
  ("0.9 cueillette sans dragon sauvage", FO, ('    return DBL.Crafts.moltOn() and (tonumber(DBL.sandbox("WildDragons", 1)) or 1) > 0', "    return DBL.Crafts.moltOn()"), SOLO, None),
  ("0.9 onguent : UseDelta 0.33 (le joueur voit un usage de moins)", CT, ("        UseDelta = 0.33333334,", "        UseDelta = 0.33,"), LORE, None),
- ("0.9 DBL.VERSION pas changé avec mod.info", CO, ('DBL.VERSION = "0.9.0"', 'DBL.VERSION = "0.8.0"'), LORE, None),
+ ("0.9 DBL.VERSION pas changé avec mod.info", CO, ('DBL.VERSION = "0.10.0"', 'DBL.VERSION = "0.9.0"'), LORE, None),
 ]
 M += M090
+# ---------------------------------------------------------------- 0.10.0 « La radio du Creux »
+RA = "lua/shared/DragonBloodline/DBL_Radio.lua"; RSV = "lua/server/DragonBloodline/DBL_RadioServer.lua"
+FL = "lua/shared/DragonBloodline/DBL_Films.lua"; IGF = "lua/shared/Translate/FR/IG_UI.json"
+M0100 = [
+ ("0.10 Earl parle encore après le jour 9", RA, ('    if day == 9 then return "last" end\n    return nil', '    if day == 9 then return "last" end\n    return "whistle"'), SOLO, None),
+ ("0.10 Earl coupe une émission en cours", RSV, ("    if keys == nil or ch:getAiringBroadcast() ~= nil then return false end", "    if keys == nil then return false end"), SOLO, None),
+ ("0.10 fréquence des familles avec l'option décochée", RSV, ('    if not Radio.on() then\n        log("option off', '    if false then\n        log("option off'), SOLO, None),
+ ("0.10 AEBS : le même passage dit à chaque bulletin", RSV, ("    seen.told = true\n", ""), SOLO, None),
+ ("0.10 AEBS : passage de plus de 2 heures dit", RSV, ("    if DBL.hours() - (tonumber(seen.h) or -1e9) > Radio.AEBS_MAX_H then return false end\n", ""), SOLO, None),
+ ("0.10 AEBS : sauvage posé noté comme passage", RSV, ("    if not d or not d.wild or not Radio.WILD_FLIGHT[d.state] then return end", "    if not d or not d.wild then return end"), SOLO, None),
+ ("0.10 AEBS : dragon de la famille noté comme passage", RSV, ("    if not d or not d.wild or not Radio.WILD_FLIGHT[d.state] then return end", "    if not d or not Radio.WILD_FLIGHT[d.state] then return end"), SOLO, None),
+ ("0.10 AEBS : option ignorée", RSV, ("function RS.aebsLine(bc)\n    if not Radio.on() then return false end\n", "function RS.aebsLine(bc)\n"), SOLO, None),
+ ("0.10 passage pas branché sur DBL_Server.lua", SV, ("        local ok, err = pcall(DBL.RadioServer.onChanged, d)", "        local ok, err = true, nil"), SOLO, None),
+ ("0.10 passage pas branché sur DBL_Server.lua (MP)", SV, ("        local ok, err = pcall(DBL.RadioServer.onChanged, d)", "        local ok, err = true, nil"), MP, "w"),
+ ("0.10 radio du serveur chez un joueur (MP)", RSV, ("if isClient() then return end\n", ""), MP, "w"),
+ ("0.10 repli anglais différent de EN", RA, ('IGUI_DBL_Earl_Out = "Earl, out."', 'IGUI_DBL_Earl_Out = "Earl out."'), LORE, None),
+ ("0.10 « %1 » oublié dans une ligne de l'AEBS (FR)", IGF, ("Pertes de bétail signalées, secteur %1.", "Pertes de bétail signalées."), LORE, None),
+ ("0.10 cassette avec MediaCategory (le butin du jeu la remplacerait)", LT, ("        Icon = Cassette3,\n", "        Icon = Cassette3,\n        MediaCategory = Home-VHS,\n"), LORE, None),
+ ("0.10 cassette : OnCreate ne pose pas ses données", FL, ("    item:setRecordedMediaData(md)\n", ""), SOLO, None),
+ ("0.10 serveur dédié : nos fichiers de traduction pas lus", RA, ("            local own = Radio.own(lang)\n", "            local own = nil\n"), SOLO, None),
+ ("0.10 ligne de l'AEBS mélangée : côté traduit dans une ligne anglaise", RA, ("        local z = english and Radio.ZONE_EN[zoneKey] or nil\n", "        local z = nil\n"), SOLO, None),
+ ("0.10 langue que nous n'avons pas : textes du jeu repris", RA, ('    if lang ~= "EN" and Radio.LANGS[lang] then\n', '    if lang ~= "EN" then\n'), SOLO, None),
+ ("0.10 fichier de traduction relu à chaque ligne", RA, ("    if Radio.OWN[lang] == nil then\n", "    if true then\n"), SOLO, None),
+ ("0.10 lecture du JSON : \\n pas compris", RA, ('parts[#parts + 1] = (e == "n" and "\\n") or (e == "t" and "\\t") or e', 'parts[#parts + 1] = e'), SOLO, None),
+ ("0.10 côté de la carte anglais différent du jeu", RA, ('AEBS_zone_name_c = "Central"', 'AEBS_zone_name_c = "Center"'), LORE, None),
+ ("0.10 Radio.LANGS : une langue oubliée", RA, ("ES_MX = true, ", ""), LORE, None),
+ ("0.10 « %1$s » du jeu pas remplacé (solo : « secteur du nord-est$s »)", RA, ('        t = t:gsub("%%1%$s", rep)', '        t = t'), SOLO, None),
+]
+M += M0100
 os.makedirs(OUT, exist_ok=True)
 res = []
 for i, (name, rel, change, bench, only) in enumerate(M, 1):

@@ -168,3 +168,10 @@ option DragonBloodline.ParachuteJump {
     page = DragonBloodline, translation = DragonBloodline_ParachuteJump,
     type = boolean, default = true,
 }
+/* La radio du Creux (0.10.0) : la fréquence des familles (27,2 MHz : Earl, les dix premiers jours de la partie) et une
+   ligne du bulletin de l'AEBS quand un dragon sauvage est passé dans les 2 dernières heures. Lue au chargement du
+   monde pour la fréquence. */
+option DragonBloodline.RadioCreux {
+    page = DragonBloodline, translation = DragonBloodline_RadioCreux,
+    type = boolean, default = true,
+}

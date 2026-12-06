@@ -665,6 +665,9 @@ for _, e in ipairs({ "OnPreDistributionMerge", "OnDistributionMerge", "OnPostDis
 -- déclenchés par forageSystem.init (shared/Foraging/forageSystem.lua l. 711-728)
 for _, e in ipairs({ "OnLoadMapZones", "OnLoadedMapZones", "preAddForageDefs", "preAddSkillDefs", "preAddCatDefs",
                      "preAddZoneDefs", "preAddItemDefs", "onAddForageDefs" }) do table.insert(EVENTS, e) end
+-- radio (0.10.0 : DBL_RadioServer.lua) : déclenché par ZomboidRadio.Init au chargement du monde (le serveur et le solo ;
+-- media/lua/server/radio/ISDynamicRadio.lua l. 156, ISWeatherChannel.lua l. 98) ; cassettes : ISRecordedMedia.lua l. 31
+for _, e in ipairs({ "OnLoadRadioScripts", "OnInitRecordedMedia" }) do table.insert(EVENTS, e) end
 
 local function newEvents(proc)
     local known = {}

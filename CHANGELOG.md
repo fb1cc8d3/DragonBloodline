@@ -2,6 +2,73 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.10.0 — 2026-12-06 « La radio du Creux »
+
+La radio du jeu raconte les premiers jours. Sur la fréquence des familles, un vieil homme du Creux parle, puis lit
+les noms, puis siffle, puis se tait. Le bulletin d'urgence du jeu signale les dragons sauvages qui sont vraiment
+passés. Et une cassette vidéo de famille rejoint le butin. Une option nouvelle (28 en tout).
+
+**La fréquence des familles, 27,2 MHz** (option *La radio du Creux*, cochée)
+- Une chaîne de radio du mod (bande CB, catégorie amateur), comme la balise de Knox Visitor. Elle se reçoit sur les
+  talkie-walkies Premium Technologies, tactique et de l'Armée américaine, le poste radio nomade de l'armée et les
+  radioamateurs ; pas sur les postes FM.
+- Earl Pruitt (né en 1938, le feuillet des Pruitt) y parle pendant les dix premiers jours de la partie. Jours 0 à 2 :
+  trois émissions de nouvelles qui tournent, toutes les deux heures de 6 h à 22 h. Jours 3 à 6 : il lit le nom des
+  familles, le sien en dernier. Jours 7 à 9 : son sifflet seul, toutes les trois heures. Ensuite, le silence.
+- Si la fréquence est déjà prise par un autre mod, le mod ne la remplace pas et Earl se tait.
+
+**Le bulletin d'urgence (AEBS)**
+- Quand un dragon sauvage est vraiment passé (il entre en vol : passage, piqué, montée, atterrissage, décollage), le
+  bulletin horaire suivant du jeu finit par une ligne de plus, s'il date de moins de 2 heures de jeu. La ligne est
+  tirée parmi trois et donne le côté de la carte avec les noms de zone du bulletin du jeu : « Contact aérien de grande
+  taille, secteur du nord-est. Non mécanique. Aucun transpondeur. »
+- Une seule fois par passage. Une erreur dans cette ligne n'empêche jamais le bulletin du jeu.
+
+**La cassette « Films de famille 1958-1966 »** (`DragonBloodline.DBL_FamilyFilms`)
+- Une VHS maison comme celles du jeu (icône et modèle de `VHS_Home`) : dix images d'un film muet de famille, à
+  regarder dans un magnétoscope branché sur une télé. Elle fait passer l'ennui comme les autres cassettes.
+- Butin rare : salons des vieilles maisons de Coalfield (≈ 1 % par meuble), étagères des parcs de mobile homes
+  (≈ 0,3 %), vitrine d'antiquités des prêteurs sur gages, souvenirs de famille (chances de `loot_chance.py`,
+  préréglage Apocalypse).
+- L'objet n'a pas de `MediaCategory` : le butin du jeu lui donnerait une cassette au hasard, ou le retirerait. Son
+  `OnCreate` lui pose la cassette du mod, d'une catégorie à part (`DBL-VHS`) que le jeu ne tire jamais au hasard.
+
+**Multijoueur** : le serveur seul diffuse.
+- `DBL_RadioServer.lua` s'arrête chez un joueur. La chaîne, les émissions d'Earl et la ligne de l'AEBS sont faites
+  sur le serveur, et le jeu envoie chaque ligne à tous les joueurs.
+- La radio parle dans la langue du serveur (celle du jeu en solo). Un serveur dédié ou hébergé ne charge pas les
+  traductions des mods (essai du 06/12/2026) : il lit alors lui-même nos fichiers `Translate/<langue>/IG_UI.json`
+  (`getModFileReader`, `Radio.parseJson`). Une langue que le mod n'a pas : tout en anglais (`Radio.EN`, contrôlé mot
+  pour mot contre `Translate/EN/IG_UI.json`), y compris le côté de la carte (`Radio.ZONE_EN`, les noms anglais du jeu) :
+  jamais une ligne à moitié traduite.
+- Chaque machine enregistre la cassette et la lit dans sa langue.
+
+**Traductions** : 28 textes de radio et 12 de la cassette (`Recorded_Media.json`, nouveau) dans les 8 dossiers.
+`check_translations.py` : 0 erreur. Le sifflet est écrit entre astérisques (`*deux notes sifflées…*`), comme les
+descriptions des cassettes du jeu : entre `< >`, le contrôle le prenait pour une balise.
+
+**Tests**
+- Banc solo : scénario 15. Programme d'Earl heure par heure sur 13 jours (81 émissions, silence au jour 10), chaîne
+  et option, fréquence prise, émission en cours pas coupée, fichier serveur arrêté chez un joueur, ligne de l'AEBS
+  après un vrai passage (branché sur `DBL_Server.lua`), une seule fois, pas après 2 heures, option, côtés de la carte,
+  sans bornes de carte, erreur rattrapée ; langue (jeu traduit avec « %1$s », serveur qui lit nos fichiers une seule
+  fois, clé absente, langue inconnue, fichier illisible : jamais de ligne mélangée) ; cassette (entrée `RecMedia`,
+  `OnCreate`).
+- Banc multijoueur : scénario w (radio sur le serveur seul, cassette sur les deux machines, passage noté par le
+  serveur seul). Le harnais connaît `OnLoadRadioScripts` et `OnInitRecordedMedia`.
+- Banc de l'histoire : la cassette (objet VHS sans `MediaCategory`), `Radio.EN` = EN, les 28 clés dans les 8 langues,
+  `Radio.parseJson` relit nos 8 `IG_UI.json` comme le banc (1 864 textes), `Radio.LANGS` = nos dossiers,
+  `Radio.ZONE_EN` = les noms anglais du jeu, « %1 » dans chaque ligne de l'AEBS, pas de « [ » (balises du jeu), WHIPPOORWILL jamais nommé, mots interdits aussi
+  dans les options et la cassette.
+- Mutations : 23 de plus, dont 2 sur le banc multijoueur. Suite complète : 341 sur 341 attrapées.
+- Tests en jeu (2026-12-06, 42.22.2, `-debug`, français) : solo ✅, serveur dédié ✅, partie hébergée ✅. Chaîne à
+  27,2 MHz, Earl reçu sur un talkie-walkie, ligne de l'AEBS après un vrai passage de sauvage (heure de bulletin venue
+  d'elle-même), cassette créée par le serveur, mise dans une télé et lue par les actions du jeu (10 lignes chez le
+  joueur). Trouvé pendant l'essai et corrigé avant la version : sur les deux serveurs, Earl en anglais et une ligne de
+  l'AEBS mélangée (« Low-altitude air activity, du centre sector. ») ; en solo, « secteur du nord-est$s » (le jeu rend
+  « %1 » sous la forme « %1$s »). Revu en jeu après correction : tout en français. Pas vus ⏳ : une cassette trouvée
+  dans un vrai meuble, les jours 3 à 9 d'Earl, un serveur dans une autre langue. Détail : [essais.md](docs/essais.md).
+
 ## 0.9.0 — 2026-12-06 « Le souffle qui cuit »
 
 Le feu du dragon devient un outil, comme pour les familles du Creux : il cuit du coke, il mue, on le soigne avec les

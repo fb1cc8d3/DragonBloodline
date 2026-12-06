@@ -5,6 +5,37 @@ Le détail de chaque version (ce qui a changé, ce qui a été vu, ✅ / ❌ / �
 [essais_0.7.md](essais_0.7.md) (le nouveau dragon) et [essais_0.6.md](essais_0.6.md). Ce document résume l'état des essais et reprend la partie « Tests en jeu » de
 l'ancien README.
 
+## État de la version 0.10.0
+
+- **0.10.0 en jeu** (2026-12-06, 42.22.2, `-debug`, français, avec les mods Knox ; talkie-walkie 5 réglé par la console
+  de test, télés de la carte ; heures de bulletin laissées venir d'elles-mêmes pour l'AEBS) :
+  - **Solo** ✅ : la chaîne « Fréquence des familles » à 27,2 MHz ; Earl à 10 h le premier jour (5 lignes dans
+    l'ordre, jusqu'à « Earl, terminé. ») ; un vrai passage de dragon sauvage noté, puis sa ligne à la fin du bulletin
+    de l'AEBS (« Pertes de bétail signalées, secteur du centre. Évitez les terrains découverts. ») ; la cassette créée
+    par le jeu (OnCreate) et lue sur une télé : ses 10 lignes.
+  - **Serveur dédié** ✅ (deux jeux sur le même ordinateur) : Earl reçu par le joueur 2 (6 lignes) ; un vrai passage
+    de sauvage noté par le serveur, puis la ligne de l'AEBS reçue par le joueur 1 ; la cassette créée par le serveur
+    dans l'inventaire du joueur 2 (même identifiant, nom et 10 lignes chez le joueur), mise dans une télé et lue avec
+    les actions du jeu : 10 lignes dans l'ordre.
+  - **Partie hébergée** ✅ : Earl (6 lignes), la ligne de l'AEBS, la cassette donnée par le serveur et lue sur une
+    télé (10 lignes).
+  - **Trouvé et corrigé** : un serveur dédié ou hébergé ne charge pas les traductions des mods (« Missing
+    translation » pour toutes nos clés au journal) ; Earl y parlait anglais et la ligne de l'AEBS mélangeait deux
+    langues (« Low-altitude air activity, du centre sector. ») → le serveur lit lui-même nos fichiers de traduction,
+    dans sa langue ; une langue que le mod n'a pas donne tout en anglais, côté de la carte compris. Revu en jeu sur
+    les deux serveurs : tout en français. En solo, le jeu rend nos textes avec « %1$s » à la place de « %1 »
+    (« secteur du nord-est$s ») → les deux formes sont remplacées, revu en jeu. 8 mutations de plus.
+  - **Pas vus** ⏳ : une cassette trouvée dans un vrai meuble (chances calculées, pas vues) ; les jours 3 à 9 du
+    programme d'Earl (vérifiés par le banc seulement) ; une radio réglée à la main par un joueur ; un serveur dans une
+    autre langue que le français (dans nos essais : `language=FR` dans son `options.ini`, « translator: language is
+    FR » au journal).
+  - **Remarques** : le journal d'un serveur affiche une fois « Missing translation » pour les 11 textes de la
+    cassette ; sans effet, chaque joueur lit la cassette dans sa langue. Si l'horloge saute pendant un bulletin de
+    l'AEBS (commande d'administrateur), le bulletin suivant remplace celui qui allait dire la ligne du dragon : c'est
+    le jeu qui fait ça, et le passage n'est pas redit.
+- **Hors jeu** : bancs solo (scénario 15), histoire et multijoueur (scénario w) OK ; mutations : 341 sur 341
+  attrapées (`tests/mutations_04.py`, dont 23 pour la 0.10) ; contrôle des traductions sans erreur.
+
 ## État de la version 0.9.0
 
 - **0.9.0 en jeu** (2026-12-06, 42.22.2, `-debug`, français, avec Knox Parachute et les autres mods Knox ; actions
@@ -64,7 +95,7 @@ l'ancien README.
 
 ## Pas encore vu en jeu ⏳
 
-Toute la 0.9.0 (voir plus haut) ; une partie entière sans mode debug ; le vol haut depuis la correction des cases noires (0.6.1) ; la fiche du dragon
+Les points ⏳ des 0.9.0 et 0.10.0 (voir plus haut) ; une partie entière sans mode debug ; le vol haut depuis la correction des cases noires (0.6.1) ; la fiche du dragon
 (aussi à la manette) ; une journée de faim ; un dragon trop nerveux pour être monté ; son retour 12 heures après une
 fuite ; les Manuels ; la nuit ; la robe Pie calcaire ; les images 2D ; une ancienne sauvegarde (0.3, 0.4) ; les
 quatre nouvelles langues ; le multijoueur sur deux ordinateurs (la griffe qui défend, lien 80, a été vue à l'essai

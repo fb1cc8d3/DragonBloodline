@@ -1,0 +1,136 @@
+-- Dragon Bloodline : la radio du Creux (0.10.0), côté serveur (et solo). Partie commune, programme et textes :
+-- shared/DragonBloodline/DBL_Radio.lua.
+--
+-- En multijoueur, les fichiers de server/ tournent aussi chez les joueurs : ce fichier s'arrête tout de suite chez eux.
+-- La radio du jeu ne diffuse que depuis le serveur : chaque ligne part à tous les joueurs (ZomboidRadio.SendTransmission
+-- -> GameServer.sendIsoWaveSignal), et chacun la distribue à ses propres appareils réglés sur la fréquence (vérifié avec
+-- jdis.py pour la balise de Knox Visitor, KV_BeaconServer.lua, jeu 42.22.2).
+--
+-- 1. La fréquence des familles : à l'événement OnLoadRadioScripts (le serveur et le solo, à chaque chargement d'un
+--    monde, ZomboidRadio.Init), une DynamicRadioChannel (nom, 27200 kHz, ChannelCategory.Amateur, uuid fixe) est
+--    ajoutée par RadioScriptManager.AddChannel(chaîne, false), qui ne fait rien si la fréquence est prise : on relit
+--    la chaîne par getRadioChannel(uuid). Pas de chaîne si l'option « La radio du Creux » est décochée.
+-- 2. Earl : à chaque heure de jeu (EveryHours), s'il doit parler à cette heure (Radio.bulletin) et que la chaîne n'a
+--    pas d'émission en cours, une émission (RadioBroadCast) de ses lignes. Après la dernière ligne, la chaîne n'a plus
+--    d'émission (RadioChannel.update).
+-- 3. L'AEBS : le bulletin horaire du jeu est rempli par WeatherChannel.FillBroadcast (media/lua/server/radio/
+--    ISWeatherChannel.lua, appelée par DynamicRadio.OnEveryHour). On l'enveloppe une fois, à OnLoadRadioScripts
+--    (tout le Lua est chargé) : le bulletin du jeu, puis notre ligne si un dragon sauvage est passé dans les 2 dernières
+--    heures de jeu (Radio.AEBS_MAX_H) et qu'on ne l'a pas encore dit. Les passages viennent de DBL_Server.lua
+--    (Sim.listener.changed -> RS.onChanged) et sont gardés dans les données de la partie (DBL.store().radioSeen).
+
+if isClient() then return end
+
+require "DragonBloodline/DBL_Core"
+require "DragonBloodline/DBL_Radio"
+
+local DBL = DragonBloodline
+local Radio = DBL.Radio
+
+DBL.RadioServer = DBL.RadioServer or {}
+local RS = DBL.RadioServer
+
+RS.channel = nil
+RS.broadcasts = 0
+RS.aebsWrapped = false
+
+local function log(msg) DBL.log("radio: " .. msg) end
+
+-- ---------------------------------------------------------------- 1. la chaîne
+function RS.registerChannel(scriptManager)
+    RS.channel = nil
+    if not Radio.on() then
+        log("option off: no families' frequency")
+        return nil
+    end
+    local ch = DynamicRadioChannel.new(Radio.text(Radio.CHANNEL_KEY), Radio.FREQ, ChannelCategory.Amateur, Radio.UUID)
+    scriptManager:AddChannel(ch, false)
+    RS.channel = scriptManager:getRadioChannel(Radio.UUID)
+    if RS.channel then
+        log("families' frequency 27.2 MHz registered (" .. Radio.UUID .. ")")
+    else
+        log("27.2 MHz already used by another channel: no families' frequency")
+    end
+    return RS.channel
+end
+
+-- ---------------------------------------------------------------- 2. Earl
+function RS.makeBroadcast(keys)
+    RS.broadcasts = RS.broadcasts + 1
+    local bc = RadioBroadCast.new("DBL-FAM-" .. tostring(RS.broadcasts), -1, -1)
+    for _, k in ipairs(keys) do
+        local c = (k == Radio.WHISTLE_KEY or k == "IGUI_DBL_Earl_Static") and Radio.COLOR_WHISTLE or Radio.COLOR_EARL
+        bc:AddRadioLine(RadioLine.new(Radio.text(k), c[1], c[2], c[3]))
+    end
+    return bc
+end
+
+-- Rend vrai si une émission d'Earl vient d'être posée.
+function RS.earl()
+    local ch = RS.channel
+    if ch == nil then return false end
+    local gt = getGameTime()
+    local keys, ph = Radio.bulletin(gt:getNightsSurvived(), gt:getHour())
+    if keys == nil or ch:getAiringBroadcast() ~= nil then return false end
+    ch:setAiringBroadcast(RS.makeBroadcast(keys))
+    log(string.format("Earl on air (%s, day %d, %d h, %d line(s))", ph, gt:getNightsSurvived(), gt:getHour(), #keys))
+    return true
+end
+
+function RS.everyHour()
+    local ok, err = pcall(RS.earl)
+    if not ok then DBL.logError("radio", "radio error: " .. tostring(err)) end
+end
+
+-- ---------------------------------------------------------------- 3. l'AEBS
+-- Un dragon a changé d'état (DBL_Server.lua, Sim.listener.changed) : un sauvage en vol est un passage.
+function RS.onChanged(d)
+    if not d or not d.wild or not Radio.WILD_FLIGHT[d.state] then return end
+    DBL.store().radioSeen = { x = d.x, y = d.y, h = DBL.hours(), told = false }
+end
+
+-- La ligne du bulletin de l'AEBS, s'il y a un passage récent pas encore dit. Rend vrai si elle a été ajoutée.
+function RS.aebsLine(bc)
+    if not Radio.on() then return false end
+    local seen = DBL.store().radioSeen
+    if not seen or seen.told then return false end
+    if DBL.hours() - (tonumber(seen.h) or -1e9) > Radio.AEBS_MAX_H then return false end
+    local minX, minY, maxX, maxY = Radio.mapBounds()
+    local zoneKey = minX and Radio.zoneKey(seen.x, seen.y, minX, minY, maxX, maxY) or "AEBS_zone_name_c"
+    local key = Radio.AEBS_KEYS[ZombRand(#Radio.AEBS_KEYS) + 1]
+    local c = Radio.COLOR_AEBS
+    if type(WeatherChannel) == "table" and type(WeatherChannel.AddFuzz) == "function" then
+        pcall(WeatherChannel.AddFuzz, { r = c[1], g = c[2], b = c[3] }, bc)
+    end
+    bc:AddRadioLine(RadioLine.new(Radio.text(key, zoneKey), c[1], c[2], c[3]))
+    seen.told = true
+    log(string.format("AEBS line (%s, %s) for a wild dragon seen at %.0f,%.0f", key, zoneKey, seen.x, seen.y))
+    return true
+end
+
+function RS.wrapAebs()
+    if RS.aebsWrapped then return end
+    if type(WeatherChannel) ~= "table" or type(WeatherChannel.FillBroadcast) ~= "function" then
+        log("no AEBS bulletin (WeatherChannel.FillBroadcast not found)")
+        return
+    end
+    local orig = WeatherChannel.FillBroadcast
+    WeatherChannel.FillBroadcast = function(gameTime, bc)
+        orig(gameTime, bc)
+        local ok, err = pcall(RS.aebsLine, bc)
+        if not ok then DBL.logError("radio", "AEBS line error: " .. tostring(err)) end
+    end
+    RS.aebsWrapped = true
+    log("AEBS bulletin hooked")
+end
+
+-- ---------------------------------------------------------------- événements du jeu
+function RS.onLoadRadioScripts(scriptManager, isNewGame)
+    local ok, err = pcall(RS.registerChannel, scriptManager)
+    if not ok then DBL.logError("radio", "radio channel error: " .. tostring(err)) end
+    ok, err = pcall(RS.wrapAebs)
+    if not ok then DBL.logError("radio", "AEBS hook error: " .. tostring(err)) end
+end
+
+Events.OnLoadRadioScripts.Add(RS.onLoadRadioScripts)
+Events.EveryHours.Add(RS.everyHour)

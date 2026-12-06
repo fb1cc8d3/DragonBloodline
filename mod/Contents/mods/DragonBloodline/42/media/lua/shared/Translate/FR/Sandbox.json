@@ -56,5 +56,7 @@
     "Sandbox_DragonBloodline_WhistleLure_option2": "En solo seulement",
     "Sandbox_DragonBloodline_WhistleLure_option3": "Toujours",
     "Sandbox_DragonBloodline_ParachuteJump": "Saut en parachute (Knox Parachute)",
-    "Sandbox_DragonBloodline_ParachuteJump_tooltip": "Avec le mod Knox Parachute : un cavalier qui porte un parachute plié peut sauter de son dragon en vol (3 étages au moins au-dessus du sol, touche d'action ou clic droit, Sauter). La voile s'ouvre comme pour toute chute ; le dragon rentre à son nid."
+    "Sandbox_DragonBloodline_ParachuteJump_tooltip": "Avec le mod Knox Parachute : un cavalier qui porte un parachute plié peut sauter de son dragon en vol (3 étages au moins au-dessus du sol, touche d'action ou clic droit, Sauter). La voile s'ouvre comme pour toute chute ; le dragon rentre à son nid.",
+    "Sandbox_DragonBloodline_RadioCreux": "La radio du Creux",
+    "Sandbox_DragonBloodline_RadioCreux_tooltip": "Earl Pruitt parle sur la fréquence des familles, 27,2 MHz (talkie-walkies, radios militaires et amateurs ; pas les postes FM), les dix premiers jours de la partie, puis se tait. Et le bulletin horaire de l'AEBS signale un dragon sauvage, avec le côté de la carte, quand l'un d'eux est vraiment passé dans les deux dernières heures. Décochée : ni l'un ni l'autre. La fréquence se met en place au chargement du monde."
 }

@@ -13,7 +13,7 @@ métier **Dragonnier** et ils vous épargnent : vous avez **votre propre dragon*
 des toits et faites cracher du feu sur les morts. Nourrissez-le, caressez-le, volez ensemble : votre lien et votre
 compétence **Dressage de dragon** débloquent ce qu'il sait faire.
 
-Version **0.9.0** · Build 42.22+ · solo et multijoueur · 6 langues · Mod ID `DragonBloodline` · Workshop : bientôt
+Version **0.10.0** · Build 42.22+ · solo et multijoueur · 6 langues · Mod ID `DragonBloodline` · Workshop : bientôt
 
 ## En 30 secondes
 
@@ -28,8 +28,10 @@ Version **0.9.0** · Build 42.22+ · solo et multijoueur · 6 langues · Mod ID 
   votre dragon. Avec le mod Knox Parachute, sautez de son dos en vol.
 - **Apprenez le Dressage de dragon** (nouvelle compétence, de 0 à 10) : chaque niveau débloque l'altitude, la vitesse,
   le souffle, un passager…
-- **Les autres, à l'abri** : les dragons sauvages piquent sur qui reste à découvert. De vieux papiers et trois livres
-  racontent l'histoire des familles du Creux.
+- **Les autres, à l'abri** : les dragons sauvages piquent sur qui reste à découvert. De vieux papiers, trois livres
+  et une cassette vidéo racontent l'histoire des familles du Creux.
+- **Écoutez la radio** : sur 27,2 MHz, un vieil homme des familles parle pendant les premiers jours, et le bulletin
+  d'urgence du jeu signale les dragons sauvages qui sont vraiment passés.
 
 ## Installer
 
@@ -268,11 +270,11 @@ trois **Manuels du dragonnier** accélèrent. Avec *Progression du dragonnier* d
 
 ### Options de partie (page « Lignée du dragon »)
 
-27 options, dont *Nombre de dragons sauvages* (1), *Chance d'attaque (%)* (35), *Les dragonniers sont épargnés*
+28 options, dont *Nombre de dragons sauvages* (1), *Chance d'attaque (%)* (35), *Les dragonniers sont épargnés*
 (oui), *Le souffle brûle bâtiments et arbres* (oui), *Objets de l'histoire dans le butin* (1), *Robes des dragons*
 (oui) et *Le dragon peut mourir* (non).
 
-<details><summary>Les 27 options de partie</summary>
+<details><summary>Les 28 options de partie</summary>
 
 | Option | Défaut | Plage | Effet |
 |---|---|---|---|
@@ -303,6 +305,7 @@ trois **Manuels du dragonnier** accélèrent. Avec *Progression du dragonnier* d
 | *Reposoirs des sauvages* | oui | — | un sauvage qui s'est posé laisse parfois des os et une écaille ; jamais en ville |
 | *Le sifflet attire les sauvages* | En solo seulement | Jamais, En solo seulement, Toujours | un survivant jamais présenté qui siffle dehors fait piquer un sauvage sur lui, une fois par jour de jeu au plus |
 | *Saut en parachute (Knox Parachute)* | oui | — | avec le mod Knox Parachute, sauter de son dragon en vol (3 étages au moins) |
+| *La radio du Creux* | oui | — | la fréquence des familles (27,2 MHz) et la ligne du bulletin d'urgence après un vrai passage de sauvage ; la fréquence se crée au chargement de la partie |
 
 Le mod relit chaque option au moment où il s'en sert : une nouvelle valeur compte tout de suite (sauf *Objets de
 l'histoire dans le butin*, appliquée au chargement de la partie, et *Heures entre deux passages*, qui compte au
@@ -362,6 +365,7 @@ quand il apparaît. Avec le mod Knox Visitor du même auteur, un carnet du nid s
 | <img src="docs/images/icone_manuel_2.png" width="32" alt="Livre noir, flamme sur le plat"> | **Manuel du dragonnier II - "Vents, toits et atterrissages"** | butin, plus rare | niveaux 5-6 (XP × 8 au plus) |
 | <img src="docs/images/icone_manuel_3.png" width="32" alt="Livre gris-bleu, flamme sur le plat"> | **Manuel du dragonnier III - "Le feu qui cuit"** | butin, encore plus rare | niveaux 7-8 (XP × 12 au plus) |
 | | **Sifflet du Creux** | donné au nouveau Dragonnier ; butin | le sifflet d'os d'une famille : *Siffler* appelle votre dragon |
+| | **VHS faite maison : Films de famille 1958-1966** | butin | des films de famille recopiés sur cassette : à regarder dans un magnétoscope branché sur une télé |
 | | **Écaille de mue (Rouille des collines)**, **Écaille de mue (Noir de gouffre)**, **Écaille de mue (Gris de rivière)**, **Écaille de mue (Pie calcaire)** : une par robe | votre dragon, à la caresse ; cueillette ; reposoirs des sauvages | grande comme une main, dure comme de la corne |
 
 <details><summary>Spoiler : la Lettre de Mémé</summary>
@@ -385,6 +389,29 @@ quand il apparaît. Avec le mod Knox Visitor du même auteur, un carnet du nid s
 
 Les autres papiers sont à découvrir en jeu. L'histoire, les conseils de l'écran de chargement et les Manuels en
 détail : [docs/histoire.md](docs/histoire.md).
+
+</details>
+
+### La radio du Creux (0.10)
+
+- **La fréquence des familles, 27,2 MHz** : réglez dessus un talkie-walkie Premium Technologies, tactique ou de
+  l'Armée américaine, le poste radio nomade de l'armée ou un radioamateur (les postes FM ne descendent pas si bas).
+  Pendant les dix premiers jours de la partie, un vieil homme des familles du Creux y parle toutes les deux heures, de
+  6 h à 22 h, puis toutes les trois heures ; ce qu'il dit change avec les jours. Ensuite, la fréquence se tait.
+- **Le bulletin d'urgence** (l'AEBS du jeu, sur sa fréquence FM habituelle) : quand un dragon sauvage est vraiment
+  passé dans les deux dernières heures de jeu, le bulletin de l'heure suivante a une ligne de plus, avec le côté de la
+  carte : « Contact aérien de grande taille, secteur du nord-est. Non mécanique. Aucun transpondeur. » Une seule fois
+  par passage.
+- **La cassette** *Films de famille 1958-1966* : dans un magnétoscope branché sur une télé, comme les cassettes du
+  jeu.
+- Option de partie *La radio du Creux* (cochée). En multijoueur, la radio parle la langue du serveur pour tout le
+  monde (l'anglais si le mod n'a pas cette langue) ; la cassette se lit dans la langue de chaque joueur.
+
+<details><summary>Spoiler : qui parle sur la fréquence des familles</summary>
+
+Earl Pruitt, né en 1938 (le feuillet des Pruitt). Des nouvelles les trois premiers jours, puis il lit le nom des
+familles (jours 3 à 6), puis on n'entend plus que son sifflet (jours 7 à 9), puis le silence. Ses répliques :
+[docs/histoire.md](docs/histoire.md#la-radio-du-creux-010).
 
 </details>
 
@@ -417,12 +444,14 @@ Ces objets sont **rares**. Chance qu'**un** meuble contienne l'objet, avec le pr
 | Sifflet du Creux | étagères et tables de chevet des salons des vieilles maisons en bois de **Coalfield** | Coalfield (16 maisons) | ≈ 1,2 % |
 | | vitrine d'antiquités des prêteurs sur gages | Louisville, Rosewood, Brandenburg, Muldraugh | ≈ 0,6 % (première vitrine) |
 | | granges : étagères métalliques, autres meubles | campagne (185 granges) | ≈ 0,1 % |
+| Films de famille 1958-1966 (VHS) | étagères et tables de chevet des salons des vieilles maisons en bois de **Coalfield** | Coalfield (16 maisons) | ≈ 1 % |
+| | étagères des salons des parcs de mobile homes ; vitrine d'antiquités des prêteurs sur gages | parcs de mobile homes ; Louisville, Rosewood, Brandenburg, Muldraugh | ≈ 0,3 % |
 | Manuels I / II / III | étagère « agriculture » de chaque librairie (une par librairie) | 20 librairies, dont 11 à Louisville | ≈ 2,4 / 1,9 / 1,4 % |
 | | étagère « nature » de chaque bibliothèque (une par bibliothèque) | 29 bibliothèques, dont 12 à Louisville | ≈ 2,4 / 1,9 / 1,4 % |
 | | étagères des chambres des vieilles maisons de Coalfield | Coalfield (22 maisons) | ≈ 1,2 / 0,7 / 0,5 % |
 | | étagères des salons des parcs de mobile homes | parcs de mobile homes | ≈ 0,5 / 0,24 / 0,12 % |
 
-Le feuillet du Registre, le Carnet du nid, les Manuels, le sifflet et plusieurs papiers de la 0.8 se trouvent aussi, plus
+Le feuillet du Registre, le Carnet du nid, les Manuels, le sifflet, la cassette et plusieurs papiers de la 0.8 se trouvent aussi, plus
 rarement (environ 0,1 % ou moins), dans les placards, greniers, garages, cabanes, cartons de livres et de linge, et
 dans la vitrine d'antiquités des prêteurs sur gages (≈ 0,2 à 0,6 %). L'option de partie *Objets de l'histoire dans le butin* multiplie ces chances (0 = jamais, 10 = fréquent).
 La Lettre de Mémé n'est pas du butin. Les seules recettes du mod sont les trois onguents du Creux (plus haut).
@@ -436,13 +465,13 @@ Tous les lieux, la chance de chaque meuble et les coordonnées : [docs/ou-trouve
   lié à son compte.
 - **Le serveur décide** : les dragons sauvages, votre dragon (propriétaire, nom, nid, endurance, charges, besoins),
   l'XP, les vrais incendies, les zombies enflammés, le butin, la Lettre de Mémé et le sifflet, les cokes, les écailles
-  et les onguents (objets retirés et donnés par lui). L'ordinateur du Dragonnier pilote
+  et les onguents (objets retirés et donnés par lui), la radio du Creux (le jeu ne diffuse que depuis le serveur). L'ordinateur du Dragonnier pilote
   sans attendre ; le serveur vérifie la vitesse et l'altitude selon son niveau.
 - **Serveur** : `Mods=DragonBloodline` dans `Zomboid/Server/<serveur>.ini` (et `WorkshopItems=` une fois le mod
   publié). Laissez `AntiCheatNoClip` désactivé (le défaut).
 - **Un Dragonnier qui se déconnecte en vol** : avec un passager, le dragon se pose à la verticale et le passager
   descend sans dégâts ; sans passager, il rentre au nid.
-- **État (0.8.0)** : vérifié hors jeu par un banc d'essai, puis essayé le 2026-12-05 avec un serveur dédié local et
+- **État (0.10.0)** : vérifié hors jeu par un banc d'essai, puis essayé le 2026-12-05 avec un serveur dédié local et
   deux jeux sur le même ordinateur : l'appel, le passager, le vol, le souffle, la griffe qui défend, la déconnexion
   en vol et la reconnexion marchent. Le premier message au serveur, perdu à la connexion, est corrigé en 0.7.2 (vérifié
   en jeu le jour même). La 0.8.0 a été essayée le même jour sur serveur dédié et en partie hébergée : les papiers
@@ -450,7 +479,9 @@ Tous les lieux, la chance de chaque meuble et les coordonnées : [docs/ou-trouve
   Pas encore essayé à deux sur deux ordinateurs. La 0.9.0 a été essayée en jeu le 2026-12-06, en solo, sur serveur
   dédié et en partie hébergée : cokerie, mue, onguents, sifflet, saut avec Knox Parachute, reposoir et tertre
   marchent, et ce que le serveur crée ou retire arrive chez le joueur. L'onguent au saindoux montrait un usage de
-  moins chez le joueur : corrigé dans la 0.9.0 avant sa sortie. Par défaut, le sifflet d'un survivant n'attire pas de sauvage en multijoueur (option *Le sifflet attire les
+  moins chez le joueur : corrigé dans la 0.9.0 avant sa sortie. La 0.10.0 a été essayée le 2026-12-06 de la même
+  façon : Earl, la ligne du bulletin d'urgence et la cassette arrivent chez les joueurs ; la radio d'un serveur
+  parlait anglais ou mélangeait deux langues : corrigé avant la sortie. Par défaut, le sifflet d'un survivant n'attire pas de sauvage en multijoueur (option *Le sifflet attire les
   sauvages*).
 
 <details><summary>Pour l'administrateur du serveur</summary>
@@ -512,7 +543,8 @@ Une partie entière sans mode debug, le vol haut depuis la correction des cases 
 un dragon trop nerveux pour être monté, son retour après une fuite, les Manuels, la nuit, la robe Pie calcaire, les
 images 2D, une ancienne sauvegarde, les quatre nouvelles langues, le multijoueur sur deux ordinateurs ; dans la
 0.9.0 : les trois onguents fabriqués depuis le menu de fabrication, une écaille trouvée en cueillette, l'API utilisée
-par un autre mod, les icônes définitives ⏳.
+par un autre mod, les icônes définitives ; dans la 0.10.0 : une cassette trouvée dans un vrai meuble, les jours 3 à 9
+de la fréquence des familles, un serveur dans une autre langue que le français ⏳.
 
 </details>
 

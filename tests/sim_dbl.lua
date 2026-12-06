@@ -3490,6 +3490,293 @@ triggerEvent = nil
 API.listeners = {}
 end)()
 
+-- ------------------------------------------------------------------ scénario 15 : la radio du Creux (0.10.0)
+-- La fréquence des familles (chaîne à nous, option, fréquence prise), le programme d'Earl jour par jour et heure par
+-- heure jusqu'au silence, le fichier serveur qui s'arrête chez un joueur, la ligne de l'AEBS seulement après un vrai
+-- passage de sauvage (une fois, pas après 2 h, côté de la carte, option), la cassette « Films de famille ».
+-- Doublures : celles des classes du jeu utilisées (DynamicRadioChannel, RadioBroadCast, RadioLine, ChannelCategory,
+-- RadioScriptManager, WeatherChannel de media/lua/server/radio/ISWeatherChannel.lua, getCell*, RecordedMedia).
+;(function()
+print("== scénario 15 : la radio du Creux (0.10) — fréquence des familles, Earl, AEBS, cassette")
+require "DragonBloodline/DBL_Radio"
+require "DragonBloodline/DBL_RadioServer"
+require "DragonBloodline/DBL_Films"
+local Radio, RS, Films = DBL.Radio, DBL.RadioServer, DBL.Films
+local SV = SandboxVars.DragonBloodline
+local realGT, realZR = getGameTime, ZombRand
+local day, hour = 0, 6
+getGameTime = function() return { getWorldAgeHours = function() return worldHours end,
+                                   getNightsSurvived = function() return day end,
+                                   getHour = function() return hour end } end
+-- classes du jeu
+local LINE = {}
+RadioLine = { new = function(text, r, g, b) return setmetatable({ text = text, r = r, g = g, b = b }, { __index = LINE }) end }
+local BC = {}
+BC.__index = BC
+function BC:AddRadioLine(l) table.insert(self.lines, l) end
+RadioBroadCast = { new = function(id, a, b) return setmetatable({ id = id, lines = {} }, BC) end }
+ChannelCategory = { Amateur = "Amateur", Radio = "Radio" }
+local CH = {}
+CH.__index = CH
+function CH:getAiringBroadcast() return self.airing end
+function CH:setAiringBroadcast(bc) self.airing = bc end
+DynamicRadioChannel = { new = function(name, freq, cat, uuid)
+    return setmetatable({ name = name, freq = freq, cat = cat, uuid = uuid }, CH) end }
+local function newManager()
+    local sm = { byFreq = {}, byUuid = {} }
+    function sm:AddChannel(ch, overwrite)       -- RadioScriptManager.AddChannel : rien si la fréquence est prise
+        if self.byFreq[ch.freq] and not overwrite then return end
+        self.byFreq[ch.freq] = ch; self.byUuid[ch.uuid] = ch
+    end
+    function sm:getRadioChannel(uuid) return self.byUuid[uuid] end
+    return sm
+end
+local weatherFills = 0
+WeatherChannel = {
+    FillBroadcast = function(gt, bc) weatherFills = weatherFills + 1; bc:AddRadioLine(RadioLine.new("weather", 1, 1, 1)) end,
+    AddFuzz = function(c, bc) bc:AddRadioLine(RadioLine.new("<fzzt>", c.r, c.g, c.b)) end,
+}
+getCellMinX = function() return 0 end
+getCellMinY = function() return 0 end
+getCellMaxX = function() return 9 end
+getCellMaxY = function() return 9 end
+getCellSizeInSquares = function() return 300 end       -- carte de 0 à 3000 cases
+
+-- ---------------------------------------------------------------- programme d'Earl
+local want = { [0] = "news", "news", "news", "names", "names", "names", "names", "whistle", "whistle", "last" }
+for dd = -1, 15 do
+    assert(Radio.phase(dd) == want[dd], "phase du jour " .. dd .. " : " .. tostring(Radio.phase(dd)))
+end
+local seen, perDay = {}, {}
+for dd = 0, 12 do
+    perDay[dd] = 0
+    for hh = 0, 23 do
+        local keys, ph = Radio.bulletin(dd, hh)
+        if keys then
+            perDay[dd] = perDay[dd] + 1
+            assert(Radio.HOURS[ph][hh], "Earl parle hors de ses heures (jour " .. dd .. ", " .. hh .. " h)")
+            seen[keys] = true
+            for _, k in ipairs(keys) do assert(Radio.EN[k], "clé sans texte anglais : " .. k) end
+        end
+    end
+end
+for ph, list in pairs(Radio.PROGRAM) do
+    for i, keys in ipairs(list) do assert(seen[keys], "bulletin " .. ph .. " " .. i .. " jamais diffusé") end
+end
+assert(perDay[0] == 9 and perDay[3] == 9 and perDay[7] == 6 and perDay[9] == 6 and perDay[10] == 0 and perDay[12] == 0,
+    "nombre d'émissions par jour : " .. perDay[0] .. " " .. perDay[3] .. " " .. perDay[7] .. " " .. perDay[9] .. " " .. perDay[10])
+for _, keys in ipairs(Radio.PROGRAM.names) do      -- Earl Pruitt lit son propre nom en dernier
+    local iP, iA = 0, 0
+    for i, k in ipairs(keys) do
+        if k == "IGUI_DBL_Earl_Pruitt" then iP = i elseif k == "IGUI_DBL_Earl_Akers" then iA = i end
+    end
+    assert(iP > iA and iA > 0, "appel des familles : les Pruitt (Earl) en dernier")
+end
+assert(Radio.PROGRAM.last[1][#Radio.PROGRAM.last[1]] == "IGUI_DBL_Earl_Came", "dernier jour : « Elle est venue »")
+print(string.format("Earl : %d émissions par jour (nouvelles, noms), %d (sifflet), 0 à partir du jour %d",
+    perDay[0], perDay[7], Radio.SILENT_DAY))
+
+-- ---------------------------------------------------------------- textes : langue du serveur, repli anglais
+-- sans Translator (la doublure) : la langue est l'anglais, le côté de la carte aussi
+assert(Radio.lang() == "EN" and Radio.text("IGUI_DBL_Earl_Out") == "Earl, out.", "anglais : " .. Radio.text("IGUI_DBL_Earl_Out"))
+assert(Radio.text("IGUI_DBL_AEBS_LowAir", "AEBS_zone_name_s") == "Low-altitude air activity, South sector. Not an aircraft.",
+    "anglais avec le côté de la carte : " .. Radio.text("IGUI_DBL_AEBS_LowAir", "AEBS_zone_name_s"))
+local lang, asked = "FR", 0
+Translator = { getLanguage = function() return { name = function() return lang end } end }
+-- jeu en français avec nos traductions (solo) : getTextOrNull, les noms des côtés du jeu. Le jeu range « %1 » sous la
+-- forme « %1$s » (Translator, vu en solo le 06/12/2026 : « secteur du nord-est$s » avant la correction)
+getTextOrNull = function(k)
+    if k == "IGUI_DBL_Earl_Out" then return "Earl, terminé." end
+    if k == "IGUI_DBL_AEBS_Contact" then return "Contact aérien, secteur %1$s." end
+    if k == "AEBS_zone_name_s" then return "du sud" end
+    return nil
+end
+assert(Radio.text("IGUI_DBL_Earl_Out") == "Earl, terminé." and Radio.text("IGUI_DBL_AEBS_Contact", "AEBS_zone_name_s")
+    == "Contact aérien, secteur du sud.", "texte traduit par le jeu pas repris : " .. Radio.text("IGUI_DBL_AEBS_Contact", "AEBS_zone_name_s"))
+-- serveur dédié français : le jeu n'a pas nos traductions (journal du 06/12/2026), le serveur lit nos fichiers
+local FILES = {}
+getModFileReader = function(id, path, create)
+    asked = asked + 1
+    assert(id == "DragonBloodline" and create == false, "getModFileReader : " .. tostring(id) .. " " .. tostring(create))
+    local c = FILES[path]
+    if c == nil then return nil end
+    local lines, i = {}, 0
+    for l in (c .. "\n"):gmatch("(.-)\n") do lines[#lines + 1] = l end
+    return { readLine = function() i = i + 1; return lines[i] end, close = function() end }
+end
+FILES["media/lua/shared/Translate/FR/IG_UI.json"] = '{\n    "IGUI_DBL_NotLanded": "Le dragon doit être posé",\n'
+    .. '    "IGUI_DBL_AEBS_LowAir": "Activité aérienne à basse altitude, secteur %1. Pas un avion.",\n'
+    .. '    "IGUI_DBL_Test_Esc":"Il a dit \\"non\\", \\\\ ici\\n2"\n}\n'
+getTextOrNull = function(k) if k == "AEBS_zone_name_c" then return "du centre" end return nil end
+Radio.OWN = nil
+assert(Radio.text("IGUI_DBL_AEBS_LowAir", "AEBS_zone_name_c") == "Activité aérienne à basse altitude, secteur du centre. Pas un avion.",
+    "serveur dédié : nos fichiers pas lus : " .. Radio.text("IGUI_DBL_AEBS_LowAir", "AEBS_zone_name_c"))
+assert(Radio.own("FR").IGUI_DBL_Test_Esc == 'Il a dit "non", \\ ici\n2' and Radio.own("FR").IGUI_DBL_NotLanded == "Le dragon doit être posé",
+    "lecture du JSON : " .. tostring(Radio.own("FR").IGUI_DBL_Test_Esc))
+Radio.text("IGUI_DBL_AEBS_LowAir", "AEBS_zone_name_c")
+assert(asked == 1, "fichier de traduction relu à chaque ligne : " .. asked)
+-- une clé absente de notre fichier : toute la ligne en anglais, le côté aussi (jamais une ligne mélangée)
+assert(Radio.text("IGUI_DBL_AEBS_Contact", "AEBS_zone_name_c") == "Large airborne contact, Central sector. Non-mechanical. No transponder.",
+    "clé absente : " .. Radio.text("IGUI_DBL_AEBS_Contact", "AEBS_zone_name_c"))
+-- « % » dans le nom d'un côté
+getTextOrNull = function(k) if k == "AEBS_zone_name_c" then return "50%" end return nil end
+assert(Radio.text("IGUI_DBL_AEBS_LowAir", "AEBS_zone_name_c") == "Activité aérienne à basse altitude, secteur 50%. Pas un avion.", "%1 avec un « % »")
+-- une langue que nous n'avons pas (allemand) : tout en anglais, même si le jeu traduit le côté
+lang = "DE"
+getTextOrNull = function(k) if k == "AEBS_zone_name_c" then return "Zentral" end return "DE " .. k end
+assert(Radio.text("IGUI_DBL_AEBS_LowAir", "AEBS_zone_name_c") == "Low-altitude air activity, Central sector. Not an aircraft.",
+    "langue inconnue : " .. Radio.text("IGUI_DBL_AEBS_LowAir", "AEBS_zone_name_c"))
+-- une de nos langues sans fichier lisible (ou une erreur de lecture) : anglais
+lang, asked = "ES", 0
+getTextOrNull = function() return nil end
+getModFileReader = function() asked = asked + 1; error("lecture impossible") end
+assert(Radio.text("IGUI_DBL_Earl_Out") == "Earl, out." and Radio.text("IGUI_DBL_Earl_Hello2") == "This is Earl." and asked == 1,
+    "fichier illisible : " .. Radio.text("IGUI_DBL_Earl_Out") .. " " .. asked)
+Translator, getTextOrNull, getModFileReader, Radio.OWN = nil, nil, nil, nil
+
+-- ---------------------------------------------------------------- la chaîne
+SV.RadioCreux = false
+local sm = newManager()
+RS.onLoadRadioScripts(sm, true)
+assert(RS.channel == nil and sm.byFreq[27200] == nil, "option décochée : chaîne des familles ajoutée")
+SV.RadioCreux = nil
+sm = newManager()
+sm:AddChannel(DynamicRadioChannel.new("autre mod", 27200, ChannelCategory.Radio, "X-1"), false)
+RS.onLoadRadioScripts(sm, true)
+assert(RS.channel == nil and sm.byFreq[27200].uuid == "X-1", "fréquence prise par un autre mod : chaîne remplacée")
+sm = newManager()
+RS.onLoadRadioScripts(sm, true)
+local ch = RS.channel
+assert(ch and ch.freq == 27200 and ch.cat == "Amateur" and ch.uuid == "DBL-FAM-272" and ch.name == "Families' frequency",
+    "chaîne des familles : 27,2 MHz, Amateur, nom anglais de repli")
+-- Earl, heure par heure : une émission quand la précédente est finie
+local nBc, firstBc, whistleBc = 0, nil, nil
+for dd = 0, 12 do
+    for hh = 0, 23 do
+        day, hour = dd, hh
+        ch.airing = nil                                -- l'émission précédente est finie (RadioChannel.update)
+        RS.everyHour()
+        if ch.airing then
+            nBc = nBc + 1
+            firstBc = firstBc or ch.airing
+            if dd == 7 then whistleBc = whistleBc or ch.airing end
+            assert(dd < Radio.SILENT_DAY, "Earl parle au jour " .. dd)
+        end
+    end
+end
+assert(nBc == 3 * 9 + 4 * 9 + 2 * 6 + 6, "émissions d'Earl sur 13 jours : " .. nBc)
+assert(firstBc.lines[1].text == Radio.EN.IGUI_DBL_Earl_Hello and firstBc.lines[#firstBc.lines].text == "Earl, out."
+    and firstBc.lines[1].r == Radio.COLOR_EARL[1], "première émission : « This is Earl… » jusqu'à « Earl, out. »")
+assert(whistleBc.lines[1].text == Radio.EN.IGUI_DBL_Earl_WhistleSound and whistleBc.lines[1].b == Radio.COLOR_WHISTLE[3]
+    and whistleBc.lines[2].text == "<fzzt>", "jour 7 : le sifflet seul")
+-- une émission en cours n'est pas coupée
+day, hour = 0, 8
+local busy = RadioBroadCast.new("busy", -1, -1)
+ch.airing = busy
+RS.everyHour()
+assert(ch.airing == busy, "émission en cours remplacée")
+ch.airing = nil
+-- le fichier serveur s'arrête chez un joueur (les fichiers de server/ tournent aussi chez eux en multijoueur)
+do
+    local saved, realIsClient = DBL.RadioServer, isClient
+    DBL.RadioServer = nil
+    isClient = function() return true end
+    dofile(ROOT .. "/server/DragonBloodline/DBL_RadioServer.lua")
+    assert(DBL.RadioServer == nil, "DBL_RadioServer.lua tourne chez un joueur")
+    isClient, DBL.RadioServer = realIsClient, saved
+end
+print(string.format("fréquence des familles : %d émissions sur 13 jours, silence à partir du jour 10 ; option, fréquence prise, fichier serveur", nBc))
+
+-- ---------------------------------------------------------------- l'AEBS
+local function bulletin()
+    local bc = RadioBroadCast.new("aebs", -1, -1)
+    WeatherChannel.FillBroadcast(getGameTime(), bc)
+    return bc
+end
+local function texts(bc) local t = {}; for _, l in ipairs(bc.lines) do t[#t + 1] = l.text end; return table.concat(t, " | ") end
+RS.onLoadRadioScripts(newManager(), false)            -- 2e chargement : enveloppée une seule fois
+local b = bulletin()
+assert(#b.lines == 1 and weatherFills == 1, "AEBS sans passage : " .. texts(b))
+RS.onChanged({ wild = false, state = "pass", x = 2900, y = 100 })
+RS.onChanged({ wild = true, state = "landed", x = 2900, y = 100 })
+assert(DBL.store().radioSeen == nil, "AEBS : dragon de la famille ou sauvage posé noté comme passage")
+-- un vrai sauvage passe (Sim.setState → Sim.listener.changed de DBL_Server.lua → RS.onChanged)
+local w = DBL.newDragon(true)
+w.x, w.y = 2900.5, 100.5
+DBL.Sim.setState(w, "pass")
+DBL.removeDragon(w)
+local s = DBL.store().radioSeen
+assert(s and s.x == 2900.5 and s.told == false and s.h == worldHours, "passage d'un sauvage pas noté par DBL_Server.lua")
+ZombRand = function(a, b) if b == nil then return 0 end return realZR(a, b) end
+b = bulletin()
+ZombRand = realZR
+assert(#b.lines == 3 and b.lines[1].text == "weather" and b.lines[2].text == "<fzzt>"
+    and b.lines[3].text == "Large airborne contact, North-East sector. Non-mechanical. No transponder."
+    and b.lines[3].r == 1 and weatherFills == 2, "AEBS après un passage au nord-est : " .. texts(b))
+b = bulletin()
+assert(#b.lines == 1, "AEBS : le même passage dit deux fois")
+-- passage trop vieux (plus de 2 h de jeu)
+RS.onChanged({ wild = true, state = "dive", x = 100, y = 2900 })
+worldHours = worldHours + 2.5
+b = bulletin()
+assert(#b.lines == 1, "AEBS : passage de plus de 2 h dit")
+-- option décochée
+RS.onChanged({ wild = true, state = "climb", x = 100, y = 2900 })
+SV.RadioCreux = false
+b = bulletin()
+assert(#b.lines == 1, "option décochée : ligne de l'AEBS")
+SV.RadioCreux = nil
+b = bulletin()
+assert(#b.lines == 3 and b.lines[3].text:find("South-West sector", 1, true), "AEBS au sud-ouest : " .. texts(b))
+-- côtés de la carte
+local Z = function(x, y) return Radio.zoneKey(x, y, 0, 0, 3000, 3000) end
+assert(Z(10, 10) == "AEBS_zone_name_nw" and Z(1500, 10) == "AEBS_zone_name_n" and Z(2990, 1500) == "AEBS_zone_name_e"
+    and Z(1500, 1500) == "AEBS_zone_name_c" and Z(1500, 2990) == "AEBS_zone_name_s" and Z(10, 2990) == "AEBS_zone_name_sw"
+    and Radio.zoneKey(5, 5, 0, 0, 0, 0) == "AEBS_zone_name_c", "côtés de la carte (le nord vers les y petits)")
+-- sans bornes de carte : le centre
+local realMin = getCellMinX
+getCellMinX = nil
+RS.onChanged({ wild = true, state = "takeoff", x = 10, y = 10 })
+b = bulletin()
+getCellMinX = realMin
+assert(b.lines[3] and b.lines[3].text:find("Central sector", 1, true), "sans bornes de carte : " .. texts(b))
+-- erreur dans notre ligne : le bulletin du jeu passe quand même
+local realLE, errs = DBL.logError, 0
+DBL.logError = function(key) if key == "radio" then errs = errs + 1 end end
+DBL.store().radioSeen = { x = "?", y = nil, h = worldHours, told = false }
+b = bulletin()
+DBL.logError = realLE
+assert(b.lines[1].text == "weather" and errs == 1, "erreur de la ligne de l'AEBS : bulletin du jeu perdu")
+DBL.store().radioSeen = nil
+print("AEBS : une ligne après un vrai passage de sauvage, une seule fois, pas après 2 h, côté de la carte, option")
+
+-- ---------------------------------------------------------------- la cassette
+local rm = RecMedia[Films.ID]
+assert(rm and rm.category == "DBL-VHS" and rm.spawning == 0 and rm.itemDisplayName == "RM_DBL_Films_Item"
+    and rm.title == "RM_DBL_Films_Title" and #rm.lines == 10 and rm.lines[10].text == "RM_DBL_Films_10"
+    and rm.lines[1].codes == "BOR-1", "cassette : entrée RecMedia")
+local md0 = { id = Films.ID }
+local asked
+getZomboidRadio = function() return { getRecordedMedia = function() return { getMediaData = function(_, id)
+    asked = id; if id == Films.ID then return md0 end return nil end } end } end
+local got
+local tape = { setRecordedMediaData = function(_, m) got = m end }
+Films.onCreate(tape)
+assert(got == md0 and asked == Films.ID, "cassette : OnCreate ne pose pas les données")
+got = nil
+getZomboidRadio = function() return { getRecordedMedia = function() return { getMediaData = function() return nil end } end } end
+Films.onCreate(tape)
+Films.onCreate(nil)
+getZomboidRadio = nil
+Films.onCreate(tape)
+assert(got == nil, "cassette sans données : rien ne doit être posé")
+-- (le butin de la cassette est vérifié par tests/sim_lore.lua : chaque objet de DBL_Lore.txt dans Lore.LOOT)
+print("cassette : 10 lignes, catégorie à nous (jamais tirée au hasard), posée par OnCreate")
+
+getGameTime = realGT
+WeatherChannel, DynamicRadioChannel, RadioBroadCast, RadioLine, ChannelCategory = nil, nil, nil, nil, nil
+end)()
+
 local s = {}; for k, v in pairs(sounds) do table.insert(s, k .. "=" .. v) end
 print("dessins 2D : " .. draws .. " ; appels 3D : " .. stats.calls3D .. " ; textures : " .. n .. " ; sons : " .. table.concat(s, " "))
 assert((sounds.DBL_Wing or 0) > 0, "aucun son d'aile")

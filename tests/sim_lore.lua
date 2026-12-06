@@ -70,7 +70,8 @@ check(MODULE == "DragonBloodline", "module DragonBloodline attendu")
 -- Champs des objets de littérature acceptés par le jeu (Item.DoParam ; pz-scripts-data blocks/item.yaml).
 local KNOWN = { DisplayCategory = true, ItemType = true, Weight = true, Icon = true, ReadType = true, StaticModel = true,
                 WorldStaticModel = true, Tags = true, Tooltip = true, OnCreate = true, LvlSkillTrained = true,
-                NumLevelsTrained = true, NumberOfPages = true, SkillTrained = true }
+                NumLevelsTrained = true, NumberOfPages = true, SkillTrained = true,
+                FireFuelRatio = true }     -- 0.10 : la cassette, comme VHS_Home du jeu (generated/items/normal.txt)
 -- objets à lire (OnCreate = DragonBloodline.Lore.onCreate) ; 0.8 : cinq de plus
 local MEDIA_ITEMS = { "DBL_MamawLetter", "DBL_BiblePage", "DBL_NestNotebook", "DBL_EmberNote", "DBL_EmberCopy",
                       "DBL_LandDeed", "DBL_PublisherLetter", "DBL_FarrierLedger", "DBL_LimeLabel" }
@@ -90,6 +91,10 @@ local REGISTRY_NAMES = { DBL_BiblePage = { 1, 2 }, DBL_Registry_Sexton = { 5 }, 
                          DBL_Registry_Akers = { 23, 1 } }
 -- objets sans texte à lire (0.8 : la courtepointe, un souvenir)
 local PLAIN_ITEMS = { DBL_ShowingQuilt = true }
+-- 0.10 : la cassette « Films de famille 1958-1966 », une VHS comme VHS_Home du jeu, mais SANS MediaCategory (le butin
+-- du jeu lui donnerait une cassette au hasard, ou la retirerait : ItemPickerJava.doRollItemInternal) ; sa cassette
+-- est posée par OnCreate (DBL_Films.lua)
+local TAPE_ITEMS = { DBL_FamilyFilms = true }
 local BOOK_ITEMS = { "DBL_RiderManual1", "DBL_RiderManual2", "DBL_RiderManual3" }
 local ON_CREATE = {}                       -- nom complet → fonction OnCreate (pour les objets créés par les bancs)
 local nItems = 0
@@ -99,7 +104,12 @@ for name, f in pairs(ITEMS) do
     for _, k in ipairs({ "DisplayCategory", "ItemType", "Weight", "Icon", "WorldStaticModel", "Tooltip" }) do
         check(f[k] ~= nil, name .. " : champ " .. k .. " manquant")
     end
-    if PLAIN_ITEMS[name] then
+    if TAPE_ITEMS[name] then
+        check(f.ItemType == "base:normal" and f.OnCreate == "DragonBloodline.Films.onCreate" and f.ReadType == nil
+              and f.StaticModel == nil and f.MediaCategory == nil and f.Icon == "Cassette3" and f.WorldStaticModel == "VHSBox3",
+              name .. " : cassette (base:normal, OnCreate = DragonBloodline.Films.onCreate, pas de MediaCategory, "
+              .. "icône et modèle de VHS_Home)")
+    elseif PLAIN_ITEMS[name] then
         check(f.ItemType == "base:normal" and f.OnCreate == nil and f.ReadType == nil,
               name .. " : souvenir sans texte (base:normal, ni OnCreate ni ReadType)")
     else
@@ -109,7 +119,7 @@ for name, f in pairs(ITEMS) do
     check(tonumber(f.Weight) and tonumber(f.Weight) > 0, name .. " : poids")
     if f.OnCreate then ON_CREATE[MODULE .. "." .. name] = f.OnCreate end
 end
-check(nItems == 13, "13 objets attendus (0.8), " .. nItems .. " trouvés")
+check(nItems == 14, "14 objets attendus (0.10), " .. nItems .. " trouvés")
 for _, n in ipairs(MEDIA_ITEMS) do
     local f = ITEMS[n] or {}
     check(f.OnCreate == "DragonBloodline.Lore.onCreate", n .. " : OnCreate = DragonBloodline.Lore.onCreate attendu")
@@ -241,7 +251,7 @@ local function rulesOf(lang) return COPIES[lang] or lang end
 local HOLLOW = { EN = "Hollow", FR = "Creux", ES = "Hondonada", PTBR = "Grota", RU = "Лощин", CN = "山坳" }
 local TR = {}                                 -- TR[langue][fichier] = table
 local FILES = { "UI.json", "IG_UI.json", "ContextMenu.json", "Sandbox.json", "ItemName.json", "Tooltip.json",
-                "Print_Media.json", "Print_Text.json" }
+                "Print_Media.json", "Print_Text.json", "Recorded_Media.json" }   -- 0.10 : la cassette (toutes les langues)
 local PAPER_FILES = { ["Print_Media.json"] = true, ["Print_Text.json"] = true }
 local function expected(lang, file) return not (PAPERLESS[lang] and PAPER_FILES[file]) end
 local TDIR = ROOT .. "/shared/Translate/"
@@ -384,7 +394,8 @@ do
         EN = { "ufo", "alien", "saucer", "martian", "magic", "spell", "virus", "indian", "cherokee", "shawnee" },
     }
     for lang, words in pairs(BANNED) do
-        for _, file in ipairs({ "Print_Text.json", "Tooltip.json", "IG_UI.json", "UI.json", "ItemName.json" }) do
+        for _, file in ipairs({ "Print_Text.json", "Tooltip.json", "IG_UI.json", "UI.json", "ItemName.json",
+                                "Recorded_Media.json", "Sandbox.json" }) do
             for k, v in pairs(TR[lang][file] or {}) do
                 local low = " " .. v:lower():gsub("[%p%c]", " ") .. " "
                 for _, w in ipairs(words) do
@@ -393,6 +404,88 @@ do
             end
         end
     end
+end
+
+-- 0.10 : la radio du Creux et la cassette. Radio.EN (repli d'un serveur sans les traductions du mod) = le texte de
+-- Translate/EN/IG_UI.json ; toutes les clés citées par DBL_Radio.lua dans les 8 langues ; « %1 » (le nom de zone de
+-- l'AEBS du jeu) une fois dans chaque ligne de l'AEBS ; pas de « [ » (balises de texte du jeu, [img=…], [col=…]) ;
+-- la cassette a ses LINES lignes, un titre et un nom dans chaque langue ; WHIPPOORWILL n'est jamais nommé.
+do
+    local src = readFile(ROOT .. "/shared/DragonBloodline/DBL_Radio.lua") or ""
+    local en, nEN = {}, 0
+    for k, v in src:gmatch('\n%s+(IGUI_DBL_[%w_]+) = "(.-)",') do en[k] = v; nEN = nEN + 1 end
+    check(nEN == 28, "DBL_Radio.lua : 28 textes anglais de repli attendus (Radio.EN), " .. nEN)
+    local used = {}
+    for k in src:gmatch('"(IGUI_DBL_[%w_]+)"') do used[k] = true end
+    for k in pairs(used) do
+        check(en[k] ~= nil, "DBL_Radio.lua : clé " .. k .. " sans texte anglais de repli dans Radio.EN")
+        need("IG_UI.json", k)
+    end
+    for k, v in pairs(en) do
+        check((TR.EN["IG_UI.json"] or {})[k] == v, "Radio.EN." .. k .. " = Translate/EN/IG_UI.json attendu")
+    end
+    local fsrc = readFile(ROOT .. "/shared/DragonBloodline/DBL_Films.lua") or ""
+    local nLines = tonumber(fsrc:match("Films%.LINES = (%d+)") or "")
+    check(nLines == 10, "DBL_Films.lua : Films.LINES = 10")
+    local rmKeys = { "RM_DBL_Films_Item", "RM_DBL_Films_Title" }
+    for i = 1, nLines or 0 do rmKeys[#rmKeys + 1] = "RM_DBL_Films_" .. i end
+    for _, k in ipairs(rmKeys) do need("Recorded_Media.json", k) end
+    local nRM = 0
+    for _ in pairs(TR.EN["Recorded_Media.json"] or {}) do nRM = nRM + 1 end
+    check(nRM == #rmKeys, "EN/Recorded_Media.json : " .. #rmKeys .. " clés attendues (la cassette), " .. nRM)
+    for _, lang in ipairs(LANGS) do
+        local ig = TR[lang]["IG_UI.json"] or {}
+        for _, k in ipairs({ "IGUI_DBL_AEBS_Contact", "IGUI_DBL_AEBS_Livestock", "IGUI_DBL_AEBS_LowAir" }) do
+            local _, n = (ig[k] or ""):gsub("%%1", "")
+            check(n == 1, lang .. " " .. k .. " : « %1 » (nom de zone de l'AEBS) une fois, " .. n)
+        end
+        for k in pairs(en) do
+            check(not (ig[k] or ""):find("[", 1, true), lang .. " " .. k .. " : pas de « [ » (balises de texte du jeu)")
+        end
+        for _, k in ipairs(rmKeys) do
+            check(not ((TR[lang]["Recorded_Media.json"] or {})[k] or ""):find("[", 1, true),
+                  lang .. " " .. k .. " : pas de « [ » (balises de texte du jeu)")
+        end
+        for _, file in ipairs(FILES) do
+            for k, v in pairs(TR[lang][file] or {}) do
+                check(not v:lower():find("whippoorwill", 1, true), lang .. " " .. k .. " : WHIPPOORWILL n'est jamais nommé ici")
+            end
+        end
+    end
+    say("radio : %d textes de repli = EN, %d clés citées dans les 8 langues ; cassette : %d lignes", nEN,
+        (function() local n = 0; for _ in pairs(used) do n = n + 1 end; return n end)(), nLines or 0)
+    -- serveur dédié (il ne charge pas les traductions des mods) : Radio.parseJson lit nos IG_UI.json comme le jeu,
+    -- Radio.LANGS = nos dossiers de langue, Radio.ZONE_EN = les côtés de la carte de Translate/EN/DynamicRadio.json
+    local pj = src:match("\n(function Radio%.parseJson%(s%).-\nend)\n")
+    local Radio = {}
+    local okL = pj and pcall(function() (loadstring or load)("local Radio = ...\n" .. pj)(Radio) end)
+    local nRead = 0
+    if check(okL and type(Radio.parseJson) == "function", "DBL_Radio.lua : Radio.parseJson introuvable ou illisible") then
+        for _, lang in ipairs(LANGS) do
+            local mine = Radio.parseJson(readFile(TDIR .. lang .. "/IG_UI.json") or "")
+            local ref, nM, nR = TR[lang]["IG_UI.json"] or {}, 0, 0
+            for k, v in pairs(ref) do nR = nR + 1; check(mine[k] == v, lang .. " " .. k .. " : Radio.parseJson lit autre chose") end
+            for _ in pairs(mine) do nM = nM + 1 end
+            check(nM == nR, lang .. "/IG_UI.json : Radio.parseJson lit " .. nM .. " clés, le fichier en a " .. nR)
+            nRead = nRead + nM
+        end
+    end
+    local rl = {}
+    for l in (src:match("Radio%.LANGS = {(.-)}") or ""):gmatch("([%u_]+) = true") do rl[l] = true end
+    for _, l in ipairs(LANGS) do check(rl[l], "Radio.LANGS : langue " .. l .. " oubliée") ; rl[l] = nil end
+    for l in pairs(rl) do check(false, "Radio.LANGS : langue " .. l .. " sans dossier Translate") end
+    local zsrc = readFile(GAME .. "/lua/shared/Translate/EN/DynamicRadio.json")
+    if zsrc then
+        local zone = {}
+        for k, v in src:gmatch('(AEBS_zone_name_%a+) = "(.-)"') do zone[k] = v end
+        local nZ = 0
+        for k, v in zsrc:gmatch('"(AEBS_zone_name_%a+)":%s*"(.-)"') do
+            nZ = nZ + 1
+            check(zone[k] == v, "Radio.ZONE_EN." .. k .. " = « " .. v .. " » (Translate/EN/DynamicRadio.json du jeu) attendu")
+        end
+        check(nZ == 9, "9 côtés de la carte dans DynamicRadio.json du jeu, " .. nZ)
+    end
+    say("radio, serveur dédié : %d textes relus par Radio.parseJson dans les 8 langues", nRead)
 end
 
 -- Polices du jeu (fichiers .fnt AngelCode) : avance de chaque caractère, crénages, hauteur de ligne. Le jeu lit
@@ -1107,7 +1200,7 @@ for ft, e in pairs(expected) do
     check(n == e.n and math.abs(w - 2 * e.w) < 1e-9, ft .. " : LoreLoot = 2 → poids doublés, sans doublon")
 end
 check(W.parses == 2, "option inchangée au 2e chargement : pas de nouveau Parse")
-say("12 objets dans %d listes ; option 0 = rien, 2 = poids doublés ; listes relues seulement si l'option change", (function()
+say((function() local n = 0; for _ in pairs(expected) do n = n + 1 end; return n end)() .. " objets dans %d listes ; option 0 = rien, 2 = poids doublés ; listes relues seulement si l'option change", (function()
     local n = 0; for _ in pairs(LOOT_LISTS) do n = n + 1 end; return n end)())
 
 -- 4h. livres de compétence

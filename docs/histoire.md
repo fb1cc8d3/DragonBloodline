@@ -54,6 +54,7 @@ trois Manuels se lisent comme les livres de compétence du jeu (clic droit > « 
 | | **Étiquette de sac de chaux** (`DragonBloodline.DBL_LimeLabel`, 0.8) | butin : granges, remises de ferme | « Chaux du Creux », Pruitt & fils |
 | | **Courtepointe de Présentation** (`DragonBloodline.DBL_ShowingQuilt`, 0.8) | butin : chambres du vieux Coalfield, linge, souvenirs | un souvenir sans texte : une courtepointe d'enfant, un prénom et une année brodés, le bord roussi |
 | | **Sifflet du Creux** (`DragonBloodline.DBL_HollowWhistle`, 0.9) | donné au Dragonnier avec la Lettre de Mémé ; butin : vieilles maisons de Coalfield, souvenirs de famille, granges | « Un petit sifflet d'os à deux trous, une encoche par génération. Les bêtes du Creux le connaissent. » Celui de la famille passe à l'héritier ; les autres sont restés dans les maisons des familles éteintes. Clic droit > « Siffler » ([jeu.md](jeu.md#le-sifflet-du-creux)) |
+| | **VHS faite maison : Films de famille 1958-1966** (`DragonBloodline.DBL_FamilyFilms`, 0.10) | butin : salons des vieilles maisons de Coalfield, mobile homes, souvenirs de famille | des films 8 mm d'une famille du Creux recopiés sur cassette, à regarder dans un magnétoscope (dix images décrites, comme les cassettes du jeu) |
 | <img src="images/icone_manuel_1.png" width="64" alt="Livre rouille, flamme sur le plat"> | **Manuel du dragonnier I - "Le sifflet et la selle"** (`DragonBloodline.DBL_RiderManual1`) | butin : librairies, bibliothèques, Coalfield | livre de Dressage de dragon, niveaux 3-4 (XP × 5 au plus) |
 | <img src="images/icone_manuel_2.png" width="64" alt="Livre noir, flamme sur le plat"> | **Manuel du dragonnier II - "Vents, toits et atterrissages"** (`DragonBloodline.DBL_RiderManual2`) | idem, plus rare | niveaux 5-6 (XP × 8 au plus) |
 | <img src="images/icone_manuel_3.png" width="64" alt="Livre gris-bleu, flamme sur le plat"> | **Manuel du dragonnier III - "Le feu qui cuit"** (`DragonBloodline.DBL_RiderManual3`) | idem, encore plus rare | niveaux 7-8 (XP × 12 au plus) |
@@ -116,6 +117,63 @@ Les noms des dragons des feuillets sont des noms que votre propre dragon peut po
 sien. Les dates d'ensemble : l'acte de vente de 1789 (deux vaches par hiver portées au trou du haut, chez les
 Pruitt) ; la forge de Coalfield en 1882 ; le manuscrit d'Ada Pruitt refusé en 1961, qu'elle a fait imprimer elle-même
 (les Manuels) ; le dossier BRAISE de 1958, retiré des archives, consulté en vain en 1961, 1974 et 1988.
+
+</details>
+
+## La radio du Creux (0.10)
+
+Trois choses s'entendent ou se regardent, toutes décidées par le serveur (ou votre jeu en solo) ; option de partie
+*La radio du Creux* (cochée). Comment ça marche : [technique.md](technique.md#la-radio-du-creux-010).
+
+- **La fréquence des familles, 27,2 MHz** (bande des radios CB) : talkie-walkies Premium Technologies, tactique et
+  de l'Armée américaine, poste radio nomade de l'armée, radioamateurs. Les postes FM (88 à 108 MHz) ne la reçoivent
+  pas.
+- **Le bulletin d'urgence** (l'AEBS du jeu) : une ligne de plus au bulletin de l'heure, seulement quand un dragon
+  sauvage est vraiment passé dans les deux dernières heures de jeu, avec le côté de la carte (les noms de zone du
+  bulletin du jeu : « du nord-est », « du centre »…). Une ligne tirée parmi trois :
+  « Contact aérien de grande taille, secteur %1. Non mécanique. Aucun transpondeur. » ;
+  « Pertes de bétail signalées, secteur %1. Évitez les terrains découverts. » ;
+  « Activité aérienne à basse altitude, secteur %1. Pas un aéronef. »
+- **La cassette** *Films de famille 1958-1966*.
+
+<details><summary>Earl, sur la fréquence des familles (dévoile tout)</summary>
+
+C'est Earl Pruitt, né en 1938 (le feuillet des Pruitt : « Josiah, 1871. Ada, 1903. Earl, 1938. Darlene, 1966 »),
+celui dont le carnet du nid dit : « Earl dit qu'à Muldraugh, des gens mordent ». Sa bête est Vieille-Rouille ; son
+sifflet, celui des Pruitt : deux notes, la deuxième plus basse. Il parle toutes les deux heures de 6 h à 22 h, puis
+toutes les trois heures (7 h, 10 h, 13 h, 16 h, 19 h, 22 h) quand il ne fait plus que siffler. Les jours comptent
+depuis le début de la partie (le premier jour est le jour 0).
+
+| Jours | Ce qu'on entend |
+|---|---|
+| 0 à 2 : les nouvelles | trois émissions qui tournent. « Ici Earl, sur la fréquence des familles. Si tu m'entends, ne réponds pas tout de suite. Écoute. » La route de Muldraugh fermée par les soldats ; « Les bêtes sont sorties de leurs trous cette nuit » ; « Elles ne touchent pas aux morts. Elles les brûlent, et elles s'en vont » ; « Ceux qui n'ont pas été présentés : restez sous un toit. Une bête n'entre jamais sous un toit. » Puis : pas de nouvelles des Sexton, leur cheminée ne fume plus ; « siffle loin des maisons » ; « Une bête qui a faim ne connaît plus personne » ; « ne parle pas aux soldats. Pas cette fois. » Puis : les téléphones coupés depuis le 5 ; Vieille-Rouille passée au-dessus de la maison sans se poser ; « Si quelqu'un est au Creux, qu'il allume le four à chaux. Je verrai la fumée. » Chaque émission finit par « Earl, terminé. » |
+| 3 à 6 : l'appel des familles | « Je vais lire les noms. Si c'est le tien, siffle dans le poste. » Les Sexton : personne. Les Spurlock : « Ruby, si tu m'entends, la barque est toujours au gué. » Les Akers : « Hollis, Tammy. ... Personne. » Les Pruitt en dernier : « La maison de la crête. ... C'est moi. Darlene, je suis encore là. » Le lendemain : « Comme hier. Les noms. » ; « Je laisse le poste allumé. » |
+| 7 et 8 : le sifflet | *deux notes sifflées, la deuxième plus basse*, un grésillement, le sifflet encore |
+| 9 | le sifflet, un grésillement, puis : « Elle est venue. Je vais la nourrir. » |
+| 10 et après | plus rien |
+
+Les règles de l'histoire tiennent : une bête n'entre jamais sous un toit et ne touche pas aux morts (elle les brûle) ;
+pas de magie, pas d'explication du virus.
+
+</details>
+
+<details><summary>La cassette, image par image (dévoile tout)</summary>
+
+Dix lignes, comme les cassettes maison du jeu (texte entre astérisques : un film muet) :
+
+1. *Écran bleu. Une étiquette écrite à la main : FILMS DE FAMILLE 1958-1966*
+2. *1958. Un vallon sous la neige. Un trou dans la roche fume dans le froid.*
+3. *Un homme tire un quartier de bœuf sur un traîneau, jusqu'au bord du trou.*
+4. *Une ombre grande comme une grange passe sur la neige. L'image tremble.*
+5. *1961. Une femme tape à la machine sous une lampe. Elle cache la page avec sa main.*
+6. *1963. Des enfants courent dans un champ. L'un d'eux siffle, deux doigts dans la bouche.*
+7. *1966. Une petite fille, une couverture sur les épaules, au bord du trou. La bête baisse la tête.*
+8. *La bête renifle la couverture. La petite fille rit.*
+9. *Les grands se tiennent loin derrière. Personne ne bouge.*
+10. *La pellicule roussit au milieu de l'image, puis plus rien.*
+
+Ce que le joueur peut relier : 1958, l'année du dossier BRAISE ; 1961, l'année où Ada Pruitt envoie son manuscrit ;
+1966, une Présentation (les grands restent loin derrière). Rien n'est dit en clair.
 
 </details>
 

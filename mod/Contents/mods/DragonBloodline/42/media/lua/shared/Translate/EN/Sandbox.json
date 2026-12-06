@@ -56,5 +56,7 @@
     "Sandbox_DragonBloodline_WhistleLure_option2": "Single player only",
     "Sandbox_DragonBloodline_WhistleLure_option3": "Always",
     "Sandbox_DragonBloodline_ParachuteJump": "Parachute jump (Knox Parachute)",
-    "Sandbox_DragonBloodline_ParachuteJump_tooltip": "With the Knox Parachute mod: a rider wearing a packed parachute can jump off their dragon in flight (at least 3 floors above the ground, action key or right click, Jump). The canopy opens as in any fall; the dragon flies back to its nest."
+    "Sandbox_DragonBloodline_ParachuteJump_tooltip": "With the Knox Parachute mod: a rider wearing a packed parachute can jump off their dragon in flight (at least 3 floors above the ground, action key or right click, Jump). The canopy opens as in any fall; the dragon flies back to its nest.",
+    "Sandbox_DragonBloodline_RadioCreux": "Hollow radio",
+    "Sandbox_DragonBloodline_RadioCreux_tooltip": "Earl Pruitt talks on the families' frequency, 27.2 MHz (walkie-talkies, military and ham radios; not FM sets), during the first ten days of the game, then falls silent. And the hourly AEBS bulletin mentions a wild dragon, with the side of the map, when one really flew by in the last two hours. Unchecked: neither. The frequency is set up when the world loads."
 }

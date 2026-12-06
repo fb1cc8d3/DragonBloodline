@@ -12,7 +12,7 @@ profession and they spare you: you get **your own dragon**, which you whistle fo
 breathe fire on the dead. Feed it, pet it and fly together: your bond and your **Dragon Handling** skill unlock what
 it can do.
 
-Version **0.9.0** · Build 42.22+ · single player and multiplayer · 6 languages · Mod ID `DragonBloodline` · Workshop: coming soon
+Version **0.10.0** · Build 42.22+ · single player and multiplayer · 6 languages · Mod ID `DragonBloodline` · Workshop: coming soon
 
 ## In 30 seconds
 
@@ -25,8 +25,10 @@ Version **0.9.0** · Build 42.22+ · single player and multiplayer · 6 language
 - **Its fire is a tool too**: it bakes coke, it molts (molted scales), and the family whistle calls your dragon.
   With the Knox Parachute mod, jump off its back in flight.
 - **Train Dragon Handling** (new skill, 0 to 10): each level unlocks altitude, speed, the breath, a passenger…
-- **Everyone else, take cover**: wild dragons dive at anyone caught in the open. Old papers and three books tell the
-  story of the Hollow families.
+- **Everyone else, take cover**: wild dragons dive at anyone caught in the open. Old papers, three books and a
+  videotape tell the story of the Hollow families.
+- **Listen to the radio**: on 27.2 MHz, an old man of the families talks during the first days, and the game's
+  emergency broadcast reports the wild dragons that really flew by.
 
 ## Install
 
@@ -261,10 +263,10 @@ With *Hollow Rider progression* unchecked, everything is unlocked from the start
 
 ### Sandbox options (page "Dragon Bloodline")
 
-27 options, among them *Wild dragons* (1), *Attack chance (%)* (35), *Hollow Riders are spared* (on), *Fire breath
+28 options, among them *Wild dragons* (1), *Attack chance (%)* (35), *Hollow Riders are spared* (on), *Fire breath
 burns buildings and trees* (on), *Story items in loot* (1), *Dragon coats* (on) and *The dragon can die* (off).
 
-<details><summary>All 27 sandbox options</summary>
+<details><summary>All 28 sandbox options</summary>
 
 | Option | Default | Range | Effect |
 |---|---|---|---|
@@ -295,6 +297,7 @@ burns buildings and trees* (on), *Story items in loot* (1), *Dragon coats* (on) 
 | *Wild dragon resting places* | on | — | a wild dragon that landed sometimes leaves bones and a scale behind; never in town |
 | *The whistle draws wild dragons* | Single player only | Never, Single player only, Always | a survivor who was never Shown and whistles outdoors makes a wild dragon dive at them, once per game day at most |
 | *Parachute jump (Knox Parachute)* | on | — | with the Knox Parachute mod, jump off your dragon in flight (3 floors at least) |
+| *Hollow radio* | on | — | the families' frequency (27.2 MHz) and the emergency broadcast line after a real wild dragon pass; the frequency is set up when the game loads |
 
 The mod reads each option when it uses it: a new value counts right away (except *Story items in loot*,
 applied when the game loads, and *Hours between flyovers*, which counts at the dragon's next departure). In an existing single-player save, these
@@ -354,6 +357,7 @@ With the author's Knox Visitor mod, one Nest Book in two has an extra line.
 | <img src="docs/images/icone_manuel_2.png" width="32" alt="Black book, flame on the cover"> | **Hollow Rider's Manual II: "Winds, Roofs and Landings"** | loot, rarer | levels 5-6 (XP × 8 at most) |
 | <img src="docs/images/icone_manuel_3.png" width="32" alt="Grey-blue book, flame on the cover"> | **Hollow Rider's Manual III: "Fire That Cooks"** | loot, rarest | levels 7-8 (XP × 12 at most) |
 | | **Hollow Whistle** | given to a new Hollow Rider; loot | a family's bone whistle: *Whistle* calls your dragon |
+| | **Home VHS: Family films 1958-1966** | loot | family films copied onto tape: watch it in a VCR hooked up to a TV |
 | | **Molted Scale (Hill Rust)**, **Molted Scale (Sinkhole Black)**, **Molted Scale (River Grey)**, **Molted Scale (Limestone Pied)**: one per coat | your dragon, when petted; foraging; wild dragon resting places | as big as a hand, hard as horn |
 
 <details><summary>Spoiler: Mamaw's Letter</summary>
@@ -377,6 +381,27 @@ With the author's Knox Visitor mod, one Nest Book in two has an extra line.
 
 The other papers are left for you to find. The story, the loading-screen tips and the Manuals in detail (in
 French): [docs/histoire.md](docs/histoire.md).
+
+</details>
+
+### The Hollow radio (0.10)
+
+- **The families' frequency, 27.2 MHz**: tune a Premium Tech., Tactical or US Army walkie-talkie, the army manpack
+  radio or a ham radio to it (FM sets don't go that low). During the first ten days of the game, an old man of the
+  Hollow families talks there every two hours, from 6 AM to 10 PM, then every three hours; what he says changes with
+  the days. After that, the frequency goes silent.
+- **The emergency broadcast** (the game's AEBS, on its usual FM frequency): when a wild dragon really flew by in the
+  last two game hours, the next hourly bulletin has one more line, with the side of the map: "Large airborne contact,
+  North-East sector. Non-mechanical. No transponder." Only once per pass.
+- **The tape** *Family films 1958-1966*: in a VCR hooked up to a TV, like the game's tapes.
+- Sandbox option *Hollow radio* (on). In multiplayer, the radio speaks the server's language to everyone (English if
+  the mod lacks that language); the tape plays in each player's own language.
+
+<details><summary>Spoiler: who talks on the families' frequency</summary>
+
+Earl Pruitt, born in 1938 (the Pruitt leaf). News for the first three days, then he reads out the family names (days
+3 to 6), then you only hear his whistle (days 7 to 9), then silence. His lines (in French):
+[docs/histoire.md](docs/histoire.md#la-radio-du-creux-010).
 
 </details>
 
@@ -409,12 +434,14 @@ These items are **rare**. Chance that **one** container holds the item, with the
 | Hollow Whistle | shelves and side tables in the living rooms of the old wooden houses of **Coalfield** | Coalfield (16 houses) | ≈ 1.2 % |
 | | pawn shop antique display case | Louisville, Rosewood, Brandenburg, Muldraugh | ≈ 0.6 % (first case) |
 | | barns: metal shelves, other furniture | countryside (185 barns) | ≈ 0.1 % |
+| Family films 1958-1966 (VHS) | shelves and side tables in the living rooms of the old wooden houses of **Coalfield** | Coalfield (16 houses) | ≈ 1 % |
+| | living-room shelves in trailer parks; pawn shop antique display case | trailer parks; Louisville, Rosewood, Brandenburg, Muldraugh | ≈ 0.3 % |
 | Manuals I / II / III | the farming shelf of each bookstore (one per bookstore) | 20 bookstores, 11 of them in Louisville | ≈ 2.4 / 1.9 / 1.4 % |
 | | the outdoors shelf of each library (one per library) | 29 libraries, 12 of them in Louisville | ≈ 2.4 / 1.9 / 1.4 % |
 | | bedroom shelves of the old houses of Coalfield | Coalfield (22 houses) | ≈ 1.2 / 0.7 / 0.5 % |
 | | living-room shelves in trailer parks | trailer parks | ≈ 0.5 / 0.24 / 0.12 % |
 
-The Register leaf, the Nest Book, the Manuals, the whistle and several 0.8 papers are also found, more rarely (about 0.1 % or
+The Register leaf, the Nest Book, the Manuals, the whistle, the tape and several 0.8 papers are also found, more rarely (about 0.1 % or
 less), in closets, attics, garages, sheds, book and linen boxes, and in pawn shop antique cases (≈ 0.2 to 0.6 %). The sandbox option *Story items in loot* multiplies these chances (0 = never, 10 = common). Mamaw's Letter is not loot. The mod's only
 recipes are the three Hollow salves (above).
 
@@ -426,13 +453,13 @@ Every place, the odds of each container and coordinates (in French): [docs/ou-tr
   from dragons stay, breath fires burn for everyone. Every Hollow Rider has their own dragon, tied to their account.
 - **The server decides**: wild dragons, your dragon (owner, name, nest, stamina, charges, needs), XP, real fires,
   zombies set on fire, loot, Mamaw's Letter and the whistle, coke, scales and salves (items taken and given by the
-  server). The rider's computer steers without waiting; the server checks speed
+  server), the Hollow radio (the game only broadcasts from the server). The rider's computer steers without waiting; the server checks speed
   and altitude against the rider's level.
 - **Server**: `Mods=DragonBloodline` in `Zomboid/Server/<server>.ini` (and `WorkshopItems=` once the mod is
   published). Keep `AntiCheatNoClip` disabled (the default).
 - **A rider who disconnects in flight**: with a passenger, the dragon lands straight down and the passenger gets off
   unharmed; without one, it flies home.
-- **Status (0.9.0)**: checked by an off-game test bench, then tried on 2026-12-05 with a local dedicated server and
+- **Status (0.10.0)**: checked by an off-game test bench, then tried on 2026-12-05 with a local dedicated server and
   two games on one computer: calling, passenger, flight, breath, claw defence, disconnecting in flight and
   reconnecting work. The first message to the server, lost on joining, is fixed in 0.7.2 (checked in game the same
   day). 0.8.0 was tried the same day on a dedicated server and in a hosted game: papers drawn by the server reach
@@ -440,7 +467,9 @@ Every place, the odds of each container and coordinates (in French): [docs/ou-tr
   computers. 0.9.0 was tried in game on 2026-12-06, in single player, on a dedicated server and in a hosted game:
   coke, molt, salves, whistle, the Knox Parachute jump, resting places and the cairn work, and what the server
   creates or removes reaches the player. The lard salve showed one use less on the player's side: fixed in 0.9.0
-  before release. By default, a survivor's whistle
+  before release. 0.10.0 was tried the same way on 2026-12-06: Earl, the emergency broadcast line and the tape reach
+  the players; a server's radio spoke English or mixed two languages: fixed before release. By default, a survivor's
+  whistle
   doesn't draw wild dragons in multiplayer (option *The whistle draws wild dragons*).
 
 <details><summary>For the server admin</summary>
@@ -500,7 +529,8 @@ Full details, with the game code each point was checked against (in French): [do
 A whole game without debug mode, high flight since the black-tile fix, the sheet, a day of hunger, a dragon too
 nervous to ride, its return after fleeing, the Manuals, night, the Limestone Pied coat, the 2D images, an old save,
 the four new languages, multiplayer on two computers; in 0.9.0: the three salves made from the crafting menu, a
-scale found while foraging, the API used by another mod, the final icons ⏳.
+scale found while foraging, the API used by another mod, the final icons; in 0.10.0: a tape found in real furniture,
+days 3 to 9 of the families' frequency, a server in a language other than French ⏳.
 
 </details>
 

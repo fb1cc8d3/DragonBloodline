@@ -56,5 +56,7 @@
     "Sandbox_DragonBloodline_WhistleLure_option2": "Solo en un jugador",
     "Sandbox_DragonBloodline_WhistleLure_option3": "Siempre",
     "Sandbox_DragonBloodline_ParachuteJump": "Salto en paracaídas (Knox Parachute)",
-    "Sandbox_DragonBloodline_ParachuteJump_tooltip": "Con el mod Knox Parachute: un jinete que lleva un paracaídas plegado puede saltar de su dragón en vuelo (al menos 3 pisos sobre el suelo, tecla de acción o clic derecho, Saltar). El paracaídas se abre como en cualquier caída; el dragón vuelve a su nido."
+    "Sandbox_DragonBloodline_ParachuteJump_tooltip": "Con el mod Knox Parachute: un jinete que lleva un paracaídas plegado puede saltar de su dragón en vuelo (al menos 3 pisos sobre el suelo, tecla de acción o clic derecho, Saltar). El paracaídas se abre como en cualquier caída; el dragón vuelve a su nido.",
+    "Sandbox_DragonBloodline_RadioCreux": "La radio de la Hondonada",
+    "Sandbox_DragonBloodline_RadioCreux_tooltip": "Earl Pruitt habla en la frecuencia de las familias, 27,2 MHz (walkie-talkies, radios militares y de radioaficionado; no los receptores FM), durante los diez primeros días de la partida, y luego calla. Y el boletín horario del AEBS menciona un dragón salvaje, con el lado del mapa, cuando uno ha pasado de verdad en las dos últimas horas. Desmarcada: ni lo uno ni lo otro. La frecuencia se crea al cargar el mundo."
 }

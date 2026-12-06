@@ -2243,6 +2243,33 @@ return function(opts)
             .. "saut en parachute : tout décidé par le serveur, les objets arrivent chez le joueur"
     end }
 
+    -- 0.10.0 « La radio du Creux » : la radio n'existe que sur le serveur (le jeu y diffuse, et envoie chaque ligne aux
+    -- joueurs) ; le fichier serveur s'arrête chez un joueur ; un passage de sauvage est noté par le serveur seul ; la
+    -- cassette est enregistrée partout (chaque machine lit ses textes dans sa langue).
+    SC[#SC + 1] = { id = "w", v04 = true, title = "0.10 — la radio du Creux : radio sur le serveur seul, cassette partout", fn = function()
+        local SD = S.env.DragonBloodline
+        local W = H:connect("W", { id = 46, user = "joueurW", x = 100.5, y = 112.5, z = 0 })
+        H:run(3)
+        local WD = W.env.DragonBloodline
+        H:check(SD.RadioServer ~= nil and SD.Radio ~= nil, "serveur : pas de radio du Creux")
+        H:check(WD.RadioServer == nil, "joueur : DBL_RadioServer.lua ne s'est pas arrêté chez lui")
+        H:check(WD.Radio ~= nil and WD.Radio.FREQ == SD.Radio.FREQ, "joueur : partie commune de la radio absente")
+        local id = SD.Films.ID
+        H:check(S.env.RecMedia and S.env.RecMedia[id] and W.env.RecMedia and W.env.RecMedia[id]
+            and #W.env.RecMedia[id].lines == SD.Films.LINES, "cassette pas enregistrée sur le serveur et chez le joueur")
+        -- un sauvage passe : noté sur le serveur, rien chez le joueur
+        local w = SD.newDragon(true)
+        w.x, w.y = 150.5, 120.5
+        SD.Sim.setState(w, "pass")
+        SD.removeDragon(w)
+        local seen = SD.store().radioSeen
+        H:check(seen and seen.x == 150.5 and seen.told == false, "passage d'un sauvage pas noté par le serveur")
+        H:check(WD.store().radioSeen == nil, "passage noté chez le joueur")
+        SD.store().radioSeen = nil
+        H:disconnect(W)
+        return "radio sur le serveur seul, fichier serveur arrêté chez le joueur, passage noté par le serveur, cassette partout"
+    end }
+
     -- ================================================================ déroulement
     local only
     if opts.only then

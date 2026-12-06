@@ -21,6 +21,7 @@
       - DBL_LimeLabel        Étiquette de sac de chaux : granges, remises de ferme
     et un souvenir sans texte à lire (infobulle seulement) :
       - DBL_ShowingQuilt     Courtepointe de Présentation : chambres des vieilles maisons, linge, greniers
+      - DBL_FamilyFilms      Cassette « Films de famille 1958-1966 » (0.10.0) : salons des vieilles maisons, souvenirs
     Trois livres de compétence « Dressage de dragon » (DBL_DragonHandling) : niveaux 3-4, 5-6 et 7-8, comme les
     volumes 2 à 4 des livres du jeu (un Dragonnier commence au niveau 2 : un livre des niveaux 1-2 ne lui servirait
     à rien) ; table SkillBook : lua/server/DragonBloodline/DBL_LoreLoot.lua.
@@ -180,6 +181,22 @@ module DragonBloodline
         Icon = Sheet,
         WorldStaticModel = Sheet,
         Tooltip = Tooltip_DBL_ShowingQuilt,
+    }
+
+    /* 0.10.0 : la cassette « Films de famille 1958-1966 », comme la VHS maison du jeu (VHS_Home : icône, modèle,
+       étiquettes) mais SANS MediaCategory : la cassette est posée par OnCreate (lua/shared/DragonBloodline/
+       DBL_Films.lua), sinon le butin du jeu lui en donnerait une au hasard. */
+    item DBL_FamilyFilms
+    {
+        DisplayCategory = Entertainment,
+        ItemType = base:normal,
+        Weight = 0.5,
+        Icon = Cassette3,
+        WorldStaticModel = VHSBox3,
+        Tags = base:ignorezombiedensity;base:isfirefuel,
+        FireFuelRatio = 0.25,
+        OnCreate = DragonBloodline.Films.onCreate,
+        Tooltip = Tooltip_DBL_FamilyFilms,
     }
 
     /* Manuel du dragonnier : calqués sur les livres d'élevage du jeu (BookHusbandry2 à 4 : niveaux, pages, poids).

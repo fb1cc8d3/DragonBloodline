@@ -90,7 +90,12 @@ Serveur dédié ✅ : cokerie, onguents, mue, sifflet d'un survivant (par défau
 un sauvage pique et brûle, vu par les deux joueurs), saut avec Knox Parachute (voile vue par l'autre joueur),
 reposoir vu par les deux joueurs, tombeau, cairn et dragon suivant au lien 40. Partie hébergée ✅ : cokerie, onguent
 au saindoux, sifflet de l'hôte, saut. Trouvé : l'onguent au saindoux montrait un usage de moins chez le joueur
-(paquet ItemStats, voir § 13) → corrigé avant la sortie et revu en jeu.
+(paquet ItemStats, voir § 13) → corrigé avant la sortie et revu en jeu. **0.10.0** (2026-12-06) : banc hors jeu
+(scénario w, § 14) et en jeu. Serveur dédié ✅ : Earl reçu par J2 sur un talkie-walkie, ligne de l'AEBS reçue par J1
+après un vrai passage de sauvage noté par le serveur, cassette créée par le serveur chez J2 (même identifiant, 10
+lignes), mise dans une télé et lue par les actions du jeu (`ISDeviceMediaAction` se termine sur le serveur, puis
+`ISRadioAction` « TogglePlayMedia ») : 10 lignes chez J2. Partie hébergée ✅ : les mêmes. Trouvé : radio du serveur en
+anglais et ligne de l'AEBS mélangée (§ 14) → corrigé avant la sortie et revu en jeu.
 
 **Banc hors jeu** (`tests/sim_mp.lua`, 0.4 :
 scénarios j à p pour le dragon à soi, la compétence, l'XP, l'endurance, les charges, le nom, le nid et une partie
@@ -503,3 +508,31 @@ Le banc ne refait pas le paquet ItemStats du jeu (le stub recopie le nombre d'us
 le joueur voyait un usage de moins sur serveur dédié).
 Le harnais : `getMetaGrid` et ses zones, `UseAndSync` (sur le serveur seulement, recopié chez le joueur),
 `getWornItems`, `getActivatedMods`, `getSprite`, et `AddWorldInventoryItem` (refusé chez un joueur).
+
+## 14. Ajouts de la 0.10 (« La radio du Creux »)
+
+Aucun message nouveau du mod : la radio passe par celle du jeu.
+
+- **Le serveur seul diffuse** (`DBL_RadioServer.lua` s'arrête chez un joueur, `isClient()`). La chaîne des familles
+  est créée sur le serveur à `OnLoadRadioScripts` ; les émissions d'Earl et la ligne de l'AEBS y sont fabriquées, et
+  le jeu envoie chaque ligne à tous les joueurs (`ZomboidRadio.SendTransmission` → `GameServer.sendIsoWaveSignal`).
+  Chaque jeu la donne à ses propres appareils réglés sur la fréquence. Un joueur n'a rien à envoyer.
+- **Langue** : les lignes sont écrites une fois, sur le serveur, dans sa langue, pour tous les joueurs. Un serveur
+  dédié ou hébergé ne charge pas les traductions des mods (essai du 2026-12-06 : « Missing translation » pour toutes
+  nos clés), mais il a celles du jeu, dont les noms de zone de l'AEBS : le mod lit donc lui-même ses fichiers
+  `Translate/<langue>/IG_UI.json` (`getModFileReader`), une fois. Une langue que le mod n'a pas : tout en anglais
+  (`Radio.EN`), côté de la carte compris (`Radio.ZONE_EN`). Vu en jeu : avant la correction, Earl parlait anglais et la
+  ligne de l'AEBS sortait « Low-altitude air activity, du centre sector. » ; après, tout en français sur les deux
+  serveurs.
+- **Passages de sauvages** : notés par le serveur (`Sim.listener.changed`, données de la partie), jamais chez un
+  joueur.
+- **La cassette** : chaque machine enregistre la cassette (`OnInitRecordedMedia`) et lit ses lignes dans sa propre
+  langue ; l'objet est créé là où naît le butin (le serveur) et son `OnCreate` y pose la cassette ; le numéro de la
+  cassette suit l'objet, et le serveur envoie la liste des cassettes aux joueurs (`RecordedMedia.sendRequestData`).
+- **Administrateur** : option *La radio du Creux* ; la chaîne est créée au chargement du monde : un changement de
+  l'option compte pour la chaîne au prochain démarrage du serveur, tout de suite pour l'AEBS.
+
+Banc (`tests/sim_mp.lua`) : scénario w : la radio existe sur le serveur et pas chez le joueur W (le fichier serveur
+s'arrête chez lui), la partie commune est chargée des deux côtés, la cassette est enregistrée sur les deux machines
+avec ses dix lignes, et un passage de sauvage est noté par le serveur seulement. Le harnais connaît les événements
+`OnLoadRadioScripts` et `OnInitRecordedMedia`.

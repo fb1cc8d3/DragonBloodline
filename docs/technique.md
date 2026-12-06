@@ -318,6 +318,70 @@ vu en jeu le 2026-12-06 en solo, sur serveur dédié et en partie hébergée ([e
 les onguents fabriqués depuis le menu de fabrication, une écaille trouvée en cueillette, l'API utilisée par un autre
 mod.
 
+### La radio du Creux (0.10)
+
+Programme, textes et petites fonctions communes : `DBL_Radio.lua` (partagé) ; diffusion : `DBL_RadioServer.lua`
+(serveur et solo ; chez un joueur de multijoueur, le fichier s'arrête à sa première ligne, `isClient()`). La radio du
+jeu ne diffuse que depuis le serveur : chaque ligne part à tous les joueurs (`ZomboidRadio.SendTransmission` →
+`GameServer.sendIsoWaveSignal`), et chaque jeu la donne à ses propres appareils réglés sur la fréquence (comme la
+balise de Knox Visitor, lu avec `jdis.py`, jeu 42.22.2).
+
+- **La fréquence des familles** : à l'événement `OnLoadRadioScripts` (lancé par `ZomboidRadio.Init` à chaque
+  chargement d'un monde, sur le serveur et en solo), une chaîne `DynamicRadioChannel` (nom traduit, 27200 kHz,
+  catégorie `Amateur`, identifiant fixe `DBL-FAM-272`) est ajoutée par `RadioScriptManager.AddChannel(chaîne, false)`,
+  qui ne fait rien si la fréquence est déjà prise : le mod relit la chaîne par son identifiant et ne diffuse que si
+  c'est la sienne. 27,2 MHz : bande CB, libre dans le jeu (`RadioData.xml` : 89,4 à 107,6 MHz ; AEBS entre 88 et
+  108 MHz ; Knox Visitor 243 MHz) ; les radios qui la reçoivent sont celles dont `MinChannel` ≤ 27200 ≤ `MaxChannel`
+  (`generated/items/radio.txt`).
+- **Earl** : à chaque heure de jeu (`EveryHours`), si c'est une heure où il parle et que la chaîne n'a pas d'émission
+  en cours, une émission (`RadioBroadCast`) de ses lignes (`RadioLine`, une couleur pour sa voix, une autre pour le
+  sifflet). Le jour est `GameTime.getNightsSurvived()` (0 le premier jour : l'âge du monde, lui, compte à partir de
+  7 h) et l'heure `getHour()`. Une ligne dure de 1,5 à 5 s réelles selon sa longueur (`RadioChannel.update`) ; après la
+  dernière, la chaîne n'a plus d'émission. Nouvelles (jours 0 à 2, trois émissions qui tournent), noms (jours 3 à 6,
+  deux), sifflet (7 et 8), dernier jour (9), puis plus rien : 81 émissions en tout.
+- **Le bulletin d'urgence** : le bulletin horaire de l'AEBS est rempli par `WeatherChannel.FillBroadcast`
+  (`media/lua/server/radio/ISWeatherChannel.lua`, appelée chaque heure par `DynamicRadio.OnEveryHour` →
+  `WeatherChannel.CreateBroadcast`). Le mod l'enveloppe une fois, à `OnLoadRadioScripts` (tout le Lua est chargé) : le
+  bulletin du jeu d'abord, puis, s'il y a un passage récent pas encore dit, un grésillement (`WeatherChannel.AddFuzz`)
+  et la ligne du mod. Un passage, c'est un dragon sauvage qui entre dans un état de vol (`pass`, `dive`, `climb`,
+  `landing`, `takeoff`) : `Sim.setState` → `Sim.listener.changed` (`DBL_Server.lua`) → `RS.onChanged`, gardé dans les
+  données de la partie (`radioSeen` : position, heure, « déjà dit »). Il est dit au premier bulletin qui suit, s'il
+  date de moins de 2 heures de jeu, une seule fois. Le côté de la carte : la grille 3 × 3 des bornes de la carte
+  chargée (`getCellMinX()`… × `getCellSizeInSquares()`, le nord vers les y petits), traduite par les noms de zone du
+  bulletin du jeu (`AEBS_zone_name_*`, déjà dans toutes les langues du jeu). Une erreur dans la ligne du mod n'empêche
+  jamais le bulletin du jeu.
+- **Langue** : la radio parle dans la langue de la machine qui diffuse (le serveur, ou le jeu en solo ;
+  `Translator.getLanguage()`). `Radio.text` prend, dans l'ordre : le texte traduit par le jeu (`getTextOrNull`, qui
+  n'écrit rien au journal s'il manque) ; sinon nos fichiers `Translate/<langue>/IG_UI.json`, lus une fois par le mod
+  (`getModFileReader("DragonBloodline", "media/lua/shared/Translate/FR/IG_UI.json", false)`, chemin depuis le dossier
+  `42` du mod, et `Radio.parseJson`, un lecteur des objets JSON plats) ; sinon l'anglais de `Radio.EN`. Il le faut : un
+  serveur dédié ou hébergé ne charge pas les traductions des mods (essai du 2026-12-06 : « Missing translation » pour
+  toutes nos clés, et aussi pour une clé de Knox Visitor), alors qu'il a celles du jeu, dont les noms de zone de
+  l'AEBS : sans cela, la ligne sortait à moitié anglaise (« Low-altitude air activity, du centre sector. »). Une langue
+  que le mod n'a pas (`Radio.LANGS`) donne tout en anglais, côté de la carte compris (`Radio.ZONE_EN`, les noms de
+  `Translate/EN/DynamicRadio.json` du jeu). Le jeu range « %1 » sous la forme « %1$s » (texte rendu par
+  `getTextOrNull` en solo : « secteur du nord-est$s » avant la correction) ; nos fichiers lus par le mod gardent
+  « %1 » : `Radio.text` remplace les deux. `tests/sim_lore.lua` vérifie que `Radio.EN` est mot pour mot
+  `Translate/EN/IG_UI.json`, que `Radio.parseJson` relit nos 8 fichiers comme le banc, que `Radio.LANGS` est la liste
+  de nos dossiers et `Radio.ZONE_EN` celle du jeu.
+- **La cassette** (`DBL_Films.lua`, partagé) : une entrée `RecMedia` (catégorie `DBL-VHS`, dix lignes, clés
+  `RM_DBL_Films_*` de `Recorded_Media.json`), enregistrée par chaque machine à `OnInitRecordedMedia`
+  (`ISRecordedMedia.init`) : chacun la lit dans sa langue. L'objet `DragonBloodline.DBL_FamilyFilms` reprend la VHS
+  maison du jeu (`VHS_Home` : icône `Cassette3`, modèle `VHSBox3`) **sans** `MediaCategory` : le butin du jeu donne à
+  tout objet qui en a une une cassette au hasard de cette catégorie, ou le retire (`ItemPickerJava.doRollItemInternal`).
+  Son `OnCreate` lui pose la cassette du mod (`InventoryItem.setRecordedMediaData`) ; toute catégorie autre que
+  « CDs » en fait une VHS (`RecordedMedia.getMediaTypeForCategory`), qui prend le nom traduit de la cassette. La
+  catégorie `DBL-VHS` n'est jamais tirée au hasard (`getRandomFromCategory` ne connaît que les CD, les VHS du commerce
+  et les VHS maison) : la cassette n'existe que là où le mod la pose (3 listes de butin, `DBL_LoreLoot.lua`). Les
+  numéros des cassettes sont gardés dans la sauvegarde et envoyés par le serveur aux joueurs
+  (`RecordedMedia.sendRequestData`).
+
+Vérifié par les bancs hors jeu (scénario 15 du banc solo, scénario « w » du banc multijoueur, contrôles de la radio
+et de la cassette dans le banc de l'histoire) et par 23 mutations ; vu en jeu le 2026-12-06 en solo, sur serveur dédié
+et en partie hébergée ([essais.md](essais.md#état-de-la-version-0100)). Le journal d'un serveur écrit une fois
+« Missing translation » pour les 11 textes de la cassette (le serveur ne les affiche pas ; chaque joueur la lit dans
+sa langue).
+
 ### Le dragon, le vol, le feu (0.1 à 0.3)
 
 - **Le dragon n'est pas un objet du jeu** : les animaux du jeu ne quittent jamais le sol. Chaque dragon est
@@ -544,6 +608,13 @@ Les problèmes qu'un joueur peut rencontrer sont résumés dans la section « Li
   de silex pour les écailles).
 - La Pie calcaire ne laisse jamais d'écaille à la cueillette (seulement à son propre dragon ou au reposoir d'un sauvage
   de cette robe).
+- **0.10 en jeu** : essayée le 2026-12-06 en solo, sur serveur dédié et en partie hébergée (voir
+  [essais.md](essais.md#état-de-la-version-0100)). Pas encore vus ⏳ : une cassette trouvée dans un vrai meuble, les
+  jours 3 à 9 du programme d'Earl (banc seulement), un serveur dans une autre langue que le français.
+- La radio parle la langue du serveur pour tout le monde : sur un serveur anglais, un joueur français entend Earl en
+  anglais (la cassette, elle, se lit dans la langue de chaque joueur). Une langue que le mod n'a pas : anglais.
+- Si l'horloge saute pendant un bulletin de l'AEBS (commande d'administrateur), le jeu remplace le bulletin en cours
+  par le suivant : la ligne du dragon qui devait finir le premier est perdue (le passage est noté comme dit).
 
 Limites des soins (0.5) :
 

@@ -41,7 +41,8 @@ l'histoire, eux, ont leurs lieux.
 Version aux légendes anglaises pour le README anglais : `images/ou_trouver_histoire.en.png`.*
 
 Ces objets sont **rares**. La chance est celle d'un meuble, avec les réglages de partie par défaut (préréglage
-Apocalypse : rareté × 0,6 pour les catégories « Mémentos », « Littérature diverse » et « Livres de compétences ») ;
+Apocalypse : rareté × 0,6 pour les catégories « Mémentos », « Littérature diverse » et « Livres de compétences », × 0,8
+pour la cassette, catégorie « Autre ») ;
 chaque objet est tiré à part, 4 fois par meuble. Une librairie et une bibliothèque n'ont qu'une étagère de leur
 liste (« agriculture » ou « nature » : `min = 1, max = 1` dans `Distributions.lua`), d'où une chance « par
 librairie ». Dans un prêteur sur gages, la première vitrine reçoit presque toujours la liste des antiquités, les
@@ -77,6 +78,9 @@ suivantes rarement.
 | | vitrine d'antiquités des prêteurs sur gages ; souvenirs de famille | Louisville, Rosewood, Brandenburg, Muldraugh ; partout | ≈ 0,6 % (première vitrine) ; ≈ 0,01 à 0,03 % |
 | | granges : étagères métalliques, autres meubles, caisses | campagne (185 granges) | ≈ 0,04 à 0,13 % par meuble |
 | | affaires de chasse (greniers, placards, garages, salons) | partout | 0,01 % ou moins |
+| VHS faite maison : Films de famille 1958-1966 (0.10) | étagères et tables de chevet des salons des vieilles maisons en bois de **Coalfield** | Coalfield (16 maisons) | ≈ 0,96 % par meuble |
+| | étagères des salons des parcs de mobile homes | parcs de mobile homes | ≈ 0,32 % par étagère |
+| | vitrine d'antiquités des prêteurs sur gages ; souvenirs de famille (greniers, placards, couloirs, salons) | Louisville, Rosewood, Brandenburg, Muldraugh ; partout | ≈ 0,27 % (première vitrine), ≈ 0,05 % (deuxième) ; ≈ 0,01 % |
 | Manuels I / II / III | étagère « agriculture » des librairies (une par librairie) | 20 librairies : Louisville (11), Rosewood (2), Brandenburg, Fallas Lake, Muldraugh, Riverside, Valley Station, West Point, et une hors ville près de Valley Station | ≈ 2,4 / 1,9 / 1,4 % par librairie |
 | | étagère « nature » des bibliothèques (une par bibliothèque) | 29 bibliothèques : Louisville (12), Rosewood (4), Riverside (3), Ekron (2), Brandenburg, Irvington, March Ridge, Muldraugh, West Point, et 3 hors ville | ≈ 2,4 / 1,9 / 1,4 % par bibliothèque |
 | | étagères des chambres des vieilles maisons de Coalfield (et du couloir et du bureau du shérif) | Coalfield (22 maisons) | ≈ 1,2 / 0,7 / 0,5 % par étagère |

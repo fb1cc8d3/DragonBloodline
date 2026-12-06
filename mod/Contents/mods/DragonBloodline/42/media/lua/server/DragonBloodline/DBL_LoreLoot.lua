@@ -91,6 +91,13 @@ Lore.LOOT = {
         { 0.2, "BarnTools" },              -- granges (« le sifflet sur le clou »)
         { 0.2, "Hunter" },                 -- affaires de chasse
     },
+    -- 0.10.0 : la cassette « Films de famille 1958-1966 » (DBL_Films.lua), dans les salons des familles, près des
+    -- magnétoscopes. Listes déjà vérifiées plus haut.
+    ["DragonBloodline.DBL_FamilyFilms"] = {
+        { 0.3, "WildWestLivingRoom" },     -- salons des vieilles maisons de bois près de Coalfield
+        { 0.1, "Antiques" },               -- souvenirs de famille
+        { 0.1, "LivingRoomShelfRedneck" }, -- étagères des salons des parcs de mobile homes
+    },
     -- Manuel du dragonnier : librairies, bibliothèques et vieilles maisons. Mêmes proportions entre les volumes que
     -- les livres du jeu (10 / 8 / 6), divisées par 10.
     ["DragonBloodline.DBL_RiderManual1"] = {

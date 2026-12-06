@@ -56,5 +56,7 @@
     "Sandbox_DragonBloodline_WhistleLure_option2": "仅单人游戏",
     "Sandbox_DragonBloodline_WhistleLure_option3": "总是",
     "Sandbox_DragonBloodline_ParachuteJump": "跳伞 (Knox Parachute)",
-    "Sandbox_DragonBloodline_ParachuteJump_tooltip": "装有 Knox Parachute 模组时: 背着叠好降落伞的骑手可以在飞行中从龙背上跳下 (离地至少 3 层, 动作键或右键, 跳下). 伞会像任何坠落时一样打开; 龙飞回自己的巢."
+    "Sandbox_DragonBloodline_ParachuteJump_tooltip": "装有 Knox Parachute 模组时: 背着叠好降落伞的骑手可以在飞行中从龙背上跳下 (离地至少 3 层, 动作键或右键, 跳下). 伞会像任何坠落时一样打开; 龙飞回自己的巢.",
+    "Sandbox_DragonBloodline_RadioCreux": "山坳电台",
+    "Sandbox_DragonBloodline_RadioCreux_tooltip": "Earl Pruitt 在家族频道 27.2 MHz 上说话 (对讲机, 军用和业余电台; 不是FM收音机), 持续游戏的头十天, 然后沉默. 当有野生龙在最近两小时内真的飞过时, AEBS 每小时的广播会提到它, 以及它在地图的哪一边. 关闭: 两者都没有. 频道在加载世界时建立."
 }

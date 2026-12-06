@@ -14,6 +14,7 @@ Les phrases entre « » sont les textes affichés par le jeu, recopiés tels que
 - [Votre dragon](#votre-dragon)
 - [Prendre soin de votre dragon (0.5)](#prendre-soin-de-votre-dragon-05)
 - [Le souffle qui cuit (0.9)](#le-souffle-qui-cuit-09)
+- [La radio du Creux (0.10)](#la-radio-du-creux-010)
 - [La compétence « Dressage de dragon »](#la-compétence--dressage-de-dragon-)
 - [Dans le jeu, pas à pas](#dans-le-jeu-pas-à-pas)
 - [Questions fréquentes](#questions-fréquentes)
@@ -393,6 +394,32 @@ Creux s'en souviendra ». Dressez le cairn de pierres du jeu à moins de 3 cases
 de jeu : « Le tertre est dressé. Le prochain dragon du Creux le saura ». Le dragon suivant commence au lien 40 au lieu
 de 30.
 
+## La radio du Creux (0.10)
+
+Option de partie *La radio du Creux* (cochée). Tout vient du serveur (ou de votre jeu en solo) : en multijoueur, tous
+les joueurs entendent la même chose, dans la langue du serveur (en anglais s'il n'a pas la traduction).
+
+- **La fréquence des familles, 27,2 MHz.** Les radios qui y descendent : talkie-walkie Premium Technologies,
+  tactique ou de l'Armée américaine, poste radio nomade de l'Armée américaine, radioamateurs (Premium Technologies,
+  de l'Armée américaine, artisanal). Pas les postes FM ni les talkie-walkies Toys-R-Mine, ValuTech et artisanal.
+  Allumez la radio, réglez 27,2 MHz : un vieil homme des familles du Creux y parle pendant les dix premiers jours de
+  la partie. Les trois premiers jours, il donne des nouvelles toutes les deux heures, de 6 h à 22 h ; les quatre
+  suivants, il lit le nom des familles ; ensuite on n'entend plus que son sifflet, toutes les trois heures (7 h, 10 h,
+  13 h, 16 h, 19 h, 22 h) ; à partir du jour 10, plus rien. Une émission dure une demi-minute environ ; s'il parle
+  déjà, l'heure suivante attend la fin. La fréquence est créée au chargement de la partie : décocher l'option en
+  cours de partie la retire au chargement suivant.
+- **Le bulletin d'urgence.** La radio d'urgence du jeu (AEBS, sur une fréquence FM tirée au début de la partie)
+  donne un bulletin chaque heure. Quand un dragon sauvage est vraiment passé près de vous dans les deux dernières
+  heures de jeu, le bulletin suivant finit par une ligne de plus, avec le côté de la carte où il est passé (« secteur
+  du nord-est », « du centre »…) : « Contact aérien de grande taille… », « Pertes de bétail signalées… » ou
+  « Activité aérienne à basse altitude… ». Une seule fois par passage ; sans dragon sauvage (option à 0), jamais.
+- **La cassette** *VHS faite maison : Films de famille 1958-1966* : du butin rare (vieilles maisons de Coalfield,
+  parcs de mobile homes, prêteurs sur gages, souvenirs de famille : [ou-trouver.md](ou-trouver.md)). Mettez-la dans un
+  magnétoscope branché sur une télé, comme les cassettes du jeu : dix images d'un film muet de famille. Comme toutes
+  les cassettes, la regarder fait passer l'ennui.
+
+Ce qu'Earl dit, jour par jour, et la cassette image par image : [histoire.md](histoire.md#la-radio-du-creux-010).
+
 ## La compétence « Dressage de dragon »
 
 Une vraie compétence du jeu (nouveau en 0.4), de 0 à 10, rangée dans la fenêtre des compétences sous
@@ -537,6 +564,7 @@ le mode debug ; une partie d'avant la 0.4 prend la valeur par défaut des nouvel
 | **Reposoirs des sauvages** (0.9) | oui | — | un sauvage qui s'est posé laisse parfois des os et une écaille ; jamais en ville, jamais deux à moins de 40 cases en 3 jours |
 | **Le sifflet attire les sauvages** (0.9) | En solo seulement | Jamais, En solo seulement, Toujours | un survivant jamais présenté qui siffle dehors fait piquer un sauvage sur lui, une fois par jour de jeu au plus, jamais si la chance d'attaque est 0 ; un Dragonnier appelle toujours son propre dragon |
 | **Saut en parachute (Knox Parachute)** (0.9) | oui | — | avec le mod Knox Parachute, sauter de son dragon en vol avec un parachute plié (3 étages au moins) |
+| **La radio du Creux** (0.10) | oui | — | la fréquence des familles (27,2 MHz, créée au chargement de la partie) et la ligne du bulletin d'urgence après un vrai passage de sauvage |
 
 ### Options du jeu
 

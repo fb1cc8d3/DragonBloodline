@@ -56,5 +56,7 @@
     "Sandbox_DragonBloodline_WhistleLure_option2": "Só no Modo Solo",
     "Sandbox_DragonBloodline_WhistleLure_option3": "Sempre",
     "Sandbox_DragonBloodline_ParachuteJump": "Salto de Paraquedas (Knox Parachute)",
-    "Sandbox_DragonBloodline_ParachuteJump_tooltip": "Com o mod Knox Parachute: um cavaleiro usando um paraquedas dobrado pode saltar do dragão em voo (ao menos 3 andares acima do chão, tecla de ação ou clique direito, Saltar). O velame abre como em qualquer queda; o dragão volta ao ninho."
+    "Sandbox_DragonBloodline_ParachuteJump_tooltip": "Com o mod Knox Parachute: um cavaleiro usando um paraquedas dobrado pode saltar do dragão em voo (ao menos 3 andares acima do chão, tecla de ação ou clique direito, Saltar). O velame abre como em qualquer queda; o dragão volta ao ninho.",
+    "Sandbox_DragonBloodline_RadioCreux": "O rádio da Grota",
+    "Sandbox_DragonBloodline_RadioCreux_tooltip": "Earl Pruitt fala na frequência das famílias, 27,2 MHz (walkie-talkies, rádios militares e amadores; não os rádios FM), nos dez primeiros dias da partida, e depois se cala. E o boletim de hora em hora do AEBS menciona um dragão selvagem, com o lado do mapa, quando um passou de verdade nas duas últimas horas. Desmarcada: nem um nem outro. A frequência é criada ao carregar o mundo."
 }
