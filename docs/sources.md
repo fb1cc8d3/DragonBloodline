@@ -141,7 +141,7 @@ les fonds de papier et les polices des imprimés (`paper_wrinkles_1.png`, `paper
 | `docs/outils/dragon_imgs.py` | images du dragon du README et des docs |
 | `docs/outils/` : `png_tools.py`, `gif_writer.py` (copiés du skill `pz-mod-docs` de l'auteur), `ou_ca_se_passe_*.svg` (et `ou_ca_se_passe_*.en.svg`, version anglaise, 0.6.1) | icônes agrandies, planches, animations APNG, sources des deux schémas |
 | Skill `pz-mod-docs` de l'auteur (hors dépôt) : `pz_where.py`, `loot_chance.py`, `pz_map.py`, `anim_check.swift`, `check_readme.py` | où sont tirées les listes de butin (pièces, villes, adresses), chance exacte par meuble, carte de l'histoire (en français, et en anglais avec `--lang en`), contrôle des animations APNG et des README |
-| Skill `pz-mod-docs` de l'auteur (hors dépôt) : `check_translations.py`, `kahlua_limits.py`, `references/glossaire-dragon.md` (0.6) | contrôle des 8 dossiers de langue (clés, paramètres, balises, polices du jeu) ; 200 locales au plus par fonction ; termes du mod dans les 6 langues |
+| Skill `pz-mod-docs` de l'auteur (hors dépôt) : `check_translations.py`, `kahlua_limits.py`, `references/glossaire-dragon.md` (0.6) | contrôle des 9 dossiers de langue (clés, paramètres, balises, polices du jeu) ; 200 locales au plus par fonction ; termes du mod dans les 6 langues |
 | `dev/jdis.py` du dépôt Knox Visitor du même auteur (hors dépôt) | désassembleur des classes du jeu, pour les preuves de la 0.6 (vol sans no-clip, `%`, objets cachés, chargement des `.glb`) |
 
 ## Recherches

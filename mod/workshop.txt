@@ -17,7 +17,7 @@ description=[*][b]Multiplayer[/b]: everyone sees the same dragons; each Hollow R
 description=[*][b]The story[/b] in papers to read (Inspect), a keepsake and three skill books, found in old houses, churches, farms, smithies, bookshops, libraries and Army storage. The Hollow Register tells of four families, picked at random.
 description=[*][b]The breath that cooks[/b]: turn charcoal into coke, collect molted scales, make three Hollow salves for your dragon, call it with the family whistle, jump off it with Knox Parachute, find wild dragons' resting places, raise a cairn.
 description=[*][b]The Hollow radio[/b]: on 27.2 MHz, an old man of the families speaks during the first ten days; the emergency broadcast reports wild dragons that really flew over; a home VHS of family films to find.
-description=[*][b]Languages[/b]: English, French, Spanish, Brazilian Portuguese, Russian, Simplified Chinese (story papers in English). AI-assisted translations; corrections welcome.
+description=[*][b]Languages[/b]: English, French, Spanish (also for Mexico, Chile and Argentina), Brazilian Portuguese, Russian, Simplified Chinese (story papers in English). AI-assisted translations; corrections welcome.
 description=[/list]
 description=
 description=[h2]How to use it[/h2]
@@ -52,7 +52,7 @@ description=
 description=[h2]Bugs and feedback[/h2]
 description=Please leave a comment with your game version, the mod version, your mod list and the lines around the error in [i]Zomboid/console.txt[/i]. Tick Options > Mods > Dragon Bloodline > "Test log (console.txt)" first, so the mod writes what it does. Try with this mod alone first.
 description=
-description=Version 0.10.1: the salves use whole ingredients and the clay jar, the broadcast line comes once per flyby, molted scales stay out of towns. Since 0.10.0, "The Hollow radio": the families' frequency, a line in the emergency broadcast and a home VHS. Since 0.9.0, "The breath that cooks": coke, molted scales, salves, the whistle, the Knox Parachute jump, resting places and the cairn. Since 0.8.0: the Hollow Register and its four families; the profession is called Hollow Rider. Since 0.7.0: a better-looking dragon, reworked in Blender.
+description=Version 0.10.2: Spanish also for Argentina. Version 0.10.1: the salves use whole ingredients and the clay jar, the broadcast line comes once per flyby, molted scales stay out of towns. Since 0.10.0, "The Hollow radio": the families' frequency, a line in the emergency broadcast and a home VHS. Since 0.9.0, "The breath that cooks": coke, molted scales, salves, the whistle, the Knox Parachute jump, resting places and the cairn. Since 0.8.0: the Hollow Register and its four families; the profession is called Hollow Rider. Since 0.7.0: a better-looking dragon, reworked in Blender.
 description=
 description=[h2]More from the author[/h2]
 description=[url=https://steamcommunity.com/sharedfiles/filedetails/?id=3851413692]The Knox series[/url]: five mods about the night of 4 July 1993 in Knox County. With [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3851407334]Knox Parachute[/url], you can jump off your dragon in flight.

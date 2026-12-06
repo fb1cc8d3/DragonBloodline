@@ -2,6 +2,25 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.10.2 — 2026-12-06 « Aussi en Argentine »
+
+Un joueur dont le jeu est en espagnol d'Argentine voyait le mod en anglais. La langue « Español (Argentina) » du jeu
+(`AR`) ne reprend pas l'espagnol d'elle-même : son `language.json` n'a pas de clé `base`, comme `ES_MX` et `ES_CL`,
+que le mod recopie déjà. Il manquait le dossier `AR`. Trouvé par pz-modkit (`check_translations`), corrigé par son
+outil `fix_translations`. Rien d'autre ne change, ni dans le monde ni dans une partie en cours.
+
+- `Translate/AR/` : copie exacte de `ES` (11 fichiers), comme `ES_MX` et `ES_CL`.
+- `DBL_Radio.lua` : `AR` dans `Radio.LANGS` : un serveur réglé en espagnol d'Argentine fait parler sa radio
+  (fréquence des familles, bulletin d'urgence, Earl) en espagnol.
+- `tests/sim_lore.lua` : `AR` contrôlé comme copie exacte de `ES` et lu par `Radio.parseJson` ; le nombre de langues
+  affiché est compté (il était écrit « 8 »).
+- README (langues), `docs/technique.md`, `docs/developper.md`, `docs/sources.md`, `workshop.txt`.
+
+**Tests** :
+
+- Hors jeu ✅ : `tests/sim_lore.lua`, `tests/sim_dbl.lua` et `tests/sim_mp.lua` passent.
+- En jeu ⏳ : pas encore essayé avec un jeu en espagnol d'Argentine.
+
 ## 0.10.1 — 2026-12-06 « Une fois par passage »
 
 Trois corrections, trouvées en essayant en jeu ce qui ne l'avait jamais été et en relisant la 0.10.0. Rien de neuf

@@ -209,7 +209,7 @@ check(modVersion ~= nil and modVersion == coreVersion, "DBL.VERSION (" .. tostri
 say("version %s (mod.info et DBL_Core.lua)", tostring(modVersion))
 
 -- ================================================================== 2. traductions
-print("== 2. traductions (EN, FR, ES, ES_MX, ES_CL, PTBR, RU, CN)")
+print("== 2. traductions (EN, FR, ES, ES_MX, ES_CL, AR, PTBR, RU, CN)")
 -- Lecteur JSON strict d'un objet { "clé": "texte", … } : refuse le JSON invalide et les clés en double.
 local function parseJSON(src, where)
     local i, n = 1, #src
@@ -261,8 +261,8 @@ local function parseJSON(src, where)
     ws(); if i <= n then err("texte après }") end
     return obj, order, dup
 end
--- Langues du mod (0.6) : EN, FR, ES et ses copies ES_MX / ES_CL, PTBR, RU, CN.
--- COPIES : ES_MX et ES_CL sont des copies exactes de ES (sans copie, ces joueurs verraient l'anglais : leur
+-- Langues du mod (0.6) : EN, FR, ES et ses copies ES_MX / ES_CL / AR, PTBR, RU, CN.
+-- COPIES : ES_MX, ES_CL et AR sont des copies exactes de ES (sans copie, ces joueurs verraient l'anglais : leur
 -- language.json n'a pas de « base », Translator.forLanguageStack, jeu 42.22.2).
 -- PAPERLESS : pas de Print_Media ni de Print_Text. Le jeu écrit les papiers (PZAPI/ui/organisms/PrintMedia.lua) avec
 -- les polices SDF de media/fonts/ (SdfCaveat et SdfOldRegular sur la feuille, SdfOldBold pour le tampon et le titre,
@@ -270,8 +270,8 @@ end
 -- caractère chinois : rien n'est dessiné (feuille) ou « ? » (SdfRegular), AtomUIText.updateInternalValues. Le joueur
 -- chinois lit les papiers en anglais (repli clé par clé), avec le nom de son dragon : les 30 noms CN restent en
 -- lettres latines, comme les noms des survivants dans le chinois du jeu (SurvivorNames.json).
-local LANGS = { "EN", "FR", "ES", "ES_MX", "ES_CL", "PTBR", "RU", "CN" }
-local COPIES = { ES_MX = "ES", ES_CL = "ES" }
+local LANGS = { "EN", "FR", "ES", "ES_MX", "ES_CL", "AR", "PTBR", "RU", "CN" }
+local COPIES = { ES_MX = "ES", ES_CL = "ES", AR = "ES" }
 local PAPERLESS = { CN = true }
 local function rulesOf(lang) return COPIES[lang] or lang end
 -- le Creux dans chaque langue (glossaire du mod : ~/.claude/skills/pz-mod-docs/references/glossaire-dragon.md)
@@ -331,7 +331,7 @@ for _, lang in ipairs(LANGS) do
         end
     end
 end
--- copies : ES_MX et ES_CL = ES, fichier pour fichier
+-- copies : ES_MX, ES_CL et AR = ES, fichier pour fichier
 for copy, base in pairs(COPIES) do
     local list = { "Mod.json" }
     for _, f in ipairs(FILES) do list[#list + 1] = f end
@@ -434,7 +434,7 @@ do
 end
 
 -- 0.10 : la radio du Creux et la cassette. Radio.EN (repli d'un serveur sans les traductions du mod) = le texte de
--- Translate/EN/IG_UI.json ; toutes les clés citées par DBL_Radio.lua dans les 8 langues ; « %1 » (le nom de zone de
+-- Translate/EN/IG_UI.json ; toutes les clés citées par DBL_Radio.lua dans toutes les langues ; « %1 » (le nom de zone de
 -- l'AEBS du jeu) une fois dans chaque ligne de l'AEBS ; pas de « [ » (balises de texte du jeu, [img=…], [col=…]) ;
 -- la cassette a ses LINES lignes, un titre et un nom dans chaque langue ; WHIPPOORWILL n'est jamais nommé.
 do
@@ -479,8 +479,8 @@ do
             end
         end
     end
-    say("radio : %d textes de repli = EN, %d clés citées dans les 8 langues ; cassette : %d lignes", nEN,
-        (function() local n = 0; for _ in pairs(used) do n = n + 1 end; return n end)(), nLines or 0)
+    say("radio : %d textes de repli = EN, %d clés citées dans les %d langues ; cassette : %d lignes", nEN,
+        (function() local n = 0; for _ in pairs(used) do n = n + 1 end; return n end)(), #LANGS, nLines or 0)
     -- serveur dédié (il ne charge pas les traductions des mods) : Radio.parseJson lit nos IG_UI.json comme le jeu,
     -- Radio.LANGS = nos dossiers de langue, Radio.ZONE_EN = les côtés de la carte de Translate/EN/DynamicRadio.json
     local pj = src:match("\n(function Radio%.parseJson%(s%).-\nend)\n")
@@ -512,7 +512,7 @@ do
         end
         check(nZ == 9, "9 côtés de la carte dans DynamicRadio.json du jeu, " .. nZ)
     end
-    say("radio, serveur dédié : %d textes relus par Radio.parseJson dans les 8 langues", nRead)
+    say("radio, serveur dédié : %d textes relus par Radio.parseJson dans les %d langues", nRead, #LANGS)
 end
 
 -- Polices du jeu (fichiers .fnt AngelCode) : avance de chaque caractère, crénages, hauteur de ligne. Le jeu lit
@@ -760,7 +760,7 @@ if FONTS_OK then
 else
     say("polices du jeu introuvables : taille des papiers comptée en caractères (900 au plus)")
 end
-say("%d clés EN ; %d langues (%s), mêmes clés que EN, JSON valides sans doublon ; CN sans papiers ; ES_MX et ES_CL = ES",
+say("%d clés EN ; %d langues (%s), mêmes clés que EN, JSON valides sans doublon ; CN sans papiers ; ES_MX, ES_CL et AR = ES",
     nKeys, #LANGS, table.concat(LANGS, ", "))
 -- option de partie
 local sandboxSrc = readFile(MEDIA .. "/sandbox-options.txt") or ""
@@ -1174,7 +1174,7 @@ for _, lang in ipairs(LANGS) do
         end
     end
 end
-say("ES, ES_MX, ES_CL, PTBR, RU : papiers dans la langue ; CN : papiers en anglais (repli), noms du dragon en anglais")
+say("ES, ES_MX, ES_CL, AR, PTBR, RU : papiers dans la langue ; CN : papiers en anglais (repli), noms du dragon en anglais")
 
 -- 4f. chez un joueur de multijoueur, le fichier du serveur ne fait rien
 local WC = newWorld({ mode = "client" })

@@ -379,7 +379,7 @@ balise de Knox Visitor, lu avec `jdis.py`, jeu 42.22.2).
   `Translate/EN/DynamicRadio.json` du jeu). Le jeu range « %1 » sous la forme « %1$s » (texte rendu par
   `getTextOrNull` en solo : « secteur du nord-est$s » avant la correction) ; nos fichiers lus par le mod gardent
   « %1 » : `Radio.text` remplace les deux. `tests/sim_lore.lua` vérifie que `Radio.EN` est mot pour mot
-  `Translate/EN/IG_UI.json`, que `Radio.parseJson` relit nos 8 fichiers comme le banc, que `Radio.LANGS` est la liste
+  `Translate/EN/IG_UI.json`, que `Radio.parseJson` relit nos 9 fichiers comme le banc, que `Radio.LANGS` est la liste
   de nos dossiers et `Radio.ZONE_EN` celle du jeu.
 - **La cassette** (`DBL_Films.lua`, partagé) : une entrée `RecMedia` (catégorie `DBL-VHS`, dix lignes, clés
   `RM_DBL_Films_*` de `Recorded_Media.json`), enregistrée par chaque machine à `OnInitRecordedMedia`
@@ -655,7 +655,7 @@ Limites des soins (0.5) :
 |---|---|---|
 | Anglais | EN | `media/lua/shared/Translate/EN/` : `UI.json`, `IG_UI.json`, `ContextMenu.json`, `Sandbox.json`, `ItemName.json`, `Tooltip.json`, `Print_Media.json`, `Print_Text.json` (métier « Dragon Rider », trait « Shown at the Hollow ») |
 | Français | FR | `media/lua/shared/Translate/FR/` : mêmes fichiers, mêmes clés ; plus `Mod.json` |
-| Espagnol (0.6) | ES, ES_MX, ES_CL | `media/lua/shared/Translate/ES/`, copié tel quel dans `ES_MX/` et `ES_CL/` ; plus `Mod.json` |
+| Espagnol (0.6) | ES, ES_MX, ES_CL, AR | `media/lua/shared/Translate/ES/`, copié tel quel dans `ES_MX/`, `ES_CL/` et `AR/` ; plus `Mod.json` |
 | Portugais du Brésil (0.6) | PTBR | `media/lua/shared/Translate/PTBR/` ; plus `Mod.json` |
 | Russe (0.6) | RU | `media/lua/shared/Translate/RU/` ; plus `Mod.json` |
 | Chinois simplifié (0.6) | CN | `media/lua/shared/Translate/CN/` : tout **sauf les papiers** (`Print_Media.json`, `Print_Text.json`) ; plus `Mod.json` |
@@ -673,7 +673,7 @@ Visitor). Pour que la Lettre de Mémé, en anglais, puisse écrire le nom du dra
 anglais en chinois**, comme les noms des survivants dans le chinois du jeu.
 
 Vérifié aussi :
-- `ES_MX` et `ES_CL` ne reprennent pas `ES` tout seuls : sans la copie, ces joueurs verraient l'anglais ;
+- `ES_MX`, `ES_CL` et `AR` ne reprennent pas `ES` tout seuls : sans la copie, ces joueurs verraient l'anglais ;
 - `Mod.json` traduit la description de la liste des mods (aussi en français) ;
 - la police chinoise du jeu n'a pas tous les caractères simplifiés : les mots ont été choisis parmi ceux qu'elle
   écrit ; il en manque encore quelques-uns (« 游戏 », « 小时 »…), comme dans les textes du jeu (⏳ à voir en jeu) ;

@@ -169,7 +169,7 @@ Radio.EN = {
 }
 
 -- Langues de nos traductions (les dossiers Translate/ du mod).
-Radio.LANGS = { EN = true, FR = true, ES = true, ES_CL = true, ES_MX = true, PTBR = true, RU = true, CN = true }
+Radio.LANGS = { EN = true, FR = true, ES = true, ES_CL = true, ES_MX = true, AR = true, PTBR = true, RU = true, CN = true }
 -- Les côtés de la carte en anglais (Translate/EN/DynamicRadio.json du jeu), pour une ligne de l'AEBS toute en anglais.
 Radio.ZONE_EN = {
     AEBS_zone_name_nw = "North-West", AEBS_zone_name_n = "North", AEBS_zone_name_ne = "North-East",
