@@ -3483,7 +3483,23 @@ SV.WildDragons, SV.MoltScales = 1, false
 fire("preAddItemDefs", fs)
 assert(empty(added), "cueillette, option Écailles décochée : écailles")
 SV.WildDragons, SV.MoltScales = 0, nil
-print("cueillette : Rouille, Noir, Gris dans les bois et les champs ; rien sans sauvage ni avec l'option décochée")
+-- 0.10.1 : le jeu ajoute ensuite des zones à chaque objet (zones mélangées de forageSystem.addItemDef, dont « Nav ») ;
+-- au signal onAddForageDefs, nos écailles perdent ville, mobil-homes et routes ; les objets du jeu ne bougent pas.
+local function gameZones() return { Forest = 1, FarmLand = 1, Farm = 1, FarmMixForest = 1, TownZone = 1, TrailerPark = 1,
+    Nav = 1, ForagingNav = 1 } end
+fs.itemDefs = { ["Base.GoldCoin"] = { zones = gameZones() } }
+for _, r in ipairs({ "R", "N", "G" }) do fs.itemDefs["DragonBloodline.DBL_MoltScale" .. r] = { zones = gameZones() } end
+fire("onAddForageDefs", fs)
+for _, r in ipairs({ "R", "N", "G" }) do
+    local z = fs.itemDefs["DragonBloodline.DBL_MoltScale" .. r].zones
+    assert(z.TownZone == nil and z.TrailerPark == nil and z.Nav == nil and z.ForagingNav == nil,
+        "cueillette : écaille " .. r .. " encore en ville ou sur la route")
+    assert(z.Forest == 1 and z.FarmLand == 1 and z.Farm == 1 and z.FarmMixForest == 1, "cueillette : écaille " .. r .. " sortie des bois")
+end
+local gz = fs.itemDefs["Base.GoldCoin"].zones
+assert(gz.TownZone == 1 and gz.Nav == 1 and gz.TrailerPark == 1, "cueillette : objet du jeu modifié")
+assert(DBL.Forage.onAddForageDefs({}) == 0, "cueillette : table du jeu sans itemDefs")
+print("cueillette : Rouille, Noir, Gris dans les bois et les champs, jamais en ville ni sur la route ; rien sans sauvage ni avec l'option décochée")
 
 DBL.logError = realLogError
 triggerEvent = nil
@@ -3748,7 +3764,27 @@ b = bulletin()
 DBL.logError = realLE
 assert(b.lines[1].text == "weather" and errs == 1, "erreur de la ligne de l'AEBS : bulletin du jeu perdu")
 DBL.store().radioSeen = nil
-print("AEBS : une ligne après un vrai passage de sauvage, une seule fois, pas après 2 h, côté de la carte, option")
+-- 0.10.1 : un même passage n'est dit qu'une fois, même si le sauvage se pose puis redécolle (relecture du 2026-12-06 :
+-- chaque changement d'état en vol remettait « déjà dit » à faux)
+local function wildEv(id, state) RS.onChanged({ id = id, wild = true, state = state, x = 2900, y = 100 }) end
+wildEv(77, "pass")
+b = bulletin()
+assert(#b.lines == 3, "0.10.1 : premier bulletin d'un passage : " .. texts(b))
+wildEv(77, "landing"); wildEv(77, "landed"); wildEv(77, "takeoff"); wildEv(77, "climb"); wildEv(77, "pass")
+b = bulletin()
+assert(#b.lines == 1, "0.10.1 : le même passage redit après un repos : " .. texts(b))
+wildEv(78, "dive")
+b = bulletin()
+assert(#b.lines == 3, "0.10.1 : un autre sauvage pendant le passage pas dit : " .. texts(b))
+wildEv(78, "away")
+assert(DBL.store().radioSeen.ended == true, "0.10.1 : fin du passage pas notée")
+wildEv(78, "pass")
+b = bulletin()
+assert(#b.lines == 3, "0.10.1 : passage suivant du même sauvage pas dit : " .. texts(b))
+wildEv(79, "landed")
+assert(DBL.store().radioSeen.id == 78, "0.10.1 : un sauvage posé efface le passage noté")
+DBL.store().radioSeen = nil
+print("AEBS : une ligne après un vrai passage de sauvage, une seule fois par passage (repos compris), pas après 2 h, côté de la carte, option")
 
 -- ---------------------------------------------------------------- la cassette
 local rm = RecMedia[Films.ID]

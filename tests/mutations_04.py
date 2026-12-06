@@ -16,6 +16,8 @@
 # 0.10 (« La radio du Creux » : Earl, AEBS, cassette) : 15 de plus, dont 2 sur le banc multijoueur (scénario w) ;
 # après l'essai sur serveur dédié (2026-12-06 : le serveur lit nos traductions lui-même, jamais de ligne mélangée) et en
 # solo (« %1$s » du jeu) : 8 de plus.
+# 0.10.1 (ligne de l'AEBS une fois par passage ; recettes en objets entiers, jarre détruite vide ; écailles hors des
+# villes et des routes) : 9 de plus ; 3 précisées (dont la version, 318).
 import os, shutil, subprocess, sys, json
 WT, OUT = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2])
 ONLY = set(int(a) for a in sys.argv[3:])
@@ -377,7 +379,7 @@ M090 = [
  ("0.9 cueillette : la Pie aussi", FO, ('Forage.ROBES = { "R", "N", "G" }', 'Forage.ROBES = { "R", "N", "G", "P" }'), SOLO, None),
  ("0.9 cueillette sans dragon sauvage", FO, ('    return DBL.Crafts.moltOn() and (tonumber(DBL.sandbox("WildDragons", 1)) or 1) > 0', "    return DBL.Crafts.moltOn()"), SOLO, None),
  ("0.9 onguent : UseDelta 0.33 (le joueur voit un usage de moins)", CT, ("        UseDelta = 0.33333334,", "        UseDelta = 0.33,"), LORE, None),
- ("0.9 DBL.VERSION pas changé avec mod.info", CO, ('DBL.VERSION = "0.10.0"', 'DBL.VERSION = "0.9.0"'), LORE, None),
+ ("0.9 DBL.VERSION pas changé avec mod.info", CO, ('DBL.VERSION = "0.10.1"', 'DBL.VERSION = "0.10.0"'), LORE, None),
 ]
 M += M090
 # ---------------------------------------------------------------- 0.10.0 « La radio du Creux »
@@ -389,8 +391,8 @@ M0100 = [
  ("0.10 fréquence des familles avec l'option décochée", RSV, ('    if not Radio.on() then\n        log("option off', '    if false then\n        log("option off'), SOLO, None),
  ("0.10 AEBS : le même passage dit à chaque bulletin", RSV, ("    seen.told = true\n", ""), SOLO, None),
  ("0.10 AEBS : passage de plus de 2 heures dit", RSV, ("    if DBL.hours() - (tonumber(seen.h) or -1e9) > Radio.AEBS_MAX_H then return false end\n", ""), SOLO, None),
- ("0.10 AEBS : sauvage posé noté comme passage", RSV, ("    if not d or not d.wild or not Radio.WILD_FLIGHT[d.state] then return end", "    if not d or not d.wild then return end"), SOLO, None),
- ("0.10 AEBS : dragon de la famille noté comme passage", RSV, ("    if not d or not d.wild or not Radio.WILD_FLIGHT[d.state] then return end", "    if not d or not Radio.WILD_FLIGHT[d.state] then return end"), SOLO, None),
+ ("0.10 AEBS : sauvage posé noté comme passage", RSV, ("    if not Radio.WILD_FLIGHT[d.state] then\n        if d.state", "    if false then\n        if d.state"), SOLO, None),
+ ("0.10 AEBS : dragon de la famille noté comme passage", RSV, ("    if not d or not d.wild then return end\n    local st", "    if not d then return end\n    local st"), SOLO, None),
  ("0.10 AEBS : option ignorée", RSV, ("function RS.aebsLine(bc)\n    if not Radio.on() then return false end\n", "function RS.aebsLine(bc)\n"), SOLO, None),
  ("0.10 passage pas branché sur DBL_Server.lua", SV, ("        local ok, err = pcall(DBL.RadioServer.onChanged, d)", "        local ok, err = true, nil"), SOLO, None),
  ("0.10 passage pas branché sur DBL_Server.lua (MP)", SV, ("        local ok, err = pcall(DBL.RadioServer.onChanged, d)", "        local ok, err = true, nil"), MP, "w"),
@@ -407,6 +409,17 @@ M0100 = [
  ("0.10 côté de la carte anglais différent du jeu", RA, ('AEBS_zone_name_c = "Central"', 'AEBS_zone_name_c = "Center"'), LORE, None),
  ("0.10 Radio.LANGS : une langue oubliée", RA, ("ES_MX = true, ", ""), LORE, None),
  ("0.10 « %1$s » du jeu pas remplacé (solo : « secteur du nord-est$s »)", RA, ('        t = t:gsub("%%1%$s", rep)', '        t = t'), SOLO, None),
+ # 0.10.1 : relecture (ligne de l'AEBS redite après un repos) et essai en jeu des recettes (2026-12-06)
+ ("0.10.1 AEBS : le passage redit après un repos", RSV, (" and not seen.ended and seen.told == true", " and false"), SOLO, None),
+ ("0.10.1 AEBS : fin du passage jamais notée", RSV, ("then seen.ended = true end", "then end"), SOLO, None),
+ ("0.10.1 AEBS : un autre sauvage pris pour le même", RSV, ("seen.id ~= nil and seen.id == d.id and not seen.ended", "seen.id ~= nil and not seen.ended"), SOLO, None),
+ ("0.10.1 recette : camomille comptée en portions", CT, ("            item 3 [Base.ChamomileDried] flags[ItemCount],", "            item 3 [Base.ChamomileDried],"), LORE, None),
+ ("0.10.1 recette : jarre gardée", CT, ("            item 1 [Base.ClayJar] mode:destroy flags[IsEmpty;ItemCount],", "            item 1 [Base.ClayJar] flags[ItemCount],"), LORE, None),
+ ("0.10.1 recette : jarre pleine acceptée", CT, ("mode:destroy flags[IsEmpty;ItemCount]", "mode:destroy flags[ItemCount]"), LORE, None),
+ ("0.10.1 cueillette : écaille en ville", FO, ('Forage.NOT_IN = { "TownZone", "TrailerPark",', 'Forage.NOT_IN = { "TrailerPark",'), SOLO, None),
+ ("0.10.1 cueillette : zones du jeu jamais retirées", FO, ("    Events.onAddForageDefs.Add(Forage.onAddForageDefs)", "    -- (pas branché)"), SOLO, None),
+ ("0.10.1 cueillette : objets du jeu touchés aussi", FO, ("    for _, r in ipairs(Forage.ROBES) do\n        local def = fs.itemDefs[DBL.API.scaleType(r)]\n        if def and",
+   "    for _, def in pairs(fs.itemDefs) do\n        if def and"), SOLO, None),
 ]
 M += M0100
 os.makedirs(OUT, exist_ok=True)

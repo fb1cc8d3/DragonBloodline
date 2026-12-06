@@ -84,9 +84,19 @@ end
 
 -- ---------------------------------------------------------------- 3. l'AEBS
 -- Un dragon a changé d'état (DBL_Server.lua, Sim.listener.changed) : un sauvage en vol est un passage.
+-- 0.10.1 : un passage n'est dit qu'une fois. Avant, chaque changement d'état en vol (atterrissage, décollage après son
+-- repos…) remettait « déjà dit » à faux, et le bulletin suivant redisait la ligne (relecture du 2026-12-06). Le même
+-- sauvage (même numéro) garde « déjà dit » jusqu'à ce qu'il reparte au loin (« away ») : le passage suivant sera dit.
 function RS.onChanged(d)
-    if not d or not d.wild or not Radio.WILD_FLIGHT[d.state] then return end
-    DBL.store().radioSeen = { x = d.x, y = d.y, h = DBL.hours(), told = false }
+    if not d or not d.wild then return end
+    local st = DBL.store()
+    local seen = st.radioSeen
+    if not Radio.WILD_FLIGHT[d.state] then
+        if d.state == "away" and seen and seen.id ~= nil and seen.id == d.id then seen.ended = true end
+        return
+    end
+    local told = seen ~= nil and seen.id ~= nil and seen.id == d.id and not seen.ended and seen.told == true
+    st.radioSeen = { id = d.id, x = d.x, y = d.y, h = DBL.hours(), told = told }
 end
 
 -- La ligne du bulletin de l'AEBS, s'il y a un passage récent pas encore dit. Rend vrai si elle a été ajoutée.

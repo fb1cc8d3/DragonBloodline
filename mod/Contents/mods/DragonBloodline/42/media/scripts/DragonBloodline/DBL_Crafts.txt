@@ -115,7 +115,11 @@ module DragonBloodline
         Tooltip = Tooltip_DBL_ChamomileSmoke,
     }
 
-    /* Cataplasme : 1 argile + 3 consoudes (fraîches ou séchées), au mortier. Premiers soins 3. */
+    /* 0.10.1 : flags[ItemCount] sur chaque ingrédient consommé. Sans lui, le jeu compte la nourriture en portions
+       (camomille séchée, saindoux : « 3 » = 3 % d'une camomille, essai en jeu du 2026-12-06) ; la jarre vide est détruite
+       (mode:destroy, flags[IsEmpty], comme les contenants des recettes du jeu) : sans cela elle restait, et l'onguent
+       fini en rendait une deuxième (ReplaceOnDeplete). Contrôle : tests/sim_lore.lua (1 bis).
+       Cataplasme : 1 argile + 3 consoudes (fraîches ou séchées), au mortier. Premiers soins 3. */
     craftRecipe DBL_MakeClayPoultice
     {
         timedAction = MixingMortarPestle,
@@ -126,8 +130,8 @@ module DragonBloodline
         inputs
         {
             item 1 tags[base:mortarpestle] mode:keep,
-            item 1 [Base.Clay],
-            item 3 tags[base:comfrey],
+            item 1 [Base.Clay] flags[ItemCount],
+            item 3 tags[base:comfrey] flags[ItemCount],
         }
         outputs
         {
@@ -145,9 +149,9 @@ module DragonBloodline
         inputs
         {
             item 1 tags[base:mortarpestle] mode:keep,
-            item 1 [Base.Lard],
-            item 2 tags[base:comfrey;base:plantain],
-            item 1 [Base.ClayJar],
+            item 1 [Base.Lard] flags[ItemCount],
+            item 2 tags[base:comfrey;base:plantain] flags[ItemCount],
+            item 1 [Base.ClayJar] mode:destroy flags[IsEmpty;ItemCount],
         }
         outputs
         {
@@ -164,8 +168,8 @@ module DragonBloodline
         category = Medical,
         inputs
         {
-            item 3 [Base.ChamomileDried],
-            item 1 [Base.Charcoal;Base.CharcoalCrafted],
+            item 3 [Base.ChamomileDried] flags[ItemCount],
+            item 1 [Base.Charcoal;Base.CharcoalCrafted] flags[ItemCount],
             item 1 [Base.Bowl;Base.ClayBowl] mode:keep,
         }
         outputs

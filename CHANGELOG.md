@@ -2,6 +2,46 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.10.1 — 2026-12-06 « Une fois par passage »
+
+Trois corrections, trouvées en essayant en jeu ce qui ne l'avait jamais été et en relisant la 0.10.0. Rien de neuf
+à régler.
+
+**Onguents du Creux : les bons ingrédients**
+- La camomille séchée et le saindoux étaient comptés en portions de nourriture, pas en objets : une seule camomille
+  entamée suffisait pour la fumée. Chaque ingrédient consommé compte maintenant en objets entiers
+  (`flags[ItemCount]`) : 3 camomilles, 1 saindoux, 3 consoudes…
+- La jarre d'argile de l'onguent au saindoux n'était pas retirée : elle restait dans l'inventaire, et l'onguent vide en
+  rendait une autre. Elle est maintenant prise (vide) à la fabrication et rendue quand l'onguent est fini.
+- Le mortier et le bol restent gardés.
+
+**Écailles de mue : jamais en ville**
+- Le jeu ajoute de lui-même des zones à tout objet de cueillette, y compris la ville, les parcs de mobile homes et les
+  routes : l'écaille pouvait sortir en ville, contre ce que dit la doc. Le mod les retire de ses trois écailles juste
+  avant que le jeu fasse ses tables (`onAddForageDefs`), sans toucher aux objets du jeu.
+
+**Bulletin d'urgence : une fois par passage**
+- Un sauvage qui se posait puis redécollait pendant son passage pouvait être annoncé une deuxième fois. Le même
+  sauvage n'est plus redit tant qu'il n'est pas reparti au loin ; son passage suivant le sera.
+
+**Tests en jeu** (2026-12-06, 42.22.2, `-debug`)
+- ✅ Solo : les trois onguents fabriqués par la vraie fenêtre de fabrication du jeu prennent les bons objets ; le
+  journal écrit « 12 removed: TownZone,TrailerPark,Nav,ForagingNav » ; plus d'écaille dans la table de ville, et la
+  pièce d'or du jeu garde ses zones.
+- ✅ Serveur dédié, réglé en espagnol : Earl et la ligne du bulletin en espagnol chez un joueur dont le jeu est en
+  français, nom du secteur compris ; ligne dite une fois par passage (repos et redécollage pas redits, nouveau passage
+  redit, puis un vrai bulletin sans ligne) ; onguents : mêmes objets chez le serveur et chez le joueur.
+- ✅ Partie hébergée : les mêmes (sauf la langue).
+- Trouvé : la langue d'un serveur dédié vient de Java (`-Duser.language=es -Duser.country=ES`), pas de son
+  `options.ini`. Écrit dans `docs/multijoueur.md`.
+- Vu aussi, en solo, ce qui manquait des versions précédentes : Earl les jours 4 à 11, la cassette tirée par le vrai
+  butin du jeu (≈ 1 % par étagère de salon à Coalfield), un dragon trop nerveux puis calmé, sa fuite et son retour,
+  la robe Pie calcaire, la nuit, les images 2D, la fiche. Détail : [docs/essais.md](docs/essais.md).
+- ⏳ Une écaille et une cassette ramassées par un joueur dans le monde ; une partie sans mode debug ; deux
+  ordinateurs.
+
+**Hors jeu** : bancs solo, histoire et multijoueur OK ; 9 mutations de plus (350 en tout), toutes attrapées.
+
 ## 0.10.0 — 2026-12-06 « La radio du Creux »
 
 La radio du jeu raconte les premiers jours. Sur la fréquence des familles, un vieil homme du Creux parle, puis lit

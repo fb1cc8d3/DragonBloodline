@@ -173,6 +173,33 @@ for name, f in pairs(CRAFT_ITEMS) do
     end
 end
 check(nDrain == 1, "1 objet à usages attendu (onguent au saindoux), " .. nDrain .. " trouvé(s)")
+-- 0.10.1 (essai en jeu du 2026-12-06) : chaque ingrédient consommé porte flags[ItemCount] (sans lui, le jeu compte la
+-- nourriture en portions : « 3 camomilles séchées » prenaient 3 % d'une seule), et un contenant consommé (la jarre) est
+-- détruit vide (mode:destroy, flags[IsEmpty]) : sinon il restait, et l'onguent fini en rendait un deuxième.
+local CONTAINERS = { "Base.ClayJar" }
+local nRec, nIn = 0, 0
+for rname, body in craftsSrc:gsub("/%*.-%*/", ""):gmatch("craftRecipe%s+([%w_]+)%s*(%b{})") do
+    nRec = nRec + 1
+    local inputs = body:match("inputs%s*(%b{})") or "{}"
+    for line in inputs:sub(2, -2):gmatch("[^\n]+") do
+        local what = line:match("^%s*item%s+%d+%s+(.-)%s*,%s*$")
+        if what then
+            nIn = nIn + 1
+            local flags = what:match("flags%[([^%]]*)%]") or ""
+            if not what:find("mode:keep", 1, true) then
+                check(flags:find("ItemCount", 1, true) ~= nil, rname .. " : flags[ItemCount] attendu sur « " .. what .. " »")
+            end
+            for _, t in ipairs(CONTAINERS) do
+                if what:find(t, 1, true) then
+                    check(what:find("mode:destroy", 1, true) ~= nil and flags:find("IsEmpty", 1, true) ~= nil,
+                          rname .. " : " .. t .. " : mode:destroy et flags[IsEmpty] attendus")
+                end
+            end
+        end
+    end
+end
+check(nRec == 3 and nIn == 10, "3 recettes et 10 ingrédients attendus : " .. nRec .. " et " .. nIn)
+say("recettes : %d, %d ingrédients comptés en objets entiers, jarre détruite vide", nRec, nIn)
 -- Le numéro de version du code (envoyé dans « hello ») suit celui de mod.info (oublié en 0.9.0 avant l'essai en jeu).
 local modInfo = readFile(MEDIA .. "/../mod.info") or ""
 local modVersion = modInfo:match("modversion=([%d%.]+)")

@@ -342,7 +342,7 @@ autres mods.
 | Où | Quand |
 |---|---|
 | votre dragon | quand vous le caressez, s'il a un lien d'au moins 40 et au moins la moitié de sa santé : 1 fois sur 5, une par jour de jeu au plus (deux avec un lien de 80). « Ton dragon gronde doucement. Une écaille de mue tombe » |
-| la cueillette | très rarement, dans les bois et les champs (catégorie des objets anciens, comme la pièce d'or du jeu), jamais en ville ; pas la Pie calcaire ; seulement s'il y a des dragons sauvages |
+| la cueillette | très rarement, dans les bois et les champs (catégorie des objets anciens, comme la pièce d'or du jeu), jamais en ville ni sur les routes (tenu depuis la 0.10.1) ; pas la Pie calcaire ; seulement s'il y a des dragons sauvages |
 | les reposoirs des sauvages | voir plus bas |
 
 ### Les onguents du Creux
@@ -412,8 +412,8 @@ les joueurs entendent la même chose, dans la langue du serveur (en anglais s'il
   donne un bulletin chaque heure. Quand un dragon sauvage est vraiment passé près de vous dans les deux dernières
   heures de jeu, le bulletin suivant finit par une ligne de plus, avec le côté de la carte où il est passé (« secteur
   du nord-est », « du centre »…) : « Contact aérien de grande taille… », « Pertes de bétail signalées… » ou
-  « Activité aérienne à basse altitude… ». Au plus une ligne par bulletin, en général une par passage (une deuxième
-  est possible si le sauvage se pose puis redécolle pendant le même passage) ; sans dragon sauvage (option à 0), jamais.
+  « Activité aérienne à basse altitude… ». Une seule fois par passage (0.10.1) : un sauvage qui se pose puis redécolle
+  n'est pas redit ; il le sera à son prochain passage, après être reparti au loin. Sans dragon sauvage (option à 0), jamais.
 - **La cassette** *VHS faite maison : Films de famille 1958-1966* : du butin rare (vieilles maisons de Coalfield,
   parcs de mobile homes, prêteurs sur gages, souvenirs de famille : [ou-trouver.md](ou-trouver.md)). Mettez-la dans un
   magnétoscope branché sur une télé, comme les cassettes du jeu : dix images d'un film muet de famille. Comme toutes

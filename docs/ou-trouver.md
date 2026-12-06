@@ -99,7 +99,7 @@ Le Dragonnier reçoit le sifflet de sa famille avec la Lettre de Mémé : il n'a
 ## Les écailles de mue (0.9)
 
 Pas de butin : votre dragon en perd une quand vous le caressez (lien 40, au moins la moitié de sa santé), on en
-trouve très rarement à la cueillette dans les bois et les champs (pas la Pie calcaire ; seulement s'il y a des
+trouve très rarement à la cueillette dans les bois et les champs, jamais en ville ni sur les routes (pas la Pie calcaire ; seulement s'il y a des
 dragons sauvages), et là où un dragon sauvage s'est posé hors des villes, parmi des os. Détail :
 [jeu.md](jeu.md#les-écailles-de-mue).
 

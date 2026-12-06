@@ -11,6 +11,14 @@
 -- l'option « Écailles de mue » est décochée ou s'il n'y a aucun dragon sauvage (option « Nombre de dragons sauvages »).
 -- Multijoueur : le serveur et chaque joueur font les mêmes tables ; c'est le serveur qui donne l'objet ramassé
 -- (forageServer.onPickup).
+--
+-- 0.10.1 : « jamais en ville » est maintenant tenu. Le jeu ajoute de lui-même des zones à chaque objet : les zones
+-- mélangées (forageSystem.addItemDef, l. 1274-1288 : toute zone qui « contient » d'autres biomes reçoit au moins 1,
+-- même si l'objet n'est dans aucun de ces biomes ; ainsi « Nav », la route) ; et, relevé en jeu le 2026-12-06
+-- (forageSystem.itemDefs), aussi TownZone, TrailerPark et ForagingNav, comme pour la pièce d'or du jeu (pas par ce
+-- code Lua). Au signal suivant du jeu (onAddForageDefs, forageSystem.lua l. 729, juste avant generateLootTable), on
+-- retire de nos trois écailles les zones de Forage.NOT_IN. Les objets du jeu ne sont pas touchés. Contrôle :
+-- tests/sim_dbl.lua (cueillette).
 
 require "DragonBloodline/DBL_Core"
 require "DragonBloodline/DBL_API"
@@ -24,6 +32,7 @@ local Forage = DBL.Forage
 Forage.CHANCE = 1               -- comme la pièce d'or du jeu
 Forage.ROBES = { "R", "N", "G" }
 Forage.ZONES = { "Forest", "DeepForest", "PHForest", "PRForest", "BirchForest", "OrganicForest", "Vegitation", "FarmLand" }
+Forage.NOT_IN = { "TownZone", "TrailerPark", "Nav", "ForagingNav" }   -- ville, parc de mobil-homes, routes
 
 function Forage.enabled()
     return DBL.Crafts.moltOn() and (tonumber(DBL.sandbox("WildDragons", 1)) or 1) > 0
@@ -67,6 +76,32 @@ function Forage.onPreAddItemDefs(fs)
     DBL.log("forage: " .. n .. " molt scale definitions added")
 end
 
+-- Après populateItemDefs (qui a ajouté les zones mélangées), avant generateLootTable : on retire les zones interdites.
+function Forage.onAddForageDefs(fs)
+    fs = fs or forageSystem
+    if not fs or type(fs.itemDefs) ~= "table" then return 0 end
+    local removed, names = 0, {}
+    for _, r in ipairs(Forage.ROBES) do
+        local def = fs.itemDefs[DBL.API.scaleType(r)]
+        if def and type(def.zones) == "table" then
+            for _, z in ipairs(Forage.NOT_IN) do
+                if def.zones[z] ~= nil then
+                    def.zones[z] = nil
+                    removed = removed + 1
+                    if not names[z] then names[z] = true; names[#names + 1] = z end
+                end
+            end
+        end
+    end
+    if removed > 0 then
+        DBL.log("forage: molt scales kept out of towns and roads (" .. removed .. " removed: " .. table.concat(names, ",") .. ")")
+    end
+    return removed
+end
+
 if Events and Events.preAddItemDefs then
     Events.preAddItemDefs.Add(Forage.onPreAddItemDefs)
+end
+if Events and Events.onAddForageDefs then
+    Events.onAddForageDefs.Add(Forage.onAddForageDefs)
 end

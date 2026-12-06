@@ -275,11 +275,23 @@ n'envoie qu'un numéro de dragon ou d'objet ; le serveur choisit les charbons, v
   les mods juste avant d'y mettre les objets (événement `preAddItemDefs`, `forageSystem.lua`). Le mod y ajoute trois
   définitions (`forageSystem.addForageDef`) dans la catégorie « Artifacts », chance 1 comme la pièce d'or du jeu
   (`Foraging/Categories/Artifacts.lua`), dans les zones de bois et de champs seulement. Rien si l'option *Écailles de
-  mue* est décochée ou s'il n'y a aucun dragon sauvage. En multijoueur, le serveur donne l'objet ramassé
-  (`forageServer.onPickup`) ⏳ vu en jeu.
+  mue* est décochée ou s'il n'y a aucun dragon sauvage. Le jeu ajoute ensuite des zones à chaque objet : dans
+  `forageSystem.addItemDef`, toute zone « mélangée » (`containsBiomes`) reçoit au moins 1, même si l'objet n'est dans
+  aucun de ses biomes (ainsi `Nav`, la route) ; et en jeu, nos écailles se retrouvaient aussi en `TownZone`,
+  `TrailerPark` et `ForagingNav`, comme la pièce d'or du jeu (relevé du 2026-12-06 : `forageSystem.itemDefs`, et
+  l'écaille dans la table de ville). Depuis la 0.10.1, au signal suivant du jeu (`onAddForageDefs`, juste avant
+  `generateLootTable`), le mod retire ces quatre zones de ses trois écailles, et d'elles seules (`Forage.NOT_IN`) ;
+  le journal l'écrit (« 12 removed: TownZone,TrailerPark,Nav,ForagingNav »). Revu en jeu en solo, sur serveur dédié et
+  en partie hébergée : plus d'écaille dans la table de ville, la pièce d'or inchangée. En multijoueur, le serveur donne
+  l'objet ramassé (`forageServer.onPickup`) ⏳ vu en jeu.
 - **Onguents du Creux** (`DBL_Crafts.txt`) : trois recettes `craftRecipe` faites comme les cataplasmes du jeu
   (`recipes_medical.txt` : action `MixingMortarPestle`, mortier gardé), avec des objets du jeu seulement. Elles ne
-  s'apprennent pas. *Soigner* (`H.heal`) : un soin qui guérit toutes les 2 heures de jeu, une fumée par heure ; lien
+  s'apprennent pas. Chaque ingrédient consommé porte `flags[ItemCount]` : sans lui, le jeu compte la nourriture
+  (saindoux, camomille séchée) en portions et non en objets entiers, et une seule camomille entamée suffisait ; la jarre
+  est `mode:destroy flags[IsEmpty;ItemCount]` : vide, et retirée (avant la 0.10.1, elle restait dans l'inventaire et
+  revenait encore quand l'onguent était vide). Vu en jeu le 2026-12-06 par la vraie fenêtre de fabrication
+  (`ISEntityUI.OpenHandcraftWindow`, bouton *Fabriquer*), en solo, sur serveur dédié et en partie hébergée, le serveur
+  et le joueur comptant la même chose ; `tests/sim_lore.lua` vérifie ces drapeaux sur les 10 ingrédients. *Soigner* (`H.heal`) : un soin qui guérit toutes les 2 heures de jeu, une fumée par heure ; lien
   +1, XP +1 sur son propre dragon. L'onguent au saindoux a 3 usages (`base:drainable`, `UseDelta = 0.33333334`) : le serveur
   en retire un avec `UseAndSync`, qui prévient le jeu du joueur (comme `ISBuildUtil.lua`), et le jeu remplace l'objet
   vide par sa jarre (`ReplaceOnDeplete = Base.ClayJar`). Pourquoi 0.33333334 : `UseAndSync` envoie aussi un paquet
@@ -314,9 +326,9 @@ n'envoie qu'un numéro de dragon ou d'objet ; le serveur choisit les charbons, v
   souffle « outil », don d'objets. Détail et exemple : [developper.md](developper.md#lapi-pour-les-autres-mods-09).
 
 Vérifié par les bancs hors jeu (scénario 14 du banc solo, scénario « v » du banc multijoueur) et par 41 mutations ;
-vu en jeu le 2026-12-06 en solo, sur serveur dédié et en partie hébergée ([essais.md](essais.md)). Pas encore vus ⏳ :
-les onguents fabriqués depuis le menu de fabrication, une écaille trouvée en cueillette, l'API utilisée par un autre
-mod.
+vu en jeu le 2026-12-06 en solo, sur serveur dédié et en partie hébergée ([essais.md](essais.md)), les onguents par
+la vraie fenêtre de fabrication avec la 0.10.1. Pas encore vus ⏳ : une écaille ramassée par un joueur, l'API utilisée
+par un autre mod.
 
 ### La radio du Creux (0.10)
 
@@ -346,9 +358,12 @@ balise de Knox Visitor, lu avec `jdis.py`, jeu 42.22.2).
   et la ligne du mod. Un passage, c'est un dragon sauvage qui entre dans un état de vol (`pass`, `dive`, `climb`,
   `landing`, `takeoff`) : `Sim.setState` → `Sim.listener.changed` (`DBL_Server.lua`) → `RS.onChanged`, gardé dans les
   données de la partie (`radioSeen` : position, heure, « déjà dit »). Il est dit au premier bulletin qui suit, s'il
-  date de moins de 2 heures de jeu, une seule fois pour ce changement d'état. ⚠️ Chaque changement d'état en vol
-  remet « déjà dit » à faux : un sauvage qui se pose puis redécolle pendant un bulletin peut être dit deux fois
-  (relu le 06/12/2026 ; correction proposée : garder « déjà dit » pour le même dragon pendant son passage). Le côté de la carte : la grille 3 × 3 des bornes de la carte
+  date de moins de 2 heures de jeu, une seule fois par passage : depuis la 0.10.1, le même sauvage (même numéro) garde
+  « déjà dit » quand il se pose, redécolle ou change d'état en vol, jusqu'à ce qu'il reparte au loin (`away` note la fin
+  du passage, `ended`) ; son passage suivant sera dit. Avant, chaque changement d'état en vol remettait « déjà dit » à
+  faux (relecture du 2026-12-06). Vu en jeu le 2026-12-06 sur serveur dédié et en partie hébergée : vraie
+  `RS.aebsLine` sur un bulletin d'essai (passage dit, repos et redécollage pas redits, nouveau piqué après un départ
+  redit), puis de vrais bulletins horaires. Le côté de la carte : la grille 3 × 3 des bornes de la carte
   chargée (`getCellMinX()`… × `getCellSizeInSquares()`, le nord vers les y petits), traduite par les noms de zone du
   bulletin du jeu (`AEBS_zone_name_*`, déjà dans toutes les langues du jeu). Une erreur dans la ligne du mod n'empêche
   jamais le bulletin du jeu.
@@ -604,17 +619,21 @@ Les problèmes qu'un joueur peut rencontrer sont résumés dans la section « Li
   onguents du Creux (pas les bandages du jeu).
 - Le dragon ne marche jamais au sol : l'animation de marche n'est plus livrée depuis la 0.6 (elle n'était jamais jouée).
 - **0.9 en jeu** : essayée le 2026-12-06 en solo, sur serveur dédié et en partie hébergée (voir
-  [essais.md](essais.md)). Pas encore vus ⏳ : les onguents fabriqués depuis le menu de fabrication, une écaille
-  trouvée en cueillette, l'API utilisée par un autre mod ; les icônes des nouveaux objets attendent le choix de
+  [essais.md](essais.md)) ; les onguents fabriqués par la vraie fenêtre de fabrication et les tirages de cueillette
+  vus avec la 0.10.1. Pas encore vus ⏳ : une écaille ramassée par un joueur, l'API utilisée par un autre mod ; les icônes des nouveaux objets attendent le choix de
   l'auteur (icônes du jeu en attendant : sifflet d'os, herbes écrasées, jarre d'argile cuite, camomille séchée, éclat
   de silex pour les écailles).
 - La Pie calcaire ne laisse jamais d'écaille à la cueillette (seulement à son propre dragon ou au reposoir d'un sauvage
   de cette robe).
 - **0.10 en jeu** : essayée le 2026-12-06 en solo, sur serveur dédié et en partie hébergée (voir
-  [essais.md](essais.md#état-de-la-version-0100)). Pas encore vus ⏳ : une cassette trouvée dans un vrai meuble, les
-  jours 3 à 9 du programme d'Earl (banc seulement), un serveur dans une autre langue que le français.
+  [essais.md](essais.md#état-de-la-version-0101)), avec les jours 4 à 11 du programme d'Earl (solo) et un serveur
+  dédié en espagnol (0.10.1). Pas encore vu ⏳ : une cassette ramassée dans une vraie maison (le tirage du butin du jeu
+  la donne : 52 fois sur 5 000 remplissages d'étagère de salon de Coalfield).
 - La radio parle la langue du serveur pour tout le monde : sur un serveur anglais, un joueur français entend Earl en
-  anglais (la cassette, elle, se lit dans la langue de chaque joueur). Une langue que le mod n'a pas : anglais.
+  anglais (la cassette, elle, se lit dans la langue de chaque joueur). Une langue que le mod n'a pas : anglais. La
+  langue d'un serveur dédié ne vient pas de son `options.ini` (`language=ES` y est resté sans effet) mais de la langue
+  de Java, c'est-à-dire du système : « translator: language is ES » avec `-Duser.language=es -Duser.country=ES` sur la
+  ligne de commande (essai du 2026-12-06 ; vu : Earl et la ligne de l'AEBS en espagnol, nom du secteur compris).
 - Si l'horloge saute pendant un bulletin de l'AEBS (commande d'administrateur), le jeu remplace le bulletin en cours
   par le suivant : la ligne du dragon qui devait finir le premier est perdue (le passage est noté comme dit).
 

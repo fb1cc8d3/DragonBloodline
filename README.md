@@ -12,7 +12,7 @@ profession and they spare you: you get **your own dragon**, which you whistle fo
 breathe fire on the dead. Feed it, pet it and fly together: your bond and your **Dragon Handling** skill unlock what
 it can do.
 
-Version **0.10.0** · Build 42.22+ · single player · multiplayer in testing · 6 languages · Mod ID `DragonBloodline` · Workshop: coming soon
+Version **0.10.1** · Build 42.22+ · single player · multiplayer in testing · 6 languages · Mod ID `DragonBloodline` · Workshop: coming soon
 
 More from the author: [the Knox series](https://steamcommunity.com/sharedfiles/filedetails/?id=3851413692), five mods about the night of 4 July 1993 in Knox County; with
 [Knox Parachute](https://steamcommunity.com/sharedfiles/filedetails/?id=3851407334), jump off your dragon in flight.
@@ -401,7 +401,7 @@ French): [docs/histoire.md](docs/histoire.md).
   the days. After that, the frequency goes silent.
 - **The emergency broadcast** (the game's AEBS, on its usual FM frequency): when a wild dragon really flew by in the
   last two game hours, the next hourly bulletin has one more line, with the side of the map: "Large airborne contact,
-  North-East sector. Non-mechanical. No transponder." At most one line per bulletin.
+  North-East sector. Non-mechanical. No transponder." Once per flyby.
 - **The tape** *Family films 1958-1966*: in a VCR hooked up to a TV, like the game's tapes.
 - Sandbox option *Hollow radio* (on). In multiplayer, the radio speaks the server's language to everyone (English if
   the mod lacks that language); the tape plays in each player's own language.
@@ -475,11 +475,11 @@ Every place, the odds of each container and coordinates (in French): [docs/ou-tr
   published). Keep `AntiCheatNoClip` disabled (the default).
 - **A rider who disconnects in flight**: with a passenger, the dragon lands straight down and the passenger gets off
   unharmed; without one, it flies home.
-- **Status (0.10.0)**: tried on a dedicated server since 0.7.1, and in a hosted game too since 0.8.0 (details below).
+- **Status (0.10.1)**: tried on a dedicated server since 0.7.1, and in a hosted game too since 0.8.0 (details below).
 
 <details><summary>Test results, version by version</summary>
 
-Checked by an off-game test bench, then tried on 2026-12-05 with a local dedicated server and two games on one computer: calling, passenger, flight, breath, claw defence, disconnecting in flight and reconnecting work. The first message to the server, lost on joining, is fixed in 0.7.2 (checked in game the same day). 0.8.0 was tried the same day on a dedicated server and in a hosted game: papers drawn by the server reach the player with the same family, and the replaced-dragon message shows. Not yet tried by two players on two computers. 0.9.0 was tried in game on 2026-12-06, in single player, on a dedicated server and in a hosted game: coke, molt, salves, whistle, the Knox Parachute jump, resting places and the cairn work, and what the server creates or removes reaches the player. The lard salve showed one use less on the player's side: fixed in 0.9.0 before release. 0.10.0 was tried the same way on 2026-12-06: the families' frequency, the emergency broadcast line and the tape reach the players; a server's radio spoke English or mixed two languages: fixed before release. By default, a survivor's whistle doesn't draw wild dragons in multiplayer (option *The whistle draws wild dragons*).
+Checked by an off-game test bench, then tried on 2026-12-05 with a local dedicated server and two games on one computer: calling, passenger, flight, breath, claw defence, disconnecting in flight and reconnecting work. The first message to the server, lost on joining, is fixed in 0.7.2 (checked in game the same day). 0.8.0 was tried the same day on a dedicated server and in a hosted game: papers drawn by the server reach the player with the same family, and the replaced-dragon message shows. Not yet tried by two players on two computers. 0.9.0 was tried in game on 2026-12-06, in single player, on a dedicated server and in a hosted game: coke, molt, salves, whistle, the Knox Parachute jump, resting places and the cairn work, and what the server creates or removes reaches the player. The lard salve showed one use less on the player's side: fixed in 0.9.0 before release. 0.10.0 was tried the same way on 2026-12-06: the families' frequency, the emergency broadcast line and the tape reach the players; a server's radio spoke English or mixed two languages: fixed before release. 0.10.1 was tried on 2026-12-06 in single player, on a dedicated server set to Spanish and in a hosted game: the salves take the right ingredients on both sides, the broadcast line is said once per flyby, and Earl speaks Spanish to a player whose game is in French. By default, a survivor's whistle doesn't draw wild dragons in multiplayer (option *The whistle draws wild dragons*).
 
 </details>
 
@@ -533,11 +533,9 @@ Full details, with the game code each point was checked against (in French): [do
 
 <details><summary>Not yet seen in game</summary>
 
-A whole game without debug mode, high flight since the black-tile fix, the sheet, a day of hunger, a dragon too
-nervous to ride, its return after fleeing, the Manuals, night, the Limestone Pied coat, the 2D images, an old save,
-the four new languages, multiplayer on two computers; in 0.9.0: the three salves made from the crafting menu, a
-scale found while foraging, the API used by another mod, the final icons; in 0.10.0: a tape found in real furniture,
-days 4 to 10 of the families' frequency, a server in a language other than French ⏳.
+A whole game without debug mode, high flight since the black-tile fix, a day of hunger, the Manuals, an old save,
+the four new languages, multiplayer on two computers, the API used by another mod, the final icons; a scale and a
+tape picked up by a player (the game does draw them: seen on 2026-12-06) ⏳.
 
 </details>
 

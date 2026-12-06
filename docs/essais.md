@@ -5,6 +5,40 @@ Le détail de chaque version (ce qui a changé, ce qui a été vu, ✅ / ❌ / �
 [essais_0.7.md](essais_0.7.md) (le nouveau dragon) et [essais_0.6.md](essais_0.6.md). Ce document résume l'état des essais et reprend la partie « Tests en jeu » de
 l'ancien README.
 
+## État de la version 0.10.1
+
+- **0.10.1 en jeu** (2026-12-06, 42.22.2, `-debug`, avec les mods Knox ; actions lancées par la console de test,
+  fabrication par la vraie fenêtre du jeu, `ISEntityUI.OpenHandcraftWindow` puis *Fabriquer*) :
+  - **Solo** ✅ : les trois onguents prennent des objets entiers : cataplasme = 1 argile et 3 consoudes ; onguent au
+    saindoux = 1 saindoux, 2 plantes et la jarre vide ; fumée = 3 camomilles séchées et 1 charbon ; mortier et bol
+    gardés. Cueillette : « 12 removed: TownZone,TrailerPark,Nav,ForagingNav » au journal ; plus aucune écaille dans la
+    table de ville (la pièce d'or du jeu garde ses zones) ; 20 000 tirages du jeu en ville : aucune écaille.
+  - **Serveur dédié, réglé en espagnol** ✅ (« translator: language is ES ») : un joueur dont le jeu est en français
+    entend Earl en espagnol à 14 h (6 lignes, de « Aquí Earl. » à « Earl, cambio y corto. ») ; la ligne de l'AEBS en
+    espagnol, nom du secteur compris (« Actividad aérea a baja altitud, sector centro. No es una aeronave. ») ;
+    aucune « Missing translation » pour nos clés. Passage dit une fois : un nouveau passage après un départ au loin
+    est redit ; un repos puis un redécollage du même sauvage ne le sont pas (vraie `RS.aebsLine`, puis un vrai
+    bulletin horaire sans ligne). Les trois onguents : le serveur et le joueur comptent les mêmes objets après chaque
+    recette. Cueillette : « 12 removed » au journal du serveur. Aucune trace d'erreur.
+  - **Partie hébergée** ✅ : zones de l'écaille sans ville ni route ; les trois onguents, mêmes comptes chez le serveur
+    et chez l'hôte ; passage dit une fois (même essai), puis un vrai bulletin sans ligne. Aucune trace d'erreur.
+  - **Trouvé** : la langue d'un serveur dédié ne vient pas de son `options.ini` (`language=ES` sans effet) mais de la
+    langue de Java : `-Duser.language=es -Duser.country=ES` sur sa ligne de commande. Les essais de la 0.10.0 « en
+    français » l'étaient parce que le système l'est.
+- **Vus aussi le 2026-12-06, en solo** (`-debug`), ce qui manquait des versions précédentes : Earl les jours 4, 7, 8,
+  10 et 11 de la partie (noms, sifflet, dernier bulletin, puis silence) ; la cassette tirée par le vrai butin du jeu
+  (52 fois sur 5 000 remplissages d'une étagère de salon des vieilles maisons de Coalfield, ≈ 1 %, avec ses images) ;
+  un dragon trop nerveux refuse d'être monté (« Ton dragon est trop nerveux pour être monté : laisse-le se calmer »),
+  puis accepte une fois calmé ; sa fuite à santé 0 et son retour ; la robe Pie calcaire montée et descendue ; la nuit
+  (23 h 30) ; les images 2D (objets 3D coupés) ; la fiche du dragon.
+- **Trouvés et corrigés dans la 0.10.1** : la fabrication des onguents (camomille et saindoux comptés en portions, jarre
+  jamais retirée : une jarre de plus à chaque onguent au saindoux) ; les écailles de cueillette en ville et sur les
+  routes, contre ce que disait la doc ; la ligne de l'AEBS redite après un repos du sauvage (relecture).
+- **Pas vus** ⏳ : une écaille et une cassette ramassées par un joueur dans le monde (le jeu les tire bien) ; une partie
+  sans mode debug ; le multijoueur sur deux ordinateurs.
+- **Hors jeu** : bancs solo, histoire et multijoueur OK ; mutations : 350 sur 350 attrapées (`tests/mutations_04.py`,
+  dont 9 pour la 0.10.1 ; celle de la version mise à 0.10.1).
+
 ## État de la version 0.10.0
 
 - **0.10.0 en jeu** (2026-12-06, 42.22.2, `-debug`, français, avec les mods Knox ; talkie-walkie 5 réglé par la console
@@ -27,8 +61,8 @@ l'ancien README.
     (« secteur du nord-est$s ») → les deux formes sont remplacées, revu en jeu. 8 mutations de plus.
   - **Pas vus** ⏳ : une cassette trouvée dans un vrai meuble (chances calculées, pas vues) ; les jours 3 à 9 du
     programme d'Earl (vérifiés par le banc seulement) ; une radio réglée à la main par un joueur ; un serveur dans une
-    autre langue que le français (dans nos essais : `language=FR` dans son `options.ini`, « translator: language is
-    FR » au journal).
+    autre langue que le français (vu avec la 0.10.1 : la langue d'un serveur dédié est celle de Java, pas celle de son
+    `options.ini`).
   - **Remarques** : le journal d'un serveur affiche une fois « Missing translation » pour les 11 textes de la
     cassette ; sans effet, chaque joueur lit la cassette dans sa langue. Si l'horloge saute pendant un bulletin de
     l'AEBS (commande d'administrateur), le bulletin suivant remplace celui qui allait dire la ligne du dragon : c'est

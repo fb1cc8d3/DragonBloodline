@@ -95,7 +95,12 @@ au saindoux, sifflet de l'hôte, saut. Trouvé : l'onguent au saindoux montrait 
 après un vrai passage de sauvage noté par le serveur, cassette créée par le serveur chez J2 (même identifiant, 10
 lignes), mise dans une télé et lue par les actions du jeu (`ISDeviceMediaAction` se termine sur le serveur, puis
 `ISRadioAction` « TogglePlayMedia ») : 10 lignes chez J2. Partie hébergée ✅ : les mêmes. Trouvé : radio du serveur en
-anglais et ligne de l'AEBS mélangée (§ 14) → corrigé avant la sortie et revu en jeu.
+anglais et ligne de l'AEBS mélangée (§ 14) → corrigé avant la sortie et revu en jeu. **0.10.1** (2026-12-06) : en
+jeu, serveur dédié réglé en espagnol et partie hébergée ✅ : les trois onguents fabriqués par la vraie fenêtre du jeu,
+le serveur et le joueur comptant les mêmes objets après chaque recette (jarre retirée des deux côtés) ; écailles de
+cueillette retirées des villes et des routes sur le serveur (« 12 removed » au journal) ; ligne de l'AEBS dite une
+fois par passage (repos puis redécollage pas redits, nouveau passage redit, puis un vrai bulletin sans ligne) ; Earl
+et la ligne de l'AEBS en espagnol chez un joueur dont le jeu est en français.
 
 **Banc hors jeu** (`tests/sim_mp.lua`, 0.4 :
 scénarios j à p pour le dragon à soi, la compétence, l'XP, l'endurance, les charges, le nom, le nid et une partie
@@ -523,9 +528,11 @@ Aucun message nouveau du mod : la radio passe par celle du jeu.
   `Translate/<langue>/IG_UI.json` (`getModFileReader`), une fois. Une langue que le mod n'a pas : tout en anglais
   (`Radio.EN`), côté de la carte compris (`Radio.ZONE_EN`). Vu en jeu : avant la correction, Earl parlait anglais et la
   ligne de l'AEBS sortait « Low-altitude air activity, du centre sector. » ; après, tout en français sur les deux
-  serveurs.
+  serveurs, et en espagnol sur un serveur dédié espagnol (0.10.1). **Régler la langue d'un serveur dédié** : son
+  `options.ini` ne compte pas (`language=ES` y est resté sans effet) ; c'est la langue de Java, donc du système, ou
+  `-Duser.language=es -Duser.country=ES` sur la ligne de commande (« translator: language is ES » au journal).
 - **Passages de sauvages** : notés par le serveur (`Sim.listener.changed`, données de la partie), jamais chez un
-  joueur.
+  joueur. Un passage n'est dit qu'une fois (0.10.1) : le même sauvage garde « déjà dit » jusqu'à son départ au loin.
 - **La cassette** : chaque machine enregistre la cassette (`OnInitRecordedMedia`) et lit ses lignes dans sa propre
   langue ; l'objet est créé là où naît le butin (le serveur) et son `OnCreate` y pose la cassette ; le numéro de la
   cassette suit l'objet, et le serveur envoie la liste des cassettes aux joueurs (`RecordedMedia.sendRequestData`).
