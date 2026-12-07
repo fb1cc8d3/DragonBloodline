@@ -565,7 +565,12 @@ local function newZombie(x, y, z)
     function zz:getZ() return self.z end
     function zz:setX(v) assert(type(v) == "number", "setX"); self.x = v end
     function zz:setY(v) assert(type(v) == "number", "setY"); self.y = v end
-    function zz:isRemoteZombie() return self.remote == true end
+    -- en solo, le jeu dit « distant » pour TOUS les zombies (personne n'en a la main ; vu en jeu, pz-modkit 0.4.3) ;
+    -- remote = copie d'un zombie qu'un autre joueur simule, en multijoueur
+    function zz:isRemoteZombie()
+        if not isClient() and not isServer() then return true end
+        return self.remote == true
+    end
     function zz:isDead() return self.dead == true end
     function zz:Kill(killer) self.dead = true end                         -- 0.5 : griffé par le dragon (lien 80)
     function zz:SetOnFire() self.fire = true end
@@ -2817,13 +2822,21 @@ do
     assert(#(handlers.OnZombieUpdate or {}) == 1, "en selle : OnZombieUpdate pas écouté (zombie collé jamais décalé)")
     local zc = zombies[1]
     zc.x, zc.y, zc.z, zc.remote = player.x, player.y, 0, false
+    assert(zc:isRemoteZombie(), "simulation : en solo, isRemoteZombie() vaut true pour tous les zombies")
     fire("OnZombieUpdate", zc)
     local dd = math.sqrt((zc.x - player.x) ^ 2 + (zc.y - player.y) ^ 2)
-    assert(dd >= 0.1, string.format("zombie collé au cavalier pas décalé (%.3f case)", dd))
+    assert(dd >= 0.1, string.format("solo : zombie collé au cavalier pas décalé (%.3f case ; 0.10.3)", dd))
+    -- multijoueur (le jeu d'un joueur) : seulement les zombies que ce jeu simule
+    local realIsClient = isClient
+    isClient = function() return true end
     zc.x, zc.y, zc.remote = player.x, player.y, true
     fire("OnZombieUpdate", zc)
     assert(zc.x == player.x and zc.y == player.y, "zombie collé : une copie distante ne doit pas être déplacée par ce jeu")
     zc.remote = false
+    fire("OnZombieUpdate", zc)
+    dd = math.sqrt((zc.x - player.x) ^ 2 + (zc.y - player.y) ^ 2)
+    assert(dd >= 0.1, string.format("multijoueur : zombie collé (à ce jeu) pas décalé (%.3f case)", dd))
+    isClient = realIsClient
     landDismount()
     keepLanded(mine)
     zc.x, zc.y = player.x, player.y

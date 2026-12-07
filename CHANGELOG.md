@@ -2,6 +2,39 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.10.3 — 2026-12-07 « Personne n'a la main »
+
+En solo, un zombie arrivé exactement sur le cavalier posé n'était plus décalé (correction de la 0.5.3) : le jeu
+levait de nouveau son erreur à chaque image (`LungeState`, « Forward Direction cannot be zero length vector »).
+Trouvé par pz-modkit 0.4.3 (`lint_mod`, contrôle `multiplayer`), qui connaît maintenant ce piège du solo. Rien ne
+change en multijoueur, ni dans le monde, ni dans une partie en cours.
+
+- `DBL_Ride.lua` (`Ride.nudgeZombie`) : la garde « pas une copie distante » (`z:isRemoteZombie()`) ne vaut plus
+  qu'en multijoueur (`isClient() and z:isRemoteZombie()`). En solo, personne n'a la main sur les zombies et le jeu
+  les dit **tous** distants (`IsoZombie.isRemoteZombie` → `IsoGameCharacter.isRemote` → son `NetworkComponent`) :
+  aucun n'était décalé. Le même piège avait été vu en jeu le 07/12 dans un autre mod (le chef d'orchestre de
+  pz-modkit).
+- `DBL_NetClient.lua` (`NC.igniteIds`, `H.claw`) et `DBL_Fire.lua` (feux au sol) : un commentaire
+  `pz-modkit: ignore` avec la raison, là où le contrôle ne voit pas la garde du mod : ces deux fonctions ne
+  tournent que sur le jeu d'un joueur en multijoueur (`DBL.mode() == "client"`), les feux au sol qu'en solo.
+- `tests/sim_dbl.lua` : le faux zombie se dit distant en solo, comme dans le jeu ; le zombie collé est essayé en solo
+  (décalé) puis comme jeu d'un joueur en multijoueur (sa copie distante n'est pas touchée, le sien est décalé). Sans
+  la correction, le banc s'arrête : « solo : zombie collé au cavalier pas décalé (0.000 case) ».
+
+**Tests** :
+
+- Hors jeu ✅ : `tests/sim_dbl.lua` (avec les vraies données), `tests/sim_lore.lua` et `tests/sim_mp.lua` passent ;
+  `lint_mod` (tous les contrôles, `api` compris) : 0 erreur, 0 avertissement, 0 note (3 lignes marquées) ;
+  `check_kahlua` : rien au-dessus de 200 locales ; mutations : 351 sur 351 attrapées (`tests/mutations_04.py`, dont 1
+  pour la 0.10.3 ; celle de la version, qui visait encore la 0.10.1, mise à 0.10.3).
+- En jeu (2026-12-07, 42.22.2, banc de pz-modkit 0.4.3 ; le vrai `Ride.nudgeZombie` appelé sur un vrai zombie posé
+  exactement sur le joueur, l'état « en selle » mis à la main : un dragon monté et posé n'a pas été refait) :
+  - **Solo** ✅ (`-debug`) : le zombie se dit distant (`isRemoteZombie()` = `true`, numéro en ligne -1), et il est
+    décalé de 0,15 case ; avec la garde d'avant, il ne l'aurait pas été.
+  - **Serveur dédié, deux joueurs** ✅ : chez l'admin, un zombie qu'il contrôle (`isRemoteZombie()` = `false`) est
+    décalé de 0,15 case ; un zombie contrôlé par l'autre joueur (`true` chez l'admin) n'est pas touché. Aucune erreur
+    du mod sur le serveur ni chez les deux joueurs.
+
 ## 0.10.2 — 2026-12-06 « Aussi en Argentine »
 
 Un joueur dont le jeu est en espagnol d'Argentine voyait le mod en anglais. La langue « Español (Argentina) » du jeu

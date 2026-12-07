@@ -5,6 +5,16 @@ Le détail de chaque version (ce qui a changé, ce qui a été vu, ✅ / ❌ / �
 [essais_0.7.md](essais_0.7.md) (le nouveau dragon) et [essais_0.6.md](essais_0.6.md). Ce document résume l'état des essais et reprend la partie « Tests en jeu » de
 l'ancien README.
 
+## État de la version 0.10.3
+
+- **0.10.3 en jeu** (2026-12-07, 42.22.2, banc de pz-modkit 0.4.3) : le zombie collé au cavalier est de nouveau
+  décalé en solo ✅ (il ne l'était plus depuis la 0.5.3 : en solo, `isRemoteZombie()` vaut `true` pour tous les
+  zombies) ; en multijoueur, seuls ceux que ce jeu contrôle le sont ✅. Le vrai `Ride.nudgeZombie` a été appelé sur
+  de vrais zombies, l'état « en selle » mis à la main (détail dans le [CHANGELOG](../CHANGELOG.md)).
+- **Pas vu** ⏳ : la même chose sur un dragon vraiment monté et posé, avec un zombie arrivé seul sur le cavalier.
+- **Hors jeu** : bancs solo (avec et sans les vraies données), histoire et multijoueur OK ; mutations : 351 sur 351
+  attrapées (`tests/mutations_04.py`, dont 1 pour la 0.10.3).
+
 ## État de la version 0.10.1
 
 - **0.10.1 en jeu** (2026-12-06, 42.22.2, `-debug`, avec les mods Knox ; actions lancées par la console de test,

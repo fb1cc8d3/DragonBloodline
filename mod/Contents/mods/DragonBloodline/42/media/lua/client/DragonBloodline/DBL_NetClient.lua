@@ -365,6 +365,7 @@ function NC.igniteIds(ids)
     local n = 0
     for i = 0, list:size() - 1 do
         local z = list:get(i)
+        -- pz-modkit: ignore remote-zombie -- multijoueur seulement (DBL.mode() == "client", plus haut)
         if z and not z:isDead() and want[z:getOnlineID()] and not z:isRemoteZombie() then
             Dragon.ignite(z)
             n = n + 1
@@ -386,7 +387,7 @@ function H.claw(args)
         if z and z:getOnlineID() == id then
             if z:isDead() then
                 DBL.log("claw: zombie " .. tostring(id) .. " already dead here (dragon #" .. tostring(args.i) .. ")")
-            elseif z:isRemoteZombie() then
+            elseif z:isRemoteZombie() then   -- pz-modkit: ignore remote-zombie -- multijoueur seulement (DBL.mode())
                 DBL.log("claw: zombie " .. tostring(id) .. " is controlled by another player: left to them (dragon #"
                     .. tostring(args.i) .. ")")
             else

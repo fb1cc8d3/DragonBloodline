@@ -267,6 +267,7 @@ local function startGroundFire(fx, fy, z, b)
     f:getModData().DBL_fire = true          -- marque : retrouvé et retiré même après un rechargement
     f:setLifeStage(2)                       -- grand feu (Fire_03 + Smoke_03)
     f:setLightRadius(6)
+    -- pz-modkit: ignore client-create -- feux au sol : solo seulement (Fire.breath : b.fires = false hors de « sp »)
     sq:AddTileObject(f)
     table.insert(Fire.groundFires, { x = fx, y = fy, z = z, obj = f, t = 0, life = rr(4, 8), stage = 2, breath = b })
     table.insert(fireStore(), { x = fx, y = fy, z = z })

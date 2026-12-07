@@ -465,7 +465,9 @@ sa langue).
   Un zombie qui attaque le cavalier quand le dragon est posé peut
   arriver exactement sur sa position (le cavalier est replacé sur la selle à chaque image) : l'état « lunge » du jeu lèverait alors une erreur à chaque image
   (`LungeState.execute` → `setForwardDirection`, vecteur nul). Depuis la 0.5.3, un tel zombie (contrôlé par ce jeu)
-  est décalé de 15 cm sur le côté du dragon (`Events.OnZombieUpdate`).
+  est décalé de 15 cm sur le côté du dragon (`Events.OnZombieUpdate`). « Contrôlé par ce jeu » ne se demande qu'en
+  multijoueur (`isClient() and z:isRemoteZombie()`, 0.10.3) : en solo, personne n'a la main sur les zombies et
+  `isRemoteZombie()` vaut `true` pour tous ; de la 0.5.3 à la 0.10.2, aucun zombie n'était donc décalé en solo.
 - **Attaques** : blessures avec `setCut(true, true)` / `setScratched(true, true)`, dont le second argument
   empêche l'infection zombie ; chute comme dans le menu debug du jeu (`setBumpType("stagger")`).
 - **Au-dessus des toits** : à chaque image, le mod cherche le plus haut étage occupé (un toit, un étage de

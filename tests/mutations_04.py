@@ -18,6 +18,8 @@
 # solo (« %1$s » du jeu) : 8 de plus.
 # 0.10.1 (ligne de l'AEBS une fois par passage ; recettes en objets entiers, jarre détruite vide ; écailles hors des
 # villes et des routes) : 9 de plus ; 3 précisées (dont la version, 318).
+# 0.10.3 (zombie collé décalé en solo : la garde « distant » seulement en multijoueur) : 1 de plus ; la version
+# précisée (elle visait encore 0.10.1).
 import os, shutil, subprocess, sys, json
 WT, OUT = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2])
 ONLY = set(int(a) for a in sys.argv[3:])
@@ -379,7 +381,7 @@ M090 = [
  ("0.9 cueillette : la Pie aussi", FO, ('Forage.ROBES = { "R", "N", "G" }', 'Forage.ROBES = { "R", "N", "G", "P" }'), SOLO, None),
  ("0.9 cueillette sans dragon sauvage", FO, ('    return DBL.Crafts.moltOn() and (tonumber(DBL.sandbox("WildDragons", 1)) or 1) > 0', "    return DBL.Crafts.moltOn()"), SOLO, None),
  ("0.9 onguent : UseDelta 0.33 (le joueur voit un usage de moins)", CT, ("        UseDelta = 0.33333334,", "        UseDelta = 0.33,"), LORE, None),
- ("0.9 DBL.VERSION pas changé avec mod.info", CO, ('DBL.VERSION = "0.10.1"', 'DBL.VERSION = "0.10.0"'), LORE, None),
+ ("0.9 DBL.VERSION pas changé avec mod.info", CO, ('DBL.VERSION = "0.10.3"', 'DBL.VERSION = "0.10.2"'), LORE, None),
 ]
 M += M090
 # ---------------------------------------------------------------- 0.10.0 « La radio du Creux »
@@ -420,6 +422,9 @@ M0100 = [
  ("0.10.1 cueillette : zones du jeu jamais retirées", FO, ("    Events.onAddForageDefs.Add(Forage.onAddForageDefs)", "    -- (pas branché)"), SOLO, None),
  ("0.10.1 cueillette : objets du jeu touchés aussi", FO, ("    for _, r in ipairs(Forage.ROBES) do\n        local def = fs.itemDefs[DBL.API.scaleType(r)]\n        if def and",
    "    for _, def in pairs(fs.itemDefs) do\n        if def and"), SOLO, None),
+ # 0.10.3 : trouvé par pz-modkit 0.4.3 (en solo, isRemoteZombie() vaut true pour tous les zombies)
+ ("0.10.3 zombie collé : garde « distant » aussi en solo", R, ("or (isClient() and z:isRemoteZombie()) then return false end",
+   "or z:isRemoteZombie() then return false end"), SOLO, None),
 ]
 M += M0100
 os.makedirs(OUT, exist_ok=True)

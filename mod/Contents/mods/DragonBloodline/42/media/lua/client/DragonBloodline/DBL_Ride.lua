@@ -1313,9 +1313,12 @@ end
 -- IsoGameCharacter.update @912, qui fait tourner LungeState) : corrigé pour la même image.
 -- 0.6 : le jeu déclenche OnZombieUpdate pour CHAQUE zombie à chaque image, et un appel Lua par zombie dès que quelqu'un
 -- écoute (le Lua du jeu ne l'écoute pas) : le mod ne l'écoute plus qu'en selle (Ride.hookZombies, depuis onTick).
+-- 0.10.3 : en solo, isRemoteZombie() vaut true pour TOUS les zombies (personne n'en a la main : IsoZombie.isRemoteZombie
+-- -> IsoGameCharacter.isRemote -> NetworkComponent) : la garde « pas une copie distante » ne vaut qu'en multijoueur.
+-- Avant, aucun zombie n'était décalé en solo. Trouvé par pz-modkit 0.4.3 (lint_mod, contrôle multiplayer).
 local NUDGE_D2, NUDGE_STEP = 0.05 * 0.05, 0.15
 function Ride.nudgeZombie(z)
-    if not (Ride.dragonId or Ride.passengerOf) or z == nil or z:isRemoteZombie() then return false end
+    if not (Ride.dragonId or Ride.passengerOf) or z == nil or (isClient() and z:isRemoteZombie()) then return false end
     local p = getSpecificPlayer(0)
     if not p or p:isDead() then return false end
     local px, py = p:getX(), p:getY()
