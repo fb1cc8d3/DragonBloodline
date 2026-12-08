@@ -277,6 +277,8 @@ function H.mount(player, args)
     d.q = 0
     setState(d, "mounted")
     seatMsg(d)
+    -- 0.10.4 : la copie du serveur des données du joueur est celle qui revient après une reconnexion (42.22.2)
+    player:getModData().DBL_mounted = d.id
 end
 
 function H.board(player, args)
@@ -288,6 +290,7 @@ function H.board(player, args)
     if D.dist(player:getX(), player:getY(), d.x, d.y) > 4.5 then refuse(player, "board", "IGUI_DBL_TooFar"); return end
     d.pass = id
     seatMsg(d)
+    player:getModData().DBL_passenger = d.id
 end
 
 function H.dismount(player, args)

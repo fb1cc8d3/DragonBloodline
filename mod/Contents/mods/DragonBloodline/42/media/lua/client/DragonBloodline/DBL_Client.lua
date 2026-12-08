@@ -304,6 +304,8 @@ local function onTick()
         local player = getSpecificPlayer(0)
         if player and not player:isDead() then
             player:getModData().DBL_hinted = true
+            -- la copie du serveur revient à la reconnexion (42.22.2) : sans l'envoi, l'aide revenait à chaque connexion
+            if isClient() then player:transmitModData() end
             HaloTextHelper.addGoodText(player, getText("IGUI_DBL_Hint"))
         end
     end

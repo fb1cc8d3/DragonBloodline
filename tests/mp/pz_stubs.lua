@@ -144,7 +144,7 @@ function Stubs.newPlayer(proc, spec, kind)
         _proc = proc, _id = spec.id, _user = spec.user, _kind = kind,
         _x = spec.x, _y = spec.y, _z = spec.z or 0, _lx = spec.x, _ly = spec.y, _lz = spec.z or 0,
         _dx = 1, _dy = 0, _sit = false, _noclip = false, _ignore = false, _block = false,
-        _vars = {}, _md = {}, _traits = {}, _dead = false, _fallTime = 0, _fallSpeed = 0, _falling = false,
+        _vars = {}, _md = spec.md and U.deepcopy(spec.md) or {}, _traits = {}, _dead = false, _fallTime = 0, _fallSpeed = 0, _falling = false,
         _inWorld = true, _bumpCount = 0, _bumpServer = 0, _bumpLocal = 0, _stoodUp = 0, _spread = 6,
         _realx = spec.x, _realy = spec.y, _realz = math.floor(spec.z or 0), _tx = spec.x, _ty = spec.y,
         _tz = math.floor(spec.z or 0), _maxFallSpeed = 0, _falls = {}, _removals = 0, _readds = 0,
@@ -190,6 +190,28 @@ function Player.m:isExistInTheWorld() return self._inWorld end
 -- index du joueur local (0) ; les copies gardent la valeur par défaut 0 (⏳ non vérifié dans le jeu)
 function Player.m:getPlayerNum() return 0 end
 function Player.m:getModData() return self._md end
+-- 42.22.2 (banc de pz-modkit, 08/12/2026) : les données du joueur ont une copie dans son jeu et une sur le serveur ;
+-- ce qu'un côté écrit y reste, jusqu'à transmitModData(), qui envoie la table entière (du jeu au serveur, du serveur au
+-- jeu du joueur) ; à la reconnexion, c'est la copie du serveur qui revient (H:serverPlayerModData la lit).
+-- Un envoi fait pendant OnGameStart ou OnCreatePlayer n'arrive jamais au serveur (3 connexions sur 3, sonde du
+-- 08/12/2026) : le banc le perd aussi.
+function Player.m:transmitModData()
+    local proc = self._proc
+    local copy = U.netCopy(self._md)
+    if proc.isClient and proc.creatingPlayer then
+        proc.stats.mdLostAtCreate = (proc.stats.mdLostAtCreate or 0) + 1
+        return
+    end
+    if proc.isClient then
+        proc.H.net:post(proc, proc.H.server, "playermd", { id = self._id, t = copy })
+    else
+        for _, c in ipairs(proc.H.clients) do
+            if c.connected and c.localPlayer and c.localPlayer._id == self._id then
+                proc.H.net:post(proc, c, "playermd", { id = self._id, t = U.deepcopy(copy) })
+            end
+        end
+    end
+end
 function Player.m:getPerkLevel(perk)
     if not (Strict.instanceof(perk, "PerkFactory$Perk") and perk._proc == self._proc) then
         error("getPerkLevel : compétence d'un autre processus ou invalide", 2)

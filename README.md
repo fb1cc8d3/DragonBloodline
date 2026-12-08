@@ -12,7 +12,7 @@ profession and they spare you: you get **your own dragon**, which you whistle fo
 breathe fire on the dead. Feed it, pet it and fly together: your bond and your **Dragon Handling** skill unlock what
 it can do.
 
-Version **0.10.3** · Build 42.22+ · single player · multiplayer in testing · 6 languages · Mod ID `DragonBloodline` · Workshop: coming soon
+Version **0.10.4** · Build 42.22+ · single player · multiplayer in testing · 6 languages · Mod ID `DragonBloodline` · Workshop: coming soon
 
 More from the author: [the Knox series](https://steamcommunity.com/sharedfiles/filedetails/?id=3851413692), five mods about the night of 4 July 1993 in Knox County; with
 [Knox Parachute](https://steamcommunity.com/sharedfiles/filedetails/?id=3851407334), jump off your dragon in flight.

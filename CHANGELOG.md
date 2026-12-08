@@ -2,6 +2,53 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.10.4 — 2026-12-08 « Le serveur s'en souvient »
+
+En multijoueur, un cavalier qui se reconnectait après avoir quitté le jeu en plein vol ne retrouvait pas la
+protection prévue pour ce cas (`Ride.resume` : reposé au sol à la verticale, sans dégâts). Ce jeu notait bien « en
+selle » (`DBL_mounted`) ou « passager » (`DBL_passenger`) dans les données du personnage, mais seulement dans sa copie à
+lui. Or, au retour d'un joueur, c'est la copie du serveur qui revient. L'aide du début de partie (`DBL_hinted`)
+revenait pour la même raison à chaque connexion. Trouvé par pz-modkit 0.5.22 (`lint_mod`, contrôle `multiplayer`),
+qui a appris ce piège avec un mod d'essai. En vérifiant la correction en jeu, un second piège est apparu : un envoi
+fait pendant la création du joueur n'arrive jamais au serveur. pz-modkit 0.5.23 le contrôle maintenant aussi. Rien ne
+change en solo.
+
+- `DBL_Ride.lua` : `keepFlags(player)` envoie les données du personnage au serveur (`player:transmitModData()`, en
+  multijoueur seulement) à chaque changement de `DBL_mounted` ou `DBL_passenger` : en selle (`Ride.begin`), à la
+  libération, en passager (`Ride.boardBegin`), à la mort du passager.
+- `DBL_Ride.lua` (`Ride.resume`) : au retour d'un joueur en multijoueur, l'effacement des deux drapeaux part au premier
+  tick (`Ride.keepLater`, envoyé par `onTick`), et non pendant `OnCreatePlayer`. Mesuré sur le banc de pz-modkit avec
+  un mod sonde (42.22.2, deux arrivées et un retour) : ni `transmitModData()` ni une commande envoyés pendant
+  `OnGameStart` ou `OnCreatePlayer` ne sont arrivés au serveur, 3 fois sur 3 ; tout ce qui part du premier `OnTick`
+  est arrivé. Avant la correction, le serveur gardait l'ancien dragon et le rendait au retour suivant.
+- `DBL_Client.lua` : `DBL_hinted` est envoyé au serveur (il est écrit 4 s après la création du joueur, donc après le
+  premier tick).
+- `DBL_Fire.lua`, `DBL_World.lua` : un commentaire `pz-modkit: ignore` avec la raison, là où pz-modkit 0.5.22 ne voit
+  pas la garde du mod : feux au sol en solo seulement, `frame0` et l'âge d'une flamme jamais négatifs, `a.t` qui ne
+  fait qu'avancer.
+- Banc multijoueur (`tests/mp/`) : les données du joueur ont une copie par côté (`transmitModData` envoie la table
+  entière) ; un envoi fait pendant `OnGameStart` ou `OnCreatePlayer` est perdu, comme dans le jeu ; un joueur peut
+  arriver avec des données gardées par le serveur. Les scénarios c et d vérifient que le serveur a `DBL_mounted` et
+  `DBL_passenger` ; le nouveau scénario x fait revenir un cavalier sauvegardé en selle et vérifie que son jeu le voit,
+  efface le drapeau chez lui et sur le serveur, et n'envoie rien trop tôt.
+
+**Tests** :
+
+- Hors jeu ✅ : `tests/sim_dbl.lua` (avec les vraies données), `tests/sim_lore.lua`, `tests/sim_mp.lua` (avec et sans
+  les vraies données, nouveau scénario x compris) et son autotest passent ; `lint_mod` de pz-modkit 0.5.23 (tous les
+  contrôles) : 0 erreur, 0 avertissement, 0 note (6 lignes marquées) ; `check_kahlua` : rien au-dessus de 200 locales
+  (99 au plus) ; mutations : 356 sur 356 attrapées (`tests/mutations_04.py`, dont 5 pour la 0.10.4 ; celle de la
+  version mise à 0.10.4).
+- En jeu (2026-12-08, 42.22.2, banc de pz-modkit, serveur dédié avec deux joueurs ; « en selle » mis à la main dans
+  le jeu de bob, avec l'envoi que fait `keepFlags` : un dragon monté n'a pas été refait) :
+  - **Serveur dédié** ✅ : le serveur a reçu `DBL_mounted` ; bob est parti puis revenu : son jeu a vu « en selle »
+    (`Ride.rejoinFrom` = le numéro du dragon, rendu par le serveur), l'a effacé, et l'effacement est arrivé au
+    serveur ; au retour suivant, plus rien (`Ride.rejoinFrom` vide). Aucune erreur du mod sur le serveur ni chez les
+    deux joueurs.
+  - ❌ puis corrigé : la première version de la correction effaçait le drapeau pendant `OnCreatePlayer` ; le serveur
+    le gardait (vu en jeu), d'où l'envoi au premier tick.
+  - **Pas vu** ⏳ : un vrai départ en plein vol sur un dragon monté, puis le retour ; le solo ne change pas.
+
 ## 0.10.3 — 2026-12-07 « Personne n'a la main »
 
 En solo, un zombie arrivé exactement sur le cavalier posé n'était plus décalé (correction de la 0.5.3) : le jeu

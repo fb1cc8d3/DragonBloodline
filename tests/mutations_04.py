@@ -20,6 +20,8 @@
 # villes et des routes) : 9 de plus ; 3 précisées (dont la version, 318).
 # 0.10.3 (zombie collé décalé en solo : la garde « distant » seulement en multijoueur) : 1 de plus ; la version
 # précisée (elle visait encore 0.10.1).
+# 0.10.4 (DBL_mounted / DBL_passenger envoyés au serveur : la copie du serveur revient à la reconnexion ; au retour,
+# l'effacement part au premier tick) : 5 de plus sur le banc multijoueur (scénarios c, d et x) ; la version précisée.
 import os, shutil, subprocess, sys, json
 WT, OUT = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2])
 ONLY = set(int(a) for a in sys.argv[3:])
@@ -381,7 +383,7 @@ M090 = [
  ("0.9 cueillette : la Pie aussi", FO, ('Forage.ROBES = { "R", "N", "G" }', 'Forage.ROBES = { "R", "N", "G", "P" }'), SOLO, None),
  ("0.9 cueillette sans dragon sauvage", FO, ('    return DBL.Crafts.moltOn() and (tonumber(DBL.sandbox("WildDragons", 1)) or 1) > 0', "    return DBL.Crafts.moltOn()"), SOLO, None),
  ("0.9 onguent : UseDelta 0.33 (le joueur voit un usage de moins)", CT, ("        UseDelta = 0.33333334,", "        UseDelta = 0.33,"), LORE, None),
- ("0.9 DBL.VERSION pas changé avec mod.info", CO, ('DBL.VERSION = "0.10.3"', 'DBL.VERSION = "0.10.2"'), LORE, None),
+ ("0.9 DBL.VERSION pas changé avec mod.info", CO, ('DBL.VERSION = "0.10.4"', 'DBL.VERSION = "0.10.3"'), LORE, None),
 ]
 M += M090
 # ---------------------------------------------------------------- 0.10.0 « La radio du Creux »
@@ -425,6 +427,17 @@ M0100 = [
  # 0.10.3 : trouvé par pz-modkit 0.4.3 (en solo, isRemoteZombie() vaut true pour tous les zombies)
  ("0.10.3 zombie collé : garde « distant » aussi en solo", R, ("or (isClient() and z:isRemoteZombie()) then return false end",
    "or z:isRemoteZombie() then return false end"), SOLO, None),
+ # 0.10.4 : trouvé par pz-modkit 0.5.22 (les données du joueur écrites dans son jeu restent dans son jeu ; à la
+ # reconnexion, la copie du serveur revient)
+ ("0.10.4 en selle : DBL_mounted pas envoyé au serveur (MP)", R, ("    player:getModData().DBL_mounted = d.id\n    keepFlags(player)\n",
+   "    player:getModData().DBL_mounted = d.id\n"), MP, "c"),
+ ("0.10.4 passager : DBL_passenger pas envoyé au serveur (MP)", R, ("    player:getModData().DBL_passenger = d.id\n    keepFlags(player)\n",
+   "    player:getModData().DBL_passenger = d.id\n"), MP, "d"),
+ ("0.10.4 keepFlags n'envoie rien (MP)", R, ("    if isClient() then player:transmitModData() end\nend", "    end"), MP, "c"),
+ ("0.10.4 retour : effacement envoyé pendant OnCreatePlayer (perdu)", R, ("        Ride.keepLater = true\n",
+   "        keepFlags(player)\n"), MP, "x"),
+ ("0.10.4 retour : effacement jamais envoyé au serveur", R, ("            Ride.keepLater = nil\n            keepFlags(player)\n",
+   "            Ride.keepLater = nil\n"), MP, "x"),
 ]
 M += M0100
 os.makedirs(OUT, exist_ok=True)

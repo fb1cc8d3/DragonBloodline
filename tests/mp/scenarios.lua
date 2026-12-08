@@ -422,6 +422,11 @@ return function(opts)
         H:run(0.5)
         local p = lp(A)
         H:check(p._noclip and p._block, "A monté sans noclip ou sans déplacements bloqués")
+        -- 0.10.4 : le serveur garde « DBL_mounted » (ce qui revient au jeu de A s'il se reconnecte en vol ; sans
+        -- transmitModData, seule la copie du jeu l'avait, perdue à la reconnexion : 42.22.2, banc de pz-modkit)
+        local okMd = H:runUntil(function() local md = H:serverPlayerModData(A.spec.id); return md and md.DBL_mounted ~= nil end, 1.5)
+        H:check(okMd, "le serveur n'a pas « DBL_mounted » de A : après une reconnexion en vol, son jeu ne saurait pas "
+            .. "qu'il était en selle (transmitModData, 0.10.4)")
         local dd = drawnNear(A, p._x, p._y, 3)
         H:check(dd and U.dist2(dd.x, dd.y, p._x, p._y) < 0.1 and math.abs(dd.z - p._z) < 0.1, "A pas sur la selle de son image du dragon")
         local seats = seatMsgs(t1, function(a) return a.r == A.spec.id end)
@@ -452,6 +457,8 @@ return function(opts)
         H:run(0.5)
         local p = lp(B)
         H:check(p._block, "B passager sans déplacements bloqués")
+        local okMd = H:runUntil(function() local md = H:serverPlayerModData(B.spec.id); return md and md.DBL_passenger ~= nil end, 1.5)
+        H:check(okMd, "le serveur n'a pas « DBL_passenger » de B (transmitModData, 0.10.4)")
         local e = drawnNear(B, p._x, p._y, 3)
         H:check(e, "B ne dessine pas le dragon sous lui")
         local dh = U.dist2(e.x, e.y, p._x, p._y)
@@ -2268,6 +2275,23 @@ return function(opts)
         SD.store().radioSeen = nil
         H:disconnect(W)
         return "radio sur le serveur seul, fichier serveur arrêté chez le joueur, passage noté par le serveur, cassette partout"
+    end }
+
+    SC[#SC + 1] = { id = "x", v04 = true, title = "0.10.4 — retour en plein vol : « en selle » rendu par le serveur, puis effacé là-bas aussi", fn = function()
+        -- 42.22.2 (banc de pz-modkit, 08/12/2026) : au retour d'un joueur, ses données sont la copie du serveur ; un
+        -- envoi fait pendant OnGameStart ou OnCreatePlayer n'arrive jamais au serveur (3 connexions sur 3)
+        local X = H:connect("X", { id = 47, user = "joueurX", x = 100.5, y = 130.5, z = 0, md = { DBL_mounted = 7 } })
+        H:run(3)
+        local XD = X.env.DragonBloodline
+        H:check(XD.Ride.rejoinFrom == 7, "retour : le jeu de X n'a pas vu qu'il était en selle (DBL_mounted rendu par le serveur)")
+        H:check(lp(X):getModData().DBL_mounted == nil, "retour : DBL_mounted pas effacé dans le jeu de X")
+        local md = H:serverPlayerModData(47)
+        H:check(md and md.DBL_mounted == nil, "retour : le serveur garde « DBL_mounted » de X (effacement envoyé pendant "
+            .. "OnCreatePlayer : perdu dans le vrai jeu ; l'envoyer au premier tick)")
+        H:check((X.stats.mdLostAtCreate or 0) == 0, string.format("retour : %d envoi(s) de données du joueur pendant "
+            .. "OnGameStart ou OnCreatePlayer (perdus dans le vrai jeu)", X.stats.mdLostAtCreate or 0))
+        H:disconnect(X)
+        return "le jeu de X a vu « en selle » (copie du serveur), l'a effacé chez lui et sur le serveur, rien envoyé trop tôt"
     end }
 
     -- ================================================================ déroulement

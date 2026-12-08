@@ -113,6 +113,13 @@ function Ride.isPassenger()
     return Ride.passengerOf ~= nil and Ride.getPassengerDragon() ~= nil
 end
 
+-- En multijoueur, les données du personnage (getModData) ont une copie dans ce jeu et une sur le serveur, et c'est
+-- celle du serveur qui revient après une reconnexion (42.22.2, banc de pz-modkit) : DBL_mounted et DBL_passenger, qui
+-- protègent un cavalier revenu en plein vol (Ride.resume), sont donc envoyés au serveur à chaque changement.
+local function keepFlags(player)
+    if isClient() then player:transmitModData() end
+end
+
 -- Texte de refus au-dessus du personnage, au plus toutes les 2,5 s pour une même clé (touche gardée enfoncée).
 local hintAt = {}
 local function hint(player, key)
@@ -315,6 +322,7 @@ function Ride.begin(player, d)
     setRidingPose(player, true)
     sit(player)
     player:getModData().DBL_mounted = d.id
+    keepFlags(player)
     DBL.playAt("DBL_Growl", d.x, d.y, d.ground or 0)
     HaloTextHelper.addGoodText(player, getText("IGUI_DBL_Mounted"))
     DBL.log(string.format("mounted dragon #%d at %.1f,%.1f z=%.2f (noclip was %s)", d.id, d.x, d.y, d.z, tostring(Ride.wasNoClip)))
@@ -332,6 +340,7 @@ local function release(player)
     Ride.seat = nil
     player:getModData().DBL_mounted = nil
     player:getModData().DBL_passenger = nil
+    keepFlags(player)
     lockControls(player, false)
     player:setNoClip(Ride.wasNoClip, true)
     gameCollisions(player, true)
@@ -486,6 +495,7 @@ function Ride.boardBegin(player, d)
     setRidingPose(player, true)
     sit(player)
     player:getModData().DBL_passenger = d.id
+    keepFlags(player)
     HaloTextHelper.addGoodText(player, getText("IGUI_DBL_Boarded"))
     DBL.log(string.format("boarded dragon #%d behind rider #%s", d.id, tostring(d.r)))
 end
@@ -1158,6 +1168,9 @@ function Ride.resume(player)
         local md = player:getModData()
         Ride.rejoinFrom = md.DBL_mounted or md.DBL_passenger
         md.DBL_mounted, md.DBL_passenger = nil, nil
+        -- envoyé à la première image (onTick) : un envoi fait pendant OnCreatePlayer n'arrive jamais au serveur
+        -- (42.22.2, banc de pz-modkit : la copie du serveur gardait l'ancien dragon)
+        Ride.keepLater = true
         -- seulement pour un personnage sauvegardé sur un dragon : les autres gardent leurs chutes normales
         -- (escaliers, cordes, saut d'une fenêtre juste après la connexion)
         if Ride.rejoinFrom ~= nil then Ride.rejoinUntil = getTimestampMs() + REJOIN_MS end
@@ -1248,6 +1261,10 @@ local function onTick()
         if player then setRidingPose(player, false) end
     end
     if DBL.mode() == "client" then
+        if Ride.keepLater and player then
+            Ride.keepLater = nil
+            keepFlags(player)
+        end
         local ok, err = pcall(Ride.pinRemotes)
         if not ok then DBL.logError("pinerr", "remote pin error: " .. tostring(err)) end
         if Ride.rejoinUntil and player then Ride.rejoinStep(player) end
@@ -1366,6 +1383,7 @@ Events.OnPlayerDeath.Add(function(player)
         Ride.passengerOf = nil
         Ride.seat = nil
         player:getModData().DBL_passenger = nil
+        keepFlags(player)
         player:clearVariable("DBL_Riding")
         DBL.toServer("abort", { i = id, why = "passenger died" })
     end

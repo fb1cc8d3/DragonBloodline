@@ -152,7 +152,7 @@ end
 local CLOCKS = { A = 1234, B = -2345, C = 3456 }   -- horloges des machines pas communes (R1 §5.4)
 local PHASE = { A = 5, B = 16, C = 27 }
 
--- spec : { id, user, x, y, z, trait, coopHost }
+-- spec : { id, user, x, y, z, trait, coopHost, md } (md : données du joueur gardées par le serveur, rendues au retour)
 function H:connect(name, spec)
     local p = Process.new(self, name, "client", { clockOffset = CLOCKS[name] or (#self.clients * 777) })
     p.connected = true
@@ -187,11 +187,12 @@ function H:connect(name, spec)
     p:fire("OnGameBoot")
     p:loadDir("server")
     p:fire("OnInitGlobalModData", false)
-    p:fire("OnGameStart")
     -- Essai réel du 05/12/2026 (jeu 42.22, serveur dédié local) : une commande envoyée pendant OnCreatePlayer
-    -- n'arrive jamais au serveur (le « hello » de Dragon Bloodline 0.7.1, perdu 5 fois sur 5). Le banc la perd aussi
-    -- (pz_stubs.lua, sendClientCommand).
+    -- n'arrive jamais au serveur (le « hello » de Dragon Bloodline 0.7.1, perdu 5 fois sur 5). Sonde du 08/12/2026
+    -- (42.22.2, deux arrivées et un retour) : ni une commande ni transmitModData envoyées pendant OnGameStart ou
+    -- OnCreatePlayer ; tout ce qui part du premier OnTick arrive. Le banc les perd aussi (pz_stubs.lua).
     p.creatingPlayer = true
+    p:fire("OnGameStart")
     p:fire("OnCreatePlayer", 0, lp)
     p.creatingPlayer = nil
     p.nextAt = self.now + (PHASE[name] or 10)
@@ -521,6 +522,11 @@ function H:transmitModData(proc, tag)
     end
 end
 function H:requestModData(proc, tag) self.net:post(proc, self.server, "mdreq", { tag = tag }) end
+-- Données du joueur id telles que le serveur les garde (ce qui revient au joueur après une reconnexion).
+function H:serverPlayerModData(id)
+    local sp = self.server.players[id]
+    return sp and sp._md or nil
+end
 
 -- ---------------------------------------------------------------- lecture de l'état (vérifications)
 -- Dragons du serveur : ModData « DragonBloodline ».dragons (la vérité conservée par le serveur, plan §5).

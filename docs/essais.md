@@ -5,6 +5,16 @@ Le détail de chaque version (ce qui a changé, ce qui a été vu, ✅ / ❌ / �
 [essais_0.7.md](essais_0.7.md) (le nouveau dragon) et [essais_0.6.md](essais_0.6.md). Ce document résume l'état des essais et reprend la partie « Tests en jeu » de
 l'ancien README.
 
+## État de la version 0.10.4
+
+- **0.10.4 en jeu** (2026-12-08, 42.22.2, banc de pz-modkit, serveur dédié avec deux joueurs) : le serveur garde
+  « en selle » ✅ ; au retour du joueur, son jeu le voit (copie du serveur), l'efface chez lui et sur le serveur ✅ ;
+  au retour suivant, plus rien ✅. L'état « en selle » a été mis à la main (détail dans le
+  [CHANGELOG](../CHANGELOG.md)).
+- **Pas vu** ⏳ : un vrai départ en plein vol sur un dragon monté, puis le retour.
+- **Hors jeu** : bancs solo, histoire et multijoueur (nouveau scénario x : retour en plein vol) OK ; mutations : 356
+  sur 356 attrapées (`tests/mutations_04.py`, dont 5 pour la 0.10.4).
+
 ## État de la version 0.10.3
 
 - **0.10.3 en jeu** (2026-12-07, 42.22.2, banc de pz-modkit 0.4.3) : le zombie collé au cavalier est de nouveau

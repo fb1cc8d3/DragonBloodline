@@ -263,7 +263,11 @@ ajouter `-DragonBloodline.ride` à `ClientCommandFilter` pour ne pas remplir le 
   carte est chargé), épingle la copie distante au siège (`setX/Y/Z`, `setLastX/Y/Z`, chute à zéro, direction),
   et pose `setVariable("DBL_Riding", true)` dessus (à retirer quand il n'est plus monté).
 - **Retour en jeu** : un joueur qui revient connecté en l'air (sa copie a été sauvegardée en vol) et qui n'est plus
-  sur un dragon est reposé au sol à la verticale (`floorZ`), sans dégâts.
+  sur un dragon est reposé au sol à la verticale (`floorZ`), sans dégâts. Le jeu le sait par `DBL_mounted` ou
+  `DBL_passenger` dans les données du personnage : au retour d'un joueur, c'est la copie du serveur qui revient
+  (42.22.2), donc le jeu les envoie au serveur à chaque changement (`keepFlags`, 0.10.4). Au retour, il les efface et
+  envoie l'effacement au premier tick : un envoi fait pendant `OnGameStart` ou `OnCreatePlayer` n'arrive jamais au
+  serveur (mod sonde sur le banc de pz-modkit, 3 connexions sur 3).
 
 ## 7. Sécurité et triche
 

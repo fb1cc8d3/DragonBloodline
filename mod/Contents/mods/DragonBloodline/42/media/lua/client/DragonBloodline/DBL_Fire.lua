@@ -231,6 +231,7 @@ local function clearSquare(x, y, z, obj)
     for i = objs:size() - 1, 0, -1 do
         local o = objs:get(i)
         if isOurFire(o, obj) then
+            -- pz-modkit: ignore obj-client-change -- feux au sol : solo seulement (Fire.breath : b.fires = false hors de « sp »)
             sq:transmitRemoveItemFromSquare(o)
             Fire.stats.removed = (Fire.stats.removed or 0) + 1
         elseif instanceof(o, "IsoFire") then
@@ -1088,6 +1089,7 @@ local function drawVanilla()
     for _, p in ipairs(list) do
         local k = p.age / p.life
         local a = 0.8 * min(1, k * 6) * (1 - k) ^ 0.7      -- le jeu les dessine à 0,7 (IsoFire.setLifeStage)
+        -- pz-modkit: ignore kahlua-modulo -- frame0 (0 à 29) et l'âge ne sont jamais négatifs
         local t = vanillaTex(VNAMES[p.big][(p.frame0 + floor(p.age * 30)) % 30])
         if t and a > 0.01 then
             local wo, ho = t:getWidthOrig(), t:getHeightOrig()

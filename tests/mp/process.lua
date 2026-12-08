@@ -366,6 +366,10 @@ function Process:receive()
             else
                 self:fire("OnReceiveGlobalModData", pl.tag, pl.t or false)
             end
+        elseif k == "playermd" then
+            -- la table entière remplace la copie de ce processus (Player.m:transmitModData)
+            local p = self.isServer and self.players[pl.id] or self.localPlayer
+            if p and p._id == pl.id then p._md = pl.t or {} end
         elseif k == "mdreq" then
             local t = self.modData[pl.tag]
             H.net:post(self, m.from, "moddata", { tag = pl.tag, t = t and (U.netCopy(t)) or nil })

@@ -166,6 +166,7 @@ function World.animate(d, dt, player)
         if progress then
             frame = math.floor(progress * (info.n - 1) + 0.5) + 1
         elseif info.loop then
+            -- pz-modkit: ignore kahlua-modulo -- a.t ne fait qu'avancer (dt et la vitesse de target() sont positifs)
             frame = math.floor(a.t * info.fps) % info.n + 1
         else
             frame = math.min(info.n, math.floor(a.t * info.fps) + 1)
