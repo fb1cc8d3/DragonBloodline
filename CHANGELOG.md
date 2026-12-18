@@ -28,17 +28,19 @@ dans l'XP de la compétence. Rien ne change dans le monde ni dans une partie en 
 
 ### Tests en jeu
 
-Jeu 42.23.0, banc de pz-modkit, avec les mods Knox et Deadhide. Films `chasse_28` à `chasse_33` dans
+Jeu 42.23.0, banc de pz-modkit, avec les mods Knox et Deadhide. Films `chasse_28` à `chasse_34` dans
 `Films/DragonBloodline/`.
 
-- ✅ Serveur dédié : rider vole, la réserve se remplit dans ses données sur le serveur puis lui est versée ; il meurt en
-  plein vol avec 3 XP en réserve ; son nouveau personnage (même compte, jeu relancé) reçoit le trait d'un
-  administrateur, et avec lui son niveau de départ (150 XP, niveau 2, aussi dans son jeu), rien de la réserve du
-  mort, alors que l'ancienne marque du compte est dans la partie. Aucune erreur Lua.
+- ✅ Serveur dédié : rider vole, la réserve se remplit dans ses données sur le serveur puis lui est versée ; il meurt
+  en plein vol avec 3 XP en réserve ; son nouveau personnage (même compte, jeu relancé) reçoit le trait d'un
+  administrateur, et avec lui son niveau de départ (150 XP, niveau 2, aussi dans son jeu), rien de la réserve du mort,
+  alors que l'ancienne marque du compte est dans la partie. Aucune erreur Lua.
 - ✅ Partie hébergée : la même chose avec alice, invitée (12 XP en réserve à sa mort ; sa nouvelle venue reçoit 150
   XP). Aucune erreur Lua.
 - ✅ Solo : niveau de départ donné dans une partie qui a l'ancienne marque du compte ; réserve du personnage et
-  réserve d'une partie 0.10.7 versées une seule fois, l'ancienne effacée. Aucune erreur Lua.
+  réserve d'une partie 0.10.7 versées une seule fois, l'ancienne effacée. Puis, dans une autre partie, mort en plein
+  vol avec 8 XP en réserve et nouveau personnage dans la même partie (après la mort, comme le joueur) : le trait lui
+  donne 150 XP, rien de la réserve. Aucune erreur Lua du mod.
 - À savoir : en 42.23, sur ce banc, la copie du cavalier sur le serveur garde la case du sol même à 5 étages : elle
   reste « dans le monde » et l'XP du vol est donnée tout de suite. Pour essayer la réserve, les essais forcent
   `Skill.inWorld` à « hors du monde » sur le serveur (comme le banc hors jeu) ; tout le reste est le vrai chemin.
