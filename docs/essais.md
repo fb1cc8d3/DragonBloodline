@@ -5,6 +5,17 @@ Le détail de chaque version (ce qui a changé, ce qui a été vu, ✅ / ❌ / �
 [essais_0.7.md](essais_0.7.md) (le nouveau dragon) et [essais_0.6.md](essais_0.6.md). Ce document résume l'état des essais et reprend la partie « Tests en jeu » de
 l'ancien README.
 
+## État de la version 0.10.8
+
+- **0.10.8 en jeu** (2026-12-18, 42.23.0, banc de pz-modkit ; films `Films/DragonBloodline/chasse_28` à `chasse_33`) :
+  la réserve d'XP du vol dans les données du personnage, versée à son retour dans le monde ✅ ; dragonnier mort en
+  plein vol avec une réserve, puis nouveau personnage du même compte : son niveau de départ, rien de la réserve du
+  mort ✅ en dédié et en partie hébergée ; niveau de départ malgré l'ancienne marque du compte, réserve d'une partie
+  0.10.7 versée une fois ✅ en solo. La réserve a été remplie en forçant « hors du monde » sur le serveur : en 42.23,
+  la copie du cavalier en vol garde la case du sol.
+- **Pas vu** ⏳ : une vraie mort suivie d'un nouveau personnage dans la même partie solo (le banc lance une partie
+  neuve) ; le banc hors jeu couvre ce cas.
+
 ## État de la version 0.10.7
 
 - **0.10.7 en jeu** (2026-12-18, 42.23.0, banc de pz-modkit ; films `Films/DragonBloodline/chasse_25` à `chasse_27`) :

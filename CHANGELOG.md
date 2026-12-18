@@ -2,6 +2,55 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.10.8 — 2026-12-18 « Ce qui est à lui »
+
+Le tour 4 de la chasse aux bugs : une relecture neuve de ce que personne n'avait encore relu (le souffle et les feux,
+les besoins du dragon, la compétence, les humeurs, le dessin, les robes, le monde) et de la 0.10.7. Un défaut, rare,
+dans l'XP de la compétence. Rien ne change dans le monde ni dans une partie en cours.
+
+### Ce qui change pour les joueurs
+
+- **XP de Dressage de dragon** : l'XP gagnée en vol pendant que le serveur ne peut pas la donner (la copie du cavalier
+  sur le serveur n'est « pas dans le monde ») attend dans les données du personnage, et plus dans celles du compte. Un
+  dragonnier mort en plein vol ne laisse plus cette XP au personnage suivant du même compte.
+- **Niveau de départ** : un personnage qui a la lignée sans le métier (donnée par un administrateur, ou partie 0.3)
+  reçoit son niveau 2 même si un autre personnage du même compte l'a déjà reçu avant de mourir.
+
+### Technique
+
+- `DBL_Skill.lua` : la réserve d'XP (`DBL_xpKept`) et la marque « niveau de départ donné » (`DBL_startGiven`) passent
+  des données de la partie, par compte (`xpBank`, `skillGranted`), aux données du personnage, dans la copie du
+  serveur (comme `DBL_whistle` ; le jeu du joueur ne l'écrase plus depuis la 0.10.5). Une réserve d'une partie de la
+  0.10.7 est versée une fois, comme avant ; l'ancienne marque n'est plus lue (un personnage déjà servi est au niveau 2
+  au moins, et le test du niveau le laisse de côté).
+- Bancs : `sim_dbl.lua` (personnage recréé sur le même compte : pas la réserve du mort, son propre niveau de départ ;
+  réserve d'une partie 0.10.7 versée une seule fois).
+
+### Tests en jeu
+
+Jeu 42.23.0, banc de pz-modkit, avec les mods Knox et Deadhide. Films `chasse_28` à `chasse_33` dans
+`Films/DragonBloodline/`.
+
+- ✅ Serveur dédié : rider vole, la réserve se remplit dans ses données sur le serveur puis lui est versée ; il meurt en
+  plein vol avec 3 XP en réserve ; son nouveau personnage (même compte, jeu relancé) reçoit le trait d'un
+  administrateur, et avec lui son niveau de départ (150 XP, niveau 2, aussi dans son jeu), rien de la réserve du
+  mort, alors que l'ancienne marque du compte est dans la partie. Aucune erreur Lua.
+- ✅ Partie hébergée : la même chose avec alice, invitée (12 XP en réserve à sa mort ; sa nouvelle venue reçoit 150
+  XP). Aucune erreur Lua.
+- ✅ Solo : niveau de départ donné dans une partie qui a l'ancienne marque du compte ; réserve du personnage et
+  réserve d'une partie 0.10.7 versées une seule fois, l'ancienne effacée. Aucune erreur Lua.
+- À savoir : en 42.23, sur ce banc, la copie du cavalier sur le serveur garde la case du sol même à 5 étages : elle
+  reste « dans le monde » et l'XP du vol est donnée tout de suite. Pour essayer la réserve, les essais forcent
+  `Skill.inWorld` à « hors du monde » sur le serveur (comme le banc hors jeu) ; tout le reste est le vrai chemin.
+- Écarté après examen (relecture du tour 4) : feux au sol (solo seulement), charge prédite du souffle, cônes du
+  joueur et du serveur, sauvegarde des feux, états calculés par le serveur, tailles des humeurs, clés de traduction,
+  options : rien de faux.
+
+**Hors jeu** ✅ : `tests/sim_dbl.lua` (42.23 et 42.22), `tests/sim_lore.lua`, `tests/sim_mp.lua` (avec les vraies
+données en 42.23 et 42.22, sans, et son autotest) ; mutations : 388 sur 388 attrapées (`tests/mutations_04.py`, dont 4
+pour la 0.10.8 ; deux anciennes de la réserve reciblées). Témoin : le banc sur le `DBL_Skill.lua` de la 0.10.7 verse
+la réserve du mort au personnage recréé (+1,00 XP).
+
 ## 0.10.7 — 2026-12-18 « Chaque passage »
 
 Le tour 3 de la chasse aux bugs. Une relecture du nid, de la cueillette, du registre, de la VHS, du saut, du passager

@@ -51,9 +51,10 @@ Vérifications faites dans le code du jeu 42.22.2 (classes et fichiers dans [sou
   donnée par le jeu du joueur serait effacée. Piège : `addXp` ne fait rien si le personnage n'est pas « dans le
   monde » (`isExistInTheWorld`, testé en premier) ; sur le serveur, la copie d'un cavalier en plein air n'a pas de
   case (`IsoPlayer.updateRemotePlayer` : `removeFromSquare`, puis `ensureOnTile` aux étages zi et zi+1 seulement).
-  Le mod garde donc l'XP gagnée hors du monde en réserve, par compte, dans les données de la partie, et la verse
-  chaque seconde dès que c'est possible (`Skill.addXp`, `Skill.payBank`, `Server.payXp`). Multiplicateurs appliqués
-  par le jeu : `IsoGameCharacter$XP.AddXP`
+  Le mod garde donc l'XP gagnée hors du monde en réserve, dans les données du personnage (copie du serveur,
+  `DBL_xpKept`, 0.10.8 : elle meurt avec lui ; par compte dans les données de la partie jusqu'à la 0.10.7, et un
+  dragonnier mort en plein vol la laissait au personnage suivant), et la verse chaque seconde dès que c'est possible
+  (`Skill.addXp`, `Skill.payBank`, `Server.payXp`). Multiplicateurs appliqués par le jeu : `IsoGameCharacter$XP.AddXP`
   (bonus de départ : 0 → × 0,25, 1 → × 1, 2 → × 1,33, sans bonus → × 0,25 ; Surdoué, Lent d'esprit, livre,
   multiplicateur de partie). Quand l'option du jeu « Utiliser le multiplicateur global » est décochée, le jeu lit
   `MultiplierConfig.<compétence>` sans vérifier qu'elle existe : sans l'option du mod
@@ -67,12 +68,13 @@ Vérifications faites dans le code du jeu 42.22.2 (classes et fichiers dans [sou
   ses vrais feux doivent être dans le cône. Si `media/perks.txt` n'est pas chargé (`Perks.FromString` rend
   `Perks.MAX`), tout est débloqué, comme avec la progression décochée.
 - **Personnages d'avant la 0.4** : au « bonjour » du joueur (aussi en solo), le serveur donne une fois le niveau 2
-  (150 XP, sans multiplicateur) à un personnage qui a le trait sans bonus de départ (`Skill.grantStart`, marqué
-  « donné » seulement quand le niveau est vraiment monté ; sinon il réessaie chaque seconde), et lui crée son dragon
-  (`Server.ensureDragon`). En solo, il reprend le dragon de la famille sur lequel il est assis ou qu'il avait
-  appelé ; en multijoueur, seulement celui que **son compte** montait à l'arrêt du serveur (`d.legacyRider`, noté
-  au démarrage par `Server.startCleanup` ; ce dragon attend son cavalier au lieu de disparaître), jamais d'après le
-  numéro en ligne, redonné à chaque connexion. Aucun dragon sauvage n'est effacé.
+  (150 XP, sans multiplicateur) à un personnage qui a le trait sans bonus de départ (`Skill.grantStart`,
+  marqué « donné » seulement quand le niveau est vraiment monté, sinon il réessaie chaque seconde ; la marque est
+  dans les données du personnage, `DBL_startGiven`, depuis la 0.10.8 : par compte avant, un personnage recréé n'avait
+  plus rien), et lui crée son dragon (`Server.ensureDragon`). En solo, il reprend le dragon de la famille sur lequel il
+  est assis ou qu'il avait appelé ; en multijoueur, seulement celui que **son compte** montait à l'arrêt du serveur
+  (`d.legacyRider`, noté au démarrage par `Server.startCleanup` ; ce dragon attend son cavalier au lieu de
+  disparaître), jamais d'après le numéro en ligne, redonné à chaque connexion. Aucun dragon sauvage n'est effacé.
 
 ### Votre dragon, l'endurance, le souffle (0.4)
 

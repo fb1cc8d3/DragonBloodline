@@ -425,7 +425,7 @@ Corrections après la relecture de la 0.4 (`R_revue_04`) :
 
 | Règle | Où |
 |---|---|
-| `addXp` ne fait rien si le personnage n'est pas « dans le monde » ; sur le serveur, la copie d'un cavalier en plein air n'a pas de case (`IsoPlayer.updateRemotePlayer` → `removeFromSquare`, `ensureOnTile` aux étages zi et zi+1) : XP gardée par compte (`md.xpBank`), versée chaque seconde dès que possible ; le niveau de départ (partie 0.3) n'est marqué « donné » que s'il l'est | `Skill.addXp`, `Skill.payBank`, `Skill.grantStart`, `Server.payXp` |
+| `addXp` ne fait rien si le personnage n'est pas « dans le monde » ; sur le serveur, la copie d'un cavalier en plein air n'a pas de case (`IsoPlayer.updateRemotePlayer` → `removeFromSquare`, `ensureOnTile` aux étages zi et zi+1) : XP gardée dans les données du personnage, copie du serveur (`DBL_xpKept`, 0.10.8 ; par compte jusqu'à la 0.10.7 : un mort en vol la laissait au personnage suivant), versée chaque seconde dès que possible ; le niveau de départ (partie 0.3) n'est marqué « donné » (`DBL_startGiven`, par personnage) que s'il l'est | `Skill.addXp`, `Skill.payBank`, `Skill.grantStart`, `Server.payXp` |
 | Le sol du dragon monté est celui du serveur (`groundAt`, le `g` du joueur seulement là où il n'a pas la carte) : endurance, XP d'atterrissage, décollage sous 30 % | `Server.limitRide`, `H.ride` |
 | La vitesse annoncée (`u, w` : regard des toits devant, prolongation chez les autres) est bornée à celle du palier | `Server.limitRide` |
 | Souffle : à plus de 60° du cap du dragon, le cap du serveur est pris ; vrais feux seulement dans le cône (40° + 2 cases) ; un souffle ignoré (champs absents, point visé trop loin) renvoie `dst` | `H.breath` |

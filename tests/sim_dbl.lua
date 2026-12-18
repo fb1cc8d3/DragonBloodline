@@ -1799,7 +1799,7 @@ player.inWorld = false                              -- pas encore « dans le mon
 fire("OnCreatePlayer", 0, player)
 run(0.5)
 assert(xpSince(xpM, "noMult") == 0 and player:getPerkLevel(PERK) == 0
-    and not (DBL.store().skillGranted or {}).sp, "niveau de départ marqué « donné » sans l'avoir donné")
+    and not player.md.DBL_startGiven, "niveau de départ marqué « donné » sans l'avoir donné")
 player.inWorld = true                               -- … puis il est donné dès que possible (chaque seconde)
 run(1.5)
 local d1, d2 = DBL.getDragon(1), DBL.getDragon(2)
@@ -1822,11 +1822,44 @@ player.inWorld = false
 xpBefore = player.xp
 DBL.Skill.addXp(player, 1, "test")
 run(1.5)
-assert(player.xp == xpBefore and (DBL.store().xpBank or {}).sp == 4, "hors du monde : XP gardée en réserve")
+assert(player.xp == xpBefore and player.md.DBL_xpKept == 4, "hors du monde : XP gardée en réserve")
 player.inWorld = true
 run(1.5)
 print(string.format("XP gardée hors du monde puis versée : +%.2f", player.xp - xpBefore))
-assert(math.abs(player.xp - xpBefore - 1.0) < 1e-9 and (DBL.store().xpBank or {}).sp == nil, "réserve d'XP versée une fois")
+assert(math.abs(player.xp - xpBefore - 1.0) < 1e-9 and player.md.DBL_xpKept == nil, "réserve d'XP versée une fois")
+-- 0.10.8 : la réserve et le niveau de départ appartiennent au personnage. Un personnage recréé sur le même compte (ses
+-- propres données, sans ce que le mod gardait pour le mort) ne reçoit pas la réserve du mort, et reçoit, lui, son
+-- niveau de départ ; la réserve d'une partie de la 0.10.7 (par compte) est versée une fois.
+do
+local function recreated(without)
+    local md = {}
+    for k, v in pairs(player.md) do if k ~= without then md[k] = v end end
+    return md
+end
+player.inWorld = false
+xpBefore = player.xp
+DBL.Skill.addXp(player, 1, "test")
+local mdDead = player.md
+player.md = recreated("DBL_xpKept")
+player.inWorld = true
+run(1.5)
+assert(player.xp == xpBefore, string.format("0.10.8 : la réserve du mort versée au personnage recréé (+%.2f)",
+    player.xp - xpBefore))
+player.md = mdDead
+mdDead.DBL_xpKept = nil
+DBL.store().xpBank = { sp = 2 }
+run(1.5)
+run(1.5)
+assert(math.abs(player.xp - xpBefore - 0.5) < 1e-9 and DBL.store().xpBank.sp == nil,
+    string.format("0.10.8 : réserve d'une partie 0.10.7 pas versée une seule fois (+%.2f)", player.xp - xpBefore))
+local xpAlive, xpN = player.xp, #xpCalls
+player.md = recreated("DBL_startGiven")
+setLevel(player, 0)
+run(1.5)
+assert(xpSince(xpN, "noMult", 150) == 1 and player:getPerkLevel(PERK) == 2,
+    "0.10.8 : personnage recréé (trait sans le métier) : pas de niveau de départ")
+player.md, player.xp = mdDead, xpAlive
+end
 landDismount()
 
 -- ------------------------------------------------------------------ scénario 10 : robes des dragons (0.4.2)

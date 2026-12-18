@@ -29,9 +29,15 @@
 -- Piège du jeu : addXp ne fait rien si le personnage n'est pas « dans le monde » (isExistInTheWorld, testé en
 -- premier par LuaManager$GlobalObject.addXp). Sur le serveur, la copie d'un cavalier en plein air n'a pas de case
 -- (IsoPlayer.updateRemotePlayer : removeFromSquare, puis ensureOnTile aux étages zi et zi+1 seulement) : elle
--- n'est dans le monde qu'au sol ou près d'un bâtiment. L'XP gagnée en vol est donc mise en réserve (par compte,
--- dans les données de la partie) et versée dès que le personnage est de nouveau dans le monde (Skill.payBank,
--- appelé chaque seconde par le serveur ; au plus tard à l'atterrissage).
+-- n'est dans le monde qu'au sol ou près d'un bâtiment. L'XP gagnée en vol est donc mise en réserve et versée dès que
+-- le personnage est de nouveau dans le monde (Skill.payBank, appelé chaque seconde par le serveur ; au plus tard à
+-- l'atterrissage).
+-- 0.10.8 : la réserve (DBL_xpKept) et la marque « niveau de départ donné » (DBL_startGiven) sont rangées dans les
+-- données du personnage, dans la copie du serveur (comme DBL_whistle ; le jeu du joueur ne l'écrase plus depuis la
+-- 0.10.5) : elles disparaissent avec lui. Jusqu'à la 0.10.7, elles l'étaient par compte, dans les données de la
+-- partie : un dragonnier mort en plein vol laissait sa réserve au personnage suivant du même compte, et un
+-- personnage recréé à qui un administrateur donnait le trait n'avait pas son niveau de départ (relecture du
+-- 2026-12-18).
 
 require "DragonBloodline/DBL_Core"
 
@@ -141,10 +147,11 @@ function Skill.inWorld(player)
     return not ok or v == true
 end
 
-local function bank()
-    local md = DBL.store()
-    md.xpBank = md.xpBank or {}
-    return md.xpBank
+-- La réserve d'une partie de la 0.10.7 au plus tard (par compte, données de la partie) : versée une fois, comme avant.
+local function oldBank(account)
+    local st = DBL.store()
+    local n = account and st.xpBank and tonumber(st.xpBank[account])
+    return st, (n and n > 0) and n or nil
 end
 
 function Skill.addXp(player, amount, why)
@@ -156,11 +163,11 @@ function Skill.addXp(player, amount, why)
     local okb, boost = pcall(function() return player:getXp():getPerkBoost(p) end)
     if okb and boost == 0 then n = n * 4 end
     local account = DBL.account(player)
-    if not Skill.inWorld(player) and account then
-        local b = bank()
-        b[account] = (b[account] or 0) + n
+    if not Skill.inWorld(player) then
+        local md = player:getModData()
+        md.DBL_xpKept = (tonumber(md.DBL_xpKept) or 0) + n
         DBL.log(string.format("skill XP +%.2f (%s) kept for %s: not in the world (%.2f kept)", n, tostring(why),
-            tostring(account), b[account]))
+            tostring(account), md.DBL_xpKept))
         return 0
     end
     local ok, err = pcall(addXp, player, p, n)
@@ -176,9 +183,10 @@ end
 function Skill.payBank(player)
     if DBL.mode() == "client" or not player then return 0 end
     local account = DBL.account(player)
-    local b = bank()
-    local n = account and b[account]
-    if not n or n <= 0 then return 0 end
+    local md = player:getModData()
+    local st, old = oldBank(account)
+    local n = (tonumber(md.DBL_xpKept) or 0) + (old or 0)
+    if n <= 0 then return 0 end
     local p = Skill.perk()
     if not p or not DBL.isRider(player) or not Skill.inWorld(player) then return 0 end
     local ok, err = pcall(addXp, player, p, n)
@@ -186,24 +194,26 @@ function Skill.payBank(player)
         DBL.log("addXp error (kept XP): " .. tostring(err))
         return 0
     end
-    b[account] = nil
+    md.DBL_xpKept = nil
+    if old then st.xpBank[account] = nil end
     DBL.log(string.format("skill XP +%.2f kept in flight, given to %s", n, tostring(account)))
     return n
 end
 
 -- Personnage dragonnier sans bonus de départ et encore au niveau 0 (partie 0.3, ou trait donné en cours de
--- partie) : il reçoit une fois le niveau de départ du métier (2), sans multiplicateur. Une fois par compte.
+-- partie) : il reçoit une fois le niveau de départ du métier (2), sans multiplicateur. Une fois par personnage
+-- (0.10.8 ; par compte avant : voir l'en-tête). Une marque par compte d'une partie plus ancienne n'est plus lue : un
+-- personnage déjà servi est au niveau 2 au moins, et le test du niveau le laisse de côté.
 -- Renvoie true si l'XP a été donnée.
 function Skill.grantStart(player, account)
     if DBL.mode() == "client" or not player or not account then return false end
     local p = Skill.perk()
     if not p or not DBL.isRider(player) then return false end
-    local md = DBL.store()
-    md.skillGranted = md.skillGranted or {}
-    if md.skillGranted[account] then return false end
+    local md = player:getModData()
+    if md.DBL_startGiven then return false end
     local okb, boost = pcall(function() return player:getXp():getPerkBoost(p) end)
     if not okb or boost ~= 0 or Skill.level(player) > 0 then
-        md.skillGranted[account] = true          -- personnage du métier (bonus 2) ou déjà formé : rien à faire
+        md.DBL_startGiven = true                 -- personnage du métier (bonus 2) ou déjà formé : rien à faire
         return false
     end
     -- addXpNoMultiplier ne ferait rien hors du monde (même piège que addXp) : on réessaiera (Server.payXp)
@@ -220,7 +230,7 @@ function Skill.grantStart(player, account)
         DBL.log("skill: start level for " .. tostring(account) .. " not given yet (will try again)")
         return false
     end
-    md.skillGranted[account] = true
+    md.DBL_startGiven = true
     DBL.log(string.format("skill: %s had the trait without the profession boost: %.0f XP given (level %d)",
         tostring(account), total, Skill.START_LEVEL))
     return true
