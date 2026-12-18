@@ -189,6 +189,30 @@ end
 -- IsoPlayer) n'est pas prise pour la sienne sous un autre nom.
 local lastSeen = {}
 
+-- 0.10.13 : ce personnage est-il un joueur en ligne (ou le joueur du solo) ? Un animal ou un personnage non joueur d'un
+-- autre mod n'en est jamais un.
+local function isOnline(player)
+    for _, p in ipairs(DBL.onlinePlayers()) do
+        if p == player then return true end
+    end
+    return false
+end
+
+-- 0.10.13 : lastSeen ne garde que des joueurs en ligne, pas l'objet d'un joueur parti (Server.payXp, chaque seconde).
+function Skill.pruneSeen()
+    local on, gone = {}, {}
+    for _, p in ipairs(DBL.onlinePlayers()) do on[p] = true end
+    for account, p in pairs(lastSeen) do
+        if not on[p] then table.insert(gone, account) end
+    end
+    for _, account in ipairs(gone) do lastSeen[account] = nil end
+end
+
+-- Pour les bancs : le personnage vu en dernier pour ce compte, ou nil.
+function Skill.seenBy(account)
+    return lastSeen[account]
+end
+
 -- La réserve de ce personnage (0.10.9) : { n, who } dans les données de la partie, ou nil.
 local function kept(account)
     local st = DBL.store()
@@ -201,7 +225,9 @@ end
 function Skill.forget(player)
     if DBL.mode() == "client" or not player then return 0 end
     local account = DBL.account(player)
-    if account == nil or lastSeen[account] == nil or lastSeen[account] == player then   -- 0.10.12 : lui seul
+    -- 0.10.12 : lui seul ; 0.10.13 : personne de vu sur ce compte (démarrage, chargement) : un joueur en ligne seulement
+    local seen = account and lastSeen[account]
+    if account ~= nil and (seen == player or (seen == nil and isOnline(player))) then
         Skill.followName(player, true)      -- 0.10.11 : renommé dans la seconde avant sa mort
     end
     local st, e = kept(account)

@@ -2348,6 +2348,19 @@ return function(opts)
         local P2 = H:connect("P2", { id = 48, user = "joueurP2", x = 70.5, y = 185.5, z = 0, trait = true, level = 2 })
         H:run(1.5)
         H:check(H.now - t0 < 5000, "scénario : le second appel doit partir moins de 5 s après le premier")
+        -- 0.10.13 (tour 9) : le serveur ne garde pas l'objet d'un joueur parti (lastSeen), seulement ceux en ligne
+        local SSk = S.env.DragonBloodline.Skill
+        H:check(SSk.seenBy("joueurP1") == nil, "le serveur garde l'objet de P1, parti (lastSeen)")
+        H:check(SSk.seenBy("joueurP2") ~= nil, "P2, en ligne, pas noté (lastSeen)")
+        -- serveur vide (personne en ligne : la boucle du serveur s'arrête là) : il n'y garde pas non plus les objets
+        local SD = S.env.DragonBloodline
+        local onl = SD.onlinePlayers
+        SD.onlinePlayers = function() return {} end
+        local okE, errE = pcall(H.run, H, 0.3)
+        SD.onlinePlayers = onl
+        H:check(okE, "serveur vide : " .. tostring(errE))
+        H:check(SSk.seenBy("joueurP2") == nil, "serveur vide : l'objet de P2 est gardé (lastSeen)")
+        H:run(1.5)
         local t1 = H.now
         H:press(P2, KEY.action)
         H:check(H:runUntil(function() return #callRes(P2, t1) > 0 end, 3), "P2 (même numéro que P1, parti) : son appel, "

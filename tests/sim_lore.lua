@@ -1077,18 +1077,33 @@ say("0.10.10 : personnage renommé par un administrateur : ni seconde lettre ni 
     W2.fire("OnCharacterDeath", dies("IsoAnimal", "Holstein Cow"))
     check(st.letters["solo|Ruth Varney"] == true and st.letters["solo|Holstein Cow"] == nil,
           "0.10.12 : mort d'un animal juste après le chargement : listes de la lettre déplacées")
+    -- 0.10.13 (tour 9) : un personnage non joueur d'un autre mod (IsoPlayer, pas un animal) meurt lui aussi avant que le
+    -- personnage ait été vu : il n'est pas en ligne, son nom n'est pas suivi
+    W2.fire("OnCharacterDeath", dies("IsoPlayer", "Early Stranger"))
+    check(st.letters["solo|Ruth Varney"] == true and st.letters["solo|Early Stranger"] == nil,
+          "0.10.13 : mort d'un personnage non joueur juste après le chargement : listes de la lettre déplacées")
     -- vu ensuite (minute de jeu) : la mort d'un personnage non joueur d'un autre mod (un IsoPlayer, pas un animal)
     W2.fire("EveryOneMinute")
     W2.fire("OnCharacterDeath", dies("IsoPlayer", "Wandering Stranger"))
     check(st.letters["solo|Ruth Varney"] == true and st.letters["solo|Wandering Stranger"] == nil,
           "0.10.12 : mort d'un personnage non joueur : listes de la lettre déplacées")
+    -- 0.10.13 (tour 9) : une vache que le joueur a renommée du nom de son personnage (setCustomName ; getFullName rend
+    -- alors ce nom, vu en jeu) meurt : le nom noté et la réserve d'XP du dragonnier ne partent pas avec elle
+    local g = W2.md.DragonBloodline
+    g.xpKept = g.xpKept or {}
+    g.xpKept.sp = { n = 16, who = "Ruth Varney" }
+    W2.fire("OnCharacterDeath", dies("IsoAnimal", "Ruth Varney"))
+    check(g.xpKept.sp and g.xpKept.sp.n == 16 and g.names and g.names.sp == "Ruth Varney", string.format(
+          "0.10.13 : mort d'une vache renommée comme le dragonnier : réserve %s, nom noté %s (16 et Ruth Varney attendus)",
+          tostring(g.xpKept.sp and g.xpKept.sp.n), tostring(g.names and g.names.sp)))
+    g.xpKept.sp = nil
     for _ = 1, 3 do W2.fire("EveryOneMinute") end
     local w = 0
     for _, it in ipairs(p2.inv.items) do if it.ft == "DragonBloodline.DBL_HollowWhistle" then w = w + 1 end end
     check(#p2:letters() == 0 and w == 0, string.format(
           "0.10.12 : après ces morts, marques effacées : %d lettre(s), %d sifflet(s) de plus (0 attendu)", #p2:letters(), w))
 end)()
-say("0.10.12 : mort d'un animal ou d'un personnage non joueur : listes de la lettre et du sifflet intactes")
+say("0.10.12-13 : mort d'un animal ou d'un personnage non joueur, même avant que le joueur soit vu : listes de la lettre et du sifflet intactes")
 
 -- 4e. nom du dragon dans la lettre
 local function show(world, item, player)

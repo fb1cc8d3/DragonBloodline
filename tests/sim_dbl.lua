@@ -1746,6 +1746,18 @@ DBL.Server.handle("mount", player, { i = wild.id })
 assert(wild.state == "landed" and wild.r == nil, "serveur : « mount » sur un sauvage refusé")
 press(Keyboard.KEY_LEFT)
 assert(DBL.Ride.isMounted() and DBL.Ride.dragonId == mine.id, "la touche d'action monte sur SON dragon, pas sur le sauvage")
+-- 0.10.13 : un personnage non joueur d'un autre mod (un IsoPlayer, numéro 0 lui aussi) n'est pas posé sur la selle
+do
+    local npc = newPlayer(false)
+    npc.x, npc.y, npc.z = 140.5, 140.5, 0
+    fire("OnPlayerUpdate", npc)
+    assert(npc.x == 140.5 and npc.y == 140.5 and npc.z == 0, string.format(
+        "0.10.13 : personnage non joueur posé sur la selle (%.1f, %.1f, %.1f)", npc.x, npc.y, npc.z))
+    -- sa mort (ou celle d'un animal, un IsoPlayer lui aussi) n'est pas celle du cavalier : le vol continue
+    fire("OnPlayerDeath", npc)
+    assert(DBL.Ride.isMounted() and DBL.Ride.dragonId == mine.id,
+        "0.10.13 : la mort d'un personnage non joueur fait descendre le cavalier (« rider died »)")
+end
 press(Keyboard.KEY_LEFT)
 assert(not DBL.Ride.isMounted(), "redescendu")
 DBL.removeDragon(wild)

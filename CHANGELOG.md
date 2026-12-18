@@ -2,6 +2,87 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.10.13 — 2026-12-18 « Pas un joueur »
+
+Le tour 9 de la chasse aux bugs : une relecture neuve des changements de la 0.10.12 (le personnage vu en dernier, la
+mort d'un animal, le joueur du siège), de la selle et du suivi des joueurs. Deux défauts dans la correction de la
+0.10.12, et un plus ancien. Rien ne change dans le monde ni dans une partie en cours.
+
+### Ce qui change pour les joueurs
+
+- **Personnage non joueur mort avant que le dragonnier soit vu** : la 0.10.12 ne prenait plus la mort d'un personnage
+  non joueur d'un autre mod pour celle du dragonnier une fois celui-ci vu par le serveur. Avant, si : sur un serveur,
+  pour un compte resté hors ligne depuis le démarrage, ou en solo dans la première seconde après le chargement. Le nom
+  noté passait à celui du personnage non joueur et la réserve d'XP de vol était perdue. Vu sur un serveur dédié avec la
+  0.10.12 : « character of alice renamed: Real Alice -> Guadalupe Brewer », 16 XP jetés. Seul un joueur en ligne est
+  maintenant suivi.
+- **Selle** : un personnage non joueur d'un autre mod (un survivant, un compagnon) près du dragonnier n'est plus emporté
+  sur la selle pendant le vol. Le jeu lance pour lui aussi la mise à jour du joueur, avec le numéro de joueur 0 ; le
+  mod le prenait pour le dragonnier de cette machine. Vu en solo avec la 0.10.12 : posé 49 fois sur la selle, emporté à
+  48,6 cases et jusqu'à 6,7 niveaux de haut.
+- **Serveur** : le serveur ne garde plus en mémoire le personnage d'un joueur parti.
+
+### Technique
+
+- `DBL_Skill.lua` :
+  - `Skill.forget` sans personnage vu sur ce compte : ne suit un renommage que pour un joueur en ligne (`isOnline`,
+    `DBL.onlinePlayers()`) ;
+  - `Skill.pruneSeen` retire de `lastSeen` les joueurs qui ne sont plus en ligne ;
+  - `Skill.seenBy`, pour les bancs.
+- `DBL_Server.lua` : `Server.payXp` (chaque seconde) et le pas du serveur sans joueur appellent `Skill.pruneSeen`. Un
+  serveur dédié vide est en pause (`PauseEmpty`, réglage par défaut) et ne lance aucun `OnTick` : l'objet part alors à
+  l'arrivée du joueur suivant (vu en jeu).
+- `DBL_Ride.lua` : `pin` et le gestionnaire d'`OnPlayerDeath` ne regardent que `getSpecificPlayer(0)`. Un `IsoPlayer`
+  créé en Lua a aussi le numéro 0 et reçoit `OnPlayerUpdate` (362 fois en 3 s, vu en solo). `OnPlayerDeath`, lui, n'est
+  pas parti en jeu pour un personnage non joueur ni pour une vache : ce second garde-fou est une précaution.
+- Bancs :
+  - `sim_dbl.lua` : personnage non joueur près du cavalier, ni déplacé ni pris pour lui à sa mort ;
+  - `sim_lore.lua` : mort d'un personnage non joueur avant que le joueur soit vu ; mort d'une vache renommée du nom du
+    dragonnier, avec nom noté et réserve gardés ;
+  - `sim_mp.lua`, scénario y : objet du joueur parti oublié, joueur en ligne noté, serveur vide.
+
+### Tests en jeu
+
+Jeu 42.23.0, banc de pz-modkit, avec les mods Knox et Deadhide. Films `chasse_62` à `chasse_68` dans
+`Films/DragonBloodline/`. Le personnage non joueur est un `IsoPlayer` créé en Lua (`IsoPlayer.new` avec
+`SurvivorFactory.CreateSurvivor()`), comme le font les mods de survivants.
+
+- ❌ Témoin, serveur dédié, 0.10.12 : personnage non joueur du compte alice, hors ligne depuis le démarrage, mort :
+  « character of alice renamed: Real Alice -> Guadalupe Brewer », 16 XP jetés.
+- ✅ Serveur dédié, 0.10.13 :
+  - même mort : nom noté et réserve gardés ;
+  - vraie mort d'alice : elle est encore en ligne au moment d'`OnCharacterDeath`, et son nom noté est effacé
+    (`chasse_62`) ;
+  - alice part et le serveur reste vide : le serveur est en pause et garde l'objet (`chasse_63`) ;
+  - bob entre : l'objet d'alice est oublié (`chasse_64`).
+  - Aucune erreur Lua.
+- ❌ Témoin, solo, 0.10.12 : personnage non joueur à 4 cases pendant un vol, emporté sur la selle (`chasse_66`).
+- ✅ Solo, 0.10.13 : même vol ; le personnage non joueur bouge au plus de 0,1 case, reste au sol, jamais sur la selle ;
+  le dragonnier vole à 4 niveaux (`chasse_65`). Aucune erreur Lua.
+- ✅ Partie hébergée, 0.10.13 (`chasse_67`) :
+  - morts de personnages non joueurs sous le compte carol (jamais venue) et sous celui d'alice (en ligne) : nom noté et
+    réserve gardés ;
+  - alice part, l'hôte reste : son objet est oublié, son nom noté gardé pour son retour.
+  - Aucune erreur Lua.
+- Vu aussi :
+  - Une vache renommée (`setCustomName`, comme « Renommer » du menu des animaux) rend ce nom par `getFullName` (solo,
+    0.10.12). C'est pourquoi le filtre des animaux de la 0.10.12 reste.
+  - Juste après sa création, `getFullName` d'une bête sans nom lève une erreur (données pas encore là) ; le mod lit les
+    noms sous `pcall`.
+  - Un personnage non joueur et une vache tués sous un dragonnier en vol, sur la 0.10.12 : aucun `OnPlayerDeath`, le vol
+    continue (`chasse_68`).
+- Écarté après examen : les autres recherches d'un joueur par son seul numéro en ligne (effet négligeable).
+
+**Hors jeu** ✅ : `tests/sim_dbl.lua` (42.23 et 42.22), `tests/sim_lore.lua`, `tests/sim_mp.lua` (avec les vraies
+données en 42.23 et 42.22, sans, et son autotest) ; mutations : 416 sur 416 attrapées (`tests/mutations_04.py`, dont 5
+pour la 0.10.13). Deux mutations de la 0.10.12, recouvertes par le nouveau garde-fou, sont maintenant visées par un
+autre banc :
+- le filtre des animaux, par la vache renommée du nom du dragonnier (`sim_lore.lua`) ;
+- la note du personnage vu, par `Skill.seenBy` (`sim_mp.lua`, scénario y).
+
+Témoins : les nouveaux cas échouent sur le code de la 0.10.12 (`sim_dbl.lua` : personnage non joueur posé sur la selle ;
+`sim_lore.lua` : 2 vérifications ; `sim_mp.lua` : `Skill.seenBy` absent).
+
 ## 0.10.12 — 2026-12-18 « Pas une vache »
 
 Le tour 8 de la chasse aux bugs : une relecture neuve des changements de la 0.10.11, de l'API, des films, du dragon, de

@@ -5,6 +5,20 @@ Le détail de chaque version (ce qui a changé, ce qui a été vu, ✅ / ❌ / �
 [essais_0.7.md](essais_0.7.md) (le nouveau dragon) et [essais_0.6.md](essais_0.6.md). Ce document résume l'état des essais et reprend la partie « Tests en jeu » de
 l'ancien README.
 
+## État de la version 0.10.13
+
+- **0.10.13 en jeu** (2026-12-18, 42.23.0, banc de pz-modkit ; films `Films/DragonBloodline/chasse_62` à `chasse_68`) :
+  témoins sur la 0.10.12 ❌ (dédié : la mort d'un personnage non joueur d'un autre mod, sous le compte d'une joueuse
+  hors ligne depuis le démarrage, remplace son nom noté et jette sa réserve d'XP ; solo : un personnage non joueur près
+  du dragonnier est emporté sur la selle pendant le vol). Sur la 0.10.13 :
+  - nom noté et réserve gardés à la mort d'un personnage non joueur ✅ en dédié et en partie hébergée ;
+  - vraie mort d'une joueuse : nom noté effacé ✅ en dédié ;
+  - le personnage non joueur reste au sol pendant le vol ✅ en solo ;
+  - le personnage d'un joueur parti est oublié par le serveur ✅ en dédié (à l'arrivée du joueur suivant : un serveur
+    vide est en pause) et en partie hébergée (tout de suite).
+- **Pas vu** ⏳ : la mort d'un personnage non joueur sous le compte d'un dragonnier en solo, dans la première seconde
+  après le chargement (hors jeu seulement, `sim_lore.lua`).
+
 ## État de la version 0.10.12
 
 - **0.10.12 en jeu** (2026-12-18, 42.23.0, banc de pz-modkit ; films `Films/DragonBloodline/chasse_57` à `chasse_61`) :

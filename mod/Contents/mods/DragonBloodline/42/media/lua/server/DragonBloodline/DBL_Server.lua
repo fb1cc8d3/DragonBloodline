@@ -1672,6 +1672,7 @@ function Server.payXp()
             end
         end
     end
+    Skill.pruneSeen()                        -- 0.10.13 : pas l'objet d'un joueur parti
 end
 
 -- Tous les dragons de dragonnier, à chaque tic : charges qui reviennent, endurance (vol monté, repos posé ou au
@@ -1928,7 +1929,10 @@ local function step(dt, realDt)
         Server.startCleanup()
     end
     local players = DBL.onlinePlayers()
-    if #players == 0 then return end
+    if #players == 0 then
+        Skill.pruneSeen()                              -- 0.10.13 : serveur vide, rien à garder des joueurs partis
+        return
+    end
     local now = DBL.hours()
     if math.floor(now * 60) ~= lastCheck then          -- une fois par minute de jeu
         lastCheck = math.floor(now * 60)

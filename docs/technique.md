@@ -61,7 +61,10 @@ Vérifications faites dans le code du jeu 42.22.2 (classes et fichiers dans [sou
   `Skill.forget` suivent le nom avant de comparer (une XP ou une mort dans la seconde qui suit un renommage), et un
   nouveau personnage vide la réserve de son compte (celle d'un personnage d'avant, même du même nom). 0.10.12 : la mort
   d'un animal (`IsoAnimal` hérite d'`IsoPlayer`, lance `OnCharacterDeath` et a « Bob » pour compte) est écartée, et
-  `Skill.forget` ne suit un renommage que pour le personnage vu en dernier sur ce compte (`lastSeen`). Par compte sans nom jusqu'à la 0.10.7 : un
+  `Skill.forget` ne suit un renommage que pour le personnage vu en dernier sur ce compte (`lastSeen`). 0.10.13 : sans
+  personnage vu sur ce compte (démarrage, chargement), seulement pour un joueur en ligne (la mort d'un personnage non
+  joueur d'un autre mod, un `IsoPlayer` lui aussi, n'est pas un renommage), et `lastSeen` oublie chaque seconde les
+  joueurs partis (`Skill.pruneSeen`). Par compte sans nom jusqu'à la 0.10.7 : un
   dragonnier mort en plein vol la laissait au personnage suivant. Dans les données du personnage en 0.10.8
   (`DBL_xpKept`, plus lu) : le jeu du joueur renvoie toute sa copie de ces données au serveur à chaque changement de
   vêtement (`ISHotbar:savePosition` → `transmitModData`) ou recette mise en favori (`ISWidgetTitleHeader`), et une
@@ -464,7 +467,9 @@ sa langue).
   (`ISFastTeleportMove`) remet la hauteur dans `OnTick`. `OnTick` passe après la mise à jour des personnages
   (où le jeu calcule la chute) et avant le dessin : le mod y replace le cavalier sur la selle de l'image
   affichée, et remet à zéro le temps et la vitesse de chute (sinon il se blesserait à l'atterrissage). Il
-  le fait aussi juste avant la mise à jour (`OnPlayerUpdate`). Les déplacements du joueur sont ignorés
+  le fait aussi juste avant la mise à jour (`OnPlayerUpdate`), pour le joueur de cette machine seulement
+  (`getSpecificPlayer(0)`, 0.10.13 : un personnage non joueur d'un autre mod, un `IsoPlayer` créé en Lua, reçoit
+  aussi `OnPlayerUpdate` avec le numéro 0, et la 0.10.12 l'emportait sur la selle). Les déplacements du joueur sont ignorés
   et bloqués (`setIgnoreMovement`, `setBlockMovement`) : ce sont ses touches que lit le mod (`isKeyDown`).
 - **Collisions (0.6)** : le mod demande le passage à travers les murs (`setNoClip(true, true)` jusqu'en 42.22 ;
   `setNoClip(true)` depuis la 42.23, qui n'a plus la forme forcée, 0.10.5), mais le jeu n'en

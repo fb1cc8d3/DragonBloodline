@@ -1271,7 +1271,8 @@ end
 
 -- Avant la mise à jour du personnage : on le remet sur la selle (la chute calculée par le jeu part de là).
 local function pin(player)
-    if player:getPlayerNum() ~= 0 then return end
+    -- 0.10.13 : le joueur de cette machine seulement (un personnage non joueur d'un autre mod a aussi le numéro 0)
+    if player ~= getSpecificPlayer(0) then return end
     if Ride.dragonId then
         local d = Ride.getDragon()
         if d then
@@ -1422,7 +1423,7 @@ Events.OnPreUIDraw.Add(function()
     if not ok then DBL.logError("labelerr", "ride label error: " .. tostring(err)) end
 end)
 Events.OnPlayerDeath.Add(function(player)
-    if player:getPlayerNum() ~= 0 then return end
+    if player ~= getSpecificPlayer(0) then return end   -- 0.10.13 : comme pin
     if Ride.dragonId then
         Ride.abort(nil, "rider died")
         player:clearVariable("DBL_Riding")
