@@ -370,7 +370,7 @@ M090 = [
  ("0.9 sifflet : sauvage attiré en multijoueur par défaut", CR, ('    if v == Crafts.LURE_SOLO then return DBL.mode() == "sp" end', "    if v == Crafts.LURE_SOLO then return true end"), MP, "v"),
  ("0.9 sifflet : plusieurs sauvages par jour", SV, ('    if not why and st.lures[key] and nowH - st.lures[key] < Crafts.LURE_EVERY_H then why = "already today" end\n', ""), SOLO, None),
  ("0.9 sifflet : n'importe quel objet siffle", SV, ("    if not item or Crafts.fullType(item) ~= Crafts.WHISTLE then", "    if not item then"), SOLO, None),
- ("0.9 sifflet : sifflet pas donné au Dragonnier", LS, ("    if not Lore.whistleGiven(player) then Lore.giveWhistle(player, false) end\n", ""), LORE, None),
+ ("0.9 sifflet : sifflet pas donné au Dragonnier", LS, ("    if not player:getModData().DBL_whistle then Lore.giveWhistle(player, false) end\n", ""), LORE, None),
  ("0.9 saut : sans parachute sur le dos", CR, ('    if not Crafts.wearsParachute(player) then return false, "IGUI_DBL_LandFirst" end\n', ""), SOLO, None),
  ("0.9 saut : sans Knox Parachute", CR, ("    if not Crafts.jumpOn() or not Crafts.modActive(Crafts.KP_MOD) then", "    if not Crafts.jumpOn() then"), SOLO, None),
  ("0.9 saut : serveur, hauteur ignorée", SV, ('    if ok and h < Crafts.JUMP_MIN_H - 0.5 then ok, why = false, "IGUI_DBL_TooLowToJump" end\n', ""), SOLO, None),
@@ -386,7 +386,7 @@ M090 = [
  ("0.9 cueillette : la Pie aussi", FO, ('Forage.ROBES = { "R", "N", "G" }', 'Forage.ROBES = { "R", "N", "G", "P" }'), SOLO, None),
  ("0.9 cueillette sans dragon sauvage", FO, ('    return DBL.Crafts.moltOn() and (tonumber(DBL.sandbox("WildDragons", 1)) or 1) > 0', "    return DBL.Crafts.moltOn()"), SOLO, None),
  ("0.9 onguent : UseDelta 0.33 (le joueur voit un usage de moins)", CT, ("        UseDelta = 0.33333334,", "        UseDelta = 0.33,"), LORE, None),
- ("0.9 DBL.VERSION pas changé avec mod.info", CO, ('DBL.VERSION = "0.10.5"', 'DBL.VERSION = "0.10.4"'), LORE, None),
+ ("0.9 DBL.VERSION pas changé avec mod.info", CO, ('DBL.VERSION = "0.10.6"', 'DBL.VERSION = "0.10.5"'), LORE, None),
 ]
 M += M090
 # ---------------------------------------------------------------- 0.10.0 « La radio du Creux »
@@ -459,8 +459,8 @@ M0100 = [
  ("0.10.5 délais anti-répétition gardés par numéro seul (un nouveau venu hérite)", SV,
   ("    if not p or p.name ~= name then\n", "    if not p then\n"), MP, "y"),
  ("0.10.5 piqué : victime reconnue au numéro seul (un nouveau venu la remplace)", SIM,
-  ("if DBL.netId(p) == want and (wantName == nil or DBL.userName(p) == wantName) then return p end",
-   "if DBL.netId(p) == want then return p end"), MP, "y"),
+  ("DBL.netId(p) == want) and (wantName == nil or DBL.userName(p) == wantName) then\n",
+   "DBL.netId(p) == want) then\n"), MP, "y"),
  ("0.10.5 saut : réponse tardive prise pour une selle reprise (réseau lent)", R,
   ("        elseif pendingIs(\"jump\") or lateIs(\"jump\") then\n", "        elseif pendingIs(\"jump\") then\n"), MP, "v"),
  ("0.10.5 demande oubliée sans trace (réponse tardive ignorée)", R,
@@ -475,6 +475,22 @@ M0100 = [
   ("    return props ~= nil and props:has(\"streetlight\")\n", "    return false\n"), SOLO, None),
  ("0.10.5 tout objet fin ignoré, toits compris", CO,
   ("                    if not thinOverhead(objs:get(i)) then return z end\n", "                    if false then return z end\n"), SOLO, None),
+ # 0.10.6 : relecture du 2026-12-18 (redémarrage pendant un piqué, appelant par son compte, sifflet d'un personnage
+ # recréé, ligne de l'AEBS avec deux sauvages)
+ ("0.10.6 redémarrage : piqué sans victime pas arrêté", SV, ('        if d.state == "dive" then\n            -- (0.10.6)', '        if false then\n            -- (0.10.6)'), MPR, "y"),
+ ("0.10.6 piqué sans victime connue : vise le plus proche", SIM, ('    if d.state == "dive" then\n        -- la victime', '    if d.state == "dive" and want ~= nil then\n        -- la victime'), MPR, "y"),
+ ("0.10.6 redémarrage : compte de l'appelant effacé", SV, ("        d.tgt, d.tgtn = nil, nil   -- (0.10.5) la victime d'un piqué\n",
+   "        d.tgt, d.tgtn, d.callern = nil, nil, nil\n"), MPR, "y"),
+ ("0.10.6 appelant reconnu au numéro seul", SIM, ("if (want == nil or DBL.netId(p) == want) and", "if DBL.netId(p) == want and"), MPR, "y"),
+ ("0.10.6 sifflet refusé au personnage recréé sous le même nom", LS, ("    if not player:getModData().DBL_whistle then Lore.giveWhistle(player, false) end\n",
+   "    if not Lore.whistleGiven(player) then Lore.giveWhistle(player, false) end\n"), LORE, None),
+ ("0.10.6 AEBS : « déjà dit » par sauvage pas lu", RSV, ("        or (k ~= nil and st.radioTold ~= nil and st.radioTold[k] == true)\n", ""), SOLO, None),
+ ("0.10.6 AEBS : passage pas dit remplacé par un passage déjà dit", RSV, ("    if told and seen ~= nil and seen.id ~= d.id and seen.told ~= true then return end\n", ""), SOLO, None),
+ ("0.10.6 AEBS : départ au loin ne vide pas « déjà dit »", RSV, ("            if k and st.radioTold then st.radioTold[k] = nil end\n", ""), SOLO, None),
+ ("0.10.6 AEBS : passage dit pas noté pour le sauvage", RSV, ("    markTold(seen.id)\n", ""), SOLO, None),
+ ("0.10.6 AEBS : sauvages retirés jamais oubliés", RSV, ("    for _, key in ipairs(gone) do st.radioTold[key] = nil end\n", ""), SOLO, None),
+ ("0.10.6 tombeau d'un dragon mort en vol noté à l'étage du toit quitté", SV, ("    elseif not Sim.isGrounded(d, 0.05) then\n", "    elseif false then\n"), SOLO, None),
+ ("0.10.6 cible pile derrière : le dragon ne fait jamais demi-tour", SIM, ("    if d.hx * nx + d.hy * ny < -0.95 then nx, ny = -d.hy, d.hx end\n", ""), SOLO, None),
 ]
 M += M0100
 os.makedirs(OUT, exist_ok=True)

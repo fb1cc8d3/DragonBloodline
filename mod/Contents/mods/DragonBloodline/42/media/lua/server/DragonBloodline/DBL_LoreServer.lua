@@ -106,7 +106,10 @@ function Lore.onNewGame(player, square)
     if player:getModData().DBL_letter then return end            -- événement reçu deux fois : rien de plus
     if not Lore.isRiderAtCreation(player) then return end
     Lore.giveLetter(player, false)
-    if not Lore.whistleGiven(player) then Lore.giveWhistle(player, false) end
+    -- 0.10.6 : un personnage qui vient d'être créé n'a jamais reçu le sifflet. Lore.whistleGiven lit aussi la liste de
+    -- la partie, par compte et nom complet : un nouveau personnage qui reprend le nom d'un mort (même compte) recevait
+    -- la lettre mais pas le sifflet (relecture du 2026-12-18). La liste ne sert qu'aux personnages d'avant la 0.9.0.
+    if not player:getModData().DBL_whistle then Lore.giveWhistle(player, false) end
 end
 
 -- Personnages d'avant la 0.4 (lettre) ou la 0.9.0 (sifflet) : une fois par minute de jeu, les dragonniers en ligne qui

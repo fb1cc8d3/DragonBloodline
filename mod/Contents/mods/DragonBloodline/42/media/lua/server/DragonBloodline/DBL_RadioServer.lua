@@ -87,16 +87,43 @@ end
 -- 0.10.1 : un passage n'est dit qu'une fois. Avant, chaque changement d'état en vol (atterrissage, décollage après son
 -- repos…) remettait « déjà dit » à faux, et le bulletin suivant redisait la ligne (relecture du 2026-12-06). Le même
 -- sauvage (même numéro) garde « déjà dit » jusqu'à ce qu'il reparte au loin (« away ») : le passage suivant sera dit.
+-- 0.10.6 : « déjà dit » est gardé pour chaque sauvage (st.radioTold, par clé « d<numéro> », vidé à son départ au
+-- loin). Avant, seul le dernier passage était gardé : avec deux sauvages en vol, A dit, puis un changement d'état de B,
+-- puis un de A, et le bulletin suivant redisait A (relecture du 2026-12-18). Le passage pas encore dit d'un autre
+-- sauvage n'est pas remplacé par celui d'un sauvage déjà dit : il reste à dire.
+local function toldKey(d)
+    return d.id ~= nil and ("d" .. tostring(d.id)) or nil
+end
+
 function RS.onChanged(d)
     if not d or not d.wild then return end
     local st = DBL.store()
     local seen = st.radioSeen
+    local k = toldKey(d)
     if not Radio.WILD_FLIGHT[d.state] then
-        if d.state == "away" and seen and seen.id ~= nil and seen.id == d.id then seen.ended = true end
+        if d.state == "away" then
+            if seen and seen.id ~= nil and seen.id == d.id then seen.ended = true end
+            if k and st.radioTold then st.radioTold[k] = nil end
+        end
         return
     end
-    local told = seen ~= nil and seen.id ~= nil and seen.id == d.id and not seen.ended and seen.told == true
+    local told = (seen ~= nil and seen.id ~= nil and seen.id == d.id and not seen.ended and seen.told == true)
+        or (k ~= nil and st.radioTold ~= nil and st.radioTold[k] == true)
+    if told and seen ~= nil and seen.id ~= d.id and seen.told ~= true then return end
     st.radioSeen = { id = d.id, x = d.x, y = d.y, h = DBL.hours(), told = told }
+end
+
+-- Ce sauvage a été dit : noté pour lui (et les sauvages qui n'existent plus sont oubliés).
+local function markTold(id)
+    if id == nil then return end
+    local st = DBL.store()
+    st.radioTold = st.radioTold or {}
+    local gone = {}
+    for key in pairs(st.radioTold) do
+        if st.dragons == nil or st.dragons[key] == nil then gone[#gone + 1] = key end
+    end
+    for _, key in ipairs(gone) do st.radioTold[key] = nil end
+    st.radioTold["d" .. tostring(id)] = true
 end
 
 -- La ligne du bulletin de l'AEBS, s'il y a un passage récent pas encore dit. Rend vrai si elle a été ajoutée.
@@ -114,6 +141,7 @@ function RS.aebsLine(bc)
     end
     bc:AddRadioLine(RadioLine.new(Radio.text(key, zoneKey), c[1], c[2], c[3]))
     seen.told = true
+    markTold(seen.id)
     log(string.format("AEBS line (%s, %s) for a wild dragon seen at %.0f,%.0f", key, zoneKey, seen.x, seen.y))
     return true
 end

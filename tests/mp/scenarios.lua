@@ -2357,9 +2357,36 @@ return function(opts)
         Sim.listener = lis
         H:check(okF, "Sim.focus : " .. tostring(focus))
         H:check(dv.state ~= "dive", "piqué : la victime (P1) partie, le dragon continue sur P2, qui a repris son numéro")
+        -- 0.10.6 (relecture du 2026-12-18) : au redémarrage du serveur, Server.startCleanup efface la victime d'un piqué ;
+        -- sans victime, Sim.focus visait le joueur le plus proche. Le piqué s'arrête, et un dragon appelé garde le compte
+        -- de son appelant : il va vers lui quand il revient (nouveau numéro), pas vers le joueur le plus proche.
+        local P1b = H:connect("P1b", { id = 50, user = "joueurP1", x = 70.5, y = 175.5, z = 0, trait = true, level = 2 })
+        H:run(0.5)
+        local dn = U.deepcopy(d1)
+        dn.state, dn.tgt, dn.tgtn = "dive", nil, nil
+        dn.x, dn.y = sp(P2):getX(), sp(P2):getY()
+        Sim.listener = {}
+        local okN, fN = pcall(Sim.focus, dn, { sp(P2), sp(P1b) })
+        local dc = U.deepcopy(d1)
+        dc.state, dc.caller, dc.callern = "called", nil, "joueurP1"
+        dc.x, dc.y = sp(P2):getX(), sp(P2):getY()
+        local okC, fC = pcall(Sim.focus, dc, { sp(P2), sp(P1b) })
+        Sim.listener = lis
+        H:check(okN and dn.state ~= "dive", "piqué sans victime connue (redémarrage) : le dragon continue sur le plus proche")
+        H:check(okC and fC == sp(P1b), "dragon appelé, appelant revenu sous un autre numéro : il va vers le plus proche ("
+            .. tostring(okC and fC and fC:getUsername()) .. ")")
+        local d2 = ownDragon("joueurP2")
+        d1.state = "dive"
+        d1.tgt, d1.tgtn = 48, "joueurP1"
+        S.env.DragonBloodline.Server.startCleanup()          -- (redémarrage du serveur)
+        H:check(d1.state == "climb" and d1.tgt == nil, "redémarrage pendant un piqué : état " .. tostring(d1.state))
+        H:check(d2 ~= nil and d2.caller == nil and d2.callern == "joueurP2",
+            "redémarrage : le compte de l'appelant du dragon de P2 effacé (" .. tostring(d2 and d2.callern) .. ")")
+        H:disconnect(P1b)
         H:disconnect(P2)
         return string.format("appel de P2 répondu %.1f s après celui de P1 (même numéro) ; un piqué sur P1 parti ne "
-            .. "vise pas P2 (état : %s)", (t1 - t0) / 1000, tostring(dv.state))
+            .. "vise pas P2 (état : %s) ; redémarrage : piqué arrêté, appelant retrouvé par son compte", (t1 - t0) / 1000,
+            tostring(dv.state))
     end }
 
     SC[#SC + 1] = { id = "z", v04 = true, title = "0.10.5 — jeu figé en plein vol puis retour : « en selle » gardé par le serveur, ses autres clés aussi", fn = function()

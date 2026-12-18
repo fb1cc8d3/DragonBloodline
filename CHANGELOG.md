@@ -2,6 +2,115 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.10.6 — 2026-12-18 « Après le redémarrage »
+
+Le second tour de la chasse aux bugs : les soins, la griffe, les recettes, les onguents et le coke ont été essayés en
+jeu sur un serveur dédié (42.23.0), sans défaut. Une relecture du code hors vol a trouvé trois défauts, confirmés dans
+le code puis vérifiés sur le vrai serveur. Le premier venait de la 0.10.5. Un quatrième, dans le vol, est apparu en
+solo pendant la vérification. Une seconde relecture, du nid, de la cueillette, du registre, de la VHS, du saut, du
+passager et de la sauvegarde, en a trouvé un cinquième, rare : le tombeau d'un dragon mort en vol. Rien ne change dans
+le monde ni dans une partie en cours.
+
+### Ce qui change pour les joueurs
+
+- **Multijoueur, redémarrage du serveur** : un dragon sauvage qui fondait sur un joueur au moment de l'arrêt ne
+  reprend plus son piqué sur le joueur le plus proche, qui n'avait eu ni l'alerte ni le tirage de la chance
+  d'attaque ; il remonte. Un dragon appelé retrouve celui qui l'a appelé quand il revient, au lieu de se poser près du
+  joueur le plus proche.
+- **Personnage recréé sous le même nom** : un nouveau Dragonnier qui reprend le nom d'un mort (même compte, ou en
+  solo) reçoit de nouveau le Sifflet du Creux avec la lettre.
+- **Radio, plusieurs sauvages** (option « nombre de dragons » à 2 ou plus) : le bulletin d'urgence ne redit plus le
+  passage d'un sauvage déjà annoncé quand un autre sauvage vole en même temps, et le passage pas encore annoncé de
+  l'un n'est plus perdu.
+- **Vol, cible derrière le dragon** : un dragon dont la cible est derrière lui fait demi-tour franchement. Pile
+  derrière, il filait tout droit : un piqué allait se perdre 15 s plus loin. Presque derrière, il tournait au ralenti :
+  un dragon appelé alors qu'il s'éloigne mettait près de 6 s à revenir, contre 3 s maintenant.
+- **Tertre** (option « Le dragon peut mourir ») : un dragon qui meurt en vol peu après avoir quitté un toit a son
+  tombeau au sol sous lui. Il était noté à l'étage de ce toit, en l'air, où aucun cairn ne pouvait le trouver.
+
+### Technique
+
+- `DBL_Server.lua` (`Server.startCleanup`) : un dragon en `dive` passe en `climb` ; le compte de l'appelant
+  (`callern`) n'est plus effacé, seul son numéro l'est. La 0.10.5 effaçait la victime d'un piqué (`tgt`, `tgtn`) sans
+  arrêter le piqué : `Sim.focus` rendait alors le joueur le plus proche.
+- `DBL_Sim.lua` (`Sim.focus`) : la victime ou l'appelant reconnus au compte seul quand le numéro n'est plus connu ; un
+  piqué sans victime connue renonce, comme un piqué dont la victime est partie.
+- `DBL_LoreServer.lua` (`Lore.onNewGame`) : le sifflet est donné d'après les données du personnage seules ; la liste
+  de la partie (compte et nom complet) ne sert plus qu'aux personnages d'avant la 0.9.0.
+- `DBL_RadioServer.lua` : « déjà dit » gardé pour chaque sauvage (`radioTold`, clé `d<numéro>`, vidé à son départ au
+  loin, sauvages retirés oubliés) ; le passage pas encore dit d'un sauvage n'est pas remplacé par celui d'un sauvage
+  déjà dit.
+- `DBL_Sim.lua` (`Sim.steer`) : le cap suivait la cible en mélangeant l'ancien cap et la direction de la cible, puis
+  en le remettant à la longueur 1. Deux directions opposées ne donnent alors aucun virage, et presque opposées un
+  virage très lent. Quand la cible est à moins de 18° de l'arrière, le dragon vise d'abord sa gauche.
+- `DBL_Server.lua` (`Server.noteGrave`) : en vol, l'étage du tombeau est le sol sous le dragon (`DBL.floorZ`) ;
+  `d.ground` garde l'étage du dernier endroit où il s'est posé.
+- Bancs : scénario y (redémarrage pendant un piqué, appelant revenu sous un autre numéro), `sim_lore.lua`
+  (personnage recréé sous le même nom), `sim_dbl.lua` (deux sauvages et la ligne de l'AEBS, partie sauvegardée par
+  la 0.10.5 ; demi-tour, cible pile et presque pile derrière ; tombeau d'un dragon mort en vol).
+
+### Tests en jeu
+
+Jeu 42.23.0, banc de pz-modkit, serveur dédié à deux joueurs (rider, dragonnier, et alice), puis solo et partie
+hébergée, avec les mods Knox et Deadhide. Films `chasse_10` à `chasse_22` dans `Films/DragonBloodline/`.
+
+- ✅ Soins (0.10.5 et 0.10.6, rien n'y a changé) :
+  - caresse : lien +2, humeur −10 ;
+  - repas : steak cru et cuisse de poulet cuite mangés, avec lien, faim et humeur mis à jour sur le serveur et chez
+    le cavalier ; steak pourri refusé et gardé ;
+  - nom changé ;
+  - alice ne peut ni caresser, ni nourrir, ni renommer le dragon de rider ;
+  - griffe au lien 85 sur un zombie collé à rider à pied.
+- ✅ Recettes : le cataplasme, l'onguent (la jarre d'argile détruite, le mortier gardé) et la fumée de camomille (le
+  bol gardé), avec le même inventaire sur le serveur et chez le joueur.
+- ✅ Soins avec les onguents : le cataplasme rend +0,25 de santé, un onguent 11 s plus tard est refusé (« trop tôt »),
+  la fumée calme le dragon de 20, le coke transforme 8 charbons en 4 cokes.
+- ✅ Redémarrage pendant un piqué :
+  - le sauvage #2 piquait sur alice, il est sauvegardé en `dive` ;
+  - au redémarrage : « dive -> climb », puis il passe et repart au loin, aucun coup ;
+  - les numéros en ligne avaient changé (alice 0, rider 4).
+- ✅ Création rejouée sur le serveur pour rider, dont la clé « compte|nom » était dans la liste des sifflets : lettre
+  et sifflet donnés.
+- ✅ Deux sauvages, avec la vraie `RS.aebsLine` sur des bulletins d'essai :
+  - A est dit, puis B est dit ;
+  - A n'est pas redit après des changements d'état mêlés ;
+  - B est dit de nouveau après son départ au loin.
+- ✅ Solo :
+  - piqué d'un sauvage sur le joueur sans le trait Dragonnier : il frappe (griffe aux jambes) ; avec le trait,
+    « cible à l'abri », comme voulu ;
+  - personnage recréé sous le même nom : lettre et sifflet donnés de nouveau ;
+  - deux sauvages et la ligne de l'AEBS : mêmes résultats qu'en dédié ;
+  - demi-tour : avec l'ancien vol, un sauvage placé 8 cases devant le joueur, cap opposé, partait vers l'est sans
+    frapper (de 6440 à 6605) ; avec le nouveau, il fait demi-tour et frappe (griffe au bras) ;
+  - saut en parachute de Knox Parachute, sans le mode dieu : saut à 3,8 étages, voile ouverte, posé sans blessure.
+    Le passager demande un second joueur : rien à essayer en solo ;
+  - tombeau : un dragon appelé, en vol à z 5,3 au-dessus du sol (étage 0), avec l'étage 2 d'un toit gardé, meurt
+    (vraie fonction de la mort, option levée le temps de l'essai) : tombeau noté à l'étage 0, sous lui.
+- ✅ Partie hébergée (admin héberge, alice invitée) :
+  - demi-tour : un sauvage placé 8 cases devant alice, cap opposé, fait demi-tour et la frappe (feu au cou et à la
+    tête) ;
+  - personnage d'alice recréé sous le même nom : lettre et sifflet donnés de nouveau ;
+  - deux sauvages et la ligne de l'AEBS : mêmes résultats qu'en dédié ;
+  - passager (pas refait depuis la 0.10.4) : alice, dragonnière au niveau 4, appelle son dragon, monte, l'hôte monte
+    derrière elle ; vol de 10 s, l'hôte reste sur le dos du dragon, sans dégâts ; les deux descendent ;
+  - saut en parachute de Knox Parachute (pas refait depuis la 0.10.4) : alice, sans le mode dieu, saute en vol à 5,8
+    étages ; la voile s'ouvre, elle se pose sans blessure, et le dragon rentre au nid ;
+  - aucune erreur Lua chez l'hôte ni chez alice.
+- Écarté après examen :
+  - un dragon qui porte un passager et se pose, rappelé à 60 cases ou plus par son propriétaire (le cavalier est déjà
+    parti, mort ou en train de sauter : inatteignable) ;
+  - un cavalier seul dont le jeu plante pendant qu'aucun autre joueur n'est connecté reste en selle sur le serveur
+    jusqu'à son retour (rattrapé à son retour, par son compte, ou 8 s sans message de vol) ;
+  - les menus grisés d'après des valeurs arrondies (santé, faim) ;
+  - l'absence de réponse à une demande de soin arrivée moins de 2,5 s après la précédente (l'action dure 3 s) ;
+  - le dragon posé qui repart après ses 2 heures d'attente, même quand on s'occupe de lui (voulu).
+
+**Hors jeu** ✅ : `tests/sim_dbl.lua` (42.23 et 42.22), `tests/sim_lore.lua`, `tests/sim_mp.lua` (avec les vraies
+données en 42.23 et 42.22, sans, et son autotest) ; mutations : 382 sur 382 attrapées (`tests/mutations_04.py`, dont
+12 pour la 0.10.6 ; trois anciennes remises à jour : deux visaient du code changé, et celle de la 0.10.1 sur un
+passage redit n'était plus attrapée, « déjà dit » par sauvage couvrant son cas ; elle l'est de nouveau grâce au cas
+d'une partie sauvegardée par la 0.10.5, ajouté au banc).
+
 ## 0.10.5 — 2026-12-18 « Le jeu a changé »
 
 Une chasse aux bugs sur le banc de pz-modkit, avec le jeu 42.23.0 (serveur dédié à deux joueurs, partie hébergée,

@@ -1318,8 +1318,19 @@ local okMP, errMP = xpcall(function()
     A.env.ISReadABook.displayPrintMedia({ item = la, character = A.localPlayer })
     check(shown and shown.text == "Print_Text_DBL_MamawLetter_info" and shown.data == "Print_Media_DBL_MamawLetter_info",
           "A : (le banc multijoueur rend les clés telles quelles) clés du texte et de la mise en page demandées")
+    -- (0.10.6) C meurt et recrée un Dragonnier du même nom, sur le même compte : lettre ET sifflet (avant, la liste de
+    -- la partie, par compte et nom complet, lui refusait le sifflet)
+    H:disconnect(C)
+    local C2 = H:connect("C2", { id = 13, user = "joueurC", name = "Earl Pruitt", x = 100.5, y = 108.5,
+                                 profession = "dragonbloodline:dragonrider_job", trait = true })
+    local sC2 = S.players[13]
+    S:fire("OnNewGame", sC2, nil)
+    check(letters(sC2) == 1, "C recréé sous le même nom : 1 lettre, " .. letters(sC2))
+    check(whistles(sC2) == 1, "0.10.6 : C recréé sous le même nom : pas de sifflet (" .. whistles(sC2) .. ")")
+    H:disconnect(C2)
     H:health()
-    say("serveur : lettre de C à la création, de A une minute après sa connexion, envoyée à A seul ; B rien ; aucun doublon")
+    say("serveur : lettre de C à la création, de A une minute après sa connexion, envoyée à A seul ; B rien ; aucun doublon ; "
+        .. "personnage recréé sous le même nom : lettre et sifflet")
 end, function(e) if Harness.isFailure(e) then return e.msg end return debug.traceback(tostring(e), 2) end)
 check(okMP, "banc multijoueur : " .. tostring(errMP))
 

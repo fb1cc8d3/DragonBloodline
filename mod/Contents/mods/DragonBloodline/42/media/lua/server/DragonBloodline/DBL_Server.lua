@@ -449,7 +449,15 @@ function Server.startCleanup()
     local n = 0
     for _, d in ipairs(DBL.dragons()) do
         d.caller = nil          -- (0.6) numéro en ligne d'avant le redémarrage : un dragon appelé irait vers celui qui l'a reçu
-        d.callern, d.tgt, d.tgtn = nil, nil, nil   -- (0.10.5) de même pour la victime d'un piqué
+        -- (0.10.6) le compte de l'appelant (callern) reste : il ne change pas, et le dragon appelé va se poser près de
+        -- lui quand il revient (Sim.focus), et non près du joueur le plus proche
+        d.tgt, d.tgtn = nil, nil   -- (0.10.5) la victime d'un piqué
+        if d.state == "dive" then
+            -- (0.10.6) un piqué coupé par l'arrêt du serveur ne reprend pas : sans victime, Sim.focus aurait visé le
+            -- joueur le plus proche, sans tirage de la chance d'attaque ni alerte (relecture du 2026-12-18)
+            Sim.setState(d, "climb")
+            DBL.log("server start: dragon #" .. tostring(d.id) .. " was diving: it climbs back")
+        end
         if d.r ~= nil or d.p ~= nil or d.state == "mounted" then
             n = n + 1
             -- partie d'avant la 0.4 : le compte qui montait ce dragon de la famille le recevra (Server.ensureDragon)
@@ -1476,7 +1484,13 @@ function Server.noteGrave(d)
     local st = DBL.store()
     st.graves = st.graves or {}
     local x, y, z = d.x, d.y, d.ground or 0
-    if d.state == "away" then x, y, z = d.homeX or x, d.homeY or y, 0 end
+    if d.state == "away" then
+        x, y, z = d.homeX or x, d.homeY or y, 0
+    elseif not Sim.isGrounded(d, 0.05) then
+        -- 0.10.6 : mort en vol, l'étage du sol sous lui ; d.ground peut garder celui du toit qu'il vient de quitter, et
+        -- le tombeau était noté en l'air, où aucun tertre ne peut être dressé (relecture du 2026-12-18)
+        z = DBL.floorZ(x, y, d.z)
+    end
     st.graves[d.owner] = { x = math.floor(x), y = math.floor(y), z = z, name = d.name, nameId = d.nameId, at = DBL.hours() }
     DBL.log(string.format("grave of dragon #%d noted at %d,%d,%d", d.id, math.floor(x), math.floor(y), z))
 end

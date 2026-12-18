@@ -85,6 +85,10 @@ function Sim.steer(d, tx, ty, speed, turn, dt)
     local dist = math.sqrt(dx * dx + dy * dy)
     if dist < 0.01 then return 0 end
     local nx, ny = dx / dist, dy / dist
+    -- 0.10.6 : cible derrière lui. Le mélange de deux caps presque opposés ne tourne presque pas, et pas du tout s'ils
+    -- sont exactement opposés : un piqué sur un joueur pile derrière le dragon filait tout droit 15 s (vu en jeu en
+    -- solo, 42.23.0). Il vire d'abord à gauche, jusqu'à ce que la cible ne soit plus derrière.
+    if d.hx * nx + d.hy * ny < -0.95 then nx, ny = -d.hy, d.hx end
     local k = math.min(1, turn * dt)
     local hx, hy = d.hx + (nx - d.hx) * k, d.hy + (ny - d.hy) * k
     local l = math.sqrt(hx * hx + hy * hy)
@@ -619,18 +623,22 @@ function Sim.focus(d, players)
     elseif d.state == "called" or (d.state == "landing" and d.called) then
         want, wantName = d.caller, d.callern   -- (d.called ne devient vrai qu'à l'approche, en passant à landing)
     end
-    if want ~= nil then
-        -- 0.10.5 : le numéro ET le compte (un nouveau venu qui reprend le numéro d'un joueur parti n'est pas lui)
+    if want ~= nil or wantName ~= nil then
+        -- 0.10.5 : le numéro ET le compte (un nouveau venu qui reprend le numéro d'un joueur parti n'est pas lui) ;
+        -- 0.10.6 : le compte seul quand le numéro n'est plus connu (redémarrage du serveur : appelant revenu)
         for _, p in ipairs(list) do
-            if DBL.netId(p) == want and (wantName == nil or DBL.userName(p) == wantName) then return p end
+            if (want == nil or DBL.netId(p) == want) and (wantName == nil or DBL.userName(p) == wantName) then
+                return p
+            end
         end
-        -- la victime d'un piqué a quitté la partie ou est morte : le dragon renonce et remonte. Sinon il
-        -- frapperait le joueur le plus proche, qui n'a eu ni le tirage de la chance d'attaque, ni l'alerte.
-        if d.state == "dive" then
-            d.tgt, d.tgtn = nil, nil
-            DBL.log("dragon #" .. d.id .. " gives up: dive target left")
-            Sim.setState(d, "climb")
-        end
+    end
+    if d.state == "dive" then
+        -- la victime d'un piqué a quitté la partie ou est morte, ou n'est plus connue (0.10.6 : piqué sans victime) :
+        -- le dragon renonce et remonte. Sinon il frapperait le joueur le plus proche, qui n'a eu ni le tirage de la
+        -- chance d'attaque, ni l'alerte.
+        d.tgt, d.tgtn = nil, nil
+        DBL.log("dragon #" .. d.id .. " gives up: dive target left")
+        Sim.setState(d, "climb")
     end
     if #list == 1 then return list[1] end
     -- le plus proche à découvert : un joueur à l'abri tout près (en voiture, dans une maison) ne doit pas

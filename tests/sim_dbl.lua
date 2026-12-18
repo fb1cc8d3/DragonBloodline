@@ -3487,6 +3487,12 @@ Server.checkGraves()
 assert(DBL.store().cairn and DBL.store().cairn.sp == true, "tertre sans dragon : rien de noté pour le suivant")
 local d3 = Server.ensureDragon(player)
 assert(d3 and near(Needs.bondOf(d3), 40) and DBL.store().cairn.sp == nil, "tertre : le dragon suivant ne commence pas au lien 40")
+-- 0.10.6 : mort en vol juste après avoir quitté un toit (d.ground garde l'étage du toit) : tombeau au sol sous lui
+d3.state, d3.ground, d3.z = "pass", 2, 5.0
+Server.noteGrave(d3)
+assert(DBL.store().graves.sp.z == 0, "tertre : mort en vol, tombeau noté en l'air à l'étage " .. tostring(DBL.store().graves.sp.z))
+DBL.store().graves.sp = nil
+d3.ground, d3.z = 0, DBL.saddleLevels(d3)
 -- 30 jours sans tertre : oublié
 d3.x, d3.y = 300.5, 300.5
 Server.noteGrave(d3)
@@ -3816,7 +3822,53 @@ assert(#b.lines == 3, "0.10.1 : passage suivant du même sauvage pas dit : " .. 
 wildEv(79, "landed")
 assert(DBL.store().radioSeen.id == 78, "0.10.1 : un sauvage posé efface le passage noté")
 DBL.store().radioSeen = nil
-print("AEBS : une ligne après un vrai passage de sauvage, une seule fois par passage (repos compris), pas après 2 h, côté de la carte, option")
+-- 0.10.6 : deux sauvages en vol en même temps (option WildDragons >= 2 ; relecture du 2026-12-18) : « déjà dit » est
+-- gardé pour chacun. Avant, A dit, puis un changement d'état de B, puis un de A, et le bulletin suivant redisait A.
+-- deux vrais sauvages (les sauvages qui n'existent plus sont oubliés de « déjà dit »)
+local wA, wB = DBL.newDragon(true), DBL.newDragon(true)
+local ids = { [81] = wA.id, [82] = wB.id }
+local function wildAt(id, state, x) RS.onChanged({ id = ids[id], wild = true, state = state, x = x, y = 100 }) end
+DBL.store().radioTold = nil
+wildAt(81, "pass", 2900)
+b = bulletin()
+assert(#b.lines == 3 and b.lines[3].text:find("North-East", 1, true), "0.10.6 : passage de A pas dit : " .. texts(b))
+wildAt(82, "pass", 10)
+b = bulletin()
+assert(#b.lines == 3 and b.lines[3].text:find("North-West", 1, true), "0.10.6 : passage de B pas dit : " .. texts(b))
+wildAt(81, "climb", 2900)
+wildAt(82, "dive", 10)
+wildAt(81, "landing", 2900)
+b = bulletin()
+assert(#b.lines == 1, "0.10.6 : deux sauvages : un passage déjà dit redit : " .. texts(b))
+-- B pas encore dit, puis un changement d'état de A (déjà dit) : B reste à dire
+wildAt(82, "away", 10)
+wildAt(82, "pass", 10)
+wildAt(81, "takeoff", 2900)
+b = bulletin()
+assert(#b.lines == 3 and b.lines[3].text:find("North-West", 1, true),
+    "0.10.6 : le passage de B, pas encore dit, remplacé par celui de A, déjà dit : " .. texts(b))
+-- A repart au loin puis revient : son passage suivant est dit
+wildAt(81, "away", 2900)
+wildAt(81, "pass", 2900)
+b = bulletin()
+assert(#b.lines == 3 and b.lines[3].text:find("North-East", 1, true), "0.10.6 : passage suivant de A pas dit : " .. texts(b))
+-- un sauvage retiré (recensement) est oublié de « déjà dit » au passage dit suivant
+DBL.removeDragon(wB)
+wildAt(81, "away", 2900)
+wildAt(81, "pass", 2900)
+b = bulletin()
+assert(DBL.store().radioTold["d" .. wB.id] == nil and DBL.store().radioTold["d" .. wA.id] == true,
+    "0.10.6 : sauvage retiré gardé dans « déjà dit »")
+-- partie sauvegardée par la 0.10.5 : seul le dernier passage garde « déjà dit » (pas de radioTold) ; après la mise à
+-- jour, un changement d'état en vol de ce sauvage ne le fait pas redire (condition de la 0.10.1)
+DBL.store().radioTold = nil
+DBL.store().radioSeen = { id = ids[81], x = 2900, y = 100, h = worldHours, told = true }
+wildAt(81, "landing", 2900)
+b = bulletin()
+assert(#b.lines == 1, "0.10.6 : partie de la 0.10.5 : passage déjà dit redit après la mise à jour : " .. texts(b))
+DBL.removeDragon(wA)
+DBL.store().radioSeen, DBL.store().radioTold = nil, nil
+print("AEBS : une ligne après un vrai passage de sauvage, une seule fois par passage (repos compris, deux sauvages compris), pas après 2 h, côté de la carte, option")
 
 -- ---------------------------------------------------------------- la cassette
 local rm = RecMedia[Films.ID]
@@ -3865,6 +3917,24 @@ assert(DBL.occupiedTop(143.5, 110.5, 1, 8) == 2, "accent de toit (sans propriét
 assert(DBL.occupiedTop(122.5, 102.5, 1, 8) == 2, "toit du bâtiment du banc pas compté")
 assert(DBL.Dragon.underCover(cell, 140.5, 110.5, 0) == false, "zombie sous un fil aérien « à l'abri » du souffle")
 print("fils aériens et lampadaires : pas des toits ; toit et accent de toit : comptés")
+end)()
+
+-- 0.10.6 : demi-tour (vu en jeu en solo, 42.23.0 : un piqué sur un joueur pile derrière le dragon filait tout droit 15 s,
+-- le mélange de deux caps exactement opposés ne tournant pas)
+;(function()
+local function turnaround(tx, ty)
+    local d = { x = 0, y = 0, hx = 1, hy = 0 }
+    local best = 1e9
+    for _ = 1, 120 do                                  -- 4 s à 30 images/s, vitesse et virage du piqué (il en faut 3,2)
+        DBL.Sim.steer(d, tx, ty, 11.0, 3.0, 1 / 30)
+        best = math.min(best, DBL.dist2(d.x, d.y, tx, ty))
+    end
+    return best
+end
+local exact, near = turnaround(-20, 0), turnaround(-20, 1e-6)
+assert(exact < 1.8 and near < 1.8, string.format("demi-tour : la cible pile derrière pas atteinte en 4 s "
+    .. "(au plus près : %.1f et %.1f cases)", exact, near))
+print(string.format("demi-tour : cible pile derrière atteinte (au plus près %.2f, presque derrière %.2f)", exact, near))
 end)()
 
 local s = {}; for k, v in pairs(sounds) do table.insert(s, k .. "=" .. v) end

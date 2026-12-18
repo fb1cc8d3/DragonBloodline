@@ -349,7 +349,10 @@ Pas envoyés : `ev wing` (chaque jeu joue le son des ailes depuis l'animation, c
 - `hello` : le serveur libère tout siège encore au nom de ce compte (un joueur qui arrive n'est sur aucun
   dragon ; sinon, après une reconnexion rapide, il serait encore « cavalier » d'un dragon qu'il ne pilote plus).
 - Au démarrage du serveur : tous les sièges sauvegardés sont effacés (les numéros en ligne changent à chaque
-  connexion) et un dragon resté « monté » repart.
+  connexion) et un dragon resté « monté » repart. Depuis la 0.10.6, un sauvage qui piquait au moment de l'arrêt
+  remonte (sa victime n'est plus connue : il aurait frappé le joueur le plus proche, sans tirage ni alerte ; vu en jeu
+  le 2026-12-18), et un dragon appelé garde le compte de son appelant (`callern`) : il va se poser près de lui quand
+  il revient, sous un nouveau numéro.
 - Cavalier parti, mort ou revenu : **sans passager**, le dragon repart tout de suite (comme en 0.2) ; **avec un
   passager**, il se pose à la verticale (à côté, sur une case dégagée, si le sol trouvé est sous un toit en
   pente), à 1,5 étage/s au plus, puis le passager est libéré et le dragon repart environ 3 minutes de jeu plus
