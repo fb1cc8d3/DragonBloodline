@@ -625,8 +625,16 @@ function Ride.onSeat(d)
 end
 
 -- Refus du serveur : la demande en attente est oubliée.
+-- 0.10.14 : un refus arrivé après les PENDING_MS d'attente est celui de la demande déjà oubliée (Ride.late, la plus
+-- ancienne : le serveur répond dans l'ordre). Jusqu'à la 0.10.13 elle restait « en retard » 15 s, et une selle reprise
+-- par le serveur dans ce délai passait pour la réponse au saut refusé : le cavalier était lâché en l'air.
 function Ride.onAnswer(c, ok)
-    if not ok and pendingIs(c) then Ride.pending = nil end
+    if ok then return end
+    if Ride.late ~= nil and Ride.late.c == c then
+        Ride.late = nil
+    elseif pendingIs(c) then
+        Ride.pending = nil
+    end
 end
 
 -- ---------------------------------------------------------------- souffle de feu

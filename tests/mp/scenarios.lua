@@ -2257,6 +2257,25 @@ return function(opts)
         B.env.sendClientCommand(lp(B), NET, "jump", { i = id, g = d.ground or 0 })
         H:run(0.5)
         H:check(d.r ~= nil and seated(V) and haloSince(B, t6, "IGUI_DBL_LandFirst"), "saut forgé par B : selle de V libérée")
+        -- 0.10.14 (tour 10) : saut refusé par le serveur (sa copie de V n'a pas de parachute), refus reçu après les 3 s
+        -- d'attente : la demande oubliée (Ride.late) part avec lui. Sinon, une selle reprise par le serveur dans les 15 s
+        -- passait pour la réponse au saut : V lâché en l'air au lieu d'être posé au sol (vu avec Server.riderLost)
+        do
+            local wornS = S.players[V.spec.id]._worn
+            S.players[V.spec.id]._worn = {}
+            local lat0 = H.net.latency
+            H.net.latency = 1900
+            local tj = H.now
+            H:check(VD.Ride.jump(lp(V)), "saut refusé en retard : Ride.jump refusé chez V")
+            H:run(4.5)
+            H.net.latency = lat0
+            S.players[V.spec.id]._worn = wornS
+            H:check(haloSince(V, tj, "IGUI_DBL_LandFirst") and seated(V), "saut refusé en retard : refus pas reçu, ou V "
+                .. "plus en selle")
+            H:check(VD.Ride.late == nil and VD.Ride.pending == nil, "saut refusé en retard : demande gardée en retard ("
+                .. tostring(VD.Ride.late and VD.Ride.late.c) .. ") : une selle reprise dans les 15 s lâcherait V en l'air")
+            H:run(0.5)
+        end
         local t7 = H.now
         -- 0.10.5 : réseau lent (réponse « seat » après les 3 s d'attente de la demande) : V saute quand même, il n'est
         -- pas posé au sol comme si le serveur lui avait repris la selle

@@ -384,6 +384,11 @@ Pas envoyés : `ev wing` (chaque jeu joue le son des ailes depuis l'animation, c
   glisserait sinon vers le dernier état du serveur reçu avant la montée.
 - Un `rs` arrivé alors que la copie ne connaît plus de cavalier (parti juste avant la descente) est ignoré.
 - Un personnage dont le serveur retire le siège sans qu'il l'ait demandé est posé au sol à la verticale.
+- Une demande sans réponse depuis 3 s est oubliée (`PENDING_MS`) et gardée « en retard » (`Ride.late`) : une réponse
+  `seat` qui arrive dans les 15 s suivantes (`LATE_MS`) termine encore la descente ou le saut (0.10.5). Un refus (`res`)
+  efface d'abord la demande en retard qu'il vise, puis seulement la demande en attente (0.10.14 : le serveur répond dans
+  l'ordre ; avant, un saut refusé après les 3 s restait en retard, et une selle reprise dans les 15 s faisait tomber le
+  dragonnier au lieu de le poser au sol).
 - Le passager qui meurt prévient le serveur (`abort`), qui libère le siège ; comme pour le cavalier en 0.2, on
   ne lui rend pas ses commandes (le personnage est mort).
 - « Hello » est renvoyé toutes les 5 s (6 fois au plus) tant que rien n'est arrivé du serveur. (0.7.2 : premier envoi

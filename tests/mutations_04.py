@@ -386,7 +386,7 @@ M090 = [
  ("0.9 cueillette : la Pie aussi", FO, ('Forage.ROBES = { "R", "N", "G" }', 'Forage.ROBES = { "R", "N", "G", "P" }'), SOLO, None),
  ("0.9 cueillette sans dragon sauvage", FO, ('    return DBL.Crafts.moltOn() and (tonumber(DBL.sandbox("WildDragons", 1)) or 1) > 0', "    return DBL.Crafts.moltOn()"), SOLO, None),
  ("0.9 onguent : UseDelta 0.33 (le joueur voit un usage de moins)", CT, ("        UseDelta = 0.33333334,", "        UseDelta = 0.33,"), LORE, None),
- ("0.9 DBL.VERSION pas changé avec mod.info", CO, ('DBL.VERSION = "0.10.13"', 'DBL.VERSION = "0.10.12"'), LORE, None),
+ ("0.9 DBL.VERSION pas changé avec mod.info", CO, ('DBL.VERSION = "0.10.14"', 'DBL.VERSION = "0.10.13"'), LORE, None),
 ]
 M += M090
 # ---------------------------------------------------------------- 0.10.0 « La radio du Creux »
@@ -573,6 +573,10 @@ M0100 = [
   ("    if player ~= getSpecificPlayer(0) then return end\n    if Ride.dragonId then", "    if player:getPlayerNum() ~= 0 then return end\n    if Ride.dragonId then"), SOLO, None),
  ("0.10.13 mort d'un personnage non joueur prise pour celle du cavalier (OnPlayerDeath)", R,
   ("    if player ~= getSpecificPlayer(0) then return end   -- 0.10.13 : comme pin", "    if player:getPlayerNum() ~= 0 then return end"), SOLO, None),
+ # 0.10.14 : relecture du tour 10 (refus arrivé en retard)
+ ("0.10.14 refus arrivé après l'attente : demande gardée en retard (selle reprise prise pour le saut)", R,
+  ("    if Ride.late ~= nil and Ride.late.c == c then\n        Ride.late = nil\n    elseif pendingIs(c) then",
+   "    if pendingIs(c) then"), MP, "v"),
 ]
 M += M0100
 os.makedirs(OUT, exist_ok=True)

@@ -5,6 +5,18 @@ Le détail de chaque version (ce qui a changé, ce qui a été vu, ✅ / ❌ / �
 [essais_0.7.md](essais_0.7.md) (le nouveau dragon) et [essais_0.6.md](essais_0.6.md). Ce document résume l'état des essais et reprend la partie « Tests en jeu » de
 l'ancien README.
 
+## État de la version 0.10.14
+
+- **0.10.14 en jeu** (2026-12-18, 42.23.0, banc de pz-modkit ; films `Films/DragonBloodline/chasse_69` à `chasse_76`) :
+  témoin sur la 0.10.13 ❌ (dédié : un saut refusé après les 3 s d'attente, puis la selle reprise par le serveur ; le
+  dragonnier est lâché à 3,85 étages). Sur la 0.10.14 :
+  - le refus efface la demande en retard, et le dragonnier dont le serveur reprend la selle est posé au sol ✅ en dédié
+    (selle reprise 1,5 s et 11,6 s après le refus), en partie hébergée et en solo ;
+  - mort du dragonnier en plein vol : le vol finit, et le mort est encore `getSpecificPlayer(0)` à `OnPlayerDeath` ✅
+    dans les trois modes.
+- **Pas vu** ⏳ : un vrai réseau lent (le retard est fait par une sonde : demande envoyée avec une attente déjà vieille
+  de 3,2 s ; hors jeu, `sim_mp.lua` le fait avec 1,9 s de délai dans chaque sens).
+
 ## État de la version 0.10.13
 
 - **0.10.13 en jeu** (2026-12-18, 42.23.0, banc de pz-modkit ; films `Films/DragonBloodline/chasse_62` à `chasse_68`) :

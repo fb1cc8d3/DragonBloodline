@@ -2,6 +2,63 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.10.14 — 2026-12-18 « Refus en retard »
+
+Le tour 10 de la chasse aux bugs : une relecture neuve des demandes au serveur (monter, descendre, sauter), de leurs
+réponses et des morts en vol. Un défaut trouvé, dans les réponses en retard de la 0.10.5. Rien ne change dans le monde
+ni dans une partie en cours.
+
+### Ce qui change pour les joueurs
+
+- **Saut refusé sur un réseau lent** : en multijoueur, le jeu oublie une demande restée 3 s sans réponse du serveur. Une
+  réponse « selle libérée » arrivée ensuite compte encore pendant 15 s (0.10.5). Mais quand la réponse était un refus
+  (par exemple « Pose-toi d'abord » : le serveur ne voit pas le parachute sur le dos), la demande de saut restait quand
+  même en attente de réponse. Si le serveur reprenait la selle dans ces 15 s, le jeu prenait cela pour l'acceptation du
+  saut, et le dragonnier était lâché en l'air au lieu d'être posé au sol. Le serveur reprend la selle, par exemple,
+  quand aucun message de vol ne lui est arrivé depuis 8 s (réseau figé). Vu sur un serveur dédié avec la 0.10.13 :
+  « jumped from dragon #2 … z=3.85 », chute de près de 4 étages. Un refus efface maintenant aussi la demande en retard,
+  et le dragonnier dont le serveur reprend la selle est posé au sol à la verticale, sans dégâts.
+
+### Technique
+
+- `DBL_Ride.lua`, `Ride.onAnswer` : un refus efface `Ride.late` quand il vise cette demande, sinon `Ride.pending`. Le
+  serveur répond dans l'ordre, donc un refus arrivé après les 3 s d'attente est celui de la demande déjà oubliée.
+- Bancs : `sim_mp.lua`, scénario v. Réseau à 1,9 s dans chaque sens, et copie du serveur sans le parachute. Le saut est
+  refusé après l'attente : halo « Pose-toi d'abord », dragonnier toujours en selle, ni demande en attente ni demande en
+  retard.
+
+### Tests en jeu
+
+Jeu 42.23.0, banc de pz-modkit, avec les mods Knox et Deadhide. Films `chasse_69` à `chasse_76` dans
+`Films/DragonBloodline/`. Pour avoir un refus en retard sans ralentir le réseau, une sonde envoie la demande de saut
+avec une attente déjà vieille de 3,2 s ; le serveur la refuse, car son personnage ne porte pas de parachute. Une sonde
+du serveur reprend ensuite la selle 1,5 s après le refus, avec la même fonction que la reprise après 8 s sans message de
+vol (`Server.riderLost`).
+
+- ❌ Témoin, serveur dédié, 0.10.13 (`chasse_71`) : refus, puis selle reprise. Résultat : « jumped from dragon #2 …
+  z=3.85 », et alice tombe (z 3,46 deux secondes plus tard).
+- ✅ Serveur dédié, 0.10.14 : même essai, avec la selle reprise 1,5 s après le refus (`chasse_70`) et 11,6 s après
+  (`chasse_69`). Le refus efface la demande en retard (« late nil »), puis « seat on dragon #2 removed by the server
+  (rider seat taken back): put down at z=0 ».
+- ✅ Partie hébergée, 0.10.14 (`chasse_73`) : même résultat.
+- ✅ Solo, 0.10.14 (`chasse_75`) : la réponse arrive tout de suite (pas de retard possible). Le refus puis la selle
+  reprise donnent « put down at z=0 ».
+- ✅ Mort du dragonnier en plein vol, à 3 étages : le mort est encore `getSpecificPlayer(0)` au moment d'`OnPlayerDeath`.
+  La relecture se demandait si le garde-fou de la 0.10.13 pouvait manquer la vraie mort du joueur ; ce n'est pas le cas.
+  - Serveur dédié (`chasse_72`) et partie hébergée (`chasse_74`) : la mise à jour du vol voit la mort la première
+    (« ride aborted: rider dead »).
+  - Solo (`chasse_76`) : `OnPlayerDeath` la voit le premier (« ride aborted: rider died »).
+  - Le vol finit dans les deux cas.
+- Aucune erreur Lua dans les trois modes.
+- Écarté après examen : les autres pistes de la relecture (500 graines du banc multijoueur au hasard, sans défaut ;
+  limites d'effet négligeable). Une demande en retard jamais servie garderait sa place : le serveur répond à chaque
+  saut, accepté ou refusé, et le jeu ne perd pas ces messages.
+
+**Hors jeu** ✅ : `tests/sim_dbl.lua` (42.23 et 42.22), `tests/sim_lore.lua`, `tests/sim_mp.lua` (42.23 et 42.22) ;
+mutations : 417 sur 417 attrapées (`tests/mutations_04.py`, dont 1 pour la 0.10.14 : le refus qui n'efface que la
+demande en attente). Témoin : avec le refus de la 0.10.13 remis (mutation 417), le scénario v échoue (demande de saut
+restée en retard).
+
 ## 0.10.13 — 2026-12-18 « Pas un joueur »
 
 Le tour 9 de la chasse aux bugs : une relecture neuve des changements de la 0.10.12 (le personnage vu en dernier, la
