@@ -144,7 +144,10 @@ solo (`tests/sim_dbl.lua`) doit rester vert, et un nouveau banc multijoueur (`te
 - Anti-triche : vitesse limitée à 20 cases/s à l'horizontale (on vole à 7, 12,6 avec la course) ; noclip désactivé
   par défaut ; ne jamais appeler `sendPlayerExtraInfo`, `setGodMod(…, true)`, `teleportTo` (R2 §4-5).
 - `setNoClip(true, true)` marche pour tout joueur en MP mais reste local et le serveur peut le couper : le remettre à
-  chaque tick de vol (R2 §5).
+  chaque tick de vol (R2 §5). **42.23** : la forme à deux arguments n'existe plus (« expected 1 argument, got 2 ») ;
+  `setNoClip(true)` et `setCheat(CheatType.NO_CLIP, true)` sont refusés à un joueur sans droits (`isNoClip()` reste
+  faux, mesuré sur le banc de pz-modkit). Depuis la 0.10.5, le mod prend la forme selon la version du jeu, ne
+  redemande pas un no-clip refusé et vole sans (le cavalier est replacé sur la selle à chaque image).
 - Animation : l'état assis est synchronisé ; la variable `DBL_Riding` ne l'est pas : **chaque client la pose
   lui-même** sur les joueurs montés qu'il voit (R2 §6).
 - Effets (R3) : le serveur seul allume de vrais feux (`StartFire` ne fait rien sur un client) ; un zombie n'est
@@ -250,7 +253,7 @@ ajouter `-DragonBloodline.ride` à `ClientCommandFilter` pour ne pas remplir le 
 - **Animation et sons** : `World.animate` à partir de l'état (`m`, `f`, `s`) et des `ev`. Sons joués en local
   (`DBL.playLocal` : `playSoundImpl(nom, false, nil)` en MP, `playSound` en solo).
 - **Cavalier** : comme aujourd'hui (touches, épinglage `OnTick` + `OnPlayerUpdate`), plus l'envoi de `ride` et
-  `setNoClip(true, true)` remis à chaque tick. Il ne voit pas son propre dragon via `rs` (le serveur ne le lui
+  le no-clip (`setNoClip(true, true)` remis à chaque tick jusqu'en 42.22 ; en 42.23, demandé une fois, voir plus haut). Il ne voit pas son propre dragon via `rs` (le serveur ne le lui
   renvoie pas).
 - **Passager** : siège arrière = point de selle de l'image affichée, reculé de `MODEL.passengerBack` cases (0,6 par
   défaut) le long du dragon, même hauteur ; il s'assoit (même pose `DBL_Riding`), est épinglé à **sa copie** du
@@ -265,8 +268,10 @@ ajouter `-DragonBloodline.ride` à `ClientCommandFilter` pour ne pas remplir le 
 - **Retour en jeu** : un joueur qui revient connecté en l'air (sa copie a été sauvegardée en vol) et qui n'est plus
   sur un dragon est reposé au sol à la verticale (`floorZ`), sans dégâts. Le jeu le sait par `DBL_mounted` ou
   `DBL_passenger` dans les données du personnage : au retour d'un joueur, c'est la copie du serveur qui revient
-  (42.22.2), donc le jeu les envoie au serveur à chaque changement (`keepFlags`, 0.10.4). Au retour, il les efface et
-  envoie l'effacement au premier tick : un envoi fait pendant `OnGameStart` ou `OnCreatePlayer` n'arrive jamais au
+  (42.22.2), donc le jeu les envoie au serveur à chaque changement (`keepFlags`, 0.10.4 ; depuis la 0.10.5, par la
+  commande `flags`, qui ne touche que ces clés : `transmitModData()` remplaçait toute la copie du serveur et effaçait
+  les clés qu'il avait écrites seul, comme `DBL_letter`). Au retour, il les efface et envoie l'effacement au premier
+  tick : un envoi fait pendant `OnGameStart` ou `OnCreatePlayer` n'arrive jamais au
   serveur (mod sonde sur le banc de pz-modkit, 3 connexions sur 3).
 
 ## 7. Sécurité et triche

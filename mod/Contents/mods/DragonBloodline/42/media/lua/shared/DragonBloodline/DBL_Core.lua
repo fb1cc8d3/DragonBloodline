@@ -21,7 +21,7 @@ require "DragonBloodline/DBL_SpriteData"
 DragonBloodline = DragonBloodline or {}
 local DBL = DragonBloodline
 
-DBL.VERSION = "0.10.4"          -- version du mod, envoyée au serveur dans « hello »
+DBL.VERSION = "0.10.5"          -- version du mod, envoyée au serveur dans « hello »
 DBL.TRAIT_ID = "dragonbloodline:dragonrider"
 DBL.MODDATA = "DragonBloodline"
 DBL.NET = "DragonBloodline"     -- nom de « module » de nos messages réseau (le jeu les mélange avec ceux des autres mods)
@@ -198,6 +198,23 @@ end
 -- les personnages ne sont pas dans getObjects(). Sert à faire passer le dragon au-dessus des toits : un
 -- cavalier à hauteur d'un toit est vu par le jeu comme dans le bâtiment (toit retiré, cavalier caché).
 DBL.SCAN_TOP = 15               -- étage le plus haut examiné
+
+-- 0.10.5 : les fils aériens, le haut des poteaux (tuiles appliances_com_01_*) et les têtes de lampadaires (propriété
+-- streetlight) ne comptent pas. Vu en jeu (42.23.0, banc de pz-modkit, 18/12/2026) : un dragon posé sous une ligne
+-- électrique (appliances_com_01_96 à 135, aux niveaux 2 et 3 au-dessus des rues) s'élevait tout seul dès qu'on montait
+-- en selle, ne pouvait plus se poser là, et personne ne pouvait monter derrière ; un zombie dessous était « à l'abri »
+-- du souffle. Les autres objets comptent : les « accents » des toits (roofs_accents_*) n'ont aucune propriété, on ne
+-- peut pas reconnaître un toit aux siennes.
+local WIRES = "appliances_com_01_"
+local function thinOverhead(o)
+    local sp = o:getSprite()
+    if sp == nil then return false end
+    local n = sp:getName()
+    if n ~= nil and string.sub(n, 1, #WIRES) == WIRES then return true end
+    local props = sp:getProperties()
+    return props ~= nil and props:has("streetlight")
+end
+
 function DBL.occupiedTop(x, y, fromZ, toZ)
     local cell = getCell()
     if not cell then return nil end
@@ -206,7 +223,11 @@ function DBL.occupiedTop(x, y, fromZ, toZ)
         local sq = cell:getGridSquare(fx, fy, z)
         if sq then
             local objs = sq:getObjects()
-            if objs and objs:size() > 0 then return z end
+            if objs then
+                for i = 0, objs:size() - 1 do
+                    if not thinOverhead(objs:get(i)) then return z end
+                end
+            end
         end
     end
     return nil

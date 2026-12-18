@@ -73,6 +73,7 @@ local BURN_MAX = 4          -- vrais feux allumés au plus par souffle (option �
 local RIDE_FLY_MS = 100     -- état du dragon monté envoyé au serveur toutes les 100 ms en vol...
 local RIDE_GROUND_MS = 500  -- ... et toutes les 500 ms posé
 local PENDING_MS = 3000     -- une demande sans réponse du serveur est oubliée après 3 s
+local LATE_MS = 15000       -- 0.10.5 : la réponse « seat » d'une descente ou d'un saut oubliés compte encore 15 s
 local PASSENGER_BACK = 0.6  -- le passager est assis 0,6 case derrière la selle (MODEL.passengerBack sinon)
 local PIN_RADIUS = 1        -- cases créées autour d'un joueur monté distant : 3 × 3 (voir ensureSquares)
 local PIN_AHEAD = 0.25      -- ... et 3 × 3 autour du point où il sera dans 0,25 s (vitesse en x, y et z)
@@ -92,6 +93,7 @@ Ride.motion = "ground"      -- pour l'animation du dragon : ground, takeoff, lan
 Ride.seat = nil             -- { x, y, z } : selle (ou siège arrière) de l'image affichée, où le joueur est posé
 Ride.poseClearAt = nil      -- heure (ms) où retirer la pose de cavalier
 Ride.pending = nil          -- demande en attente de réponse : { c = "mount" / "dismount" / "board" / "leave", at }
+Ride.late = nil             -- 0.10.5 : la dernière demande oubliée sans réponse (même forme), voir lateIs
 Ride.q = 0                  -- numéro des messages « ride »
 Ride.sendAt = 0
 Ride.remote = {}            -- [numéro en ligne] = true : joueurs distants montés, épinglés chez nous
@@ -116,8 +118,15 @@ end
 -- En multijoueur, les données du personnage (getModData) ont une copie dans ce jeu et une sur le serveur, et c'est
 -- celle du serveur qui revient après une reconnexion (42.22.2, banc de pz-modkit) : DBL_mounted et DBL_passenger, qui
 -- protègent un cavalier revenu en plein vol (Ride.resume), sont donc envoyés au serveur à chaque changement.
+-- 0.10.5 : ces deux clés seulement, par une commande (le serveur les recopie dans sa copie, DBL_Server.lua H.flags).
+-- La 0.10.4 envoyait toute la copie de ce jeu (transmitModData), qui remplaçait celle du serveur : une clé écrite
+-- par le serveur seul (par ce mod : DBL_letter, DBL_whistle ; par un autre mod) disparaissait à chaque montée et à
+-- chaque descente (vu en jeu 42.23.0 sur le banc de pz-modkit). Le serveur ne les déduit pas des sièges : il libère
+-- le siège d'un cavalier muet depuis 9 s avant de voir son départ, et « en selle » doit rester pour son retour.
 local function keepFlags(player)
-    if isClient() then player:transmitModData() end
+    if not isClient() then return end
+    local md = player:getModData()
+    DBL.toServer("flags", { m = md.DBL_mounted, p = md.DBL_passenger })
 end
 
 -- Texte de refus au-dessus du personnage, au plus toutes les 2,5 s pour une même clé (touche gardée enfoncée).
@@ -152,6 +161,33 @@ end
 -- remise en selle.
 local function gameCollisions(player, on)
     if player.setCollidable then player:setCollidable(on) end
+end
+
+-- 0.10.5 : no-clip du personnage en selle. Le jeu 42.23 n'a plus la forme forcée setNoClip(on, true) : il n'a que
+-- setNoClip(boolean), et l'appel à deux arguments levait « expected 1 argument, got 2 » à la montée et à chaque
+-- image du vol en multijoueur (vu en jeu 42.23.0 sur le banc de pz-modkit : le cavalier n'était jamais en selle).
+-- En 42.23, la forme à un argument ne donne le no-clip qu'à un rôle qui en a le droit (mesuré : un joueur sans
+-- droits garde isNoClip() faux, setCheat(CheatType.NO_CLIP, true) aussi) ; le vol tient sans lui (collisions
+-- coupées par gameCollisions, cavalier reposé sur la selle à chaque image). La forme se choisit d'après la version du
+-- jeu, sans essai : un appel raté laisse une trace d'erreur dans la console, même sous pcall.
+-- Un refus n'est demandé qu'une fois : le vol le redemandait à chaque image en multijoueur.
+local noClipForced, noClipRefused = nil, false
+local function setNoClip(player, on)
+    if noClipForced == nil then
+        local v = getCore():getGameVersion()
+        noClipForced = v ~= nil and v:getMajor() == 42 and v:getMinor() < 23
+        DBL.log("no-clip: " .. (noClipForced and "forced form (game before 42.23)" or "one-argument form (42.23 on)"))
+    end
+    if noClipForced then
+        pcall(player.setNoClip, player, on, true)
+        return
+    end
+    if on and noClipRefused then return end
+    player:setNoClip(on)
+    if on and not player:isNoClip() then
+        noClipRefused = true
+        DBL.log("no-clip: refused by the game for this player (no right to it): riding without it")
+    end
 end
 
 -- Pose de cavalier (nœuds d'animation du mod, voir l'en-tête) : à mettre AVANT de faire asseoir.
@@ -290,6 +326,14 @@ local function pendingIs(c)
     return Ride.pending ~= nil and Ride.pending.c == c
 end
 
+-- 0.10.5 : une descente ou un saut oubliés au bout de PENDING_MS (réseau lent) dont la réponse « seat » arrive ensuite :
+-- c'est bien la réponse à notre demande. Jusqu'à la 0.10.4, la selle rendue tard passait pour reprise par le serveur
+-- (Ride.forcedOff) : posé au sol à la verticale au lieu de sauter en parachute.
+local function lateIs(c)
+    local l = Ride.late
+    return l ~= nil and l.c == c and getTimestampMs() - l.at <= LATE_MS
+end
+
 -- Demande à monter (le serveur répond « seat », et Ride.onSeat fait monter le personnage).
 function Ride.mount(player, d)
     local ok, why = Ride.canMount(player, d)
@@ -316,7 +360,7 @@ function Ride.begin(player, d)
     Ride.motion = "ground"
     Ride.sendAt = 0
     Ride.sentGrounded = nil
-    player:setNoClip(true, true)
+    setNoClip(player, true)
     lockControls(player, true)
     seat(player, d, 0)
     setRidingPose(player, true)
@@ -342,7 +386,7 @@ local function release(player)
     player:getModData().DBL_passenger = nil
     keepFlags(player)
     lockControls(player, false)
-    player:setNoClip(Ride.wasNoClip, true)
+    setNoClip(player, Ride.wasNoClip)
     gameCollisions(player, true)
     player:setVariable("forceGetUp", true)
     player:setFallTime(0)
@@ -489,7 +533,7 @@ function Ride.boardBegin(player, d)
     Ride.passengerOf = d.id
     Ride.lastMs = nil
     Ride.wasNoClip = player:isNoClip()
-    player:setNoClip(true, true)
+    setNoClip(player, true)
     lockControls(player, true)
     seatPassenger(player, d)
     setRidingPose(player, true)
@@ -546,11 +590,11 @@ function Ride.onSeat(d)
     local near = DBL.dist2(player:getX(), player:getY(), d.x, d.y) <= SEAT_MAX_DIST
     -- siège du dragonnier
     if Ride.dragonId == d.id and d.r ~= me then
-        if pendingIs("dismount") then
-            Ride.pending = nil
+        if pendingIs("dismount") or lateIs("dismount") then
+            Ride.pending, Ride.late = nil, nil
             Ride.finishDismount(player, d)
-        elseif pendingIs("jump") then
-            Ride.pending = nil
+        elseif pendingIs("jump") or lateIs("jump") then
+            Ride.pending, Ride.late = nil, nil
             Ride.finishJump(player, d)
         else
             Ride.forcedOff(player, d, "rider seat taken back")
@@ -944,7 +988,7 @@ function Ride.update(player)
     -- image du dragon choisie, cavalier posé sur sa selle et tourné comme lui
     seat(player, d, dt)
     -- multijoueur : le serveur peut couper le no-clip (ExtraInfo, changement de rôle, recherche 06 § 5)
-    if DBL.mode() == "client" then player:setNoClip(true, true) end
+    if DBL.mode() == "client" then setNoClip(player, true) end
     if player:isSneaking() then player:setSneaking(false) end
     Ride.sendRide(d, grounded)
     Ride.sitCheck = (Ride.sitCheck or 0) + dt
@@ -990,7 +1034,7 @@ function Ride.updatePassenger(player)
     dt = math.min(math.max(dt, 0), 0.1)
     if isGamePaused() then dt = 0 end
     seatPassenger(player, d)
-    if DBL.mode() == "client" then player:setNoClip(true, true) end
+    if DBL.mode() == "client" then setNoClip(player, true) end
     if player:isSneaking() then player:setSneaking(false) end
     Ride.sitCheck = (Ride.sitCheck or 0) + dt
     if Ride.sitCheck > 0.5 then
@@ -1188,7 +1232,7 @@ function Ride.resume(player)
     d.state = "mounted"
     d.r = DBL.netId(player)          -- siège du cavalier (en solo, le serveur est cette machine)
     Ride.motion = Ride.isGrounded(d) and "ground" or "fly"
-    player:setNoClip(true, true)
+    setNoClip(player, true)
     lockControls(player, true)
     seat(player, d, 0)
     setRidingPose(player, true)
@@ -1246,6 +1290,7 @@ local function onTick()
     if Ride.predicted then Ride.checkPrediction() end
     if Ride.pending and getTimestampMs() - Ride.pending.at > PENDING_MS then
         DBL.log("no answer from the server to " .. Ride.pending.c)
+        Ride.late = Ride.pending
         Ride.pending = nil
     end
     local player = getSpecificPlayer(0)

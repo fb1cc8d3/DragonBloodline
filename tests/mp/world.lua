@@ -59,6 +59,11 @@ function IsoObject.m:getSquare() return self._square end
 -- reconnaît au sprite du cairn du jeu
 local IsoSprite = Strict.class("IsoSprite")
 function IsoSprite.m:getName() return self._name end
+-- (0.10.5) propriétés d'une tuile : celles que le banc connaît (W.SPRITE_PROPS), aucune pour les autres
+local SpriteProps = Strict.class("SpritePropertyContainer")
+function SpriteProps.m:has(k) assert(k ~= nil, "PropertyContainer.has(nil)"); return self._p[k] == true end
+W.SPRITE_PROPS = { appliances_com_01_108 = { BlocksPlacement = true }, lighting_outdoor_01_9 = { BlocksPlacement = true, streetlight = true } }
+function IsoSprite.m:getProperties() return SpriteProps.new({ _proc = self._proc, _p = W.SPRITE_PROPS[self._name] or {} }) end
 function IsoObject.m:getSprite() return self._sprite and IsoSprite.new({ _proc = self._proc, _name = self._sprite }) or nil end
 function IsoObject.m:getModData() self._md = self._md or {}; return self._md end
 function IsoObject.m:hasModData()

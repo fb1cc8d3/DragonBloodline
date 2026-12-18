@@ -22,6 +22,9 @@
 # précisée (elle visait encore 0.10.1).
 # 0.10.4 (DBL_mounted / DBL_passenger envoyés au serveur : la copie du serveur revient à la reconnexion ; au retour,
 # l'effacement part au premier tick) : 5 de plus sur le banc multijoueur (scénarios c, d et x) ; la version précisée.
+# 0.10.5 (jeu 42.23 : setNoClip à un argument, refusé sans le rôle ; bancs en 42.23 par défaut, « 42.22 » en option) :
+# 3 de plus ; numéros en ligne repris par un nouveau venu (scénario y) : 2 de plus ; 1 précisée (son texte citait
+# l'ancien appel) ; la version précisée.
 import os, shutil, subprocess, sys, json
 WT, OUT = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2])
 ONLY = set(int(a) for a in sys.argv[3:])
@@ -303,7 +306,7 @@ M = [
  ("ligne A : tout en parchemin", R, ("        if p.alert then put(p.text, 1.0, 0.45, 0.3) else put(p.text, 1.0, 0.92, 0.75) end", "        put(p.text, 1.0, 0.92, 0.75)"), SOLO, None),
  # ---- 0.6 stabilisation (R_stabilisation.md)
  ("0.6 solo sans debug : collisions du jeu pas coupées en selle", R, ("    if player.setCollidable then player:setCollidable(on) end", "    do end"), SOLO, None),
- ("0.6 solo sans debug : collisions pas rendues après la descente", R, ("    player:setNoClip(Ride.wasNoClip, true)\n    gameCollisions(player, true)\n", "    player:setNoClip(Ride.wasNoClip, true)\n"), SOLO, None),
+ ("0.6 solo sans debug : collisions pas rendues après la descente", R, ("    setNoClip(player, Ride.wasNoClip)\n    gameCollisions(player, true)\n", "    setNoClip(player, Ride.wasNoClip)\n"), SOLO, None),
  ("0.6 journal de test : option ignorée", CO, ("    return o ~= nil and o.getValue ~= nil and o:getValue() == true", "    return false"), SOLO, None),
  ("0.6 journal écrit sans debug ni l'option", CO, ("    if getDebug() then return true end\n    local o", "    do return true end\n    local o"), SOLO, None),
  ("0.6 erreurs rattrapées muettes sans debug", CO, ("    print(\"[DragonBloodline] ERROR \" .. tostring(msg))", "    DBL.log(\"ERROR \" .. tostring(msg))"), SOLO, None),
@@ -383,7 +386,7 @@ M090 = [
  ("0.9 cueillette : la Pie aussi", FO, ('Forage.ROBES = { "R", "N", "G" }', 'Forage.ROBES = { "R", "N", "G", "P" }'), SOLO, None),
  ("0.9 cueillette sans dragon sauvage", FO, ('    return DBL.Crafts.moltOn() and (tonumber(DBL.sandbox("WildDragons", 1)) or 1) > 0', "    return DBL.Crafts.moltOn()"), SOLO, None),
  ("0.9 onguent : UseDelta 0.33 (le joueur voit un usage de moins)", CT, ("        UseDelta = 0.33333334,", "        UseDelta = 0.33,"), LORE, None),
- ("0.9 DBL.VERSION pas changé avec mod.info", CO, ('DBL.VERSION = "0.10.4"', 'DBL.VERSION = "0.10.3"'), LORE, None),
+ ("0.9 DBL.VERSION pas changé avec mod.info", CO, ('DBL.VERSION = "0.10.5"', 'DBL.VERSION = "0.10.4"'), LORE, None),
 ]
 M += M090
 # ---------------------------------------------------------------- 0.10.0 « La radio du Creux »
@@ -429,15 +432,49 @@ M0100 = [
    "or z:isRemoteZombie() then return false end"), SOLO, None),
  # 0.10.4 : trouvé par pz-modkit 0.5.22 (les données du joueur écrites dans son jeu restent dans son jeu ; à la
  # reconnexion, la copie du serveur revient)
- ("0.10.4 en selle : DBL_mounted pas envoyé au serveur (MP)", R, ("    player:getModData().DBL_mounted = d.id\n    keepFlags(player)\n",
-   "    player:getModData().DBL_mounted = d.id\n"), MP, "c"),
- ("0.10.4 passager : DBL_passenger pas envoyé au serveur (MP)", R, ("    player:getModData().DBL_passenger = d.id\n    keepFlags(player)\n",
-   "    player:getModData().DBL_passenger = d.id\n"), MP, "d"),
- ("0.10.4 keepFlags n'envoie rien (MP)", R, ("    if isClient() then player:transmitModData() end\nend", "    end"), MP, "c"),
- ("0.10.4 retour : effacement envoyé pendant OnCreatePlayer (perdu)", R, ("        Ride.keepLater = true\n",
-   "        keepFlags(player)\n"), MP, "x"),
- ("0.10.4 retour : effacement jamais envoyé au serveur", R, ("            Ride.keepLater = nil\n            keepFlags(player)\n",
-   "            Ride.keepLater = nil\n"), MP, "x"),
+ ("0.10.5 en selle : le serveur ne pose pas DBL_mounted dans sa copie (MP)", SV, ("    if md.DBL_mounted ~= m then md.DBL_mounted = m end\n",
+   ""), MP, "c"),
+ ("0.10.5 passager : le serveur ne pose pas DBL_passenger dans sa copie (MP)", SV, ("    if md.DBL_passenger ~= p then md.DBL_passenger = p end\n",
+   ""), MP, "d"),
+ ("0.10.5 l'aide renvoie toute la copie du jeu au serveur (efface ses clés)", "lua/client/DragonBloodline/DBL_Client.lua",
+  ("                DBL.toServer(\"flags\", { m = md.DBL_mounted, p = md.DBL_passenger, h = true })\n",
+   "                player:transmitModData()\n"), MP, "z"),
+ ("0.10.5 retour : effacement de « en selle » jamais envoyé au serveur", R,
+  ("            Ride.keepLater = nil\n            keepFlags(player)\n", "            Ride.keepLater = nil\n"), MP, "z"),
+ ("0.10.5 en selle : le jeu renvoie toute sa copie au serveur (efface les clés du serveur)", R, ("    DBL.toServer(\"flags\", { m = md.DBL_mounted, p = md.DBL_passenger })\n",
+   "    player:transmitModData()\n"), MP, "c"),
+ ("0.10.5 le jeu n'envoie pas « en selle » (MP)", R, ("    DBL.toServer(\"flags\", { m = md.DBL_mounted, p = md.DBL_passenger })\n",
+   ""), MP, "c"),
+ ("0.10.5 l'aide n'est plus notée sur le serveur (revient à chaque connexion)", SV,
+  ("    if args.h == true and DBL.mode() == \"server\" then player:getModData().DBL_hinted = true end\n", ""), MP, "z"),
+ # 0.10.5 : trouvé en jeu 42.23.0 (banc de pz-modkit) : la forme forcée setNoClip(v, true) n'existe plus ; montée et
+ # vol levaient « expected 1 argument, got 2 » ; le no-clip est refusé à un joueur sans le rôle
+ ("0.10.5 forme forcée de setNoClip remise (42.23 n'a que la forme à un argument)", R,
+  ("    player:setNoClip(on)\n    if on and not", "    player:setNoClip(on, true)\n    if on and not"), SOLO, None),
+ ("0.10.5 version du jeu ignorée : forme forcée aussi en 42.23", R,
+  ("noClipForced = v ~= nil and v:getMajor() == 42 and v:getMinor() < 23", "noClipForced = true"), SOLO, None),
+ ("0.10.5 no-clip refusé redemandé à chaque image du vol (MP)", R,
+  ("        noClipRefused = true\n", ""), MP, "e"),
+ # 0.10.5 : relecture (numéros en ligne redonnés à chaque connexion)
+ ("0.10.5 délais anti-répétition gardés par numéro seul (un nouveau venu hérite)", SV,
+  ("    if not p or p.name ~= name then\n", "    if not p then\n"), MP, "y"),
+ ("0.10.5 piqué : victime reconnue au numéro seul (un nouveau venu la remplace)", SIM,
+  ("if DBL.netId(p) == want and (wantName == nil or DBL.userName(p) == wantName) then return p end",
+   "if DBL.netId(p) == want then return p end"), MP, "y"),
+ ("0.10.5 saut : réponse tardive prise pour une selle reprise (réseau lent)", R,
+  ("        elseif pendingIs(\"jump\") or lateIs(\"jump\") then\n", "        elseif pendingIs(\"jump\") then\n"), MP, "v"),
+ ("0.10.5 demande oubliée sans trace (réponse tardive ignorée)", R,
+  ("        Ride.late = Ride.pending\n", ""), MP, "v"),
+ ("0.10.5 vol monté au pas plafonné à 0,25 s (serveur qui rame)", SV,
+  ("                Server.mountedStep(d, realDt or dt)\n", "                Server.mountedStep(d, dt)\n"), MP, "z"),
+ ("0.10.5 temps réel du tic pas transmis", SV,
+  ("    Server.careStep(dt, realDt)\n", "    Server.careStep(dt)\n"), MP, "z"),
+ ("0.10.5 fils aériens comptés comme des toits", CO,
+  ("    if n ~= nil and string.sub(n, 1, #WIRES) == WIRES then return true end\n", ""), SOLO, None),
+ ("0.10.5 têtes de lampadaires comptées comme des toits", CO,
+  ("    return props ~= nil and props:has(\"streetlight\")\n", "    return false\n"), SOLO, None),
+ ("0.10.5 tout objet fin ignoré, toits compris", CO,
+  ("                    if not thinOverhead(objs:get(i)) then return z end\n", "                    if false then return z end\n"), SOLO, None),
 ]
 M += M0100
 os.makedirs(OUT, exist_ok=True)

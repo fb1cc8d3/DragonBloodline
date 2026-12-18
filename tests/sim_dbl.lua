@@ -1,10 +1,16 @@
 -- Banc d'essai hors jeu du mod Dragon Bloodline : simule l'API du jeu (le strict nécessaire) et déroule
--- quatre scénarios. Usage : lua sim_dbl.lua <dossier media/lua> [real]
+-- quatre scénarios. Usage : lua sim_dbl.lua <dossier media/lua> [real] [42.22]
+-- (0.10.5) version du jeu simulée : 42.23 par défaut (setNoClip à un argument seulement) ; 42.22 : forme forcée.
 -- Par défaut, les données du modèle 3D et des images 2D viennent de tests/fixtures/ ; avec « real »,
 -- ce sont les fichiers générés du mod (DBL_ModelData.lua, DBL_SpriteData.lua).
 local ROOT = arg[1]
 local HERE = (arg[0] or ""):match("^(.*)[/\\]") or "."
 local USE_REAL = arg[2] == "real"
+GAME_MINOR = 23                   -- (global : limite des 200 locales)
+for i = 2, #arg do
+    local m = tostring(arg[i]):match("^42%.(%d+)$")
+    if m then GAME_MINOR = tonumber(m) end
+end
 -- Kahlua n'a pas ces fonctions : on les retire pour qu'un appel plante ici aussi.
 next = nil
 local real_random = math.random
@@ -113,6 +119,8 @@ local KEYMAP = { Forward = 17, Backward = 31, Left = 30, Right = 32, Run = 42, S
 local opt3D = true                -- option du jeu « objets au sol en 3D »
 getCore = function() return {
     getKey = function(self, n) return KEYMAP[n] or 0 end,
+    getGameVersion = function() return { getMajor = function() return 42 end,
+                                         getMinor = function() return GAME_MINOR end } end,
     getScreenWidth = function() return 1920 end, getScreenHeight = function() return 1080 end,
     isOption3DGroundItem = function() return opt3D end,
     getOptionMoodleSize = function() return moodleSizeOpt or 7 end,     -- (global : limite des 200 locales)
@@ -341,7 +349,13 @@ local function square(x, y, z)
         getProperties = function() return { unset = function(_, f) assert(f ~= nil); flags[f] = nil end,
                                              set = function(_, f) flags[f] = true end } end,
         getObjects = function() return { size = function() return #objs end, get = function(_, i)
-            assert(i >= 0 and i < #objs, "getObjects():get hors liste"); return objs[i + 1] end } end,
+            assert(i >= 0 and i < #objs, "getObjects():get hors liste")
+            local o = objs[i + 1]
+            -- (0.10.5) IsoObject.getSprite : nil pour ces objets du banc sans sprite (sol, toit, feu)
+            if o.getSprite == nil and getmetatable(o) == nil then
+                setmetatable(o, { __index = { getSprite = function() return nil end } })
+            end
+            return o end } end,
         AddTileObject = function(self, o)
             table.insert(objs, o); o.square = self
             if o._class == "IsoFire" then flags.burning = true end   -- IsoFire.update pose ce drapeau
@@ -811,7 +825,12 @@ local function newPlayer(rider)
     function p:StopAllActionQueue() end
     function p:isNoClip() return self.noclip and cheatsAllowed() end
     function p:setNoClip(v, forced)
-        assert(forced == true, "setNoClip sans isForced")
+        if GAME_MINOR >= 23 then
+            -- 42.23 : plus de forme forcée (« expected 1 argument, got 2 ») ; en solo, debug compris, comme avant
+            assert(forced == nil, "expected 1 argument, got 2 (setNoClip : 42.23 n'a que la forme à un argument)")
+        else
+            assert(forced == true, "setNoClip sans isForced")
+        end
         if cheatsAllowed() then self.noclip = v end                    -- PlayerCheats.set : rien en solo sans debug
     end
     -- collisions du jeu (champ IsoMovingObject.collidable, vrai au départ)
@@ -3824,6 +3843,28 @@ print("cassette : 10 lignes, catégorie à nous (jamais tirée au hasard), posé
 
 getGameTime = realGT
 WeatherChannel, DynamicRadioChannel, RadioBroadCast, RadioLine, ChannelCategory = nil, nil, nil, nil, nil
+end)()
+
+-- 0.10.5 : fils aériens et têtes de lampadaires ne sont pas des toits (vu en jeu 42.23.0 : un dragon posé sous une ligne
+-- électrique s'élevait tout seul dès qu'on montait en selle) ; un toit et ses « accents » sans propriété comptent
+;(function()
+local function tile(name, props)
+    return { _class = "IsoObject", getSprite = function() return { getName = function() return name end,
+        getProperties = function() return { has = function(_, k) return props[k] == true end } end } end }
+end
+local cell = getCell()
+local function at(x, y, z, o) cell:createNewGridSquare(x, y, z, true):AddTileObject(o) end
+at(140, 110, 2, tile("appliances_com_01_108", { BlocksPlacement = true }))
+at(141, 110, 3, tile("appliances_com_01_96", { BlocksPlacement = true }))
+at(142, 110, 1, tile("lighting_outdoor_01_9", { BlocksPlacement = true, streetlight = true }))
+at(143, 110, 2, tile("roofs_accents_01_17", {}))
+assert(DBL.occupiedTop(140.5, 110.5, 1, 8) == nil, "fil aérien (appliances_com_01_108) pris pour un toit")
+assert(DBL.occupiedTop(141.5, 110.5, 1, 8) == nil, "fil aérien (appliances_com_01_96) pris pour un toit")
+assert(DBL.occupiedTop(142.5, 110.5, 1, 8) == nil, "tête de lampadaire prise pour un toit")
+assert(DBL.occupiedTop(143.5, 110.5, 1, 8) == 2, "accent de toit (sans propriété) pas compté")
+assert(DBL.occupiedTop(122.5, 102.5, 1, 8) == 2, "toit du bâtiment du banc pas compté")
+assert(DBL.Dragon.underCover(cell, 140.5, 110.5, 0) == false, "zombie sous un fil aérien « à l'abri » du souffle")
+print("fils aériens et lampadaires : pas des toits ; toit et accent de toit : comptés")
 end)()
 
 local s = {}; for k, v in pairs(sounds) do table.insert(s, k .. "=" .. v) end

@@ -16,6 +16,7 @@ function H.new(opts)
     local self = setmetatable({}, H)
     self.now = 0                         -- ms
     self.seed = opts.seed or 1
+    self.game = opts.game or 23          -- version mineure du jeu simulée (42.23 par défaut ; 42.22 : --game 42.22)
     self.verbose = opts.verbose
     self.modRoot = opts.modRoot
     self.overrides = opts.overrides or {}
@@ -217,6 +218,17 @@ function H:disconnect(p)
         end
     end
     self.clientByUser[p.localPlayer._user] = nil
+end
+
+-- Le jeu de p se fige (processus arrêté, réseau coupé) : plus rien n'en part ni n'y arrive, mais le serveur garde
+-- le joueur jusqu'à H:disconnect. Vu en jeu (42.23.0, banc de pz-modkit, 18/12/2026) : « Disconnected player »
+-- n'arrive au serveur qu'une dizaine de secondes après l'arrêt du jeu ; Dragon Bloodline avait déjà libéré le siège
+-- du cavalier muet (« no ride message for 9 s »).
+function H:hang(p)
+    p.connected = false
+    p.hung = true
+    self.net:dropFrom(p)
+    p.inbox = {}
 end
 
 function H:serverPaused()

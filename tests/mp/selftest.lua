@@ -9,7 +9,7 @@ local T = {}
 
 return function(opts)
     local H = Harness.new({ seed = opts.seed, verbose = opts.verbose, modRoot = opts.here .. "/mp/selftest_mod/media/lua",
-                            sandbox = {} })
+                            sandbox = {}, game = 22 })
     local n = 0
     local function ok(cond, msg, extra)
         if not cond then

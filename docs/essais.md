@@ -5,6 +5,17 @@ Le détail de chaque version (ce qui a changé, ce qui a été vu, ✅ / ❌ / �
 [essais_0.7.md](essais_0.7.md) (le nouveau dragon) et [essais_0.6.md](essais_0.6.md). Ce document résume l'état des essais et reprend la partie « Tests en jeu » de
 l'ancien README.
 
+## État de la version 0.10.5
+
+- **0.10.5 en jeu** (2026-12-18, 42.23.0, banc de pz-modkit, avec les mods Knox et Deadhide ; films
+  `Films/DragonBloodline/chasse_01` à `chasse_09`) : serveur dédié à deux joueurs ✅ (vol, clé du serveur gardée,
+  départ en plein vol puis retour, dragon posé sous une ligne électrique, passager, souffle et vrais feux), partie
+  hébergée ✅ (lettre, sifflet et aide gardés par le serveur après montée et descente), solo ✅ (no-clip à un argument).
+- **Seulement hors jeu** ⏳ : réponse tardive à un saut, serveur qui rame, numéro repris par un nouveau venu. Pas
+  refaits cette fois : saut en parachute de Knox Parachute, passager en partie hébergée et en solo.
+- **Hors jeu** : bancs solo et multijoueur en 42.23 et en 42.22 (`42.22`, `--game 42.22`), histoire, autotest OK ;
+  mutations : voir le [CHANGELOG](../CHANGELOG.md).
+
 ## État de la version 0.10.4
 
 - **0.10.4 en jeu** (2026-12-08, 42.22.2, banc de pz-modkit, serveur dédié avec deux joueurs) : le serveur garde

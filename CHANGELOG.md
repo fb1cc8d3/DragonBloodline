@@ -2,6 +2,87 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.10.5 — 2026-12-18 « Le jeu a changé »
+
+Une chasse aux bugs sur le banc de pz-modkit, avec le jeu 42.23.0 (serveur dédié à deux joueurs, partie hébergée,
+solo), plus une relecture du code. Six défauts corrigés. Rien ne change dans le monde ni dans une partie en cours.
+
+### Ce qui change pour les joueurs
+
+- **Jeu 42.23** : le cavalier s'assoit de nouveau en selle et le vol marche. Depuis la 42.23, le jeu refusait l'appel
+  qui permet au cavalier de traverser les murs (forme à deux arguments supprimée) : l'erreur revenait à chaque image
+  (2 103 fois en un vol), le cavalier n'était jamais assis.
+- **Multijoueur** : monter ou descendre n'efface plus ce que le serveur garde sur votre personnage (la marque de la
+  lettre et du sifflet du Creux, et les données des autres mods). L'aide du début de partie non plus.
+- **Fils électriques** : un dragon posé sous une ligne électrique ne s'envole plus tout seul dès qu'on monte en selle ;
+  il reste posé et un passager peut monter derrière. Un zombie sous une ligne électrique n'est plus « à l'abri » du
+  souffle. Les têtes de lampadaires comptent de la même façon.
+- **Multijoueur** : un nouveau joueur qui reçoit le numéro d'un dragonnier qui vient de partir n'hérite plus de ses
+  délais (son appel répondait « trop tôt ») ni d'un dragon en piqué sur l'ancien joueur.
+- **Réseau lent** : la réponse du serveur à un saut en parachute qui arrive après 3 s fait bien sauter ; le cavalier
+  n'est plus reposé au sol comme si le serveur lui avait repris la selle.
+- **Serveur qui rame** : le vol de croisière ne compte plus comme un effort (l'endurance baissait jusqu'à deux fois
+  plus vite) ; endurance, XP de vol et faim suivent le temps vraiment écoulé.
+
+### Technique
+
+- `DBL_Ride.lua` (`setNoClip`) : la forme forcée `setNoClip(on, true)` seulement avant la 42.23
+  (`getCore():getGameVersion()`), sinon `setNoClip(on)`. En multijoueur, le jeu 42.23 la refuse à un joueur sans droits
+  (mesuré : `isNoClip()` reste faux, avec `setNoClip(true)` comme avec `setCheat(CheatType.NO_CLIP, true)`) : le mod
+  ne la redemande pas à chaque image et vole sans (le cavalier est replacé sur la selle à chaque image, comme en solo
+  sans debug depuis la 0.6). En solo, la forme à un argument marche (vu en jeu).
+- `DBL_Ride.lua` (`keepFlags`), `DBL_Client.lua`, `DBL_Server.lua` (`H.flags`) : « en selle », « passager » et « aide
+  montrée » partent par une commande « flags » ; le serveur écrit ces clés seules dans sa copie. Avant,
+  `transmitModData()` envoyait toute la copie du jeu, qui remplaçait celle du serveur (vu en jeu : une clé écrite par
+  le serveur seul disparaissait à la montée et à la descente). Le serveur ne déduit pas ces clés des sièges : il libère
+  le siège d'un cavalier muet depuis 9 s avant de voir son départ (vu en jeu), et « en selle » doit rester pour le
+  retour.
+- `DBL_Server.lua` : les délais anti-répétition gardent le nom du compte avec le numéro en ligne (le serveur redonne
+  les numéros à chaque connexion) ; `DBL_Sim.lua` : la victime d'un piqué (`tgtn`) et l'appelant (`callern`) aussi.
+- `DBL_Core.lua` (`occupiedTop`) : les tuiles `appliances_com_01_*` (fils, haut des poteaux) et celles qui ont la
+  propriété `streetlight` ne comptent plus comme un toit. Les « accents » des toits (`roofs_accents_*`) n'ont aucune
+  propriété : on ne peut pas reconnaître un toit aux siennes, d'où cette liste courte (relevé en jeu de tous les objets
+  posés en hauteur sans sol ni mur autour de deux joueurs).
+- `DBL_Ride.lua` (`lateIs`) : une descente ou un saut oubliés après 3 s sans réponse (`Ride.late`) restent reconnus
+  15 s.
+- `DBL_Server.lua` : le vol monté (`Server.mountedStep`) reçoit le temps réel du tic (au plus 1 s), et non le pas de la
+  simulation plafonné à 0,25 s.
+- Bancs : `sim_dbl.lua` et `sim_mp.lua` acceptent `42.22` (`--game 42.22`) pour l'ancienne forme de `setNoClip` ; le
+  banc multijoueur refuse la forme à deux arguments en 42.23 et le no-clip à un joueur sans droits, fige un jeu
+  (`H:hang`) et connaît les propriétés de quelques tuiles. Nouveaux scénarios y (numéro repris par un nouveau venu) et z
+  (jeu figé en plein vol puis retour, clé du serveur gardée, croisière avec un serveur lent) ; le scénario c vérifie
+  qu'une clé du serveur survit à la montée, le v qu'un saut répondu après 3 s fait sauter ; `sim_dbl.lua` vérifie les
+  fils et les lampadaires.
+
+### Tests en jeu
+
+Jeu 42.23.0, banc de pz-modkit, avec les cinq mods Knox et Deadhide. Films dans `Films/DragonBloodline/`
+(`chasse_01` à `chasse_09`).
+
+- **Serveur dédié** (rider, dragonnier, et alice) ✅ : appel, montée, décollage, vol, atterrissage ; le serveur et alice
+  voient le même état ; une clé écrite par le serveur seul reste après une montée, une descente et une nouvelle montée ;
+  « en selle » posé puis effacé sur le serveur ; rider quitte le jeu en plein vol (jeu arrêté) puis revient : son jeu
+  voit « en selle » (dragon 1), il est au sol avec toute sa santé, la clé est restée ; dragon posé sous une ligne
+  électrique : il reste posé quand rider monte ; alice monte derrière (au niveau 4 de Dressage et lien 60, les
+  conditions du jeu), vol à deux jusqu'à z 5,8 et retour au sol ; souffle au niveau 5 : 4 arbres allumés par le
+  serveur, le feu vu par le serveur, rider et alice ; descente des deux. Aucune erreur du mod.
+- **Partie hébergée** (admin héberge, riderh, nouveau dragonnier) ✅ : lettre, sifflet et aide notés par le serveur ;
+  appel, montée, vol, descente : « en selle » posé puis effacé, la lettre, le sifflet et l'aide restent.
+- **Solo** ✅ : appel, montée (no-clip actif), vol jusqu'à z 7, descente (no-clip rendu). Aucune erreur.
+- ❌ trouvé puis corrigé pendant l'essai : la première version de la correction des clés déduisait « en selle » des
+  sièges ; le serveur l'effaçait quand il libérait le siège d'un cavalier muet, avant son départ.
+- ⏳ seulement sur le banc hors jeu : la réponse tardive à un saut (il faut plus de 3 s de latence), le serveur qui
+  rame, le nouveau venu qui reprend un numéro. Pas refaits en jeu cette fois : le saut en parachute de Knox Parachute,
+  le passager en partie hébergée et en solo.
+
+**Hors jeu** ✅ : `tests/sim_dbl.lua` (42.23 et 42.22), `tests/sim_lore.lua`, `tests/sim_mp.lua` (avec les vraies
+données en 42.23 et 42.22, sans, et son autotest) ; mutations : 370 sur 370 attrapées (`tests/mutations_04.py`, dont
+19 pour la 0.10.5, qui remplacent les 5 de la 0.10.4 : les lignes qu'elles cassaient ont changé ; celle de la version
+mise à 0.10.5). `lint_mod` de pz-modkit 0.5.107 (jeu 42.23) : 0 erreur, 0 avertissement, 2 notes voulues (lumières du
+souffle posées par chaque jeu, zombie tué par le dragon pas compté au cavalier) ; sur la 0.10.4, il trouve les 6 appels
+de `setNoClip` à deux arguments et les 2 `transmitModData()` qui effaçaient les clés du serveur. `check_kahlua` : 99
+locales au plus.
+
 ## 0.10.4 — 2026-12-08 « Le serveur s'en souvient »
 
 En multijoueur, un cavalier qui se reconnectait après avoir quitté le jeu en plein vol ne retrouvait pas la

@@ -63,7 +63,7 @@ return function(opts)
     end
     local H = Harness.new({
         seed = opts.seed, verbose = opts.verbose, modRoot = opts.root, overrides = overrides, patches = opts.patches,
-        latency = opts.latency, jitter = opts.jitter, shuffle = opts.shuffle,
+        latency = opts.latency, jitter = opts.jitter, shuffle = opts.shuffle, game = opts.game,
         -- Progression = false : les scénarios du plan multijoueur (0 à i2) vérifient le comportement de la 0.3
         -- (option désactivée = tout permis) ; les scénarios de la 0.4 (j à o) l'activent
         sandbox = { DragonBloodline = { WildDragons = 1, PassHours = 0.25, AttackChance = 0, AttackDamage = 1.0,
@@ -415,18 +415,24 @@ return function(opts)
                 c.name, dd, e.anim))
         end
         ctx.landed = { x = d.x, y = d.y }
+        -- 0.10.5 : une clé que le serveur seul a écrite dans les données de A (un autre mod, ou DBL_letter) doit
+        -- survivre à la montée (la 0.10.4 renvoyait toute la copie du jeu, qui remplaçait celle du serveur)
+        H.server.players[A.spec.id]._md.AutreMod_cle = 42
         local t1 = H.now
         H:press(A, KEY.action)
         local ok = H:runUntil(function() return seated(A) end, 3)
         H:check(ok, "A n'est pas monté (assis avec DBL_Riding) 3 s après la touche d'action")
         H:run(0.5)
         local p = lp(A)
-        H:check(p._noclip and p._block, "A monté sans noclip ou sans déplacements bloqués")
-        -- 0.10.4 : le serveur garde « DBL_mounted » (ce qui revient au jeu de A s'il se reconnecte en vol ; sans
-        -- transmitModData, seule la copie du jeu l'avait, perdue à la reconnexion : 42.22.2, banc de pz-modkit)
+        H:check((p._noclip or H.game >= 23) and p._block, "A monté sans noclip ou sans déplacements bloqués")
+        -- 0.10.4 : le serveur garde « DBL_mounted » (ce qui revient au jeu de A s'il se reconnecte en vol ; si seule
+        -- la copie du jeu l'avait, elle serait perdue à la reconnexion : 42.22.2, banc de pz-modkit). 0.10.5 : envoyé
+        -- par la commande « flags », plus avec toute la copie du jeu de A
         local okMd = H:runUntil(function() local md = H:serverPlayerModData(A.spec.id); return md and md.DBL_mounted ~= nil end, 1.5)
         H:check(okMd, "le serveur n'a pas « DBL_mounted » de A : après une reconnexion en vol, son jeu ne saurait pas "
-            .. "qu'il était en selle (transmitModData, 0.10.4)")
+            .. "qu'il était en selle (0.10.4)")
+        H:check((H:serverPlayerModData(A.spec.id) or {}).AutreMod_cle == 42, "montée : la clé écrite par le serveur seul "
+            .. "dans les données de A a disparu (le jeu de A a envoyé toute sa copie, qui a remplacé celle du serveur)")
         local dd = drawnNear(A, p._x, p._y, 3)
         H:check(dd and U.dist2(dd.x, dd.y, p._x, p._y) < 0.1 and math.abs(dd.z - p._z) < 0.1, "A pas sur la selle de son image du dragon")
         local seats = seatMsgs(t1, function(a) return a.r == A.spec.id end)
@@ -458,7 +464,7 @@ return function(opts)
         local p = lp(B)
         H:check(p._block, "B passager sans déplacements bloqués")
         local okMd = H:runUntil(function() local md = H:serverPlayerModData(B.spec.id); return md and md.DBL_passenger ~= nil end, 1.5)
-        H:check(okMd, "le serveur n'a pas « DBL_passenger » de B (transmitModData, 0.10.4)")
+        H:check(okMd, "le serveur n'a pas « DBL_passenger » de B (commande « flags », 0.10.5)")
         local e = drawnNear(B, p._x, p._y, 3)
         H:check(e, "B ne dessine pas le dragon sous lui")
         local dh = U.dist2(e.x, e.y, p._x, p._y)
@@ -572,13 +578,21 @@ return function(opts)
         local tFly = H.now
         H:check(H:pilotTo(A, { z = 5.5 }, 8), "le dragon de A n'a pas décollé (touche monter, 8 s)")
         H:check(H:pilotTo(A, { x = 110, y = 112, z = 5.5 }, 15), "A n'atteint pas le premier point du vol")
-        -- le serveur coupe le noclip (commande d'administrateur, changement de rôle) : remis au tic suivant ?
-        H:serverResetsNoclip(A)
-        H:runUntil(function() return lp(A)._noclipResetAt ~= nil end, 1)
-        local tn = lp(A)._noclipResetAt
-        H:check(H:runUntil(function() return lp(A)._noclip end, 0.2),
-            "noclip coupé par le serveur et pas remis en 0,2 s (le remettre à chaque tic de vol, R2 §5)")
-        say("noclip remis %.0f ms après sa coupure par le serveur", H.now - tn)
+        if H.game < 23 then
+            -- le serveur coupe le noclip (commande d'administrateur, changement de rôle) : remis au tic suivant ?
+            H:serverResetsNoclip(A)
+            H:runUntil(function() return lp(A)._noclipResetAt ~= nil end, 1)
+            local tn = lp(A)._noclipResetAt
+            H:check(H:runUntil(function() return lp(A)._noclip end, 0.2),
+                "noclip coupé par le serveur et pas remis en 0,2 s (le remettre à chaque tic de vol, R2 §5)")
+            say("noclip remis %.0f ms après sa coupure par le serveur", H.now - tn)
+        else
+            -- 0.10.5 : en 42.23 le no-clip est refusé à un joueur sans le rôle ; le vol tient sans lui, et le refus
+            -- n'est pas redemandé à chaque image
+            local nr = lp(A)._proc.stats.noclipRefused
+            H:check(nr <= 2, string.format("no-clip redemandé %d fois pendant le vol (refusé : à ne demander qu'une fois)", nr))
+            say("42.23 : no-clip demandé %d fois, refusé ; vol sans lui", nr)
+        end
         H:check(H:pilotTo(A, { x = 123.5, y = 108.5, z = 2.4, tol = 2.0 }, 15), "A n'atteint pas le point bas à côté du bâtiment")
         say("A en vol stationnaire à côté du bâtiment (%.1f, %.1f, z %.2f) : cases d'air sur le serveur", lp(A)._x, lp(A)._y, lp(A)._z)
         -- C tente de monter sur un dragon en vol
@@ -2238,8 +2252,23 @@ return function(opts)
         H:run(0.5)
         H:check(d.r ~= nil and seated(V) and haloSince(B, t6, "IGUI_DBL_LandFirst"), "saut forgé par B : selle de V libérée")
         local t7 = H.now
+        -- 0.10.5 : réseau lent (réponse « seat » après les 3 s d'attente de la demande) : V saute quand même, il n'est
+        -- pas posé au sol comme si le serveur lui avait repris la selle
+        local lat = H.net.latency
+        H.net.latency = 1900
+        local nLog = #lp(V)._proc.logLines
         H:check(VD.Ride.jump(lp(V)), "Ride.jump refusé chez V (" .. tostring(VD.Ride.jumpBlock(lp(V), VD.Ride.getDragon())) .. ")")
+        H:runUntil(function() return d.r == nil and not seated(V) end, 8, 0.1)
+        H.net.latency = lat
         H:run(1.0)
+        local jumped, putDown = false, false
+        for i = 1, #lp(V)._proc.logLines do
+            local l = lp(V)._proc.logLines[i]
+            if l:find("jumped from dragon", 1, true) then jumped = true end
+            if l:find("removed by the server", 1, true) then putDown = true end
+        end
+        H:check(jumped and not putDown, "saut avec un réseau lent (réponse après 3 s) : V posé au sol comme si le serveur "
+            .. "lui avait repris la selle, au lieu de sauter (demande oubliée trop tôt)")
         say("saut : assis %s, cavalier du dragon %s, état %s, V à z=%.2f", tostring(seated(V)), tostring(d.r), d.state, lp(V)._z)
         H:check(not seated(V) and d.r == nil and d.state ~= "mounted" and haloSince(V, t7, "IGUI_DBL_Jumped"),
             "saut : selle pas libérée par le serveur, ou V encore assis")
@@ -2292,6 +2321,110 @@ return function(opts)
             .. "OnGameStart ou OnCreatePlayer (perdus dans le vrai jeu)", X.stats.mdLostAtCreate or 0))
         H:disconnect(X)
         return "le jeu de X a vu « en selle » (copie du serveur), l'a effacé chez lui et sur le serveur, rien envoyé trop tôt"
+    end }
+
+    SC[#SC + 1] = { id = "y", v04 = true, title = "0.10.5 — un nouveau venu reprend le numéro d'un dragonnier parti : ni ses délais, ni son dragon", fn = function()
+        -- le serveur redonne les numéros en ligne à chaque connexion (DBL_Server.lua, Server.startCleanup) : les
+        -- horloges anti-répétition et l'appelant d'un dragon étaient gardés par numéro seul
+        local function callRes(c, since)
+            return H.net:find({ dir = "S>C", to = c.name, cmd = "res", since = since,
+                                where = function(e) return e.args and e.args.c == "call" end })
+        end
+        local P1 = H:connect("P1", { id = 48, user = "joueurP1", x = 70.5, y = 165.5, z = 0, trait = true, level = 2 })
+        H:run(3)
+        local t0 = H.now
+        H:press(P1, KEY.action)
+        H:check(H:runUntil(function() return #callRes(P1, t0) > 0 end, 3), "P1 : pas de réponse à son appel")
+        local d1 = ownDragon("joueurP1")
+        H:check(d1 ~= nil and d1.state == "called", "P1 : son dragon n'est pas en route après l'appel")
+        H:disconnect(P1)
+        H:run(0.4)
+        local P2 = H:connect("P2", { id = 48, user = "joueurP2", x = 70.5, y = 185.5, z = 0, trait = true, level = 2 })
+        H:run(1.5)
+        H:check(H.now - t0 < 5000, "scénario : le second appel doit partir moins de 5 s après le premier")
+        local t1 = H.now
+        H:press(P2, KEY.action)
+        H:check(H:runUntil(function() return #callRes(P2, t1) > 0 end, 3), "P2 (même numéro que P1, parti) : son appel, "
+            .. string.format("%.1f s après celui de P1, est resté sans réponse (délais de P1 hérités)", (t1 - t0) / 1000))
+        -- un piqué dont la victime (P1) est partie : le dragon renonce ; il ne fond pas sur P2, qui a son numéro sans
+        -- avoir eu ni le tirage de la chance d'attaque ni l'alerte (copie du dragon, sans messages aux joueurs)
+        local Sim = S.env.DragonBloodline.Sim
+        local dv = U.deepcopy(d1)
+        dv.state, dv.tgt, dv.tgtn = "dive", 48, "joueurP1"
+        local lis = Sim.listener
+        Sim.listener = {}
+        local okF, focus = pcall(Sim.focus, dv, { sp(P2) })
+        Sim.listener = lis
+        H:check(okF, "Sim.focus : " .. tostring(focus))
+        H:check(dv.state ~= "dive", "piqué : la victime (P1) partie, le dragon continue sur P2, qui a repris son numéro")
+        H:disconnect(P2)
+        return string.format("appel de P2 répondu %.1f s après celui de P1 (même numéro) ; un piqué sur P1 parti ne "
+            .. "vise pas P2 (état : %s)", (t1 - t0) / 1000, tostring(dv.state))
+    end }
+
+    SC[#SC + 1] = { id = "z", v04 = true, title = "0.10.5 — jeu figé en plein vol puis retour : « en selle » gardé par le serveur, ses autres clés aussi", fn = function()
+        -- en jeu (42.23.0, 18/12/2026) : le serveur libère le siège d'un cavalier muet depuis 9 s avant de voir son
+        -- départ ; « en selle » doit rester dans sa copie des données du joueur, et une clé que le serveur seul a écrite
+        -- (un autre mod, DBL_letter) ne doit disparaître ni à la montée, ni à la descente, ni au retour
+        local R = H:connect("R", { id = 49, user = "joueurR", x = 60.5, y = 140.5, z = 0, trait = true, level = 2 })
+        H:run(3)
+        S.players[49]._md.AutreMod_cle = 7
+        callAndMount(R)
+        local d = ownDragon("joueurR")
+        H:check(d ~= nil and d.r == 49, "R : pas en selle sur son dragon pour le serveur")
+        H:check(H:pilotTo(R, { z = 3.0 }, 8), "R : le dragon ne décolle pas")
+        H:stopPilot(R)
+        H:run(1.0)
+        -- 0.10.5 : serveur qui rame (un tic toutes les 0,3 s) : le vol de croisière coûte la même endurance. Jusqu'à la
+        -- 0.10.4, la distance d'un tic était divisée par 0,25 s (vitesse gonflée : vol compté comme un effort, × 2)
+        local function cruise(sec, dir)
+            local dd = ownDragon("joueurR")
+            dd.stamina = 1
+            H:pilot(R, { x = lp(R)._x + dir * 200, y = lp(R)._y, z = 3.0 })
+            H:run(1.0)
+            local s0 = dd.stamina
+            H:run(sec)
+            H:stopPilot(R)
+            return s0 - dd.stamina
+        end
+        local drop1 = cruise(4, 1)
+        local per = S.period
+        S.period = 300
+        local drop2 = cruise(4, -1)
+        S.period = per
+        H:run(1.0)
+        say("croisière 4 s : endurance -%.4f (tics de %d ms), -%.4f (tics de 300 ms)", drop1, per, drop2)
+        H:check(drop1 > 0 and math.abs(drop2 / drop1 - 1) < 0.2, string.format("serveur qui rame (tics de 0,3 s) : la "
+            .. "croisière coûte %.2f fois l'endurance normale (vitesse mesurée sur 0,25 s au lieu du temps écoulé ?)",
+            drop1 > 0 and drop2 / drop1 or 0))
+        local md = H:serverPlayerModData(49) or {}
+        H:check(md.DBL_mounted == d.id, string.format("en vol : le serveur n'a pas « DBL_mounted » de R (%s)", tostring(md.DBL_mounted)))
+        H:check(md.AutreMod_cle == 7, "en vol : la clé écrite par le serveur seul a disparu de la copie du serveur")
+        H:check(md.DBL_hinted == true, "l'aide du dragonnier, montée à R, n'est pas notée dans la copie du serveur (elle "
+            .. "reviendrait à chaque connexion)")
+        local x, y, z = sp(R)._x, sp(R)._y, sp(R)._z
+        H:hang(R)
+        H:run(12)
+        H:check(ownDragon("joueurR").r == nil, "jeu figé 12 s : le serveur n'a pas libéré le siège du cavalier muet")
+        md = H:serverPlayerModData(49) or {}
+        H:check(md.DBL_mounted == d.id, "jeu figé : siège libéré, et « DBL_mounted » effacé de la copie du serveur avant "
+            .. "le départ du joueur : à son retour, son jeu ne saura pas qu'il était en selle (chute)")
+        local saved = U.deepcopy(md)
+        H:disconnect(R)
+        H:run(2)
+        local R2 = H:connect("R2", { id = 50, user = "joueurR", x = x, y = y, z = math.floor(z), trait = true, level = 2, md = saved })
+        H:run(4)
+        local RD = R2.env.DragonBloodline
+        H:check(RD.Ride.rejoinFrom == d.id, "retour : le jeu de R n'a pas vu qu'il était en selle")
+        md = H:serverPlayerModData(50) or {}
+        H:check(md.DBL_mounted == nil, "retour : le serveur garde « DBL_mounted » de R")
+        H:check(md.AutreMod_cle == 7, "retour : la clé écrite par le serveur seul a disparu")
+        -- descente et nouvelle montée : la clé reste
+        H:check(H:runUntil(function() return lp(R2)._z < 0.05 end, 20, 0.1), "retour : R pas reposé au sol")
+        H:run(1)
+        H:disconnect(R2)
+        return string.format("siège libéré pendant le gel, « en selle » gardé (dragon #%d), rendu au retour puis effacé ; "
+            .. "clé du serveur gardée", d.id)
     end }
 
     -- ================================================================ déroulement

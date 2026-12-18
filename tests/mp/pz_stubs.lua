@@ -308,6 +308,14 @@ function Player.m:getBumpType() return self._bump or "" end
 function Player.m:isNoClip() return self._noclip end
 -- forcé : marche pour tout joueur en MP, local seulement ; non forcé : refusé sans le rôle (R2 §5)
 function Player.m:setNoClip(v, forced)
+    if self._proc.H.game >= 23 then
+        -- 42.23 : seule la forme à un argument existe (la forcée lève « expected 1 argument, got 2 », comme Kahlua) ;
+        -- elle est refusée à un joueur sans le rôle (mesuré en jeu 42.23.0 : isNoClip() reste faux)
+        if forced ~= nil then error("expected 1 argument, got 2") end
+        self._noclip = false
+        self._proc.stats.noclipRefused = self._proc.stats.noclipRefused + 1
+        return
+    end
     if forced == true then
         self._noclip = v == true
     else
@@ -590,7 +598,12 @@ function Stubs.giveItem(H, client, spec)
     return made[1], made[2], itemUid
 end
 
+local GameVersion = Strict.class("GameVersion")
+function GameVersion.m:getMajor() return 42 end
+function GameVersion.m:getMinor() return self._proc.H.game end
+
 local Core = Strict.class("Core")
+function Core.m:getGameVersion() return GameVersion.new({ _proc = self._proc }) end
 local KEYMAP = { Forward = 17, Backward = 31, Left = 30, Right = 32, Run = 42, Sprint = 219 }
 Stubs.KEYMAP = KEYMAP
 function Core.m:getKey(n) return KEYMAP[n] or 0 end

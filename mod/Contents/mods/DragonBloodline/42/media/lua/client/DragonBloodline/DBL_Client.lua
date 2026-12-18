@@ -304,8 +304,13 @@ local function onTick()
         local player = getSpecificPlayer(0)
         if player and not player:isDead() then
             player:getModData().DBL_hinted = true
-            -- la copie du serveur revient à la reconnexion (42.22.2) : sans l'envoi, l'aide revenait à chaque connexion
-            if isClient() then player:transmitModData() end
+            -- la copie du serveur revient à la reconnexion (42.22.2) : sans l'envoi, l'aide revenait à chaque connexion.
+            -- 0.10.5 : la marque seule, par la commande « flags » (DBL_Server.lua) ; la 0.10.4 envoyait toute la copie
+            -- de ce jeu (transmitModData), qui remplaçait celle du serveur et effaçait les clés qu'il avait écrites
+            if isClient() then
+                local md = player:getModData()
+                DBL.toServer("flags", { m = md.DBL_mounted, p = md.DBL_passenger, h = true })
+            end
             HaloTextHelper.addGoodText(player, getText("IGUI_DBL_Hint"))
         end
     end

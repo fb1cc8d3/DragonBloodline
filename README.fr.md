@@ -13,7 +13,7 @@ métier **Dragonnier** et ils vous épargnent : vous avez **votre propre dragon*
 des toits et faites cracher du feu sur les morts. Nourrissez-le, caressez-le, volez ensemble : votre lien et votre
 compétence **Dressage de dragon** débloquent ce qu'il sait faire.
 
-Version **0.10.4** · Build 42.22+ · solo · multijoueur en test · 6 langues · Mod ID `DragonBloodline` · Workshop : bientôt
+Version **0.10.5** · Build 42.22+ · solo · multijoueur en test · 6 langues · Mod ID `DragonBloodline` · Workshop : bientôt
 
 Du même auteur : [la série Knox](https://steamcommunity.com/sharedfiles/filedetails/?id=3851413692), cinq mods sur la nuit du 4 juillet 1993 dans le comté de Knox ; avec
 [Knox Parachute](https://steamcommunity.com/sharedfiles/filedetails/?id=3851407334), sautez de votre dragon en vol.
@@ -488,12 +488,12 @@ Tous les lieux, la chance de chaque meuble et les coordonnées : [docs/ou-trouve
   publié). Laissez `AntiCheatNoClip` désactivé (le défaut).
 - **Un Dragonnier qui se déconnecte en vol** : avec un passager, le dragon se pose à la verticale et le passager
   descend sans dégâts ; sans passager, il rentre au nid.
-- **État (0.10.1)** : essayé sur serveur dédié depuis la 0.7.1, et aussi en partie hébergée depuis la 0.8.0 (détail
-  ci-dessous).
+- **État (0.10.5)** : essayé sur serveur dédié depuis la 0.7.1, et aussi en partie hébergée depuis la 0.8.0 (détail
+  ci-dessous). La 0.10.5 a été essayée avec le jeu 42.23.0 dans les trois modes.
 
 <details><summary>Résultats des essais, version par version</summary>
 
-Vérifié hors jeu par un banc d'essai, puis essayé le 2026-12-05 avec un serveur dédié local et deux jeux sur le même ordinateur : l'appel, le passager, le vol, le souffle, la griffe qui défend, la déconnexion en vol et la reconnexion marchent. Le premier message au serveur, perdu à la connexion, est corrigé en 0.7.2 (vérifié en jeu le jour même). La 0.8.0 a été essayée le même jour sur serveur dédié et en partie hébergée : les papiers tirés par le serveur arrivent chez le joueur avec la même famille, et le message du dragon remplacé s'affiche. Pas encore essayé à deux sur deux ordinateurs. La 0.9.0 a été essayée en jeu le 2026-12-06, en solo, sur serveur dédié et en partie hébergée : cokerie, mue, onguents, sifflet, saut avec Knox Parachute, reposoir et tertre marchent, et ce que le serveur crée ou retire arrive chez le joueur. L'onguent au saindoux montrait un usage de moins chez le joueur : corrigé dans la 0.9.0 avant sa sortie. La 0.10.0 a été essayée le 2026-12-06 de la même façon : la fréquence des familles, la ligne du bulletin d'urgence et la cassette arrivent chez les joueurs ; la radio d'un serveur parlait anglais ou mélangeait deux langues : corrigé avant la sortie. La 0.10.1 a été essayée le 2026-12-06 en solo, sur un serveur dédié réglé en espagnol et en partie hébergée : les onguents prennent les bons ingrédients des deux côtés, la ligne du bulletin n'est dite qu'une fois par passage, et Earl parle espagnol à un joueur dont le jeu est en français. Par défaut, le sifflet d'un survivant n'attire pas de sauvage en multijoueur (option *Le sifflet attire les sauvages*).
+Vérifié hors jeu par un banc d'essai, puis essayé le 2026-12-05 avec un serveur dédié local et deux jeux sur le même ordinateur : l'appel, le passager, le vol, le souffle, la griffe qui défend, la déconnexion en vol et la reconnexion marchent. Le premier message au serveur, perdu à la connexion, est corrigé en 0.7.2 (vérifié en jeu le jour même). La 0.8.0 a été essayée le même jour sur serveur dédié et en partie hébergée : les papiers tirés par le serveur arrivent chez le joueur avec la même famille, et le message du dragon remplacé s'affiche. Pas encore essayé à deux sur deux ordinateurs. La 0.9.0 a été essayée en jeu le 2026-12-06, en solo, sur serveur dédié et en partie hébergée : cokerie, mue, onguents, sifflet, saut avec Knox Parachute, reposoir et tertre marchent, et ce que le serveur crée ou retire arrive chez le joueur. L'onguent au saindoux montrait un usage de moins chez le joueur : corrigé dans la 0.9.0 avant sa sortie. La 0.10.0 a été essayée le 2026-12-06 de la même façon : la fréquence des familles, la ligne du bulletin d'urgence et la cassette arrivent chez les joueurs ; la radio d'un serveur parlait anglais ou mélangeait deux langues : corrigé avant la sortie. La 0.10.1 a été essayée le 2026-12-06 en solo, sur un serveur dédié réglé en espagnol et en partie hébergée : les onguents prennent les bons ingrédients des deux côtés, la ligne du bulletin n'est dite qu'une fois par passage, et Earl parle espagnol à un joueur dont le jeu est en français. Par défaut, le sifflet d'un survivant n'attire pas de sauvage en multijoueur (option *Le sifflet attire les sauvages*). La 0.10.5 a été essayée le 2026-12-18 avec le jeu 42.23.0, sur serveur dédié, en partie hébergée et en solo : le cavalier s'assoit de nouveau (la 42.23 avait changé l'appel du passage à travers les murs) ; monter et descendre ne retirent plus au personnage ce que le serveur avait noté (lettre, sifflet, autres mods) ; un dragon posé sous une ligne électrique reste posé et prend un passager ; un cavalier parti en plein vol revient au sol sans dégâts.
 
 </details>
 
@@ -514,7 +514,7 @@ Qui exécute quoi, lignes du journal, comment tester à plusieurs : [docs/multij
 
 ## Compatibilité
 
-- **Jeu** : Build 42.22 ou plus récent (vérifié en 42.22.2).
+- **Jeu** : Build 42.22 ou plus récent (vérifié en 42.22.2 et en 42.23.0).
 - **Partie existante** : ajoutez-le quand vous voulez ; pour devenir Dragonnier, créez un nouveau personnage.
 - **Retirer le mod** : ⚠️ ne le retirez pas d'une partie où un personnage a le trait : le jeu ne chargerait
   probablement plus ce personnage (lu dans le code du jeu, pas essayé). Faites d'abord une copie de la sauvegarde.

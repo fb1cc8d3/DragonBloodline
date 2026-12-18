@@ -13,6 +13,8 @@
 --   --keep-going      continue après un scénario raté (les scénarios qui en dépendent sont sautés)
 --   --only a,b,c      seulement ces scénarios (et ceux dont ils dépendent)
 --   --verbose         affiche le journal de chaque processus
+--   --game 42.22      version du jeu simulée (défaut 42.23 : setNoClip à un argument, refusé sans le rôle ; 42.22 :
+--                     la forme forcée setNoClip(v, true) existe encore) ; le mod de référence de l'autotest est en 42.22
 local HERE = (arg[0] or ""):match("^(.*)[/\\]") or "."
 package.path = HERE .. "/mp/?.lua;" .. package.path
 
@@ -29,6 +31,9 @@ while i <= #arg do
     elseif a == "--latency" then i = i + 1; opts.latency = tonumber(arg[i])
     elseif a == "--jitter" then i = i + 1; opts.jitter = tonumber(arg[i])
     elseif a == "--only" then i = i + 1; opts.only = arg[i]
+    elseif a == "--game" then
+        i = i + 1; opts.game = tonumber(tostring(arg[i]):match("^42%.(%d+)$"))
+        if not opts.game then io.stderr:write("--game : 42.22 ou 42.23\n"); os.exit(2) end
     elseif a:sub(1, 2) == "--" then io.stderr:write("option inconnue : " .. a .. "\n"); os.exit(2)
     else opts.root = a end
     i = i + 1
@@ -60,7 +65,7 @@ if opts.selftest then
     print("== autotest 2/3 : scénarios sur le mod de référence (tests/mp/reference_mod)")
     local ref = HERE .. "/mp/reference_mod/media/lua"
     local o2 = { root = ref, here = HERE, seed = opts.seed, latency = opts.latency, jitter = opts.jitter, shuffle = opts.shuffle,
-                 skip04 = true }
+                 skip04 = true, game = 22 }
     local ok2, res2 = xpcall(require("scenarios"), trap, o2)
     if not ok2 then report(res2); os.exit(1) end
     if not res2 then print("ÉCHEC : le mod de référence ne passe pas les scénarios (banc ou mod de référence à corriger)"); os.exit(1) end
@@ -71,7 +76,7 @@ if opts.selftest then
         local name, only, seed, files = m[1], m[2], m[3], m[4]
         local lines = {}
         print = function(...) local t = {}; for i = 1, select("#", ...) do t[i] = tostring((select(i, ...))) end; table.insert(lines, table.concat(t, " ")) end
-        local o3 = { root = ref, here = HERE, seed = seed, only = only, patches = files, skip04 = true }
+        local o3 = { root = ref, here = HERE, seed = seed, only = only, patches = files, skip04 = true, game = 22 }
         local ok3, res3 = xpcall(require("scenarios"), trap, o3)
         print = realPrint
         local why

@@ -145,7 +145,7 @@ end
 function Sim.sendHome(d)
     d.x, d.y = d.homeX or d.x, d.homeY or d.y
     d.z, d.ground = 0, 0
-    d.called, d.caller, d.lx, d.ly = false, nil, nil, nil
+    d.called, d.caller, d.callern, d.lx, d.ly = false, nil, nil, nil, nil
     setState(d, "away")
 end
 
@@ -164,7 +164,7 @@ local function startPass(d, player)
     d.cruise = d.z
     d.rolled = false
     d.rest = ZombRand(100) < REST_CHANCE
-    d.tgt = nil
+    d.tgt, d.tgtn = nil, nil
     setState(d, "pass")
 end
 
@@ -338,6 +338,7 @@ end
 local function startDive(d, player)
     d.target = true
     d.tgt = DBL.netId(player)           -- la victime choisie (le dragon ne change pas de cible en route)
+    d.tgtn = DBL.userName(player)       -- 0.10.5 : et son compte (un nouveau venu peut reprendre le numéro)
     emit(d, "dive", d.x, d.y, 0, player) -- rugissement chez tous, « Un dragon fond sur toi ! » chez la victime
     setState(d, "dive")
 end
@@ -407,6 +408,7 @@ function Sim.call(player, d)
     d.rolled = true
     d.lx, d.ly = nil, nil
     d.caller = DBL.netId(player)
+    d.callern = DBL.userName(player)    -- 0.10.5 : et son compte (un nouveau venu peut reprendre le numéro)
     setState(d, "called")
     DBL.log(string.format("call: dragon #%d comes from %.0f tiles", d.id, DBL.dist2(px, py, d.x, d.y)))
     return true
@@ -611,20 +613,21 @@ function Sim.focus(d, players)
     local list = alive(players)
     if #list == 0 then return nil end
     if d.state == "away" then return Sim.randomPlayer(list) end
-    local want = nil
+    local want, wantName = nil, nil
     if d.state == "dive" or d.state == "climb" then
-        want = d.tgt
+        want, wantName = d.tgt, d.tgtn
     elseif d.state == "called" or (d.state == "landing" and d.called) then
-        want = d.caller             -- (d.called ne devient vrai qu'à l'approche, en passant à landing)
+        want, wantName = d.caller, d.callern   -- (d.called ne devient vrai qu'à l'approche, en passant à landing)
     end
     if want ~= nil then
+        -- 0.10.5 : le numéro ET le compte (un nouveau venu qui reprend le numéro d'un joueur parti n'est pas lui)
         for _, p in ipairs(list) do
-            if DBL.netId(p) == want then return p end
+            if DBL.netId(p) == want and (wantName == nil or DBL.userName(p) == wantName) then return p end
         end
         -- la victime d'un piqué a quitté la partie ou est morte : le dragon renonce et remonte. Sinon il
         -- frapperait le joueur le plus proche, qui n'a eu ni le tirage de la chance d'attaque, ni l'alerte.
         if d.state == "dive" then
-            d.tgt = nil
+            d.tgt, d.tgtn = nil, nil
             DBL.log("dragon #" .. d.id .. " gives up: dive target left")
             Sim.setState(d, "climb")
         end

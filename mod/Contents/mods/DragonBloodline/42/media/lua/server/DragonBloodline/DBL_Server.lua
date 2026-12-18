@@ -88,13 +88,18 @@ local function rt(d)
 end
 
 -- Pour chaque joueur (clé : son numéro en ligne) : horloges anti-répétition.
+-- 0.10.5 : le serveur redonne les numéros à chaque connexion ; un nouveau venu qui reçoit celui d'un joueur parti
+-- héritait de ses horloges (son premier appel dans les 5 s était ignoré, sans réponse) : l'entrée garde le nom du
+-- compte, un autre nom repart de zéro. (Pas d'effacement au « hello » : un jeu modifié s'en servirait pour remettre
+-- ses délais à zéro.)
 local PL = {}
 local function pl(player)
     local id = DBL.netId(player) or -1
+    local name = DBL.userName(player)
     local p = PL[id]
-    if not p then
+    if not p or p.name ~= name then
         p = { rideMs = 0, rideBudget = RIDE_BURST, callMs = -1e12, feedMs = -1e12, cokeMs = -1e12, healMs = -1e12,
-              whistleMs = -1e12 }
+              whistleMs = -1e12, name = name }
         PL[id] = p
     end
     return p
@@ -281,6 +286,19 @@ function Server.ensureDragon(player)
     return d
 end
 
+-- 0.10.5 : « en selle » (DBL_mounted) et « passager » (DBL_passenger) dans la copie du serveur des données du
+-- joueur (c'est elle qui revient au joueur après une reconnexion, Ride.resume). Le jeu du joueur envoie ces deux
+-- clés (commande « flags », DBL_Ride.lua keepFlags) ; jusqu'à la 0.10.4, il envoyait toute sa copie
+-- (transmitModData), qui remplaçait celle du serveur : une clé écrite par le serveur seul (par ce mod : DBL_letter,
+-- DBL_whistle ; par un autre mod) disparaissait à chaque montée et à chaque descente (vu en jeu 42.23.0 sur le banc
+-- de pz-modkit).
+local function setFlags(player, m, p)
+    if DBL.mode() ~= "server" or not player then return end
+    local md = player:getModData()
+    if md.DBL_mounted ~= m then md.DBL_mounted = m end
+    if md.DBL_passenger ~= p then md.DBL_passenger = p end
+end
+
 -- Un siège a changé : numéro de siège + 1 (les joueurs ignorent un message de siège plus ancien), et tout le
 -- monde est prévenu.
 local function seatChanged(d)
@@ -431,6 +449,7 @@ function Server.startCleanup()
     local n = 0
     for _, d in ipairs(DBL.dragons()) do
         d.caller = nil          -- (0.6) numéro en ligne d'avant le redémarrage : un dragon appelé irait vers celui qui l'a reçu
+        d.callern, d.tgt, d.tgtn = nil, nil, nil   -- (0.10.5) de même pour la victime d'un piqué
         if d.r ~= nil or d.p ~= nil or d.state == "mounted" then
             n = n + 1
             -- partie d'avant la 0.4 : le compte qui montait ce dragon de la famille le recevra (Server.ensureDragon)
@@ -588,6 +607,17 @@ local H = {}
 -- pas) et sa description ; un personnage de la lignée d'une partie 0.3, sans le métier, reçoit le niveau de
 -- départ de la compétence (Skill.grantStart). En solo, le jeu du joueur dit aussi bonjour (sans « snap » ni
 -- sièges : la reprise du vol après un chargement est faite par DBL_Ride.lua).
+-- 0.10.5 : « en selle » et « passager » du jeu du joueur, recopiés dans la copie du serveur (voir setFlags). Un
+-- numéro de dragon ou rien ; un jeu qui mentirait n'y gagne qu'une descente douce au retour. h : l'aide du
+-- dragonnier a été montrée (DBL_Client.lua, DBL_hinted).
+function H.flags(player, args)
+    local m, p = args.m, args.p
+    if m ~= nil and type(m) ~= "number" then return end
+    if p ~= nil and type(p) ~= "number" then return end
+    setFlags(player, m, p)
+    if args.h == true and DBL.mode() == "server" then player:getModData().DBL_hinted = true end
+end
+
 function H.hello(player, args)
     local list = {}
     if DBL.mode() == "server" then
@@ -1614,7 +1644,9 @@ end
 -- nid), description envoyée au propriétaire.
 local needsAcc = 0
 local needsMinuteAt = nil
-function Server.careStep(dt)
+-- realDt (0.10.5) : le temps vraiment écoulé depuis le tic précédent, au plus 1 s (dt, lui, est plafonné à 0,25 s
+-- pour la simulation) ; le vol monté le prend, car les positions du cavalier avancent, elles, au temps réel.
+function Server.careStep(dt, realDt)
     local nowH = DBL.hours()
     needsAcc = needsAcc + dt
     local tick = needsAcc >= NEEDS_TICK
@@ -1633,7 +1665,7 @@ function Server.careStep(dt)
             Dragon.defaults(d)
             local recharged = Dragon.recharge(d, nowH)
             if d.state == "mounted" then
-                Server.mountedStep(d, dt)
+                Server.mountedStep(d, realDt or dt)
             elseif d.state == "landed" or d.state == "away" then
                 local before = d.stamina
                 Dragon.rest(d, dt)
@@ -1855,7 +1887,7 @@ local started = false
 local seatAcc = 0
 local graveAcc = 0
 
-local function step(dt)
+local function step(dt, realDt)
     local mp = DBL.mode() == "server"
     if mp and not started then
         started = true
@@ -1889,7 +1921,7 @@ local function step(dt)
         end
     end
     Server.releaseLanded()
-    Server.careStep(dt)
+    Server.careStep(dt, realDt)
     xpAcc = xpAcc + dt
     if xpAcc >= 1 then
         xpAcc = 0
@@ -1934,7 +1966,10 @@ function Server.onTick()
     lastMs = ms
     if dt <= 0 or isGamePaused() then return end
     -- (0.6 : protégé ; une erreur arrêtait sinon à chaque tic la vie des dragons, sans trace sans -debug)
-    local ok, err = pcall(step, math.min(dt, 0.25))
+    -- 0.10.5 : le vol monté reçoit aussi le temps réel (au plus 1 s). Jusqu'à la 0.10.4, sur un serveur qui rame (tics
+    -- de plus de 0,25 s), la distance parcourue en un tic était divisée par 0,25 s : vitesse mesurée gonflée, vol
+    -- compté comme un effort (endurance × 2), et endurance, XP de vol et faim comptés sur 0,25 s seulement.
+    local ok, err = pcall(step, math.min(dt, 0.25), math.min(dt, 1.0))
     if not ok then DBL.logError("step", "server step error: " .. tostring(err)) end
 end
 

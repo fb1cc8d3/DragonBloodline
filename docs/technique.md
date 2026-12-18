@@ -440,7 +440,8 @@ sa langue).
   affichée, et remet à zéro le temps et la vitesse de chute (sinon il se blesserait à l'atterrissage). Il
   le fait aussi juste avant la mise à jour (`OnPlayerUpdate`). Les déplacements du joueur sont ignorés
   et bloqués (`setIgnoreMovement`, `setBlockMovement`) : ce sont ses touches que lit le mod (`isKeyDown`).
-- **Collisions (0.6)** : le mod demande le passage à travers les murs (`setNoClip(true, true)`), mais le jeu n'en
+- **Collisions (0.6)** : le mod demande le passage à travers les murs (`setNoClip(true, true)` jusqu'en 42.22 ;
+  `setNoClip(true)` depuis la 42.23, qui n'a plus la forme forcée, 0.10.5), mais le jeu n'en
   tient compte qu'en mode debug ou en multijoueur (`PlayerCheats.isCheatAllowed` = `Core.debug || client ||
   server`). Le vol marche quand même sans : le jeu met à jour les personnages (`OnPlayerUpdate`), règle les
   collisions (`IsoMovingObject.postupdate` ramène le personnage à sa dernière position, que le mod a déjà posée sur
