@@ -184,6 +184,11 @@ local function who(player)
     return ok and v or "?"
 end
 
+-- 0.10.12 : le personnage vu en dernier pour chaque compte (Skill.followName, Skill.newCharacter), en mémoire seulement.
+-- Une mort qui n'est pas la sienne (l'animal d'un champ, un personnage non joueur d'un autre mod : ce sont aussi des
+-- IsoPlayer) n'est pas prise pour la sienne sous un autre nom.
+local lastSeen = {}
+
 -- La réserve de ce personnage (0.10.9) : { n, who } dans les données de la partie, ou nil.
 local function kept(account)
     local st = DBL.store()
@@ -195,8 +200,10 @@ end
 -- perdue.
 function Skill.forget(player)
     if DBL.mode() == "client" or not player then return 0 end
-    Skill.followName(player, true)          -- 0.10.11 : renommé dans la seconde avant sa mort
     local account = DBL.account(player)
+    if account == nil or lastSeen[account] == nil or lastSeen[account] == player then   -- 0.10.12 : lui seul
+        Skill.followName(player, true)      -- 0.10.11 : renommé dans la seconde avant sa mort
+    end
     local st, e = kept(account)
     if account and st.names and st.names[account] == who(player) then st.names[account] = nil end
     if not e or e.who ~= who(player) then return 0 end
@@ -215,6 +222,7 @@ function Skill.followName(player, evenDead)
     local account = DBL.account(player)
     local name = who(player)
     if not account or name == "?" then return nil end
+    if not evenDead then lastSeen[account] = player end
     local st = DBL.store()
     st.names = st.names or {}
     local old = st.names[account]
@@ -241,12 +249,19 @@ function Skill.newCharacter(player)
         DBL.log(string.format("new character for %s: %s", tostring(account), tostring(name)))
     end
     st.names[account] = name
+    lastSeen[account] = player
     -- 0.10.11 : une réserve du compte est celle d'un personnage d'avant (même s'il portait le même nom)
     local e = st.xpKept and st.xpKept[account]
     if e then
         st.xpKept[account] = nil
         DBL.log(string.format("skill XP kept for %s (%s) dropped: a new character (%.2f)", tostring(account),
             tostring(e.who), tonumber(e.n) or 0))
+    end
+    -- 0.10.12 : la réserve par compte d'une partie de la 0.10.7 aussi (elle n'a pas de nom : celle d'un mort)
+    local old = st.xpBank and tonumber(st.xpBank[account])
+    if old then
+        st.xpBank[account] = nil
+        DBL.log(string.format("skill XP kept for %s (0.10.7) dropped: a new character (%.2f)", tostring(account), old))
     end
 end
 
@@ -350,7 +365,9 @@ function Skill.grantStart(player, account)
 end
 
 -- 0.10.9 : à la mort d'un personnage (sur le serveur, et en solo), sa réserve d'XP part avec lui (Skill.forget).
+-- 0.10.12 : pas pour un animal (IsoAnimal hérite d'IsoPlayer et lance aussi OnCharacterDeath).
 Events.OnCharacterDeath.Add(function(character)
     if DBL.mode() == "client" or not instanceof(character, "IsoPlayer") then return end
+    if instanceof(character, "IsoAnimal") then return end
     Skill.forget(character)
 end)

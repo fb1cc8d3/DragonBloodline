@@ -1048,6 +1048,48 @@ say("Dragonnier (métier) et trait seul : 1 lettre à la création ; ordinaire :
 end)()
 say("0.10.10 : personnage renommé par un administrateur : ni seconde lettre ni second sifflet ; nouveau personnage après une mort : sa lettre")
 
+-- 4d ter (0.10.12). La mort d'un animal (IsoAnimal hérite d'IsoPlayer et lance OnCharacterDeath ; en solo, même compte
+-- que le joueur) ou d'un personnage non joueur d'un autre mod n'est pas un renommage du dragonnier : ses listes ne
+-- bougent pas, et ni lettre ni sifflet de plus quand le jeu efface ses marques. Vu au tour 8 sur la 0.10.11.
+;(function()
+    local function dies(cls, name)
+        local o = { _class = cls }
+        function o:getFullName() return name end
+        function o:getUsername() return nil end
+        function o:isDead() return true end
+        return o
+    end
+    local W1 = newWorld({ lang = "FR", skill = true })
+    local spec = { trait = true, name = "Ruth Varney" }
+    W1.current = W1.newPlayer(spec)
+    W1.fire("EveryOneMinute")
+    -- la partie est rechargée : le personnage n'a pas encore été vu dans cette session (seul le filtre des animaux joue)
+    local W2 = newWorld({ lang = "FR", skill = true })
+    W2.md = W1.md
+    local p2 = W2.newPlayer(spec)
+    W2.current = p2
+    local inst = W2.env.instanceof or function(o, c) return type(o) == "table" and o._class == c end
+    W2.env.instanceof = function(o, c)
+        if type(o) == "table" and o._class == "IsoAnimal" then return c == "IsoAnimal" or c == "IsoPlayer" end
+        return inst(o, c)
+    end
+    local st = W2.md.DragonBloodlineLore
+    W2.fire("OnCharacterDeath", dies("IsoAnimal", "Holstein Cow"))
+    check(st.letters["solo|Ruth Varney"] == true and st.letters["solo|Holstein Cow"] == nil,
+          "0.10.12 : mort d'un animal juste après le chargement : listes de la lettre déplacées")
+    -- vu ensuite (minute de jeu) : la mort d'un personnage non joueur d'un autre mod (un IsoPlayer, pas un animal)
+    W2.fire("EveryOneMinute")
+    W2.fire("OnCharacterDeath", dies("IsoPlayer", "Wandering Stranger"))
+    check(st.letters["solo|Ruth Varney"] == true and st.letters["solo|Wandering Stranger"] == nil,
+          "0.10.12 : mort d'un personnage non joueur : listes de la lettre déplacées")
+    for _ = 1, 3 do W2.fire("EveryOneMinute") end
+    local w = 0
+    for _, it in ipairs(p2.inv.items) do if it.ft == "DragonBloodline.DBL_HollowWhistle" then w = w + 1 end end
+    check(#p2:letters() == 0 and w == 0, string.format(
+          "0.10.12 : après ces morts, marques effacées : %d lettre(s), %d sifflet(s) de plus (0 attendu)", #p2:letters(), w))
+end)()
+say("0.10.12 : mort d'un animal ou d'un personnage non joueur : listes de la lettre et du sifflet intactes")
+
 -- 4e. nom du dragon dans la lettre
 local function show(world, item, player)
     world.env.ISReadABook.shown = {}

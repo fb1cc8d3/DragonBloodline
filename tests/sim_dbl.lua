@@ -1896,6 +1896,18 @@ assert(math.abs(player.xp - xpBefore - 2.0) < 1e-9 and keptN() == nil, string.fo
     tostring(keptN())))
 assert(nameNoted == nameBefore or (nameNoted == "Jane Doe" and nameBefore == nil), "0.10.10 : nom du personnage pas noté")
 assert(DBL.store().names.sp == "Renamed Person", "0.10.10 : nouveau nom pas noté")
+-- 0.10.10 : renommé pendant que l'XP est en réserve, sans autre XP ensuite : Server.payXp suit le nom chaque seconde,
+-- avant de verser, et la réserve va au renommé
+player.inWorld = false
+DBL.Skill.addXp(player, 1, "test")
+player.fullName = "Quiet Rename"
+player.inWorld = true
+xpBefore = player.xp
+run(1.5)
+assert(player.xp > xpBefore and keptN() == nil and DBL.store().names.sp == "Quiet Rename", string.format(
+    "0.10.10 : personnage renommé sans autre XP : réserve perdue (+%.2f, %s)", player.xp - xpBefore, tostring(keptN())))
+player.fullName = "Renamed Person"
+run(1.5)
 player._class = "IsoPlayer"
 fire("OnCharacterDeath", player)
 player._class = nil
@@ -1928,6 +1940,65 @@ run(1.5)
 assert(player.xp == xpBefore and keptN() == nil, string.format(
     "0.10.10 : réserve d'un autre personnage (partie 0.10.9) versée ou gardée (+%.2f, %s)", player.xp - xpBefore,
     tostring(keptN())))
+-- 0.10.12 : la réserve par compte d'une partie de la 0.10.7 (sans nom) part aussi à la création d'un nouveau personnage
+DBL.store().xpBank = { sp = 3 }
+fire("OnNewGame", player, nil)
+xpBefore = player.xp
+run(1.5)
+assert(player.xp == xpBefore and DBL.store().xpBank.sp == nil, string.format(
+    "0.10.12 : réserve d'une partie 0.10.7 versée au nouveau personnage (+%.2f)", player.xp - xpBefore))
+-- 0.10.12 : un animal (IsoAnimal hérite d'IsoPlayer ; en solo, même compte que le joueur) ou un personnage non joueur
+-- d'un autre mod meurt : ni renommage du dragonnier, ni réserve perdue (vu au tour 8 sur la 0.10.11)
+do
+    DBL.Server.payXp()
+    player.inWorld = false
+    DBL.Skill.addXp(player, 1, "test")
+    local keptB, nameB = keptN(), DBL.store().names.sp
+    local inst = instanceof
+    instanceof = function(o, c)
+        if type(o) == "table" and o._class == "IsoAnimal" then return c == "IsoAnimal" or c == "IsoPlayer" end
+        return inst(o, c)
+    end
+    for _, x in ipairs({ { "IsoAnimal", "Holstein Cow" }, { "IsoPlayer", "Wandering Stranger" } }) do
+        local o = { _class = x[1] }
+        function o:isDead() return true end
+        function o:getFullName() return x[2] end
+        function o:getUsername() return nil end
+        fire("OnCharacterDeath", o)
+        assert(keptN() == keptB and DBL.store().names.sp == nameB, string.format(
+            "0.10.12 : mort de « %s » (%s) prise pour celle du dragonnier : réserve %s → %s, nom noté %s → %s",
+            x[2], x[1], tostring(keptB), tostring(keptN()), tostring(nameB), tostring(DBL.store().names.sp)))
+    end
+    instanceof = inst
+    player.inWorld = true
+    DBL.Server.payXp()
+end
+-- 0.10.12 : le personnage d'avant, mort, encore vu une fois après la création du suivant (liste des joueurs en
+-- retard) : ce n'est pas un renommage du nouveau, qui garde son nom noté et sa réserve
+do
+    local nameNow = DBL.store().names.sp
+    local old = { _class = "IsoPlayer", dead = false }
+    function old:isDead() return self.dead end
+    function old:getFullName() return "Old Self" end
+    function old:getUsername() return nil end
+    DBL.store().names.sp = "Old Self"
+    DBL.Skill.followName(old)            -- vu vivant
+    old.dead = true
+    fire("OnNewGame", player, nil)
+    DBL.Skill.forget(old)                -- comme Server.payXp, s'il était encore dans la liste (avant tout autre appel)
+    assert(DBL.store().names.sp == nameNow, string.format(
+        "0.10.12 : la mort d'avant prise pour un renommage du nouveau personnage : nom noté %s (%s attendu)",
+        tostring(DBL.store().names.sp), tostring(nameNow)))
+    player.inWorld = false
+    DBL.Skill.addXp(player, 1, "test")
+    local keptB = keptN()
+    DBL.Skill.forget(old)
+    assert(keptN() == keptB and keptB ~= nil, string.format(
+        "0.10.12 : réserve du nouveau personnage perdue à la mort d'avant vue en retard : %s → %s", tostring(keptB),
+        tostring(keptN())))
+    player.inWorld = true
+    DBL.Server.payXp()
+end
 local xpAlive, xpN = player.xp, #xpCalls
 player.md = recreated("DBL_startGiven")
 setLevel(player, 0)

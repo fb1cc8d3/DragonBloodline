@@ -386,7 +386,7 @@ M090 = [
  ("0.9 cueillette : la Pie aussi", FO, ('Forage.ROBES = { "R", "N", "G" }', 'Forage.ROBES = { "R", "N", "G", "P" }'), SOLO, None),
  ("0.9 cueillette sans dragon sauvage", FO, ('    return DBL.Crafts.moltOn() and (tonumber(DBL.sandbox("WildDragons", 1)) or 1) > 0', "    return DBL.Crafts.moltOn()"), SOLO, None),
  ("0.9 onguent : UseDelta 0.33 (le joueur voit un usage de moins)", CT, ("        UseDelta = 0.33333334,", "        UseDelta = 0.33,"), LORE, None),
- ("0.9 DBL.VERSION pas changé avec mod.info", CO, ('DBL.VERSION = "0.10.11"', 'DBL.VERSION = "0.10.10"'), LORE, None),
+ ("0.9 DBL.VERSION pas changé avec mod.info", CO, ('DBL.VERSION = "0.10.12"', 'DBL.VERSION = "0.10.11"'), LORE, None),
 ]
 M += M090
 # ---------------------------------------------------------------- 0.10.0 « La radio du Creux »
@@ -544,10 +544,24 @@ M0100 = [
  ("0.10.11 XP dans la seconde après un renommage : réserve jetée", SK,
   ("        Skill.followName(player)            -- 0.10.11", "        -- 0.10.11"), SOLO, None),
  ("0.10.11 renommé puis mort dans la seconde : réserve gardée", SK,
-  ("    Skill.followName(player, true)          -- 0.10.11", "    -- 0.10.11"), SOLO, None),
+  ("        Skill.followName(player, true)      -- 0.10.11", "        -- 0.10.11"), SOLO, None),
  ("0.10.11 réserve d'un personnage d'avant gardée à la création d'un nouveau", SK,
   ("        st.xpKept[account] = nil\n        DBL.log(string.format(\"skill XP kept for %s (%s) dropped: a new character",
    "        DBL.log(string.format(\"skill XP kept for %s (%s) dropped: a new character"), SOLO, None),
+ # 0.10.12 : relecture du tour 8 (la mort d'un animal ; 2026-12-18)
+ ("0.10.12 mort d'un animal prise pour celle du dragonnier (après un chargement)", SK,
+  ("    if instanceof(character, \"IsoAnimal\") then return end\n", ""), LORE, None),
+ ("0.10.12 mort d'un personnage non joueur prise pour un renommage", SK,
+  ("    if account == nil or lastSeen[account] == nil or lastSeen[account] == player then", "    if true then"), SOLO, None),
+ ("0.10.12 personnage vu vivant pas noté (mort d'un autre IsoPlayer)", SK,
+  ("    if not evenDead then lastSeen[account] = player end\n", ""), LORE, None),
+ ("0.10.12 nouveau personnage pas noté (mort d'avant vue en retard)", SK,
+  ("    lastSeen[account] = player\n    -- 0.10.11", "    -- 0.10.11"), SOLO, None),
+ ("0.10.12 réserve d'une partie 0.10.7 versée au nouveau personnage", SK,
+  ("        st.xpBank[account] = nil\n        DBL.log(string.format(\"skill XP kept for %s (0.10.7)",
+   "        DBL.log(string.format(\"skill XP kept for %s (0.10.7)"), SOLO, None),
+ ("0.10.12 cavalier cherché par son numéro seul (XP à celui qui l'a repris)", SV,
+  ("    if p and isRiderOf(d, p) then return p end", "    if p then return p end"), MP, "y"),
 ]
 M += M0100
 os.makedirs(OUT, exist_ok=True)

@@ -124,9 +124,24 @@ local function isRiderOf(d, player)
     return d.rn == nil or d.rn == DBL.userName(player)
 end
 
+-- 0.10.12 : le cavalier du dragon, cherché par son numéro ET son nom (un numéro repris par un nouveau venu dans la
+-- seconde avant Server.checkSeats n'est pas lui).
+local function riderOf(d)
+    local p = d and d.r ~= nil and DBL.playerByNetId(d.r) or nil
+    if p and isRiderOf(d, p) then return p end
+    return nil
+end
+
 local function isPassengerOf(d, player)
     if not d or d.p == nil or d.p ~= DBL.netId(player) then return false end
     return d.pn == nil or d.pn == DBL.userName(player)
+end
+
+-- 0.10.12 : le passager, de même (numéro et nom).
+local function passengerOf(d)
+    local p = d and d.p ~= nil and DBL.playerByNetId(d.p) or nil
+    if p and isPassengerOf(d, p) then return p end
+    return nil
 end
 
 -- En multijoueur, la copie du joueur sur le serveur a jusqu'à 200 ms de retard sur le joueur : une case
@@ -438,8 +453,8 @@ end
 
 function Server.holdSeated()
     for _, d in ipairs(DBL.dragons()) do
-        if d.r ~= nil then holdFall(DBL.playerByNetId(d.r)) end
-        if d.p ~= nil then holdFall(DBL.playerByNetId(d.p)) end
+        if d.r ~= nil then holdFall(riderOf(d)) end
+        if d.p ~= nil then holdFall(passengerOf(d)) end
     end
 end
 
@@ -1596,7 +1611,7 @@ end
 -- la position vient des messages « ride » déjà vérifiés ; en solo, c'est le dragon que pilote DBL_Ride.lua.
 function Server.mountedStep(d, dt)
     local r = rt(d)
-    local rider = d.r ~= nil and DBL.playerByNetId(d.r) or nil
+    local rider = riderOf(d)                        -- 0.10.12 : numéro et nom
     local t = Skill.tier(rider)
     if r.mx == nil then r.mx, r.my, r.mz = d.x, d.y, d.z end
     local hs = DBL.dist2(r.mx, r.my, d.x, d.y) / dt
@@ -1810,7 +1825,7 @@ function Server.needsTick(d, dt, nowMs)
         if Needs.defends(d) and nowMs - r.defendMs >= Needs.DEFEND_EVERY_S * 1000 then
             local who = nil
             if d.state == "mounted" and d.r ~= nil then
-                who = DBL.playerByNetId(d.r)
+                who = riderOf(d)                    -- 0.10.12 : numéro et nom
             elseif d.state == "landed" then
                 local owner = DBL.playerByAccount(d.owner)
                 if owner and not owner:isDead() and Sim.seatedOn(owner) == nil

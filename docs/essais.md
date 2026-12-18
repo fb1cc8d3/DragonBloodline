@@ -5,6 +5,15 @@ Le détail de chaque version (ce qui a changé, ce qui a été vu, ✅ / ❌ / �
 [essais_0.7.md](essais_0.7.md) (le nouveau dragon) et [essais_0.6.md](essais_0.6.md). Ce document résume l'état des essais et reprend la partie « Tests en jeu » de
 l'ancien README.
 
+## État de la version 0.10.12
+
+- **0.10.12 en jeu** (2026-12-18, 42.23.0, banc de pz-modkit ; films `Films/DragonBloodline/chasse_57` à `chasse_61`) :
+  témoin sur la 0.10.11 ❌ (solo : une vache tuée près du dragonnier, ses listes de la lettre et du sifflet passent au
+  nom de la vache). Sur la 0.10.12 : la mort d'une vache ne change ni le nom noté ni les listes ✅ en solo, en dédié
+  (dragonnier du compte « Bob », celui des animaux ; pas de seconde lettre ensuite) et en partie hébergée ; vraie mort
+  d'un personnage renommé : nom noté effacé ✅ en dédié.
+- **Pas vu** ⏳ : le numéro en ligne repris dans la seconde (hors jeu seulement, `sim_mp.lua`).
+
 ## État de la version 0.10.11
 
 - **0.10.11 en jeu** (2026-12-18, 42.23.0, banc de pz-modkit ; films `Films/DragonBloodline/chasse_52` à `chasse_56`) :

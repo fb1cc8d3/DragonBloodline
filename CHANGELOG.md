@@ -2,6 +2,71 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.10.12 — 2026-12-18 « Pas une vache »
+
+Le tour 8 de la chasse aux bugs : une relecture neuve des changements de la 0.10.11, de l'API, des films, du dragon, de
+la lettre, des touches, des options de partie, des scripts, de la naissance et de la propriété des dragons, du vol et du
+feu. Un défaut, dans la correction de la 0.10.11, et deux petits défauts plus anciens. Rien ne change dans le monde ni
+dans une partie en cours.
+
+### Ce qui change pour les joueurs
+
+- **Mort d'un animal** : la mort d'une vache, d'un lapin ou de tout autre animal du jeu près d'un dragonnier n'est plus
+  prise pour la sienne. Dans le Build 42, les animaux sont des joueurs pour le jeu (`IsoAnimal` hérite d'`IsoPlayer`),
+  lancent le même évènement de mort, et portent tous le nom de compte « Bob ». La 0.10.11 les prenait pour un renommage
+  suivi d'une mort :
+  - en solo, les listes de la lettre et du sifflet passaient au nom de l'animal (vu en jeu) ;
+  - en multijoueur, cela touchait le joueur dont le compte s'appelle « Bob » : réserve d'XP de vol perdue, et seconde
+    lettre et second sifflet dès que le jeu efface ses marques (au premier vêtement changé).
+
+  Même chose pour un personnage non joueur d'un autre mod.
+- **Ancienne réserve d'XP** : la réserve par compte d'une partie de la 0.10.7 part aussi à la création d'un nouveau
+  personnage ; elle était celle d'un personnage mort.
+- **Multijoueur** : un joueur qui reprend, dans la seconde, le numéro en ligne d'un dragonnier qui vient de partir ne
+  reçoit plus l'XP de vol de ce dragon.
+
+### Technique
+
+- `DBL_Skill.lua` :
+  - `OnCharacterDeath` écarte `IsoAnimal` ;
+  - `Skill.forget` ne suit un renommage (`followName(player, true)`) que pour le personnage vu en dernier sur ce
+    compte (`lastSeen`, en mémoire seulement, noté par `followName` et `newCharacter`) ;
+  - `Skill.newCharacter` vide aussi `xpBank[compte]`.
+- `DBL_Server.lua` : `riderOf` et `passengerOf` cherchent le joueur du siège par son numéro **et** son nom, pour
+  `Server.mountedStep`, la défense du cavalier et `Server.holdSeated`.
+- Bancs :
+  - `sim_dbl.lua` : mort d'un animal et d'un personnage non joueur ; mort d'avant vue après la création du suivant ;
+    réserve de la 0.10.7 à la création d'un nouveau personnage ; renommé sans autre XP ensuite ;
+  - `sim_lore.lua` : listes intactes après la mort d'un animal juste après le chargement, et d'un personnage non joueur ;
+  - `sim_mp.lua`, scénario y : numéro repris dans la seconde.
+
+### Tests en jeu
+
+Jeu 42.23.0, banc de pz-modkit, avec les mods Knox et Deadhide. Films `chasse_57` à `chasse_61` dans
+`Films/DragonBloodline/`. La sonde crée une vache à 3 cases du dragonnier et la tue comme le jeu (`ISKillAnimal` :
+`setHealth(0)` puis `killed`).
+
+- ❌ Témoin, solo, 0.10.11 : « character of sp renamed: Jewell Hickson -> Vache Angus » ; listes de la lettre et du
+  sifflet passées à « solo|Vache Angus », nom noté effacé.
+- ✅ Solo : aucune ligne « renamed », nom noté et listes intacts.
+- ✅ Serveur dédié, dragonnier du compte « Bob » :
+  - `OnCharacterDeath` part bien sur le serveur pour la vache (compte « Bob », `IsoPlayer` vrai) ;
+  - aucun renommage ; marques effacées ensuite : toujours une lettre et un sifflet ;
+  - vraie mort d'alice renommée juste avant : nom noté effacé.
+  - Aucune erreur Lua.
+- ✅ Partie hébergée : même essai près de l'hôte, même résultat. Aucune erreur Lua.
+- Vu aussi : un animal du jeu a « Bob » pour nom de compte, en solo, sur le serveur dédié et sur celui d'une partie
+  hébergée.
+- Écarté après examen (relecture du tour 8) : rien de faux dans l'API, les films, le dragon, la lettre, le client, les
+  28 options de partie (nom, défaut, bornes, traductions), les scripts, la naissance, la propriété, le nettoyage et les
+  besoins d'un dragon dont le propriétaire est hors ligne, les tombeaux, le vol et le feu.
+
+**Hors jeu** ✅ : `tests/sim_dbl.lua` (42.23 et 42.22), `tests/sim_lore.lua`, `tests/sim_mp.lua` (avec les vraies
+données en 42.23 et 42.22, sans, et son autotest) ; mutations : 411 sur 411 attrapées (`tests/mutations_04.py`, dont 6 pour la
+0.10.12 ; une de la 0.10.10, le suivi du nom chaque seconde, attrapée par un nouveau cas de `sim_dbl.lua` : renommé sans
+autre XP ensuite). Témoins : les nouveaux cas échouent sur le code de la 0.10.11 (`sim_lore.lua` : 3 vérifications ; `sim_dbl.lua` ;
+`sim_mp.lua` : XP de vol donnée à celui qui a repris le numéro).
+
 ## 0.10.11 — 2026-12-18 « Dans la même seconde »
 
 Le tour 7 de la chasse aux bugs : une relecture neuve des changements de la 0.10.10 et de ce que les tours précédents

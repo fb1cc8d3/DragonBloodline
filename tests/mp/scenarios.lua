@@ -2388,6 +2388,18 @@ return function(opts)
         H:check(d1.state == "climb" and d1.tgt == nil, "redémarrage pendant un piqué : état " .. tostring(d1.state))
         H:check(d2 ~= nil and d2.caller == nil and d2.callern == "joueurP2",
             "redémarrage : le compte de l'appelant du dragon de P2 effacé (" .. tostring(d2 and d2.callern) .. ")")
+        -- 0.10.12 (tour 8) : un dragon monté dont le cavalier (P1) vient de partir, P2 ayant repris son numéro dans la
+        -- seconde avant Server.checkSeats : l'XP de vol ne va pas à P2 (cavalier cherché par numéro ET nom)
+        local dm = U.deepcopy(d1)
+        dm.state, dm.r, dm.rn, dm.z = "mounted", 48, "joueurP1", 9
+        local tx, n0 = H.now, #H.xpLog
+        local okM, eM = pcall(S.env.DragonBloodline.Server.mountedStep, dm, 10.5)
+        local gotXp = 0
+        for i = n0 + 1, #H.xpLog do if H.xpLog[i].user == "joueurP2" then gotXp = gotXp + 1 end end
+        local keptP2 = (S.env.DragonBloodline.store().xpKept or {}).joueurP2
+        H:check(okM, "Server.mountedStep : " .. tostring(eM))
+        H:check(gotXp == 0 and keptP2 == nil, string.format("dragon monté, cavalier P1 parti, numéro repris par P2 : XP de "
+            .. "vol donnée à P2 (%d fois, réserve %s)", gotXp, tostring(keptP2 and keptP2.n)))
         H:disconnect(P1b)
         H:disconnect(P2)
         return string.format("appel de P2 répondu %.1f s après celui de P1 (même numéro) ; un piqué sur P1 parti ne "
