@@ -386,7 +386,7 @@ M090 = [
  ("0.9 cueillette : la Pie aussi", FO, ('Forage.ROBES = { "R", "N", "G" }', 'Forage.ROBES = { "R", "N", "G", "P" }'), SOLO, None),
  ("0.9 cueillette sans dragon sauvage", FO, ('    return DBL.Crafts.moltOn() and (tonumber(DBL.sandbox("WildDragons", 1)) or 1) > 0', "    return DBL.Crafts.moltOn()"), SOLO, None),
  ("0.9 onguent : UseDelta 0.33 (le joueur voit un usage de moins)", CT, ("        UseDelta = 0.33333334,", "        UseDelta = 0.33,"), LORE, None),
- ("0.9 DBL.VERSION pas changé avec mod.info", CO, ('DBL.VERSION = "0.10.6"', 'DBL.VERSION = "0.10.5"'), LORE, None),
+ ("0.9 DBL.VERSION pas changé avec mod.info", CO, ('DBL.VERSION = "0.10.7"', 'DBL.VERSION = "0.10.6"'), LORE, None),
 ]
 M += M090
 # ---------------------------------------------------------------- 0.10.0 « La radio du Creux »
@@ -417,9 +417,10 @@ M0100 = [
  ("0.10 Radio.LANGS : une langue oubliée", RA, ("ES_MX = true, ", ""), LORE, None),
  ("0.10 « %1$s » du jeu pas remplacé (solo : « secteur du nord-est$s »)", RA, ('        t = t:gsub("%%1%$s", rep)', '        t = t'), SOLO, None),
  # 0.10.1 : relecture (ligne de l'AEBS redite après un repos) et essai en jeu des recettes (2026-12-06)
- ("0.10.1 AEBS : le passage redit après un repos", RSV, (" and not seen.ended and seen.told == true", " and false"), SOLO, None),
+ ("0.10.1 AEBS : le passage redit après un repos", RSV, ("    local told = k ~= nil and st.radioTold ~= nil and st.radioTold[k] == true\n", "    local told = false\n"), SOLO, None),
  ("0.10.1 AEBS : fin du passage jamais notée", RSV, ("then seen.ended = true end", "then end"), SOLO, None),
- ("0.10.1 AEBS : un autre sauvage pris pour le même", RSV, ("seen.id ~= nil and seen.id == d.id and not seen.ended", "seen.id ~= nil and not seen.ended"), SOLO, None),
+ ("0.10.1 AEBS : un autre sauvage pris pour le même", RSV, ("st.radioTold ~= nil and st.radioTold[k] == true\n",
+   "st.radioTold ~= nil and seen ~= nil and st.radioTold[\"d\" .. tostring(seen.id)] == true\n"), SOLO, None),
  ("0.10.1 recette : camomille comptée en portions", CT, ("            item 3 [Base.ChamomileDried] flags[ItemCount],", "            item 3 [Base.ChamomileDried],"), LORE, None),
  ("0.10.1 recette : jarre gardée", CT, ("            item 1 [Base.ClayJar] mode:destroy flags[IsEmpty;ItemCount],", "            item 1 [Base.ClayJar] flags[ItemCount],"), LORE, None),
  ("0.10.1 recette : jarre pleine acceptée", CT, ("mode:destroy flags[IsEmpty;ItemCount]", "mode:destroy flags[ItemCount]"), LORE, None),
@@ -484,13 +485,17 @@ M0100 = [
  ("0.10.6 appelant reconnu au numéro seul", SIM, ("if (want == nil or DBL.netId(p) == want) and", "if DBL.netId(p) == want and"), MPR, "y"),
  ("0.10.6 sifflet refusé au personnage recréé sous le même nom", LS, ("    if not player:getModData().DBL_whistle then Lore.giveWhistle(player, false) end\n",
    "    if not Lore.whistleGiven(player) then Lore.giveWhistle(player, false) end\n"), LORE, None),
- ("0.10.6 AEBS : « déjà dit » par sauvage pas lu", RSV, ("        or (k ~= nil and st.radioTold ~= nil and st.radioTold[k] == true)\n", ""), SOLO, None),
+ ("0.10.6 AEBS : « déjà dit » du dernier passage seul", RSV, ("st.radioTold[k] == true\n", "st.radioTold[k] == true and seen ~= nil and seen.id == d.id\n"), SOLO, None),
  ("0.10.6 AEBS : passage pas dit remplacé par un passage déjà dit", RSV, ("    if told and seen ~= nil and seen.id ~= d.id and seen.told ~= true then return end\n", ""), SOLO, None),
  ("0.10.6 AEBS : départ au loin ne vide pas « déjà dit »", RSV, ("            if k and st.radioTold then st.radioTold[k] = nil end\n", ""), SOLO, None),
- ("0.10.6 AEBS : passage dit pas noté pour le sauvage", RSV, ("    markTold(seen.id)\n", ""), SOLO, None),
+ ("0.10.6 AEBS : passage dit pas noté pour le sauvage", RSV, ("    if not seen.ended then markTold(seen.id) end\n", ""), SOLO, None),
  ("0.10.6 AEBS : sauvages retirés jamais oubliés", RSV, ("    for _, key in ipairs(gone) do st.radioTold[key] = nil end\n", ""), SOLO, None),
  ("0.10.6 tombeau d'un dragon mort en vol noté à l'étage du toit quitté", SV, ("    elseif not Sim.isGrounded(d, 0.05) then\n", "    elseif false then\n"), SOLO, None),
  ("0.10.6 cible pile derrière : le dragon ne fait jamais demi-tour", SIM, ("    if d.hx * nx + d.hy * ny < -0.95 then nx, ny = -d.hy, d.hx end\n", ""), SOLO, None),
+ # 0.10.7 : relecture des changements de la 0.10.6 (2026-12-18)
+ ("0.10.7 AEBS : sauvage noté « déjà dit » alors qu'il est au loin", RSV, ("    if not seen.ended then markTold(seen.id) end\n", "    markTold(seen.id)\n"), SOLO, None),
+ ("0.10.7 AEBS : « déjà dit » d'une partie de la 0.10.5 pas repris", RSV, ("    if st.radioTold == nil and seen ~= nil and seen.id ~= nil and seen.told == true and not seen.ended then\n",
+   "    if false then\n"), SOLO, None),
 ]
 M += M0100
 os.makedirs(OUT, exist_ok=True)

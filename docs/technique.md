@@ -320,10 +320,11 @@ n'envoie qu'un numéro de dragon ou d'objet ; le serveur choisit les charbons, v
   en ville (zones `TownZone` et `TrailerPark` de la carte, `getWorld():getMetaGrid():getZonesAt`), jamais deux traces
   à moins de 40 cases en 3 jours (12 traces gardées en mémoire).
 - **Tertre** (`Server.noteGrave`, `Server.checkGraves`) : à la mort d'un dragon (option *Le dragon peut mourir*), le
-  serveur note son tombeau dans les données de la partie : là où il est posé, au nid s'il y était, ou sur le sol
-  sous lui s'il meurt en vol (0.10.6 : `DBL.floorZ`, et non l'étage du dernier toit quitté). Toutes les 5 s, là où la carte est chargée, il cherche à
-  moins de 3 cases le sprite du cairn de pierres du jeu (`location_community_cemetary_01_30`,
-  `entity_stone_cairn.txt`). Trouvé dans les 30 jours : le dragon suivant commence au lien 40 au lieu de 30.
+  serveur note son tombeau dans les données de la partie : là où il est posé, au nid s'il y était, ou sur le sol sous
+  lui s'il meurt en vol (0.10.6 : `DBL.floorZ`, et non l'étage du dernier toit quitté). Toutes les 5 s, là où la carte
+  est chargée, il cherche à moins de 3 cases le sprite du cairn de pierres du jeu
+  (`location_community_cemetary_01_30`, `entity_stone_cairn.txt`). Trouvé dans les 30 jours : le dragon suivant
+  commence au lien 40 au lieu de 30.
 - **API pour les autres mods** (`DBL_API.lua`) : signal « après un souffle », filtre des vrais feux, copie du dragon,
   souffle « outil », don d'objets. Détail et exemple : [developper.md](developper.md#lapi-pour-les-autres-mods-09).
 
@@ -363,7 +364,9 @@ balise de Knox Visitor, lu avec `jdis.py`, jeu 42.22.2).
   date de moins de 2 heures de jeu, une seule fois par passage (depuis la 0.10.6, « déjà dit » est aussi gardé pour
   chaque sauvage, dans `radioTold`, vidé à son départ au loin : avec deux sauvages en vol, le changement d'état de l'un
   ne fait plus redire l'autre, et le passage pas encore dit de l'un n'est pas remplacé par celui de l'autre, déjà
-  dit) : depuis la 0.10.1, le même sauvage (même numéro) garde
+  dit ; depuis la 0.10.7, un passage dit par un bulletin tombé après le départ au loin, le cas courant, n'y est pas
+  noté, sinon le passage suivant de ce sauvage ne serait jamais dit, et une partie de la 0.10.5 y reprend son dernier
+  passage dit au premier changement d'état) : depuis la 0.10.1, le même sauvage (même numéro) garde
   « déjà dit » quand il se pose, redécolle ou change d'état en vol, jusqu'à ce qu'il reparte au loin (`away` note la fin
   du passage, `ended`) ; son passage suivant sera dit. Avant, chaque changement d'état en vol remettait « déjà dit » à
   faux (relecture du 2026-12-06). Vu en jeu le 2026-12-06 sur serveur dédié et en partie hébergée : vraie

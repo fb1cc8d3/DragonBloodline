@@ -91,6 +91,9 @@ end
 -- loin). Avant, seul le dernier passage était gardé : avec deux sauvages en vol, A dit, puis un changement d'état de B,
 -- puis un de A, et le bulletin suivant redisait A (relecture du 2026-12-18). Le passage pas encore dit d'un autre
 -- sauvage n'est pas remplacé par celui d'un sauvage déjà dit : il reste à dire.
+-- 0.10.7 : une partie sauvegardée par la 0.10.6 au plus tôt a radioTold ; une partie plus ancienne n'a que le dernier
+-- passage (radioSeen) : s'il a été dit et que son sauvage vole encore, il est repris dans radioTold au premier
+-- changement d'état (sinon, B passant puis A changeant d'état, A était redit une fois).
 local function toldKey(d)
     return d.id ~= nil and ("d" .. tostring(d.id)) or nil
 end
@@ -100,6 +103,9 @@ function RS.onChanged(d)
     local st = DBL.store()
     local seen = st.radioSeen
     local k = toldKey(d)
+    if st.radioTold == nil and seen ~= nil and seen.id ~= nil and seen.told == true and not seen.ended then
+        st.radioTold = { ["d" .. tostring(seen.id)] = true }
+    end
     if not Radio.WILD_FLIGHT[d.state] then
         if d.state == "away" then
             if seen and seen.id ~= nil and seen.id == d.id then seen.ended = true end
@@ -107,8 +113,8 @@ function RS.onChanged(d)
         end
         return
     end
-    local told = (seen ~= nil and seen.id ~= nil and seen.id == d.id and not seen.ended and seen.told == true)
-        or (k ~= nil and st.radioTold ~= nil and st.radioTold[k] == true)
+    -- (0.10.1 : le dernier passage seul ; 0.10.6 : chaque sauvage ; 0.10.7 : une partie de la 0.10.5 reprise plus haut)
+    local told = k ~= nil and st.radioTold ~= nil and st.radioTold[k] == true
     if told and seen ~= nil and seen.id ~= d.id and seen.told ~= true then return end
     st.radioSeen = { id = d.id, x = d.x, y = d.y, h = DBL.hours(), told = told }
 end
@@ -141,7 +147,10 @@ function RS.aebsLine(bc)
     end
     bc:AddRadioLine(RadioLine.new(Radio.text(key, zoneKey), c[1], c[2], c[3]))
     seen.told = true
-    markTold(seen.id)
+    -- 0.10.7 : pas pour un sauvage déjà reparti au loin. Le bulletin (une fois par heure de jeu, 150 s) tombe le plus
+    -- souvent après la fin du passage (30 s) : la 0.10.6 le notait alors « déjà dit » au loin, et son passage suivant
+    -- n'était jamais dit (relecture du 2026-12-18).
+    if not seen.ended then markTold(seen.id) end
     log(string.format("AEBS line (%s, %s) for a wild dragon seen at %.0f,%.0f", key, zoneKey, seen.x, seen.y))
     return true
 end

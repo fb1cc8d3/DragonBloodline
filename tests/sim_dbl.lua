@@ -3866,6 +3866,27 @@ DBL.store().radioSeen = { id = ids[81], x = 2900, y = 100, h = worldHours, told 
 wildAt(81, "landing", 2900)
 b = bulletin()
 assert(#b.lines == 1, "0.10.6 : partie de la 0.10.5 : passage déjà dit redit après la mise à jour : " .. texts(b))
+-- 0.10.7 : le bulletin tombe le plus souvent APRÈS le départ au loin (une heure de jeu = 150 s, un passage ≈ 30 s) ; la
+-- 0.10.6 notait alors A « déjà dit » alors qu'il était au loin, et son passage suivant n'était jamais dit
+DBL.store().radioSeen, DBL.store().radioTold = nil, nil
+wildAt(81, "pass", 2900)
+wildAt(81, "away", 2900)
+b = bulletin()
+assert(#b.lines == 3, "0.10.7 : passage dit après le départ au loin : " .. texts(b))
+wildAt(81, "pass", 2900)
+b = bulletin()
+assert(#b.lines == 3 and b.lines[3].text:find("North-East", 1, true),
+    "0.10.7 : passage suivant pas dit, le bulletin d'avant étant tombé après le départ au loin : " .. texts(b))
+-- 0.10.7 : partie sauvegardée par la 0.10.5 avec A dit et encore en vol, puis B passe et est dit, puis A change d'état :
+-- A n'est pas redit (son « déjà dit » est repris du dernier passage noté)
+DBL.store().radioTold = nil
+DBL.store().radioSeen = { id = ids[81], x = 2900, y = 100, h = worldHours, told = true }
+wildAt(82, "pass", 10)
+b = bulletin()
+assert(#b.lines == 3 and b.lines[3].text:find("North-West", 1, true), "0.10.7 : partie de la 0.10.5 : B pas dit : " .. texts(b))
+wildAt(81, "climb", 2900)
+b = bulletin()
+assert(#b.lines == 1, "0.10.7 : partie de la 0.10.5 : A redit après le passage de B : " .. texts(b))
 DBL.removeDragon(wA)
 DBL.store().radioSeen, DBL.store().radioTold = nil, nil
 print("AEBS : une ligne après un vrai passage de sauvage, une seule fois par passage (repos compris, deux sauvages compris), pas après 2 h, côté de la carte, option")

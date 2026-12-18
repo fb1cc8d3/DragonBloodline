@@ -2,6 +2,58 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.10.7 — 2026-12-18 « Chaque passage »
+
+Le tour 3 de la chasse aux bugs. Une relecture du nid, de la cueillette, du registre, de la VHS, du saut, du passager
+et de la sauvegarde n'a rien trouvé de nouveau, et les essais en jeu non plus. Une relecture des changements de la
+0.10.6, à la recherche de régressions, en a trouvé une dans la radio. Rien ne change dans le monde ni dans une partie
+en cours.
+
+### Ce qui change pour les joueurs
+
+- **Radio** : le bulletin d'urgence (AEBS) annonce de nouveau chaque passage d'un dragon sauvage. Depuis la 0.10.6,
+  quand le bulletin tombait après le départ du sauvage au loin (une heure de jeu sépare deux bulletins, un passage
+  dure une demi-minute : c'est le cas courant), son passage suivant n'était jamais annoncé : avec un seul sauvage,
+  environ un passage sur deux restait muet.
+- **Partie commencée avant la 0.10.6** : un passage déjà annoncé n'est plus annoncé une seconde fois quand un autre
+  sauvage passe entre-temps (une fois au plus, juste après la mise à jour).
+
+### Technique
+
+- `DBL_RadioServer.lua` (`RS.aebsLine`) : `markTold` seulement si le passage n'est pas fini (`seen.ended`) ; la 0.10.6
+  notait « déjà dit » un sauvage reparti au loin, après que `RS.onChanged` avait vidé sa clé.
+- `DBL_RadioServer.lua` (`RS.onChanged`) : une partie sans `radioTold` (0.10.5 et avant) y reprend, au premier
+  changement d'état, le dernier passage s'il a été dit et que son sauvage vole encore. La condition de la 0.10.1
+  (le dernier passage seul) ne servait plus qu'à ce cas : `radioTold` seul décide maintenant.
+- Bancs : `sim_dbl.lua` (bulletin tombé après le départ au loin, puis passage suivant ; partie de la 0.10.5 où un
+  autre sauvage passe avant le changement d'état du premier).
+
+### Tests en jeu
+
+Jeu 42.23.0, banc de pz-modkit, avec les mods Knox et Deadhide. Films `chasse_23` à `chasse_27` dans
+`Films/DragonBloodline/`.
+
+- ✅ Serveur dédié, solo et partie hébergée, avec les vraies `RS.onChanged` et `RS.aebsLine` et un vrai sauvage
+  d'essai : passage puis départ au loin avant le bulletin ; le bulletin dit le passage ; le sauvage n'est pas noté
+  « déjà dit » au loin ; son passage suivant est dit, puis pas redit. Deux sauvages et l'AEBS : comme en 0.10.6.
+  Aucune erreur Lua.
+- ✅ Tour 3, sur la 0.10.6 (le code essayé n'a pas changé ici) :
+  - serveur dédié : saut en parachute de Knox Parachute, sans le mode dieu, à 5,8 étages ; voile ouverte, posé sans
+    blessure, dragon rentré au nid. Le message de vol envoyé dans l'image du saut est ignoré par le serveur, comme
+    prévu ;
+  - six feuillets du Registre, un carnet du nid et la VHS créés par le serveur arrivent chez alice avec leur texte ;
+    sur 400 tirages, les quatre familles sortent à parts égales ;
+  - un feuillet lu : la fenêtre de l'imprimé s'ouvre avec sa mise en page et son texte en français ;
+  - écailles de mue dans la recherche du jeu, sur le serveur et dans les deux jeux : 13 zones de forêt et de
+    campagne, aucune de ville.
+- Écarté après examen : un dragon qui se pose sur un point à une case derrière lui, décalé de 5 à 15°, tourne autour
+  en solo jusqu'à son repli de 25 s (il se pose quand même). Aucun atterrissage réel ne vise si près : 4 cases au
+  moins.
+
+**Hors jeu** ✅ : `tests/sim_dbl.lua` (42.23 et 42.22), `tests/sim_lore.lua`, `tests/sim_mp.lua` (avec les vraies
+données en 42.23 et 42.22, sans, et son autotest) ; mutations : 384 sur 384 attrapées (`tests/mutations_04.py`, dont 2
+pour la 0.10.7 ; quatre anciennes de l'AEBS reciblées, la condition de la 0.10.1 étant retirée).
+
 ## 0.10.6 — 2026-12-18 « Après le redémarrage »
 
 Le second tour de la chasse aux bugs : les soins, la griffe, les recettes, les onguents et le coke ont été essayés en

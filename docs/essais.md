@@ -5,18 +5,31 @@ Le détail de chaque version (ce qui a changé, ce qui a été vu, ✅ / ❌ / �
 [essais_0.7.md](essais_0.7.md) (le nouveau dragon) et [essais_0.6.md](essais_0.6.md). Ce document résume l'état des essais et reprend la partie « Tests en jeu » de
 l'ancien README.
 
+## État de la version 0.10.7
+
+- **0.10.7 en jeu** (2026-12-18, 42.23.0, banc de pz-modkit ; films `Films/DragonBloodline/chasse_25` à `chasse_27`) :
+  un sauvage passe et repart au loin avant le bulletin ; le bulletin dit son passage, le sauvage n'est pas noté « déjà
+  dit » au loin, son passage suivant est dit, puis pas redit ✅ en dédié, en solo et en partie hébergée ; deux sauvages
+  et l'AEBS : inchangé ✅.
+- **Tour 3 de la chasse aux bugs, sur la 0.10.6** (le code essayé n'a pas changé en 0.10.7 ; films `chasse_23` et
+  `chasse_24`) : saut en parachute de Knox Parachute sur serveur dédié ✅ ; feuillets du Registre, carnet du nid et
+  VHS créés par le serveur, avec leur texte chez alice ✅ (variantes à parts égales sur 400 tirages) ; feuillet lu,
+  fenêtre de l'imprimé ✅ ; écailles de mue dans la recherche du jeu, sur le serveur et dans les deux jeux, en forêt
+  et à la campagne, jamais en ville ✅.
+- **Pas vu** ⏳ : rien pour la 0.10.7.
+
 ## État de la version 0.10.6
 
-- **0.10.6 en jeu** (2026-12-18, 42.23.0, banc de pz-modkit, serveur dédié à deux joueurs, solo, partie
-  hébergée ; films `Films/DragonBloodline/chasse_10` à `chasse_22`) : soins (caresser, nourrir cru, cuit, refus du pourri, nom ; alice
-  refusée), griffe au lien 85, les trois recettes, cataplasme, onguent trop tôt refusé, fumée, coke ✅ ; sauvage en
-  piqué au moment de l'arrêt du serveur : au redémarrage il remonte, aucun coup ✅ ; création rejouée pour un nom déjà
-  dans la liste des sifflets : lettre et sifflet ✅ ; deux sauvages : vraie ligne de l'AEBS, un passage dit une fois
-  par sauvage ✅. En solo : piqué sur le joueur sans le trait (il frappe), avec le trait (« cible à l'abri »),
+- **0.10.6 en jeu** (2026-12-18, 42.23.0, banc de pz-modkit, serveur dédié à deux joueurs, solo, partie hébergée ;
+  films `Films/DragonBloodline/chasse_10` à `chasse_22`) : soins (caresser, nourrir cru, cuit, refus du pourri, nom ;
+  alice refusée), griffe au lien 85, les trois recettes, cataplasme, onguent trop tôt refusé, fumée, coke ✅ ; sauvage
+  en piqué au moment de l'arrêt du serveur : au redémarrage il remonte, aucun coup ✅ ; création rejouée pour un nom
+  déjà dans la liste des sifflets : lettre et sifflet ✅ ; deux sauvages : vraie ligne de l'AEBS, un passage dit une
+  fois par sauvage ✅. En solo : piqué sur le joueur sans le trait (il frappe), avec le trait (« cible à l'abri »),
   personnage recréé sous le même nom, deux sauvages et l'AEBS ✅ ; demi-tour d'un sauvage dont la cible est pile
   derrière : l'ancien vol partait sans frapper, le nouveau revient et frappe ✅. En partie hébergée : demi-tour et coup
-  sur l'invitée, personnage recréé, deux sauvages et l'AEBS, passager, saut en parachute de Knox Parachute ✅. En solo :
-  saut en parachute ✅ (le passager demande un second joueur), tombeau d'un dragon mort en vol au sol sous lui ✅.
+  sur l'invitée, personnage recréé, deux sauvages et l'AEBS, passager, saut en parachute de Knox Parachute ✅. En solo
+  : saut en parachute ✅ (le passager demande un second joueur), tombeau d'un dragon mort en vol au sol sous lui ✅.
 - **Hors jeu** : bancs solo et multijoueur en 42.23 et en 42.22, histoire, autotest OK ; mutations : voir le
   [CHANGELOG](../CHANGELOG.md).
 
