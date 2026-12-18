@@ -79,8 +79,8 @@ M = [
  ("vrais incendies dès le niveau 2", SK, ("function Skill.realFires(t) return (t or 10) >= 5 end", "function Skill.realFires(t) return true end"), MP, "j"),
  ("vitesse du palier ignorée chez le joueur", R, ("local speed = SPEED * DBL.sandbox(\"FlightSpeed\", 1.0) * Skill.speedMult(t)", "local speed = SPEED * DBL.sandbox(\"FlightSpeed\", 1.0)"), SOLO, None),
  # ---- corrections de la relecture 0.4 (R_revue_04.md)
- ("1. XP donnée hors du monde (perdue en plein vol)", SK, ("    if not Skill.inWorld(player) then\n        local md", "    if false then\n        local md"), MP, "k"),
- ("1. XP hors du monde pas gardée (solo)", SK, ("    if not Skill.inWorld(player) then\n        local md", "    if false then\n        local md"), SOLO, None),
+ ("1. XP donnée hors du monde (perdue en plein vol)", SK, ("    if not Skill.inWorld(player) and account then\n        local st, e", "    if false then\n        local st, e"), MP, "k"),
+ ("1. XP hors du monde pas gardée (solo)", SK, ("    if not Skill.inWorld(player) and account then\n        local st, e", "    if false then\n        local st, e"), SOLO, None),
  ("1. réserve d'XP jamais versée", SV, ("            Skill.payBank(p)\n", ""), MP, "k"),
  ("7. niveau de départ marqué donné sans l'être", SK, [("    if not Skill.inWorld(player) then return false end\n", ""), ("    if Skill.level(player) < Skill.START_LEVEL then", "    if false then")], SOLO, None),
  ("2. « away » pas envoyé à tous", SV, ("local everyone = dirty[d] and d.state == \"away\"", "local everyone = false"), MP, "o"),
@@ -386,7 +386,7 @@ M090 = [
  ("0.9 cueillette : la Pie aussi", FO, ('Forage.ROBES = { "R", "N", "G" }', 'Forage.ROBES = { "R", "N", "G", "P" }'), SOLO, None),
  ("0.9 cueillette sans dragon sauvage", FO, ('    return DBL.Crafts.moltOn() and (tonumber(DBL.sandbox("WildDragons", 1)) or 1) > 0', "    return DBL.Crafts.moltOn()"), SOLO, None),
  ("0.9 onguent : UseDelta 0.33 (le joueur voit un usage de moins)", CT, ("        UseDelta = 0.33333334,", "        UseDelta = 0.33,"), LORE, None),
- ("0.9 DBL.VERSION pas changé avec mod.info", CO, ('DBL.VERSION = "0.10.8"', 'DBL.VERSION = "0.10.7"'), LORE, None),
+ ("0.9 DBL.VERSION pas changé avec mod.info", CO, ('DBL.VERSION = "0.10.9"', 'DBL.VERSION = "0.10.8"'), LORE, None),
 ]
 M += M090
 # ---------------------------------------------------------------- 0.10.0 « La radio du Creux »
@@ -497,16 +497,31 @@ M0100 = [
  ("0.10.7 AEBS : « déjà dit » d'une partie de la 0.10.5 pas repris", RSV, ("    if st.radioTold == nil and seen ~= nil and seen.id ~= nil and seen.told == true and not seen.ended then\n",
    "    if false then\n"), SOLO, None),
  # 0.10.8 : relecture du tour 4 (feu, besoins, compétence, humeurs, dessin, robes, monde ; 2026-12-18)
- ("0.10.8 réserve d'XP rangée par compte (versée au personnage recréé)", SK,
-  [("        local md = player:getModData()\n        md.DBL_xpKept", "        local md = DBL.store()\n        md.DBL_xpKept"),
-   ("    local md = player:getModData()\n    local st, old = oldBank(account)", "    local md = DBL.store()\n    local st, old = oldBank(account)")],
-  SOLO, None),
+ ("0.10.8 réserve versée à un personnage d'un autre nom (recréé)", SK,
+  ("    if e and e.who ~= who(player) then\n", "    if false then\n"), SOLO, None),
  ("0.10.8 réserve d'une partie 0.10.7 jamais versée", SK,
-  ("    local n = (tonumber(md.DBL_xpKept) or 0) + (old or 0)\n", "    local n = tonumber(md.DBL_xpKept) or 0\n"), SOLO, None),
+  ("    local n = (e and tonumber(e.n) or 0) + (old or 0)\n", "    local n = e and tonumber(e.n) or 0\n"), SOLO, None),
  ("0.10.8 réserve d'une partie 0.10.7 versée chaque seconde", SK, ("    if old then st.xpBank[account] = nil end\n", ""), SOLO, None),
  ("0.10.8 niveau de départ marqué par compte (pas pour le personnage recréé)", SK,
   ("    local md = player:getModData()\n    if md.DBL_startGiven then", "    local md = DBL.store()\n    if md.DBL_startGiven then"),
   SOLO, None),
+ # 0.10.9 : relecture du tour 5 (régressions de la 0.10.8, cœur du vol ; 2026-12-18)
+ ("0.10.9 réserve dans les données du personnage (écrasée par le jeu du joueur)", SK,
+  [("        local st, e = kept(account)\n        local name = who(player)",
+    "        local st, e = player:getModData(), player:getModData().xpKept and player:getModData().xpKept[account]\n        local name = who(player)"),
+   ("    local _, e = kept(account)\n", "    local _, e = nil, player:getModData().xpKept and player:getModData().xpKept[account]\n"),
+   ("    if e then st.xpKept[account] = nil end\n", "    if e then player:getModData().xpKept[account] = nil end\n")],
+  MP, "k"),
+ ("0.10.9 réserve gardée à la mort (OnCharacterDeath)", SK, ("    Skill.forget(character)\n", ""), SOLO, None),
+ ("0.10.9 réserve gardée après une mort manquée (isDead)", SV,
+  ("            Skill.forget(p)                  -- 0.10.9", "            -- 0.10.9"), SOLO, None),
+ ("0.10.9 réserve de la 0.10.8 (données du personnage) lue", SK,
+  ("    local n = (e and tonumber(e.n) or 0) + (old or 0)\n",
+   "    local n = (e and tonumber(e.n) or 0) + (old or 0) + (tonumber(player:getModData().DBL_xpKept) or 0)\n"), SOLO, None),
+ ("0.10.9 dragon épuisé remonté par le décollage auto en avançant (solo)", R,
+  ("(moving or up) and not tired and not overRoof", "(moving or up) and not overRoof"), SOLO, None),
+ ("0.10.9 dragon épuisé remonté par le décollage auto en avançant (multijoueur)", R,
+  ("(moving or up) and not tired and not overRoof", "(moving or up) and not overRoof"), MP, "l"),
 ]
 M += M0100
 os.makedirs(OUT, exist_ok=True)

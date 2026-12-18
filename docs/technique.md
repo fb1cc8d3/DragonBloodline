@@ -51,9 +51,13 @@ Vérifications faites dans le code du jeu 42.22.2 (classes et fichiers dans [sou
   donnée par le jeu du joueur serait effacée. Piège : `addXp` ne fait rien si le personnage n'est pas « dans le
   monde » (`isExistInTheWorld`, testé en premier) ; sur le serveur, la copie d'un cavalier en plein air n'a pas de
   case (`IsoPlayer.updateRemotePlayer` : `removeFromSquare`, puis `ensureOnTile` aux étages zi et zi+1 seulement).
-  Le mod garde donc l'XP gagnée hors du monde en réserve, dans les données du personnage (copie du serveur,
-  `DBL_xpKept`, 0.10.8 : elle meurt avec lui ; par compte dans les données de la partie jusqu'à la 0.10.7, et un
-  dragonnier mort en plein vol la laissait au personnage suivant), et la verse chaque seconde dès que c'est possible
+  Le mod garde donc l'XP gagnée hors du monde en réserve, sur le serveur seulement, dans les données de la partie
+  (`xpKept[compte] = { n, who = nom complet }`, 0.10.9), vidée à la mort (`OnCharacterDeath`, `Skill.forget`, et
+  `isDead()` dans `Server.payXp`) et refusée à un personnage d'un autre nom. Par compte sans nom jusqu'à la 0.10.7 : un
+  dragonnier mort en plein vol la laissait au personnage suivant. Dans les données du personnage en 0.10.8
+  (`DBL_xpKept`, plus lu) : le jeu du joueur renvoie toute sa copie de ces données au serveur à chaque changement de
+  vêtement (`ISHotbar:savePosition` → `transmitModData`) ou recette mise en favori (`ISWidgetTitleHeader`), et une
+  clé que seul le serveur écrit y est effacée. Le mod la verse chaque seconde dès que c'est possible
   (`Skill.addXp`, `Skill.payBank`, `Server.payXp`). Multiplicateurs appliqués par le jeu : `IsoGameCharacter$XP.AddXP`
   (bonus de départ : 0 → × 0,25, 1 → × 1, 2 → × 1,33, sans bonus → × 0,25 ; Surdoué, Lent d'esprit, livre,
   multiplicateur de partie). Quand l'option du jeu « Utiliser le multiplicateur global » est décochée, le jeu lit
@@ -64,14 +68,15 @@ Vérifications faites dans le code du jeu 42.22.2 (classes et fichiers dans [sou
   ou une vitesse trop haute (`Server.limitRide`), refuse un souffle trop tôt ou un passager avant le niveau 4. Il
   ne croit ni le sol annoncé par le joueur (il le calcule lui-même, sauf là où il n'a pas la carte), ni une vitesse
   annoncée plus haute que celle du palier (elle sert à regarder les toits devant le dragon) ; épuisé, il fait
-  lui-même descendre le dragon d'au moins 0,9 étage/s ; un souffle à plus de 60° du cap du dragon suit ce cap, et
+  lui-même descendre le dragon d'au moins 0,9 étage/s (et le jeu du cavalier ne le fait plus redécoller tout seul
+  quand « avancer » est tenu, 0.10.9) ; un souffle à plus de 60° du cap du dragon suit ce cap, et
   ses vrais feux doivent être dans le cône. Si `media/perks.txt` n'est pas chargé (`Perks.FromString` rend
   `Perks.MAX`), tout est débloqué, comme avec la progression décochée.
 - **Personnages d'avant la 0.4** : au « bonjour » du joueur (aussi en solo), le serveur donne une fois le niveau 2
   (150 XP, sans multiplicateur) à un personnage qui a le trait sans bonus de départ (`Skill.grantStart`,
   marqué « donné » seulement quand le niveau est vraiment monté, sinon il réessaie chaque seconde ; la marque est
   dans les données du personnage, `DBL_startGiven`, depuis la 0.10.8 : par compte avant, un personnage recréé n'avait
-  plus rien), et lui crée son dragon (`Server.ensureDragon`). En solo, il reprend le dragon de la famille sur lequel il
+  plus rien ; si le renvoi du jeu l'efface, le test du niveau suffit), et lui crée son dragon (`Server.ensureDragon`). En solo, il reprend le dragon de la famille sur lequel il
   est assis ou qu'il avait appelé ; en multijoueur, seulement celui que **son compte** montait à l'arrêt du serveur
   (`d.legacyRider`, noté au démarrage par `Server.startCleanup` ; ce dragon attend son cavalier au lieu de
   disparaître), jamais d'après le numéro en ligne, redonné à chaque connexion. Aucun dragon sauvage n'est effacé.

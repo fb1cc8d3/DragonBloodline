@@ -32,12 +32,23 @@
 -- n'est dans le monde qu'au sol ou près d'un bâtiment. L'XP gagnée en vol est donc mise en réserve et versée dès que
 -- le personnage est de nouveau dans le monde (Skill.payBank, appelé chaque seconde par le serveur ; au plus tard à
 -- l'atterrissage).
--- 0.10.8 : la réserve (DBL_xpKept) et la marque « niveau de départ donné » (DBL_startGiven) sont rangées dans les
--- données du personnage, dans la copie du serveur (comme DBL_whistle ; le jeu du joueur ne l'écrase plus depuis la
--- 0.10.5) : elles disparaissent avec lui. Jusqu'à la 0.10.7, elles l'étaient par compte, dans les données de la
--- partie : un dragonnier mort en plein vol laissait sa réserve au personnage suivant du même compte, et un
--- personnage recréé à qui un administrateur donnait le trait n'avait pas son niveau de départ (relecture du
--- 2026-12-18).
+-- La réserve appartient au personnage, pas au compte. Jusqu'à la 0.10.7, elle était rangée par compte : un dragonnier
+-- mort en plein vol la laissait au personnage suivant du même compte (relecture du 2026-12-18).
+-- 0.10.8 : rangée dans les données du personnage (getModData), copie du serveur. Mais le jeu du joueur y renvoie sa
+-- propre copie entière (transmitModData), qui remplace celle du serveur : la barre d'accès rapide du jeu le fait à
+-- chaque vêtement mis ou retiré (ISHotbar.savePosition), une recette mise en favori aussi (ISWidgetTitleHeader). La
+-- réserve, que le jeu du joueur n'a pas, était perdue (vu en jeu 42.23.0 : une ceinture retirée) ; et une copie
+-- périmée revenue au joueur à sa reconnexion pouvait la faire verser plusieurs fois.
+-- 0.10.9 : gardée par le serveur seul, dans les données de la partie (xpKept[compte] = { n, who = nom du
+-- personnage }) ; vidée à la mort du personnage (OnCharacterDeath, et isDead() vu chaque seconde par Server.payXp,
+-- l'évènement pouvant manquer une mort) ; refusée à un personnage d'un autre nom (un nouveau personnage du compte).
+-- La réserve de la 0.10.8 (DBL_xpKept, version jamais publiée) n'est pas lue : une copie périmée chez le joueur
+-- la renverrait sans fin. Il reste un cas : un nouveau personnage du même nom, quand la mort a échappé aux deux
+-- contrôles.
+-- La marque « niveau de départ donné » (DBL_startGiven) reste dans les données du personnage (0.10.8 ; par compte
+-- avant : un personnage recréé à qui un administrateur donnait le trait n'avait plus son niveau de départ). Le jeu du
+-- joueur l'efface aussi, sans dégât : Skill.grantStart la repose seule, car un personnage servi est au niveau 2 au
+-- moins et le test du niveau ne lui redonne rien.
 
 require "DragonBloodline/DBL_Core"
 
@@ -154,6 +165,31 @@ local function oldBank(account)
     return st, (n and n > 0) and n or nil
 end
 
+-- Le nom du personnage (un nouveau personnage du compte en a un autre, le plus souvent).
+local function who(player)
+    local ok, v = pcall(function() return player:getFullName() end)
+    return ok and v or "?"
+end
+
+-- La réserve de ce personnage (0.10.9) : { n, who } dans les données de la partie, ou nil.
+local function kept(account)
+    local st = DBL.store()
+    return st, account and st.xpKept and st.xpKept[account] or nil
+end
+
+-- Le personnage est mort : sa réserve part avec lui (OnCharacterDeath, et Server.payXp pour un mort que l'évènement a
+-- manqué). Renvoie l'XP perdue.
+function Skill.forget(player)
+    if DBL.mode() == "client" or not player then return 0 end
+    local account = DBL.account(player)
+    local st, e = kept(account)
+    if not e or e.who ~= who(player) then return 0 end
+    st.xpKept[account] = nil
+    DBL.log(string.format("skill XP kept for %s (%s) dropped: the character died (%.2f)", tostring(account),
+        tostring(e.who), tonumber(e.n) or 0))
+    return tonumber(e.n) or 0
+end
+
 function Skill.addXp(player, amount, why)
     if DBL.mode() == "client" then return 0 end
     local p = Skill.perk()
@@ -163,11 +199,20 @@ function Skill.addXp(player, amount, why)
     local okb, boost = pcall(function() return player:getXp():getPerkBoost(p) end)
     if okb and boost == 0 then n = n * 4 end
     local account = DBL.account(player)
-    if not Skill.inWorld(player) then
-        local md = player:getModData()
-        md.DBL_xpKept = (tonumber(md.DBL_xpKept) or 0) + n
+    if not Skill.inWorld(player) and account then
+        local st, e = kept(account)
+        local name = who(player)
+        if e and e.who ~= name then
+            DBL.log(string.format("skill XP kept for %s dropped: it was %s's, not %s's (%.2f)", tostring(account),
+                tostring(e.who), tostring(name), tonumber(e.n) or 0))
+            e = nil
+        end
+        e = e or { n = 0, who = name }
+        e.n = (tonumber(e.n) or 0) + n
+        st.xpKept = st.xpKept or {}
+        st.xpKept[account] = e
         DBL.log(string.format("skill XP +%.2f (%s) kept for %s: not in the world (%.2f kept)", n, tostring(why),
-            tostring(account), md.DBL_xpKept))
+            tostring(account), e.n))
         return 0
     end
     local ok, err = pcall(addXp, player, p, n)
@@ -183,9 +228,16 @@ end
 function Skill.payBank(player)
     if DBL.mode() == "client" or not player then return 0 end
     local account = DBL.account(player)
-    local md = player:getModData()
     local st, old = oldBank(account)
-    local n = (tonumber(md.DBL_xpKept) or 0) + (old or 0)
+    local _, e = kept(account)
+    if e and e.who ~= who(player) then
+        -- la réserve d'un autre personnage du compte (mort sans que le serveur l'ait vu) : pas pour celui-ci
+        DBL.log(string.format("skill XP kept for %s dropped: it was %s's, not %s's (%.2f)", tostring(account),
+            tostring(e.who), tostring(who(player)), tonumber(e.n) or 0))
+        st.xpKept[account] = nil
+        e = nil
+    end
+    local n = (e and tonumber(e.n) or 0) + (old or 0)
     if n <= 0 then return 0 end
     local p = Skill.perk()
     if not p or not DBL.isRider(player) or not Skill.inWorld(player) then return 0 end
@@ -194,7 +246,7 @@ function Skill.payBank(player)
         DBL.log("addXp error (kept XP): " .. tostring(err))
         return 0
     end
-    md.DBL_xpKept = nil
+    if e then st.xpKept[account] = nil end
     if old then st.xpBank[account] = nil end
     DBL.log(string.format("skill XP +%.2f kept in flight, given to %s", n, tostring(account)))
     return n
@@ -235,3 +287,9 @@ function Skill.grantStart(player, account)
         tostring(account), total, Skill.START_LEVEL))
     return true
 end
+
+-- 0.10.9 : à la mort d'un personnage (sur le serveur, et en solo), sa réserve d'XP part avec lui (Skill.forget).
+Events.OnCharacterDeath.Add(function(character)
+    if DBL.mode() == "client" or not instanceof(character, "IsoPlayer") then return end
+    Skill.forget(character)
+end)

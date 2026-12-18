@@ -1647,7 +1647,9 @@ end
 -- c'est possible (Skill.grantStart).
 function Server.payXp()
     for _, p in ipairs(DBL.onlinePlayers()) do
-        if DBL.isRider(p) then
+        if p:isDead() then
+            Skill.forget(p)                  -- 0.10.9 : un mort que OnCharacterDeath a manqué (DBL_Skill.lua)
+        elseif DBL.isRider(p) then
             Skill.payBank(p)
             Skill.grantStart(p, DBL.account(p))
         end

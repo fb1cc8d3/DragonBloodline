@@ -919,9 +919,12 @@ function Ride.update(player)
     end
     if tired then up, down = false, true end
 
-    -- décollage automatique quand on avance au sol
+    -- décollage automatique quand on avance au sol ; 0.10.9 : pas pour un dragon épuisé, qui descend se poser.
+    -- Jusqu'à la 0.10.8, la touche « avancer » tenue le faisait remonter dès qu'il descendait sous TAKEOFF_ALT : il
+    -- volait sans fin à 0,9 étage au-dessus de la selle sans jamais se poser (le serveur, lui, croyait sa copie posée
+    -- et rendait l'endurance ; relecture du 2026-12-18, vu en jeu 42.23.0).
     local alt = d.z
-    local liftingOff = (moving or up) and not overRoof and alt < minAlt + TAKEOFF_ALT
+    local liftingOff = (moving or up) and not tired and not overRoof and alt < minAlt + TAKEOFF_ALT
     if liftingOff then
         alt = math.min(minAlt + TAKEOFF_ALT, alt + CLIMB_RATE * 1.2 * dt)
     elseif up then

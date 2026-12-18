@@ -2,6 +2,56 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.10.9 — 2026-12-18 « Garder et se poser »
+
+Le tour 5 de la chasse aux bugs : une relecture neuve des changements de la 0.10.8 et de parties pas encore relues.
+Deux défauts, vus en jeu sur la 0.10.8 avant d'être corrigés. Rien ne change dans le monde ni dans une partie en cours.
+
+### Ce qui change pour les joueurs
+
+- **XP de Dressage de dragon** : l'XP du vol que le serveur garde en réserve ne se perd plus quand le cavalier retire
+  un vêtement ou marque une recette en favori. Depuis la 0.10.8, elle était dans les données du personnage, et le jeu
+  lui-même (la barre d'accès rapide, à chaque changement de vêtement) renvoie au serveur toute la copie du joueur, qui
+  l'effaçait. Elle meurt toujours avec le personnage : le suivant du même compte ne la reçoit pas.
+- **Dragon épuisé** : il se pose même si le cavalier tient la touche « avancer ». Jusqu'à la 0.10.8, le décollage
+  automatique le faisait remonter dès qu'il descendait près du sol : il volait sans fin à moins d'un étage au-dessus
+  de la selle, sans jamais se poser ni se reposer.
+
+### Technique
+
+- `DBL_Skill.lua` : la réserve d'XP passe dans les données de la partie, sur le serveur seulement
+  (`xpKept[compte] = { n, who = nom complet }`), et plus dans les données du personnage. Elle est vidée à la mort
+  (`OnCharacterDeath`, nouvelle fonction `Skill.forget`) et refusée à un personnage d'un autre nom (personnage recréé
+  dont la mort aurait été manquée). La réserve `DBL_xpKept` de la 0.10.8 (jamais publiée) n'est plus lue : une vieille
+  copie du jeu pourrait la renvoyer. `DBL_startGiven` reste dans les données du personnage : s'il est effacé par le
+  jeu, rien ne change (le test du niveau de `Skill.grantStart` laisse de côté un personnage déjà servi).
+- `DBL_Server.lua` (`Server.payXp`) : un cavalier mort que l'évènement aurait manqué (`isDead()`) perd sa réserve.
+- `DBL_Ride.lua` : pas de décollage automatique pour un dragon épuisé.
+- Bancs : `sim_dbl.lua` (personnage d'un autre nom ; mort par l'évènement et par `isDead` ; réserve 0.10.8 pas lue ;
+  réserve 0.10.7 versée une fois ; dragon épuisé, « avancer » tenu) ; `tests/mp/scenarios.lua` (k : le jeu renvoie ses
+  données au milieu de la réserve, comme la barre d'accès rapide ; l : dragon épuisé, « avancer » tenu).
+
+### Tests en jeu
+
+Jeu 42.23.0, banc de pz-modkit, avec les mods Knox et Deadhide. Films `chasse_35` à `chasse_43` dans
+`Films/DragonBloodline/`.
+
+- ❌ Témoins sur la 0.10.8 : la réserve de rider passe de 8 XP à rien quand il retire sa ceinture (`chasse_35`) ; le
+  dragon épuisé, « avancer » tenu, reste à 1,70 étage et ne se pose jamais (`chasse_36`).
+- ✅ Serveur dédié : réserve de 8 XP gardée après un T-shirt retiré, puis versée ; dragon épuisé posé à la hauteur de
+  la selle (0,81) et immobile, « avancer » tenu ; mort avec une réserve : le serveur la vide (« dropped: the character
+  died »), le nouveau personnage reçoit le trait d'un administrateur et son niveau 2 (150 XP), rien de la réserve.
+  Aucune erreur Lua.
+- ✅ Partie hébergée : la même chose avec alice, invitée (ceinture retirée). Aucune erreur Lua.
+- ✅ Solo : dragon épuisé posé, « avancer » tenu ; réserve de 8 XP vidée à la mort. Aucune erreur Lua.
+- Comme pour la 0.10.8, la réserve a été remplie en forçant `Skill.inWorld` à « hors du monde » sur le serveur.
+
+**Hors jeu** ✅ : `tests/sim_dbl.lua` (42.23 et 42.22), `tests/sim_lore.lua`, `tests/sim_mp.lua` (avec les vraies
+données en 42.23 et 42.22, sans, et son autotest) ; mutations : 394 sur 394 attrapées (`tests/mutations_04.py`, dont 6 pour la
+0.10.9 ; quatre anciennes de la réserve reciblées). Témoins : `sim_dbl.lua` et le scénario l de `sim_mp.lua` sur le
+`DBL_Ride.lua` de la 0.10.8 (dragon épuisé resté à 1,65 étage) ; le scénario k sur les fichiers de la 0.10.8 (réserve
+effacée par le renvoi du jeu : 4 XP au lieu de 5 à 6).
+
 ## 0.10.8 — 2026-12-18 « Ce qui est à lui »
 
 Le tour 4 de la chasse aux bugs : une relecture neuve de ce que personne n'avait encore relu (le souffle et les feux,

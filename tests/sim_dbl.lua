@@ -841,6 +841,7 @@ local function newPlayer(rider)
     function p:setBlockMovement(v) self.block = v end
     function p:isBlockMovement() return self.block == true end
     function p:getModData() return self.md end
+    function p:getFullName() return self.fullName or "Jane Doe" end
     function p:getPlayerNum() return 0 end
     function p:isSneaking() return false end
     function p:setSneaking() end
@@ -1637,12 +1638,13 @@ mine.stamina = 0.003
 h7 = #halos
 local xpF = #xpCalls
 keys[200] = true                                   -- il ne peut plus monter : il descend tout seul
+keys[17] = true                                    -- 0.10.9 : même en avançant (le décollage auto le remontait)
 local landedT = nil
 for i = 1, 200 do
     run(0.033)
     if not landedT and DBL.Ride.isGrounded(DBL.Ride.getDragon()) then landedT = i * 0.033 end
 end
-keys[200] = nil
+keys[200], keys[17] = nil, nil
 print(string.format("épuisé : posé tout seul en %.1f s ; %s", landedT or -1, dragonsState()))
 assert(mine.tired and hasHalo(h7, "IGUI_DBL_StaminaOut"), "épuisé à 0 (texte)")
 assert(landedT, "épuisé : le dragon ne s'est pas posé tout seul")
@@ -1822,31 +1824,55 @@ player.inWorld = false
 xpBefore = player.xp
 DBL.Skill.addXp(player, 1, "test")
 run(1.5)
-assert(player.xp == xpBefore and player.md.DBL_xpKept == 4, "hors du monde : XP gardée en réserve")
+assert(player.xp == xpBefore and ((DBL.store().xpKept or {}).sp or {}).n == 4, "hors du monde : XP gardée en réserve")
 player.inWorld = true
 run(1.5)
 print(string.format("XP gardée hors du monde puis versée : +%.2f", player.xp - xpBefore))
-assert(math.abs(player.xp - xpBefore - 1.0) < 1e-9 and player.md.DBL_xpKept == nil, "réserve d'XP versée une fois")
--- 0.10.8 : la réserve et le niveau de départ appartiennent au personnage. Un personnage recréé sur le même compte (ses
--- propres données, sans ce que le mod gardait pour le mort) ne reçoit pas la réserve du mort, et reçoit, lui, son
--- niveau de départ ; la réserve d'une partie de la 0.10.7 (par compte) est versée une fois.
-do
+assert(math.abs(player.xp - xpBefore - 1.0) < 1e-9 and (DBL.store().xpKept or {}).sp == nil, "réserve d'XP versée une fois")
+-- 0.10.8 et 0.10.9 : la réserve et le niveau de départ appartiennent au personnage. La réserve est gardée par le
+-- serveur seul (données de la partie, avec le nom du personnage : le jeu du joueur renvoie sa copie des données du
+-- personnage à chaque vêtement changé, et l'écraserait). Un personnage recréé sur le même compte (autre nom, ses propres
+-- données) ne reçoit pas la réserve du mort, et reçoit, lui, son niveau de départ ; à la mort (OnCharacterDeath, ou
+-- isDead() vu par le serveur), la réserve part ; celle d'une partie de la 0.10.7 (par compte) est versée une fois ;
+-- celle de la 0.10.8 (données du personnage) n'est pas lue. (Dans une fonction : la limite des 200 locales.)
+;(function()
 local function recreated(without)
     local md = {}
     for k, v in pairs(player.md) do if k ~= without then md[k] = v end end
     return md
 end
+local function keptN() local e = (DBL.store().xpKept or {}).sp; return e and e.n end
+local flightEvery = DBL.Skill.XP_FLIGHT_EVERY
+DBL.Skill.XP_FLIGHT_EVERY = 1e9                     -- pas d'XP de vol pendant ces mesures
 player.inWorld = false
 xpBefore = player.xp
 DBL.Skill.addXp(player, 1, "test")
-local mdDead = player.md
-player.md = recreated("DBL_xpKept")
+local mdDead, nameDead = player.md, player.fullName
+player.md = recreated("DBL_startGiven")
+player.fullName = "Other Person"
 player.inWorld = true
 run(1.5)
-assert(player.xp == xpBefore, string.format("0.10.8 : la réserve du mort versée au personnage recréé (+%.2f)",
+assert(player.xp == xpBefore and keptN() == nil, string.format(
+    "0.10.9 : la réserve du mort versée au personnage recréé, ou gardée (+%.2f, %s)", player.xp - xpBefore, tostring(keptN())))
+player.md, player.fullName = mdDead, nameDead
+player.inWorld = false
+DBL.Skill.addXp(player, 1, "test")
+player._class = "IsoPlayer"
+fire("OnCharacterDeath", player)
+player._class = nil
+assert(keptN() == nil, "0.10.9 : réserve gardée après la mort du personnage (OnCharacterDeath)")
+DBL.Skill.addXp(player, 1, "test")
+player.dead = true
+DBL.Server.payXp()
+player.dead = false
+assert(keptN() == nil, "0.10.9 : réserve gardée après une mort que l'évènement a manquée (isDead)")
+player.inWorld = true
+player.md.DBL_xpKept = 5
+xpBefore = player.xp
+run(1.5)
+assert(player.xp == xpBefore, string.format("0.10.9 : réserve de la 0.10.8 (données du personnage) versée (+%.2f)",
     player.xp - xpBefore))
-player.md = mdDead
-mdDead.DBL_xpKept = nil
+player.md.DBL_xpKept = nil
 DBL.store().xpBank = { sp = 2 }
 run(1.5)
 run(1.5)
@@ -1859,7 +1885,8 @@ run(1.5)
 assert(xpSince(xpN, "noMult", 150) == 1 and player:getPerkLevel(PERK) == 2,
     "0.10.8 : personnage recréé (trait sans le métier) : pas de niveau de départ")
 player.md, player.xp = mdDead, xpAlive
-end
+DBL.Skill.XP_FLIGHT_EVERY = flightEvery
+end)()
 landDismount()
 
 -- ------------------------------------------------------------------ scénario 10 : robes des dragons (0.4.2)

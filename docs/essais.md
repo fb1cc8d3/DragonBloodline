@@ -5,6 +5,15 @@ Le détail de chaque version (ce qui a changé, ce qui a été vu, ✅ / ❌ / �
 [essais_0.7.md](essais_0.7.md) (le nouveau dragon) et [essais_0.6.md](essais_0.6.md). Ce document résume l'état des essais et reprend la partie « Tests en jeu » de
 l'ancien README.
 
+## État de la version 0.10.9
+
+- **0.10.9 en jeu** (2026-12-18, 42.23.0, banc de pz-modkit ; films `Films/DragonBloodline/chasse_35` à `chasse_43`) :
+  témoins sur la 0.10.8 ❌ (réserve d'XP effacée par un vêtement retiré ; dragon épuisé qui ne se pose pas, « avancer »
+  tenu). Sur la 0.10.9 : réserve gardée après un vêtement retiré puis versée ✅ en dédié et en partie hébergée ; dragon
+  épuisé posé, « avancer » tenu ✅ dans les trois modes ; réserve vidée à la mort, rien pour le nouveau personnage ✅
+  dans les trois modes. La réserve a été remplie en forçant « hors du monde » sur le serveur, comme pour la 0.10.8.
+- **Pas vu** ⏳ : rien pour la 0.10.9.
+
 ## État de la version 0.10.8
 
 - **0.10.8 en jeu** (2026-12-18, 42.23.0, banc de pz-modkit ; films `Films/DragonBloodline/chasse_28` à `chasse_34`) :

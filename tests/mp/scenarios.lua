@@ -1193,7 +1193,11 @@ return function(opts)
         local outside = 0
         local probe = H:onServerTick(function() if not sp(D)._inWorld then outside = outside + 1 end end)
         H:pilot(D, { z = 2.6 })
-        H:run(22)
+        H:run(14)
+        -- 0.10.9 : le jeu de D renvoie sa copie entière de ses données (la barre d'accès rapide du jeu le fait à chaque
+        -- vêtement changé, ISHotbar.savePosition) : la réserve, gardée par le serveur, n'en dépend pas
+        lp(D):transmitModData()
+        H:run(8)
         H:stopPilot(D)
         H:check(landNow(D), "D ne s'est pas posé")
         H:run(2.5)
@@ -1275,7 +1279,9 @@ return function(opts)
         H:check(haloSince(D, t0, "IGUI_DBL_StaminaLow"), "pas d'avertissement à 25 % chez D")
         local t1 = H.now
         srv().stamina = 0.004
-        H:pilot(D, { z = 7 })                       -- D continue de monter : le dragon doit se poser quand même
+        -- D continue de monter et d'avancer : le dragon doit se poser quand même (0.10.9 : en avançant, le décollage
+        -- automatique le remontait sous TAKEOFF_ALT, et il ne se posait jamais)
+        H:pilot(D, { z = 7, x = lp(D)._x + 400, y = lp(D)._y + 400 })
         local ok = H:runUntil(function() return srv().tired == true end, 3)
         H:run(0.3)
         H:check(ok and haloSince(D, t1, "IGUI_DBL_StaminaOut"), string.format("épuisé : pas de texte chez D (épuisé sur le "
