@@ -2,6 +2,56 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.10.11 — 2026-12-18 « Dans la même seconde »
+
+Le tour 7 de la chasse aux bugs : une relecture neuve des changements de la 0.10.10 et de ce que les tours précédents
+n'avaient pas couvert (le dessin des dragons, les humeurs, le monde, les robes, les modèles et les images, les scripts,
+les options de partie à leurs extrêmes, les traductions, la sauvegarde, le coût par image). Un défaut, dans la
+correction de la 0.10.10. Rien ne change dans le monde ni dans une partie en cours.
+
+### Ce qui change pour les joueurs
+
+- **Personnage renommé par un administrateur** : il garde sa réserve d'XP de vol même si de l'XP lui arrive dans la
+  seconde qui suit le renommage (vol, atterrissage, souffle). La 0.10.10 ne voyait le renommage qu'une fois par
+  seconde, et une XP arrivée avant jetait encore la réserve sous l'ancien nom.
+- **Nouveau personnage** : une réserve laissée sur le compte par un personnage d'avant (mort sans que le serveur l'ait
+  vu) est vidée à sa création, même s'il porte le même nom. C'était le dernier cas connu où un personnage pouvait
+  hériter de l'XP d'un autre.
+
+### Technique
+
+- `DBL_Skill.lua` : `Skill.addXp` (branche de la réserve) et `Skill.forget` suivent le nom (`Skill.followName`) avant
+  de comparer ; `followName` accepte un personnage qui vient de mourir (`evenDead`, pour `forget`) ;
+  `Skill.newCharacter` (`OnNewGame`) vide la réserve du compte.
+- Bancs : `sim_dbl.lua` (XP dans la seconde qui suit un renommage : réserve entière versée ; renommé puis mort dans la
+  même seconde : réserve et nom noté effacés ; nouveau personnage du même nom : réserve vidée à sa création).
+
+### Tests en jeu
+
+Jeu 42.23.0, banc de pz-modkit, avec les mods Knox et Deadhide. Films `chasse_52` à `chasse_56` dans
+`Films/DragonBloodline/`. Le renommage et l'XP (ou la mort) tombent dans le même appel sur le serveur : le prénom
+changé sur sa copie du personnage, ce que fait le paquet de la fenêtre Statistiques du joueur, puis 2 XP.
+
+- ✅ Serveur dédié : réserve de 16 XP, renommage et 2 XP de plus dans la même seconde : 24 XP sous le nouveau nom, puis
+  versées ; renommage et mort dans la même seconde : réserve et nom noté effacés ; réserve laissée par un « mort pas
+  vu », puis nouveau personnage : vidée à sa création (« dropped: a new character »). Aucune erreur Lua.
+- ✅ Partie hébergée : les deux premiers cas. Aucune erreur Lua.
+- ✅ Solo : les trois cas, le nouveau personnage dans la même partie (réapparition après la mort). Aucune erreur Lua.
+- ✅ Serveur dédié, reconnexion : alice quitte et revient avec 16 XP en réserve : pas d'`OnNewGame`, réserve gardée
+  puis versée (`chasse_56`).
+- Vu aussi : `OnNewGame` part sur le serveur dédié, sur celui d'une partie hébergée et en solo à la création de chaque
+  personnage (« new character for … »).
+- Écarté après examen (relecture du tour 7) : nouveau personnage pris pour un renommé, `OnNewGame` à la reconnexion,
+  écran partagé, dessin des dragons, humeurs (fichiers et paramètres des bulles), robes, 4 formes × 59 images et
+  modèles, 4 × 72 images 2D, sons et objets du jeu cités par les scripts, clés de traduction, options de partie aux
+  extrêmes, sauvegarde et redémarrage, messages réseau, limites de Kahlua, coût par image : rien de faux.
+
+**Hors jeu** ✅ : `tests/sim_dbl.lua` (42.23 et 42.22), `tests/sim_lore.lua`, `tests/sim_mp.lua` (avec les vraies
+données en 42.23 et 42.22, sans, et son autotest) ; mutations : 405 sur 405 attrapées (`tests/mutations_04.py`, dont 3 pour la
+0.10.11 ; deux anciennes de la réserve reciblées ; une de la 0.10.8 attrapée par un nouveau cas de `sim_dbl.lua` : partie
+de la 0.10.9, sans nom noté, avec la réserve d'un autre personnage). Témoin : `sim_dbl.lua` sur le `DBL_Skill.lua` de la 0.10.10
+(réserve du renommé perdue : +1,00 au lieu de +2,00).
+
 ## 0.10.10 — 2026-12-18 « Sous un autre nom »
 
 Le tour 6 de la chasse aux bugs : une relecture neuve des changements de la 0.10.9 et des parties les moins relues (les

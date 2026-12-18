@@ -43,8 +43,8 @@
 -- personnage }) ; vidée à la mort du personnage (OnCharacterDeath, et isDead() vu chaque seconde par Server.payXp,
 -- l'évènement pouvant manquer une mort) ; refusée à un personnage d'un autre nom (un nouveau personnage du compte).
 -- La réserve de la 0.10.8 (DBL_xpKept, version jamais publiée) n'est pas lue : une copie périmée chez le joueur
--- la renverrait sans fin. Il reste un cas : un nouveau personnage du même nom, quand la mort a échappé aux deux
--- contrôles.
+-- la renverrait sans fin. Un nouveau personnage du même nom, quand la mort a échappé aux deux contrôles : sa création
+-- (OnNewGame) vide la réserve du compte (0.10.11).
 -- La marque « niveau de départ donné » (DBL_startGiven) reste dans les données du personnage (0.10.8 ; par compte
 -- avant : un personnage recréé à qui un administrateur donnait le trait n'avait plus son niveau de départ). Le jeu du
 -- joueur l'efface aussi, sans dégât : Skill.grantStart la repose seule, car un personnage servi est au niveau 2 au
@@ -57,6 +57,11 @@
 -- sans mort entre les deux est un renommage, et la réserve et les listes suivent le nouveau nom. La mort efface la
 -- note (Skill.forget), un nouveau personnage la refait (OnNewGame, Skill.newCharacter) : un personnage recréé n'est
 -- jamais pris pour un renommé.
+-- 0.10.11 : la 0.10.10 ne voyait le renommage qu'au passage suivant de Server.payXp (une fois par seconde) ; une XP
+-- arrivée entre les deux (vol, atterrissage, souffle : Server.careStep passe avant) jetait encore la réserve sous
+-- l'ancien nom, et une mort dans cette seconde la laissait sous l'ancien nom (relecture du tour 7). Skill.addXp et
+-- Skill.forget suivent donc le nom d'abord. Et un nouveau personnage (OnNewGame) vide la réserve de son compte : elle ne
+-- peut être qu'à un personnage d'avant, mort sans que le serveur l'ait vu.
 
 require "DragonBloodline/DBL_Core"
 
@@ -190,6 +195,7 @@ end
 -- perdue.
 function Skill.forget(player)
     if DBL.mode() == "client" or not player then return 0 end
+    Skill.followName(player, true)          -- 0.10.11 : renommé dans la seconde avant sa mort
     local account = DBL.account(player)
     local st, e = kept(account)
     if account and st.names and st.names[account] == who(player) then st.names[account] = nil end
@@ -203,8 +209,9 @@ end
 -- 0.10.10 : le nom du personnage de ce compte, noté par le serveur. Un autre nom alors que le personnage noté n'est pas
 -- mort (Skill.forget aurait effacé la note) est un renommage par un administrateur : la réserve et les listes de la
 -- lettre et du sifflet (DBL.Lore.renamed) suivent le nouveau nom. Renvoie l'ancien nom après un renommage, sinon nil.
-function Skill.followName(player)
-    if DBL.mode() == "client" or not player or player:isDead() then return nil end
+-- evenDead (0.10.11, Skill.forget) : aussi pour un personnage qui vient de mourir.
+function Skill.followName(player, evenDead)
+    if DBL.mode() == "client" or not player or (not evenDead and player:isDead()) then return nil end
     local account = DBL.account(player)
     local name = who(player)
     if not account or name == "?" then return nil end
@@ -234,6 +241,13 @@ function Skill.newCharacter(player)
         DBL.log(string.format("new character for %s: %s", tostring(account), tostring(name)))
     end
     st.names[account] = name
+    -- 0.10.11 : une réserve du compte est celle d'un personnage d'avant (même s'il portait le même nom)
+    local e = st.xpKept and st.xpKept[account]
+    if e then
+        st.xpKept[account] = nil
+        DBL.log(string.format("skill XP kept for %s (%s) dropped: a new character (%.2f)", tostring(account),
+            tostring(e.who), tonumber(e.n) or 0))
+    end
 end
 
 function Skill.addXp(player, amount, why)
@@ -246,6 +260,7 @@ function Skill.addXp(player, amount, why)
     if okb and boost == 0 then n = n * 4 end
     local account = DBL.account(player)
     if not Skill.inWorld(player) and account then
+        Skill.followName(player)            -- 0.10.11 : renommé depuis le dernier passage de Server.payXp
         local st, e = kept(account)
         local name = who(player)
         if e and e.who ~= name then

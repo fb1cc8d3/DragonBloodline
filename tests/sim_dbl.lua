@@ -1887,11 +1887,13 @@ player.inWorld = false
 DBL.Skill.addXp(player, 1, "test")
 local nameBefore = player.fullName
 player.fullName = "Renamed Person"
+DBL.Skill.addXp(player, 1, "test")                  -- 0.10.11 : XP dans la seconde qui suit, avant Server.payXp
 player.inWorld = true
 xpBefore = player.xp
 run(1.5)
-assert(math.abs(player.xp - xpBefore - 1.0) < 1e-9 and keptN() == nil, string.format(
-    "0.10.10 : réserve du personnage renommé perdue ou gardée (+%.2f, %s)", player.xp - xpBefore, tostring(keptN())))
+assert(math.abs(player.xp - xpBefore - 2.0) < 1e-9 and keptN() == nil, string.format(
+    "0.10.10/0.10.11 : réserve du personnage renommé perdue ou gardée (+%.2f attendu +2.00, %s)", player.xp - xpBefore,
+    tostring(keptN())))
 assert(nameNoted == nameBefore or (nameNoted == "Jane Doe" and nameBefore == nil), "0.10.10 : nom du personnage pas noté")
 assert(DBL.store().names.sp == "Renamed Person", "0.10.10 : nouveau nom pas noté")
 player._class = "IsoPlayer"
@@ -1900,6 +1902,32 @@ player._class = nil
 assert(DBL.store().names.sp == nil, "0.10.10 : nom noté gardé après la mort")
 player.fullName = nameBefore
 DBL.Server.payXp()
+-- 0.10.11 : renommé puis mort dans la même seconde : la réserve et le nom noté partent quand même
+player.inWorld = false
+DBL.Skill.addXp(player, 1, "test")
+player.fullName = "Dying Person"
+player._class = "IsoPlayer"
+fire("OnCharacterDeath", player)
+player._class = nil
+assert(keptN() == nil and DBL.store().names.sp == nil, string.format(
+    "0.10.11 : renommé puis mort dans la seconde : réserve %s, nom noté %s", tostring(keptN()),
+    tostring(DBL.store().names.sp)))
+-- 0.10.11 : un nouveau personnage du même nom (la mort d'avant n'a pas été vue) : sa création vide la réserve
+player.fullName = nameBefore
+DBL.Server.payXp()
+DBL.Skill.addXp(player, 1, "test")
+fire("OnNewGame", player, nil)
+assert(keptN() == nil, "0.10.11 : réserve d'un personnage d'avant gardée à la création d'un nouveau du même nom")
+player.inWorld = true
+DBL.Server.payXp()
+-- 0.10.10 : partie de la 0.10.9 (aucun nom noté) avec la réserve d'un autre personnage du compte : pas versée
+DBL.store().names = nil
+DBL.store().xpKept = { sp = { n = 4, who = "Someone Else" } }
+xpBefore = player.xp
+run(1.5)
+assert(player.xp == xpBefore and keptN() == nil, string.format(
+    "0.10.10 : réserve d'un autre personnage (partie 0.10.9) versée ou gardée (+%.2f, %s)", player.xp - xpBefore,
+    tostring(keptN())))
 local xpAlive, xpN = player.xp, #xpCalls
 player.md = recreated("DBL_startGiven")
 setLevel(player, 0)

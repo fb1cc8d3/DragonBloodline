@@ -5,6 +5,15 @@ Le détail de chaque version (ce qui a changé, ce qui a été vu, ✅ / ❌ / �
 [essais_0.7.md](essais_0.7.md) (le nouveau dragon) et [essais_0.6.md](essais_0.6.md). Ce document résume l'état des essais et reprend la partie « Tests en jeu » de
 l'ancien README.
 
+## État de la version 0.10.11
+
+- **0.10.11 en jeu** (2026-12-18, 42.23.0, banc de pz-modkit ; films `Films/DragonBloodline/chasse_52` à `chasse_56`) :
+  renommage et XP dans la même seconde : la réserve suit le nouveau nom ✅ en dédié, en partie hébergée et en solo ;
+  renommage et mort dans la même seconde : réserve et nom noté effacés ✅ dans les trois modes ; réserve laissée par un
+  mort que le serveur n'a pas vu, vidée à la création du personnage suivant ✅ en dédié et en solo ; réserve gardée
+  quand le joueur se reconnecte (pas d'`OnNewGame`) ✅ en dédié.
+- **Pas vu** ⏳ : rien pour la 0.10.11.
+
 ## État de la version 0.10.10
 
 - **0.10.10 en jeu** (2026-12-18, 42.23.0, banc de pz-modkit ; films `Films/DragonBloodline/chasse_44` à `chasse_51`) :

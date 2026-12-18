@@ -79,8 +79,8 @@ M = [
  ("vrais incendies dès le niveau 2", SK, ("function Skill.realFires(t) return (t or 10) >= 5 end", "function Skill.realFires(t) return true end"), MP, "j"),
  ("vitesse du palier ignorée chez le joueur", R, ("local speed = SPEED * DBL.sandbox(\"FlightSpeed\", 1.0) * Skill.speedMult(t)", "local speed = SPEED * DBL.sandbox(\"FlightSpeed\", 1.0)"), SOLO, None),
  # ---- corrections de la relecture 0.4 (R_revue_04.md)
- ("1. XP donnée hors du monde (perdue en plein vol)", SK, ("    if not Skill.inWorld(player) and account then\n        local st, e", "    if false then\n        local st, e"), MP, "k"),
- ("1. XP hors du monde pas gardée (solo)", SK, ("    if not Skill.inWorld(player) and account then\n        local st, e", "    if false then\n        local st, e"), SOLO, None),
+ ("1. XP donnée hors du monde (perdue en plein vol)", SK, ("    if not Skill.inWorld(player) and account then\n        Skill.followName(player)", "    if false then\n        Skill.followName(player)"), MP, "k"),
+ ("1. XP hors du monde pas gardée (solo)", SK, ("    if not Skill.inWorld(player) and account then\n        Skill.followName(player)", "    if false then\n        Skill.followName(player)"), SOLO, None),
  ("1. réserve d'XP jamais versée", SV, ("            Skill.payBank(p)\n", ""), MP, "k"),
  ("7. niveau de départ marqué donné sans l'être", SK, [("    if not Skill.inWorld(player) then return false end\n", ""), ("    if Skill.level(player) < Skill.START_LEVEL then", "    if false then")], SOLO, None),
  ("2. « away » pas envoyé à tous", SV, ("local everyone = dirty[d] and d.state == \"away\"", "local everyone = false"), MP, "o"),
@@ -386,7 +386,7 @@ M090 = [
  ("0.9 cueillette : la Pie aussi", FO, ('Forage.ROBES = { "R", "N", "G" }', 'Forage.ROBES = { "R", "N", "G", "P" }'), SOLO, None),
  ("0.9 cueillette sans dragon sauvage", FO, ('    return DBL.Crafts.moltOn() and (tonumber(DBL.sandbox("WildDragons", 1)) or 1) > 0', "    return DBL.Crafts.moltOn()"), SOLO, None),
  ("0.9 onguent : UseDelta 0.33 (le joueur voit un usage de moins)", CT, ("        UseDelta = 0.33333334,", "        UseDelta = 0.33,"), LORE, None),
- ("0.9 DBL.VERSION pas changé avec mod.info", CO, ('DBL.VERSION = "0.10.10"', 'DBL.VERSION = "0.10.9"'), LORE, None),
+ ("0.9 DBL.VERSION pas changé avec mod.info", CO, ('DBL.VERSION = "0.10.11"', 'DBL.VERSION = "0.10.10"'), LORE, None),
 ]
 M += M090
 # ---------------------------------------------------------------- 0.10.0 « La radio du Creux »
@@ -540,6 +540,14 @@ M0100 = [
   ("    if account and st.names and st.names[account] == who(player) then st.names[account] = nil end\n", ""), LORE, None),
  ("0.10.10 nouveau personnage pris pour un renommé (OnNewGame)", SV,
   ("    Skill.newCharacter(player)\n", ""), SOLO, None),
+ # 0.10.11 : relecture du tour 7 (la seconde qui suit un renommage ; 2026-12-18)
+ ("0.10.11 XP dans la seconde après un renommage : réserve jetée", SK,
+  ("        Skill.followName(player)            -- 0.10.11", "        -- 0.10.11"), SOLO, None),
+ ("0.10.11 renommé puis mort dans la seconde : réserve gardée", SK,
+  ("    Skill.followName(player, true)          -- 0.10.11", "    -- 0.10.11"), SOLO, None),
+ ("0.10.11 réserve d'un personnage d'avant gardée à la création d'un nouveau", SK,
+  ("        st.xpKept[account] = nil\n        DBL.log(string.format(\"skill XP kept for %s (%s) dropped: a new character",
+   "        DBL.log(string.format(\"skill XP kept for %s (%s) dropped: a new character"), SOLO, None),
 ]
 M += M0100
 os.makedirs(OUT, exist_ok=True)

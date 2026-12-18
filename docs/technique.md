@@ -57,7 +57,9 @@ Vérifications faites dans le code du jeu 42.22.2 (classes et fichiers dans [sou
   administrateur (fenêtre Statistiques du joueur) la garde, 0.10.10 : le serveur note le nom du personnage de chaque
   compte (`names`, `Skill.followName`, chaque seconde et avant la lettre) ; un autre nom sans mort entre les deux est
   un renommage, et la réserve et les listes de la lettre et du sifflet suivent le nouveau nom ; la mort efface la note
-  (`Skill.forget`), un nouveau personnage la refait (`OnNewGame`, `Skill.newCharacter`). Par compte sans nom jusqu'à la 0.10.7 : un
+  (`Skill.forget`), un nouveau personnage la refait (`OnNewGame`, `Skill.newCharacter`). 0.10.11 : `Skill.addXp` et
+  `Skill.forget` suivent le nom avant de comparer (une XP ou une mort dans la seconde qui suit un renommage), et un
+  nouveau personnage vide la réserve de son compte (celle d'un personnage d'avant, même du même nom). Par compte sans nom jusqu'à la 0.10.7 : un
   dragonnier mort en plein vol la laissait au personnage suivant. Dans les données du personnage en 0.10.8
   (`DBL_xpKept`, plus lu) : le jeu du joueur renvoie toute sa copie de ces données au serveur à chaque changement de
   vêtement (`ISHotbar:savePosition` → `transmitModData`) ou recette mise en favori (`ISWidgetTitleHeader`), et une
