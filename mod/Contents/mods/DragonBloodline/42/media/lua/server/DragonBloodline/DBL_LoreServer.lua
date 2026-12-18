@@ -112,11 +112,29 @@ function Lore.onNewGame(player, square)
     if not player:getModData().DBL_whistle then Lore.giveWhistle(player, false) end
 end
 
+-- 0.10.10 : un personnage renommé par un administrateur (DBL.Skill.followName) : ses marques dans les listes suivent son
+-- nouveau nom. Jusqu'à la 0.10.9, il recevait une seconde lettre et un second sifflet : ses marques DBL_letter et
+-- DBL_whistle sont effacées par le jeu du joueur au premier vêtement changé (la barre d'accès rapide renvoie toute sa
+-- copie, DBL_Server.lua setFlags), et les listes ne connaissaient que l'ancien nom.
+function Lore.renamed(player, old, new)
+    if isClient() or not player or old == nil or new == nil or old == new then return end
+    local user = DBL.userName(player) or "solo"
+    local a, b = user .. "|" .. old, user .. "|" .. new
+    local st = store()
+    for _, list in ipairs({ st.letters, st.whistles }) do
+        if list and list[a] ~= nil then
+            if list[b] == nil then list[b] = list[a] end
+            list[a] = nil
+        end
+    end
+end
+
 -- Personnages d'avant la 0.4 (lettre) ou la 0.9.0 (sifflet) : une fois par minute de jeu, les dragonniers en ligne qui
 -- ne les ont jamais reçus.
 function Lore.checkLegacy()
     if isClient() then return end
     for _, p in ipairs(DBL.onlinePlayers()) do
+        if not p:isDead() and DBL.Skill and DBL.Skill.followName then DBL.Skill.followName(p) end   -- 0.10.10
         if not p:isDead() and DBL.isRider(p) then
             if not Lore.letterGiven(p) then Lore.giveLetter(p, true) end
             if not Lore.whistleGiven(p) then Lore.giveWhistle(p, true) end

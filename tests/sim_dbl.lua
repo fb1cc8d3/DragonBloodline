@@ -1850,6 +1850,7 @@ DBL.Skill.addXp(player, 1, "test")
 local mdDead, nameDead = player.md, player.fullName
 player.md = recreated("DBL_startGiven")
 player.fullName = "Other Person"
+fire("OnNewGame", player, nil)                      -- le jeu crée le personnage (0.10.10 : pas un renommé)
 player.inWorld = true
 run(1.5)
 assert(player.xp == xpBefore and keptN() == nil, string.format(
@@ -1878,6 +1879,27 @@ run(1.5)
 run(1.5)
 assert(math.abs(player.xp - xpBefore - 0.5) < 1e-9 and DBL.store().xpBank.sp == nil,
     string.format("0.10.8 : réserve d'une partie 0.10.7 pas versée une seule fois (+%.2f)", player.xp - xpBefore))
+-- 0.10.10 : un administrateur renomme le personnage (fenêtre Statistiques du joueur), sans mort : la réserve suit le
+-- nouveau nom et lui est versée ; après une mort, le nom noté est effacé (le personnage suivant n'est pas un renommé)
+DBL.Server.payXp()
+local nameNoted = (DBL.store().names or {}).sp
+player.inWorld = false
+DBL.Skill.addXp(player, 1, "test")
+local nameBefore = player.fullName
+player.fullName = "Renamed Person"
+player.inWorld = true
+xpBefore = player.xp
+run(1.5)
+assert(math.abs(player.xp - xpBefore - 1.0) < 1e-9 and keptN() == nil, string.format(
+    "0.10.10 : réserve du personnage renommé perdue ou gardée (+%.2f, %s)", player.xp - xpBefore, tostring(keptN())))
+assert(nameNoted == nameBefore or (nameNoted == "Jane Doe" and nameBefore == nil), "0.10.10 : nom du personnage pas noté")
+assert(DBL.store().names.sp == "Renamed Person", "0.10.10 : nouveau nom pas noté")
+player._class = "IsoPlayer"
+fire("OnCharacterDeath", player)
+player._class = nil
+assert(DBL.store().names.sp == nil, "0.10.10 : nom noté gardé après la mort")
+player.fullName = nameBefore
+DBL.Server.payXp()
 local xpAlive, xpN = player.xp, #xpCalls
 player.md = recreated("DBL_startGiven")
 setLevel(player, 0)

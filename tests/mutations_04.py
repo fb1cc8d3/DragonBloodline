@@ -386,7 +386,7 @@ M090 = [
  ("0.9 cueillette : la Pie aussi", FO, ('Forage.ROBES = { "R", "N", "G" }', 'Forage.ROBES = { "R", "N", "G", "P" }'), SOLO, None),
  ("0.9 cueillette sans dragon sauvage", FO, ('    return DBL.Crafts.moltOn() and (tonumber(DBL.sandbox("WildDragons", 1)) or 1) > 0', "    return DBL.Crafts.moltOn()"), SOLO, None),
  ("0.9 onguent : UseDelta 0.33 (le joueur voit un usage de moins)", CT, ("        UseDelta = 0.33333334,", "        UseDelta = 0.33,"), LORE, None),
- ("0.9 DBL.VERSION pas changé avec mod.info", CO, ('DBL.VERSION = "0.10.9"', 'DBL.VERSION = "0.10.8"'), LORE, None),
+ ("0.9 DBL.VERSION pas changé avec mod.info", CO, ('DBL.VERSION = "0.10.10"', 'DBL.VERSION = "0.10.9"'), LORE, None),
 ]
 M += M090
 # ---------------------------------------------------------------- 0.10.0 « La radio du Creux »
@@ -522,6 +522,24 @@ M0100 = [
   ("(moving or up) and not tired and not overRoof", "(moving or up) and not overRoof"), SOLO, None),
  ("0.10.9 dragon épuisé remonté par le décollage auto en avançant (multijoueur)", R,
   ("(moving or up) and not tired and not overRoof", "(moving or up) and not overRoof"), MP, "l"),
+ # 0.10.10 : relecture du tour 6 (personnage renommé par un administrateur ; 2026-12-18)
+ ("0.10.10 nom pas suivi chaque seconde (réserve du renommé jetée)", SV,
+  ("            Skill.followName(p)              -- 0.10.10", "            -- 0.10.10"), SOLO, None),
+ ("0.10.10 réserve qui ne suit pas le nouveau nom", SK,
+  ("    if e and e.who == old then e.who = name end\n", ""), SOLO, None),
+ ("0.10.10 listes de la lettre qui ne suivent pas le nouveau nom (appel)", SK,
+  ("    if DBL.Lore and DBL.Lore.renamed then DBL.Lore.renamed(player, old, name) end\n", ""), LORE, None),
+ ("0.10.10 listes de la lettre qui ne suivent pas le nouveau nom (déplacement)", LS,
+  ("            if list[b] == nil then list[b] = list[a] end\n", ""), LORE, None),
+ ("0.10.10 nom pas suivi avant la lettre (minute de jeu)", LS,
+  ("        if not p:isDead() and DBL.Skill and DBL.Skill.followName then DBL.Skill.followName(p) end   -- 0.10.10\n", ""),
+  LORE, None),
+ ("0.10.10 nom noté gardé à la mort (le suivant pris pour un renommé)", SK,
+  ("    if account and st.names and st.names[account] == who(player) then st.names[account] = nil end\n", ""), SOLO, None),
+ ("0.10.10 nom noté gardé à la mort (lettre : sim_lore)", SK,
+  ("    if account and st.names and st.names[account] == who(player) then st.names[account] = nil end\n", ""), LORE, None),
+ ("0.10.10 nouveau personnage pris pour un renommé (OnNewGame)", SV,
+  ("    Skill.newCharacter(player)\n", ""), SOLO, None),
 ]
 M += M0100
 os.makedirs(OUT, exist_ok=True)

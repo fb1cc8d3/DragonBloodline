@@ -953,8 +953,10 @@ local function newWorld(opts)
         end
         -- module du jeu (Items/ProceduralDistributions, XpSystem/XPSystem_SkillBook, TimedActions/ISReadABook) : déjà là
     end
-    for _, f in ipairs({ "DragonBloodline/DBL_Core", "DragonBloodline/DBL_Net", "DragonBloodline/DBL_Lore",
-                         "DragonBloodline/DBL_LoreClient", "DragonBloodline/DBL_LoreLoot", "DragonBloodline/DBL_LoreServer" }) do
+    local files = { "DragonBloodline/DBL_Core", "DragonBloodline/DBL_Net", "DragonBloodline/DBL_Lore",
+                    "DragonBloodline/DBL_LoreClient", "DragonBloodline/DBL_LoreLoot", "DragonBloodline/DBL_LoreServer" }
+    if opts.skill then table.insert(files, 4, "DragonBloodline/DBL_Skill") end   -- 0.10.10 : le renommage (followName)
+    for _, f in ipairs(files) do
         env.require(f)
     end
     W.fire("OnPreDistributionMerge")
@@ -1005,6 +1007,46 @@ W.fire("EveryOneMinute")
 check(#old:letters() == 1, "marque perdue : la liste des personnages servis (ModData DragonBloodlineLore) empêche une 2e lettre")
 check(W.md.DragonBloodlineLore and W.md.DragonBloodlineLore.letters["solo|Ruth Varney"] == true, "personnage noté dans DragonBloodlineLore")
 say("Dragonnier (métier) et trait seul : 1 lettre à la création ; ordinaire : 0 ; personnage d'avant la 0.4 : 1, une seule fois")
+
+-- 4d bis (0.10.10). un administrateur renomme un dragonnier dont le jeu a effacé les marques (la barre d'accès rapide
+-- renvoie toute la copie du joueur au premier vêtement changé) : ni seconde lettre ni second sifflet, et les listes
+-- suivent le nouveau nom. Jusqu'à la 0.10.9, les listes ne connaissaient que l'ancien nom (vu en jeu 42.23.0).
+;(function()
+    local WR = newWorld({ lang = "FR", skill = true })
+    local DBLR = WR.env.DragonBloodline
+    check(DBLR.Skill and DBLR.Skill.followName and DBLR.Lore.renamed, "0.10.10 : followName et Lore.renamed chargés")
+    local spec = { trait = true, name = "Ruth Varney" }
+    local pr = WR.newPlayer(spec)
+    WR.current = pr
+    local function whistles()
+        local n = 0
+        for _, it in ipairs(pr.inv.items) do if it.ft == "DragonBloodline.DBL_HollowWhistle" then n = n + 1 end end
+        return n
+    end
+    WR.fire("EveryOneMinute")
+    check(#pr:letters() == 1 and whistles() == 1, "0.10.10 : lettre et sifflet donnés une fois avant le renommage")
+    pr.md.DBL_letter, pr.md.DBL_whistle = nil, nil
+    spec.name = "Ruth Pike"
+    for _ = 1, 3 do WR.fire("EveryOneMinute") end
+    check(#pr:letters() == 1, "0.10.10 : personnage renommé : " .. #pr:letters() .. " lettres (1 attendue)")
+    check(whistles() == 1, "0.10.10 : personnage renommé : " .. whistles() .. " sifflets (1 attendu)")
+    local st = WR.md.DragonBloodlineLore
+    check(st.letters["solo|Ruth Pike"] == true and st.letters["solo|Ruth Varney"] == nil
+          and st.whistles["solo|Ruth Pike"] == true and st.whistles["solo|Ruth Varney"] == nil,
+          "0.10.10 : les listes suivent le nouveau nom")
+    -- mort (OnCharacterDeath), puis un personnage d'un autre nom sans OnNewGame (trait donné plus tard) : pas un
+    -- renommage, sa propre lettre
+    pr._class = "IsoPlayer"
+    WR.env.instanceof = WR.env.instanceof or function(o, c) return type(o) == "table" and o._class == c end
+    WR.fire("OnCharacterDeath", pr)
+    local spec2 = { trait = true, name = "Hazel Combs" }
+    local pn = WR.newPlayer(spec2)
+    WR.current = pn
+    WR.fire("EveryOneMinute")
+    check(#pn:letters() == 1, "0.10.10 : nouveau personnage après la mort : " .. #pn:letters() .. " lettre (1 attendue)")
+    check(st.letters["solo|Ruth Pike"] == true, "0.10.10 : la marque du mort n'est pas passée au nouveau personnage")
+end)()
+say("0.10.10 : personnage renommé par un administrateur : ni seconde lettre ni second sifflet ; nouveau personnage après une mort : sa lettre")
 
 -- 4e. nom du dragon dans la lettre
 local function show(world, item, player)

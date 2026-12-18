@@ -1649,9 +1649,12 @@ function Server.payXp()
     for _, p in ipairs(DBL.onlinePlayers()) do
         if p:isDead() then
             Skill.forget(p)                  -- 0.10.9 : un mort que OnCharacterDeath a manqué (DBL_Skill.lua)
-        elseif DBL.isRider(p) then
-            Skill.payBank(p)
-            Skill.grantStart(p, DBL.account(p))
+        else
+            Skill.followName(p)              -- 0.10.10 : un personnage renommé garde sa réserve (DBL_Skill.lua)
+            if DBL.isRider(p) then
+                Skill.payBank(p)
+                Skill.grantStart(p, DBL.account(p))
+            end
         end
     end
 end
@@ -1992,6 +1995,14 @@ end
 Events.OnClientCommand.Add(function(module, command, player, args)
     if module ~= DBL.NET then return end
     Server.handle(command, player, args)
+end)
+
+-- 0.10.10 : un nouveau personnage n'est pas un renommé (DBL_Skill.lua, Skill.newCharacter). OnNewGame part sur le
+-- serveur à la création du personnage (comme pour la lettre, DBL_LoreServer.lua), et en solo ; ce fichier n'est pas
+-- chargé par le jeu d'un joueur de multijoueur.
+Events.OnNewGame.Add(function(player)
+    if isClient() or not player then return end
+    Skill.newCharacter(player)
 end)
 
 -- Sur un serveur : Events.OnTick. En solo, c'est DBL_World.lua (World.onTick) qui appelle Server.onTick au

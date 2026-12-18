@@ -2,6 +2,61 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.10.10 — 2026-12-18 « Sous un autre nom »
+
+Le tour 6 de la chasse aux bugs : une relecture neuve des changements de la 0.10.9 et des parties les moins relues (les
+soins, les messages du serveur au joueur, les fabrications, le butin, la radio, les commandes reçues par le serveur).
+Aucune régression, aucune faille dans les commandes ; un défaut, qui demande un administrateur, vu en jeu sur la 0.10.9
+avant d'être corrigé. Rien ne change dans le monde ni dans une partie en cours.
+
+### Ce qui change pour les joueurs
+
+- **Personnage renommé par un administrateur** (fenêtre Statistiques du joueur) : il garde l'XP de vol que le serveur
+  avait en réserve, et ne reçoit ni une seconde Lettre de Mémé ni un second Sifflet du Creux. Jusqu'à la 0.10.9, le
+  mod le reconnaissait à son nom : renommé, il perdait sa réserve et, en multijoueur, recevait une lettre et un sifflet
+  de plus dans la minute (les marques posées sur le personnage sont effacées par le jeu au premier vêtement changé, et
+  les listes de la partie ne connaissaient que l'ancien nom).
+
+### Technique
+
+- `DBL_Skill.lua` : le serveur note le nom du personnage de chaque compte (`names`, `Skill.followName`). Un autre nom
+  sans mort entre les deux est un renommage : la réserve (`xpKept`) et les listes de la lettre et du sifflet suivent le
+  nouveau nom. La mort efface la note (`Skill.forget`) ; un nouveau personnage la refait (`Skill.newCharacter`), il
+  n'est donc jamais pris pour un renommé.
+- `DBL_Server.lua` : `Skill.followName` chaque seconde (`Server.payXp`, avant la réserve) ; `OnNewGame` appelle
+  `Skill.newCharacter` (sur le serveur et en solo ; ce fichier n'est pas chargé par le jeu d'un joueur).
+- `DBL_LoreServer.lua` : `Lore.renamed` déplace les marques des listes vers le nouveau nom ; `Lore.checkLegacy` suit le
+  nom avant de regarder la lettre et le sifflet.
+- Bancs : `sim_dbl.lua` (personnage renommé : réserve versée ; nom effacé à la mort ; personnage recréé passé par
+  `OnNewGame`) ; `sim_lore.lua` (personnage renommé dont les marques sont effacées : une lettre et un sifflet, listes au
+  nouveau nom ; nouveau personnage après une mort : sa propre lettre).
+
+### Tests en jeu
+
+Jeu 42.23.0, banc de pz-modkit, avec les mods Knox et Deadhide. Films `chasse_44` à `chasse_51` dans
+`Films/DragonBloodline/`. Le renommage est celui de la fenêtre du jeu (`setForename`, puis `sendPlayerStatsChange`),
+lancé par un administrateur : le serveur le refuse à un joueur sans ce rôle (`chasse_44`, `chasse_45` : l'hôte du banc
+n'avait que le rôle « user » ; il l'a reçu par `/setaccesslevel`).
+
+- ❌ Témoin sur la 0.10.9 (partie hébergée, `chasse_46`) : alice, renommée, perd ses 32 XP de réserve (« dropped: it
+  was Miles Fincher's ») et reçoit une seconde lettre et un second sifflet.
+- ✅ Partie hébergée : alice renommée garde ses 32 XP (« renamed », puis versées) ; ni lettre ni sifflet de plus, même
+  quand ses marques sont effacées ; les listes passent au nouveau nom. Aucune erreur Lua.
+- ✅ Serveur dédié : rider, administrateur, renomme alice après qu'elle a retiré sa ceinture (marques effacées) : une
+  lettre, un sifflet, réserve de 32 XP suivie puis versée. Puis alice meurt : la note de son nom est effacée, et son
+  nouveau personnage est vu comme tel (« new character for alice »), pas comme un renommé. Aucune erreur Lua.
+- ✅ Solo : réserve de 32 XP suivie après le renommage puis versée ; une lettre, un sifflet. Aucune erreur Lua.
+- Comme pour les 0.10.8 et 0.10.9, la réserve a été remplie en forçant `Skill.inWorld` à « hors du monde ».
+- Écarté après examen (relecture du tour 6) : réserve en partie hébergée et en solo, versements en double, animaux
+  (`IsoAnimal`), dragon épuisé sur un toit ou sur l'eau, propriété du dragon et distances dans les commandes, nombres
+  non finis, objets d'inventaire retirés, messages du serveur dans le désordre, soins, fabrications, butin, radio,
+  limites de Kahlua : rien de faux.
+
+**Hors jeu** ✅ : `tests/sim_dbl.lua` (42.23 et 42.22), `tests/sim_lore.lua`, `tests/sim_mp.lua` (avec les vraies
+données en 42.23 et 42.22, sans, et son autotest) ; mutations : 402 sur 402 attrapées (`tests/mutations_04.py`, dont 8 pour la
+0.10.10). Témoins : `sim_dbl.lua` et `sim_lore.lua` sur les fichiers de la 0.10.9 (réserve perdue : +0,00 ; deux
+lettres et deux sifflets).
+
 ## 0.10.9 — 2026-12-18 « Garder et se poser »
 
 Le tour 5 de la chasse aux bugs : une relecture neuve des changements de la 0.10.8 et de parties pas encore relues.

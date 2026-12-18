@@ -49,6 +49,14 @@
 -- avant : un personnage recréé à qui un administrateur donnait le trait n'avait plus son niveau de départ). Le jeu du
 -- joueur l'efface aussi, sans dégât : Skill.grantStart la repose seule, car un personnage servi est au niveau 2 au
 -- moins et le test du niveau ne lui redonne rien.
+-- 0.10.10 : un administrateur peut renommer un personnage (fenêtre Statistiques du joueur : setForename ou setSurname,
+-- puis sendPlayerStatsChange, que le serveur applique à sa copie). Jusqu'à la 0.10.9, le personnage renommé perdait sa
+-- réserve (« un autre nom ») et recevait une seconde lettre et un second sifflet (les listes de DBL_LoreServer.lua le
+-- reconnaissent aussi à son nom ; relecture du tour 6, vu en jeu 42.23.0 en partie hébergée). Le serveur note le nom
+-- du personnage de chaque compte (names[compte], Skill.followName, chaque seconde et avant la lettre) : un autre nom
+-- sans mort entre les deux est un renommage, et la réserve et les listes suivent le nouveau nom. La mort efface la
+-- note (Skill.forget), un nouveau personnage la refait (OnNewGame, Skill.newCharacter) : un personnage recréé n'est
+-- jamais pris pour un renommé.
 
 require "DragonBloodline/DBL_Core"
 
@@ -178,16 +186,54 @@ local function kept(account)
 end
 
 -- Le personnage est mort : sa réserve part avec lui (OnCharacterDeath, et Server.payXp pour un mort que l'évènement a
--- manqué). Renvoie l'XP perdue.
+-- manqué), et le nom noté pour son compte aussi (0.10.10 : le personnage suivant n'est pas un renommé). Renvoie l'XP
+-- perdue.
 function Skill.forget(player)
     if DBL.mode() == "client" or not player then return 0 end
     local account = DBL.account(player)
     local st, e = kept(account)
+    if account and st.names and st.names[account] == who(player) then st.names[account] = nil end
     if not e or e.who ~= who(player) then return 0 end
     st.xpKept[account] = nil
     DBL.log(string.format("skill XP kept for %s (%s) dropped: the character died (%.2f)", tostring(account),
         tostring(e.who), tonumber(e.n) or 0))
     return tonumber(e.n) or 0
+end
+
+-- 0.10.10 : le nom du personnage de ce compte, noté par le serveur. Un autre nom alors que le personnage noté n'est pas
+-- mort (Skill.forget aurait effacé la note) est un renommage par un administrateur : la réserve et les listes de la
+-- lettre et du sifflet (DBL.Lore.renamed) suivent le nouveau nom. Renvoie l'ancien nom après un renommage, sinon nil.
+function Skill.followName(player)
+    if DBL.mode() == "client" or not player or player:isDead() then return nil end
+    local account = DBL.account(player)
+    local name = who(player)
+    if not account or name == "?" then return nil end
+    local st = DBL.store()
+    st.names = st.names or {}
+    local old = st.names[account]
+    if old == name then return nil end
+    st.names[account] = name
+    if old == nil then return nil end
+    local e = st.xpKept and st.xpKept[account]
+    if e and e.who == old then e.who = name end
+    if DBL.Lore and DBL.Lore.renamed then DBL.Lore.renamed(player, old, name) end
+    DBL.log(string.format("character of %s renamed: %s -> %s", tostring(account), tostring(old), tostring(name)))
+    return old
+end
+
+-- 0.10.10 : un nouveau personnage (OnNewGame, sur le serveur et en solo ; DBL_Server.lua) : son nom est noté pour le
+-- compte, sans renommage (le personnage d'avant est mort, même si ni OnCharacterDeath ni isDead ne l'ont vu).
+function Skill.newCharacter(player)
+    if DBL.mode() == "client" or not player then return end
+    local account = DBL.account(player)
+    local name = who(player)
+    if not account or name == "?" then return end
+    local st = DBL.store()
+    st.names = st.names or {}
+    if st.names[account] ~= name then
+        DBL.log(string.format("new character for %s: %s", tostring(account), tostring(name)))
+    end
+    st.names[account] = name
 end
 
 function Skill.addXp(player, amount, why)

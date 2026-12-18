@@ -53,7 +53,11 @@ Vérifications faites dans le code du jeu 42.22.2 (classes et fichiers dans [sou
   case (`IsoPlayer.updateRemotePlayer` : `removeFromSquare`, puis `ensureOnTile` aux étages zi et zi+1 seulement).
   Le mod garde donc l'XP gagnée hors du monde en réserve, sur le serveur seulement, dans les données de la partie
   (`xpKept[compte] = { n, who = nom complet }`, 0.10.9), vidée à la mort (`OnCharacterDeath`, `Skill.forget`, et
-  `isDead()` dans `Server.payXp`) et refusée à un personnage d'un autre nom. Par compte sans nom jusqu'à la 0.10.7 : un
+  `isDead()` dans `Server.payXp`) et refusée à un personnage d'un autre nom. Un personnage renommé par un
+  administrateur (fenêtre Statistiques du joueur) la garde, 0.10.10 : le serveur note le nom du personnage de chaque
+  compte (`names`, `Skill.followName`, chaque seconde et avant la lettre) ; un autre nom sans mort entre les deux est
+  un renommage, et la réserve et les listes de la lettre et du sifflet suivent le nouveau nom ; la mort efface la note
+  (`Skill.forget`), un nouveau personnage la refait (`OnNewGame`, `Skill.newCharacter`). Par compte sans nom jusqu'à la 0.10.7 : un
   dragonnier mort en plein vol la laissait au personnage suivant. Dans les données du personnage en 0.10.8
   (`DBL_xpKept`, plus lu) : le jeu du joueur renvoie toute sa copie de ces données au serveur à chaque changement de
   vêtement (`ISHotbar:savePosition` → `transmitModData`) ou recette mise en favori (`ISWidgetTitleHeader`), et une
@@ -242,7 +246,10 @@ Vérifications faites dans le code du jeu 42.22.2 (classes et fichiers dans [sou
 - **La Lettre de Mémé** est donnée comme le kit de départ du jeu (`media/lua/shared/Items/SpawnItems.lua`,
   `OnNewGame`) : sur le serveur (ou en solo), à la création du personnage, s'il a le métier ou le trait. Le nom du
   dragon est noté sur la lettre (nom choisi, ou clé du nom tiré au hasard, traduite par le jeu du lecteur). Une
-  seule fois par personnage (marque sur le personnage et liste dans les données de la partie du serveur). Un
+  seule fois par personnage (marque sur le personnage et liste dans les données de la partie du serveur, par compte et
+  nom complet ; en multijoueur, la marque est effacée au premier vêtement changé, car la barre d'accès rapide du jeu
+  renvoie toute la copie du joueur : la liste décide ; un personnage renommé par un administrateur y garde sa place,
+  0.10.10, `Lore.renamed`). Un
   Dragonnier d'avant la 0.4 la reçoit dans la minute de jeu qui suit sa connexion (`EveryOneMinute`) ; en
   multijoueur, le serveur l'envoie alors à son jeu (`sendAddItemToContainer`, comme `server/ClientCommands.lua`
   du jeu).

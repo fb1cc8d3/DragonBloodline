@@ -5,6 +5,15 @@ Le détail de chaque version (ce qui a changé, ce qui a été vu, ✅ / ❌ / �
 [essais_0.7.md](essais_0.7.md) (le nouveau dragon) et [essais_0.6.md](essais_0.6.md). Ce document résume l'état des essais et reprend la partie « Tests en jeu » de
 l'ancien README.
 
+## État de la version 0.10.10
+
+- **0.10.10 en jeu** (2026-12-18, 42.23.0, banc de pz-modkit ; films `Films/DragonBloodline/chasse_44` à `chasse_51`) :
+  témoin sur la 0.10.9 ❌ (personnage renommé par un administrateur : réserve d'XP perdue, seconde lettre, second
+  sifflet). Sur la 0.10.10 : personnage renommé qui garde sa réserve, sans lettre ni sifflet de plus ✅ en partie
+  hébergée, en dédié et en solo ; après une mort, le nouveau personnage n'est pas pris pour un renommé ✅ en dédié.
+  Le renommage se fait par la fenêtre du jeu, avec le rôle d'administrateur (`/setaccesslevel` sur le banc).
+- **Pas vu** ⏳ : rien pour la 0.10.10.
+
 ## État de la version 0.10.9
 
 - **0.10.9 en jeu** (2026-12-18, 42.23.0, banc de pz-modkit ; films `Films/DragonBloodline/chasse_35` à `chasse_43`) :
