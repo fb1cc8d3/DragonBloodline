@@ -575,7 +575,7 @@ function Ride.dropPassenger(player, why)
     local id = Ride.passengerOf
     release(player)
     local x, y, z = player:getX(), player:getY(), player:getZ()
-    hold(player, x, y, DBL.floorZ(x, y, z))
+    hold(player, DBL.Sim.passengerGround(x, y, z))        -- 0.10.15 : au sol, pas sur un toit plat
     DBL.log("passenger seat dropped: " .. tostring(why))
     if id ~= nil then DBL.toServer("abort", { i = id, why = tostring(why) }) end
 end
@@ -1222,6 +1222,7 @@ function Ride.resume(player)
     if DBL.mode() ~= "sp" then
         local md = player:getModData()
         Ride.rejoinFrom = md.DBL_mounted or md.DBL_passenger
+        Ride.rejoinPassenger = md.DBL_mounted == nil and md.DBL_passenger ~= nil   -- 0.10.15 (Ride.rejoinStep)
         md.DBL_mounted, md.DBL_passenger = nil, nil
         -- envoyé à la première image (onTick) : un envoi fait pendant OnCreatePlayer n'arrive jamais au serveur
         -- (42.22.2, banc de pz-modkit : la copie du serveur gardait l'ancien dragon)
@@ -1269,7 +1270,10 @@ function Ride.rejoinStep(player)
     player:setFallTime(0)
     player:setLastFallSpeed(0)
     if loaded then
-        hold(player, x, y, gz)
+        -- 0.10.15 : un passager (sans dragon à appeler, peut-être) au sol plutôt que sur un toit plat
+        local px, py = x, y
+        if Ride.rejoinPassenger and gz > 0 then px, py, gz = DBL.Sim.passengerGround(x, y, z) end
+        hold(player, px, py, gz)
         lockControls(player, false)
         DBL.log(string.format("rejoined in the air at z=%.2f (was on dragon #%s): put down on level %d",
             z, tostring(Ride.rejoinFrom), gz))

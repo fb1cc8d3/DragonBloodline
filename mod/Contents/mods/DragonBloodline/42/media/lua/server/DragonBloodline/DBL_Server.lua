@@ -466,6 +466,12 @@ function Server.startCleanup()
         d.caller = nil          -- (0.6) numéro en ligne d'avant le redémarrage : un dragon appelé irait vers celui qui l'a reçu
         -- (0.10.6) le compte de l'appelant (callern) reste : il ne change pas, et le dragon appelé va se poser près de
         -- lui quand il revient (Sim.focus), et non près du joueur le plus proche
+        -- (0.10.15) une partie d'avant la 0.10.5 n'a pas ce compte : seul son propriétaire appelle un dragon (H.call),
+        -- c'est donc lui (sinon il se posait près du premier autre joueur venu et l'y attendait 2 heures)
+        if d.callern == nil and not d.wild and d.owner ~= nil
+            and (d.state == "called" or (d.state == "landing" and d.called)) then
+            d.callern = d.owner
+        end
         d.tgt, d.tgtn = nil, nil   -- (0.10.5) la victime d'un piqué
         if d.state == "dive" then
             -- (0.10.6) un piqué coupé par l'arrêt du serveur ne reprend pas : sans victime, Sim.focus aurait visé le
@@ -1713,15 +1719,36 @@ function Server.careStep(dt, realDt)
 end
 
 -- ---------------------------------------------------------------- besoins (0.5)
--- Zombies vivants à moins de dist cases de (x, y), au même étage (liste).
+-- 0.10.15 : un zombie griffé (multijoueur) meurt dans le jeu qui le contrôle, mais le serveur le garde vivant dans sa
+-- liste encore 3 à 7 s (essai du 2026-12-21 sur un serveur dédié). La griffe suivante, 3 s plus tard, retombait sur
+-- lui (« already dead here » dans ce jeu) : une griffe sur deux perdue, et il blessait encore le dragon posé. Le
+-- serveur note donc les zombies qu'il fait griffer et ne les compte plus pendant CLAWED_MS.
+local CLAWED_MS = 10000
+local clawed = {}                  -- zombie du serveur -> { ms = heure de la griffe, id = son numéro en ligne }
+
+local function clawedLately(z, nowMs)
+    local c = clawed[z]
+    return c ~= nil and nowMs - c.ms < CLAWED_MS and c.id == z:getOnlineID()
+end
+
+local function noteClawed(z, nowMs)
+    for k, c in pairs(clawed) do
+        if nowMs - c.ms >= CLAWED_MS then clawed[k] = nil end
+    end
+    clawed[z] = { ms = nowMs, id = z:getOnlineID() }
+end
+
+-- Zombies vivants à moins de dist cases de (x, y), au même étage (liste) ; sans ceux qu'il vient de faire griffer.
 local function zombiesNear(x, y, zi, dist)
     local out = {}
     local cell = getCell()
     if not cell then return out end
+    local nowMs = getTimestampMs()
     local zl = cell:getZombieList()
     for i = 0, zl:size() - 1 do
         local z = zl:get(i)
-        if z and not z:isDead() and math.floor(z:getZ()) == zi and DBL.dist2(z:getX(), z:getY(), x, y) <= dist then
+        if z and not z:isDead() and math.floor(z:getZ()) == zi and DBL.dist2(z:getX(), z:getY(), x, y) <= dist
+            and not clawedLately(z, nowMs) then
             table.insert(out, z)
         end
     end
@@ -1777,6 +1804,7 @@ function Server.defend(d, who)
     if not z then return false end
     local zx, zy, zz = z:getX(), z:getY(), z:getZ()
     if DBL.mode() == "server" then
+        noteClawed(z, getTimestampMs())
         local n = DBL.toNear("claw", { i = d.id, z = z:getOnlineID() }, d.x, d.y, Net.NEAR, nil)
         DBL.log(string.format("claw: dragon #%d (bond %.0f) asks the player who controls zombie %s to kill it "
             .. "(next to %s at %.1f,%.1f ; sent to %d player(s))", d.id, Needs.bondOf(d), tostring(z:getOnlineID()),

@@ -2,6 +2,91 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.10.15 — 2026-12-21 « Une griffe sur deux »
+
+Le tour 11 de la chasse aux bugs (reprise le 2026-12-21) : un essai en jeu de la griffe contre des zombies à la santé du jeu (pz-modkit
+0.5.121), et deux relectures neuves (vieilles sauvegardes ; coupures en plein vol). Cinq défauts corrigés, dont trois
+vus en jeu. Rien ne change dans le monde ni dans une partie en cours.
+
+### Ce qui change pour les joueurs
+
+- **La griffe de défense** (lien 80) : en multijoueur, le dragon griffe vraiment un zombie toutes les 3 s. Le zombie
+  tué par le jeu qui le contrôle reste vivant sur le serveur encore 3 à 7 s : la griffe suivante retombait sur lui, déjà
+  mort chez le joueur. Une griffe sur deux était perdue, et ce mort blessait encore le dragon posé. Vu sur un serveur
+  dédié : chaque zombie était demandé deux fois, à 3,3 s d'écart.
+- **Passager au-dessus d'un toit plat** : quand le Dragonnier quitte la partie, meurt ou saute en vol, le dragon se
+  pose et libère son passager. Au-dessus d'un toit plat (un magasin, un parking), il se posait sur le toit et y laissait
+  le passager, qui n'a pas forcément de dragon à appeler, ni d'escalier pour descendre. Il se pose maintenant au sol à
+  côté, à 16 cases au plus ; sur le toit seulement si rien n'est dégagé. Vu sur un serveur dédié.
+- **Appelant parti** : en multijoueur, un dragon appelé dont le Dragonnier quitte la partie avant son arrivée allait se
+  poser près du joueur le plus proche, et l'y attendait 2 heures de jeu. Il rentre maintenant au nid. Un Dragonnier
+  revenu après une courte coupure (nouveau numéro en ligne) reste celui qui l'a appelé.
+- **Vieilles sauvegardes** :
+  - une partie d'avant la 0.10.5 arrêtée pendant un appel : le dragon ne connaissait plus son appelant et allait
+    vers le premier joueur venu. C'est maintenant son propriétaire ;
+  - lettre et sifflet : un personnage qui les a déjà (sacs compris) n'en reçoit plus un second quand les listes de la
+    partie portent un ancien nom (renommage par un administrateur avant la 0.10.10, listes déplacées à tort par la
+    0.10.11-12) ;
+  - en solo, un personnage recréé en 0.9.0 à 0.10.5 sous le nom d'un mort n'avait jamais reçu le sifflet (la liste du
+    mort le lui refusait) : il le reçoit dans la minute.
+
+### Technique
+
+- `DBL_Server.lua` : `clawed` (zombie du serveur → heure de la griffe et numéro en ligne), `noteClawed` dans
+  `Server.defend` (multijoueur), `clawedLately` dans `zombiesNear` (10 s) ; un zombie griffé ne compte plus ni pour la
+  griffe, ni pour la santé et l'humeur du dragon. `Server.startCleanup` : `callern = owner` pour un dragon de son
+  propriétaire « called » (ou « landing » appelé) sans `callern`.
+- `DBL_Sim.lua` : `Sim.passengerGround` et `Sim.PASSENGER_RADII` (4, 8, 12, 16) ; `Sim.landWithPassenger` cherche le
+  sol aussi au-dessus d'un toit plat (`g > 0`). `Sim.focus`, état « called » : appelant cherché par son compte seul
+  (numéro noté à nouveau), sinon `Sim.sendHome` (journal `dragon #… called by …, who left: back to its nest`).
+- `DBL_Ride.lua` : `Ride.dropPassenger` et `Ride.rejoinStep` (passager, `Ride.rejoinPassenger`) passent par
+  `Sim.passengerGround`.
+- `DBL_LoreServer.lua` : `Lore.whistleGiven` se fie à la seule marque en solo ; `checkLegacy` regarde l'inventaire
+  (`containsTypeRecurse`) avant une livraison tardive et note alors marque et liste (`Lore.noteGiven`) sans rien donner.
+- Bancs : `tests/mp/world.lua` (mort d'un zombie connue du serveur `H.deathLagMs` plus tard ; un magasin à toit plat
+  en 400..409) ; `tests/mp/pz_stubs.lua` et `tests/sim_lore.lua` (`containsTypeRecurse`) ; scénarios s (deux zombies
+  collés, mort connue 5 s plus tard : deux griffes, deux morts), y (appelant revenu, appelant parti, partie 0.10.4
+  redémarrée) et pt (nouveau : passager au-dessus du toit plat) ; `sim_lore.lua` 4d quater (listes sous un ancien nom ;
+  personnage recréé en 0.10.5). Le test 0.10.12 garde la marque du sifflet en solo (le jeu ne l'efface pas en solo).
+- Deux tests renforcés après la suite de mutations (deux mutations d'avant ne se voyaient plus, cachées par les
+  correctifs) : le scénario y vérifie aussi un dragon qui se pose (« landing ») près de son appelant revenu sous un
+  autre numéro après un redémarrage (le compte seul le retrouve) ; le test 0.10.10 de `sim_lore.lua` range la lettre
+  hors de l'inventaire avant le renommage (seules les listes doivent alors empêcher une seconde lettre).
+
+### Tests en jeu
+
+Jeu 42.23.0, banc de pz-modkit 0.5.121, avec les mods Knox et Deadhide. Les leçons sont dans pz-modkit 0.5.122. Films `chasse_77` à `chasse_85` dans
+`Films/DragonBloodline/`. Zombies à la santé du jeu (`health="game"` : 1,0 à 3,3).
+
+- ❌ Témoins sur la 0.10.14, serveur dédié : la griffe demande chaque zombie deux fois (`chasse_77` ; « killed here »
+  puis « already dead here » 3,3 s plus tard) ; le cavalier coupé au-dessus d'un toit plat laisse alice sur le toit,
+  à l'étage 2 (`chasse_78`).
+- ✅ Griffe, 0.10.15 : trois zombies, trois griffes à 3,2-3,4 s d'écart, aucun « already dead » : serveur dédié
+  (`chasse_79`), partie hébergée (`chasse_82`) ; solo inchangé (`chasse_85`, le serveur tue lui-même).
+- ✅ Passager au-dessus du toit plat, 0.10.15 : dragon posé au sol à côté du bâtiment, passager libéré à z 0, dehors :
+  serveur dédié (`chasse_80`, alice derrière bob) et partie hébergée (`chasse_83`, l'hôte derrière alice, coupée).
+- ✅ Appelant parti, serveur dédié (`chasse_81`) : bob appelle à 340 cases du nid puis quitte ; 12 s plus tard
+  (départ vu par le serveur), « called by bob, who left: back to its nest ».
+- ✅ Partie 0.10.4 arrêtée pendant un appel (état mis par une sonde : « called », numéro, sans compte), vrai
+  redémarrage du serveur dédié, alice seule connectée : le dragon retrouve son appelant (bob), absent, et rentre au nid
+  au lieu d'aller vers alice. Pas filmé : rien ne se voit (le dragon rentre avant d'être vu).
+- ✅ Lettre et sifflet, solo (`chasse_84`, états mis par une sonde) : personnage recréé en 0.10.5 sous le nom d'un
+  mort, sifflet reçu dans la minute ; listes sous un ancien nom et marques effacées, objets gardés : rien de plus, marques
+  et listes notées sous le nom actuel.
+- Mesuré, sans défaut : un administrateur coupé en plein vol revient sans le no-clip, et sans mouvements bloqués
+  (dédié, 42.23.0). Le jeu remet le no-clip à zéro à la connexion.
+- Aucune erreur Lua dans les trois modes.
+- Écartés après examen : une réserve d'XP d'avant la 0.10.8 versée à un autre personnage du même compte, rendu
+  dragonnier plus tard par un administrateur (cas très rare, une correction risquerait de jeter une réserve légitime) ;
+  en multijoueur, le personnage recréé en 0.9.0 à 0.10.5 sous le nom d'un mort reste sans sifflet : la marque peut y
+  être effacée par le jeu, et se fier à l'inventaire redonnerait un sifflet à qui range le sien dans une caisse.
+
+**Hors jeu** ✅ : `tests/sim_dbl.lua` (42.23 et 42.22), `tests/sim_lore.lua`, `tests/sim_mp.lua` (42.23 et 42.22) ;
+mutations : 427 sur 427 attrapées (`tests/mutations_04.py`, dont 10 pour la 0.10.15 ; les mutations 384 et 408
+rejouées après le renforcement de leurs tests). Témoins : avec le `DBL_Server.lua` de la 0.10.14,
+le scénario s échoue (« griffés 1 et 0 fois en 4 s ») ; sans la recherche du sol, le scénario pt échoue (passager posé
+sur le toit plat, étage 2).
+
 ## 0.10.14 — 2026-12-18 « Refus en retard »
 
 Le tour 10 de la chasse aux bugs : une relecture neuve des demandes au serveur (monter, descendre, sauter), de leurs

@@ -418,19 +418,35 @@ function Sim.call(player, d)
     return true
 end
 
+-- 0.10.15 : où poser un passager, qui n'a pas forcément de dragon à appeler pour redescendre. Le sol trouvé par
+-- floorZ au-dessus de l'étage 0 est un toit plat (ou un étage) : il y restait coincé, sans escalier (essai du
+-- 2026-12-21 sur un serveur dédié, cavalier parti au-dessus d'un toit plat). On cherche d'abord une case au sol,
+-- dehors et dégagée, à 16 cases au plus ; le toit seulement si rien n'est dégagé. Rend x, y, étage.
+Sim.PASSENGER_RADII = { 4, 8, 12, 16 }
+function Sim.passengerGround(x, y, z, hx, hy)
+    local g = DBL.floorZ(x, y, z)
+    if g <= 0 then return x, y, g end
+    local tx, ty, tz = Sim.findLandingSpot(x, y, 0, hx or 1, hy or 0, Sim.PASSENGER_RADII)
+    if tx then return tx, ty, tz end
+    return x, y, g
+end
+
 -- Le cavalier n'est plus là (parti, mort) et un passager est à bord : le dragon se pose doucement, à la
 -- verticale si c'est possible (sinon à côté, sur une case dégagée), avant de libérer le passager.
--- Au-dessus d'un toit en pente, le sol trouvé par floorZ serait DANS le bâtiment : on cherche alors à côté.
+-- Au-dessus d'un toit en pente, le sol trouvé par floorZ serait DANS le bâtiment : on cherche alors à côté ; au-dessus
+-- d'un toit plat aussi (0.10.15, Sim.passengerGround).
 function Sim.landWithPassenger(d)
     local now = DBL.hours()
     local g = DBL.floorZ(d.x, d.y, d.z)
     local top = DBL.occupiedTop(d.x, d.y, g + 1, math.floor(d.z))
-    if top then
-        local tx, ty, tz = Sim.findLandingSpot(d.x, d.y, 0, d.hx or 1, d.hy or 0, { 4, 8, 12 })
+    if top or g > 0 then
+        local tx, ty, tz = Sim.findLandingSpot(d.x, d.y, 0, d.hx or 1, d.hy or 0, Sim.PASSENGER_RADII)
         if tx then
             d.lx, d.ly, d.ground = tx, ty, tz
-        else
+        elseif top then
             d.lx, d.ly, d.ground = d.x, d.y, top + 1      -- rien de dégagé : sur le toit
+        else
+            d.lx, d.ly, d.ground = d.x, d.y, g            -- rien de dégagé : sur le toit plat
         end
     else
         d.lx, d.ly, d.ground = d.x, d.y, g
@@ -631,6 +647,20 @@ function Sim.focus(d, players)
                 return p
             end
         end
+    end
+    if d.state == "called" and wantName ~= nil then
+        -- 0.10.15 : l'appelant revenu après une coupure a un nouveau numéro en ligne ; son compte suffit (un compte
+        -- n'est qu'à une personne). Parti ou mort, le dragon ne va plus se poser près du joueur le plus proche, qui
+        -- n'en peut rien faire, pour l'y attendre 2 heures : il rentre au nid (relecture du 2026-12-21).
+        for _, p in ipairs(list) do
+            if DBL.userName(p) == wantName then
+                d.caller = DBL.netId(p)
+                return p
+            end
+        end
+        DBL.log("dragon #" .. tostring(d.id) .. " called by " .. tostring(wantName) .. ", who left: back to its nest")
+        Sim.sendHome(d)
+        return nil
     end
     if d.state == "dive" then
         -- la victime d'un piqué a quitté la partie ou est morte, ou n'est plus connue (0.10.6 : piqué sans victime) :

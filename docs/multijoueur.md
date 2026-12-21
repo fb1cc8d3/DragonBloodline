@@ -70,7 +70,11 @@ choisit le zombie (`Server.defend` dans `DBL_Server.lua`, `Dragon.breathZombies`
 du joueur qui contrôle ce zombie qui le tue ou l'enflamme (`H.claw` dans `DBL_NetClient.lua` ; même règle que pour les
 zombies du souffle, recherche 07 § 2) : un zombie tué par un autre jeu reviendrait au paquet suivant de son
 propriétaire. Lignes à lire : `claw: dragon #… asks the player who controls zombie … to kill it` (serveur), puis
-`claw: zombie … killed here` ou `… is controlled by another player` (joueurs).
+`claw: zombie … killed here` ou `… is controlled by another player` (joueurs). Mesuré le 2026-12-21 (42.23.0, serveur
+dédié) : le zombie tué par le jeu qui le contrôle reste vivant dans la liste du serveur encore 3 à 7 s. Jusqu'à la
+0.10.14, la griffe suivante, 3 s plus tard, retombait sur lui (`… already dead here` chez le joueur) : une griffe sur
+deux perdue, et il blessait encore le dragon posé. Depuis la 0.10.15, le serveur note les zombies qu'il fait griffer
+(`clawed`, 10 s) et ne les compte plus, ni pour la griffe, ni pour la santé et l'humeur du dragon.
 
 ### État des tests
 
@@ -352,11 +356,19 @@ Pas envoyés : `ev wing` (chaque jeu joue le son des ailes depuis l'animation, c
   connexion) et un dragon resté « monté » repart. Depuis la 0.10.6, un sauvage qui piquait au moment de l'arrêt
   remonte (sa victime n'est plus connue : il aurait frappé le joueur le plus proche, sans tirage ni alerte ; vu en jeu
   le 2026-12-18), et un dragon appelé garde le compte de son appelant (`callern`) : il va se poser près de lui quand
-  il revient, sous un nouveau numéro.
+  il revient, sous un nouveau numéro. Une partie d'avant la 0.10.5 n'a pas ce compte : depuis la 0.10.15, c'est celui
+  du propriétaire (seul le propriétaire appelle son dragon).
+- Appelant parti ou mort avant l'arrivée de son dragon (0.10.15) : le dragon rentre au nid (`Sim.focus`, journal
+  `dragon #… called by …, who left: back to its nest`) ; avant, il allait se poser près du joueur le plus proche et
+  l'y attendait 2 heures de jeu. Un appelant revenu après une coupure, sous un nouveau numéro, est reconnu à son
+  compte.
 - Cavalier parti, mort ou revenu : **sans passager**, le dragon repart tout de suite (comme en 0.2) ; **avec un
   passager**, il se pose à la verticale (à côté, sur une case dégagée, si le sol trouvé est sous un toit en
   pente), à 1,5 étage/s au plus, puis le passager est libéré et le dragon repart environ 3 minutes de jeu plus
-  tard. Posé ainsi, il n'attaque pas le passager qui descend.
+  tard. Posé ainsi, il n'attaque pas le passager qui descend. Au-dessus d'un toit plat ou d'un étage (0.10.15,
+  `Sim.passengerGround`), il cherche d'abord une case au sol dégagée à 4, 8, 12 puis 16 cases, et ne se pose sur le
+  toit que si rien n'est dégagé : le passager, sans dragon à appeler, y restait coincé (vu en jeu le 2026-12-21). Le
+  jeu du passager suit la même règle quand il se pose seul (dragon perdu de vue, retour après une coupure).
 - Pour un dragon, le « joueur » qu'il regarde : la victime choisie pendant un piqué, le dragonnier qui l'a
   appelé pour un dragon appelé, sinon le plus proche vivant (banc privé : sans cela, un dragon appelé allait
   se poser près d'un autre joueur plus proche que l'appelant).

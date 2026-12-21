@@ -41,6 +41,7 @@ NT = "lua/shared/DragonBloodline/DBL_Net.lua"; CL = "lua/client/DragonBloodline/
 MO = "lua/client/DragonBloodline/DBL_Moodles.lua"
 LO = "lua/shared/DragonBloodline/DBL_Lore.lua"; LL = "lua/server/DragonBloodline/DBL_LoreLoot.lua"
 PTF = "lua/shared/Translate/FR/Print_Text.json"
+LS = "lua/server/DragonBloodline/DBL_LoreServer.lua"
 SOLO, MP, LORE = "solo", "mp", "lore"
 SOLOR, MPR = "solo-real", "mp-real"      # bancs avec les données du mod (les formes des robes n'y sont que là, 0.4.3)
 # (nom, fichier, [(ancien, nouveau), …] ou (ancien, nouveau), banc, scénario MP)
@@ -190,6 +191,16 @@ M = [
  ("lien >= 80 : ne défend pas son cavalier (MP)", SV, ("            if d.state == \"mounted\" and d.r ~= nil then\n", "            if false then\n"), MP, "s"),
  ("défense : le serveur tue le zombie lui-même (MP)", SV, ("        local n = DBL.toNear(\"claw\", { i = d.id, z = z:getOnlineID() }, d.x, d.y, Net.NEAR, nil)", "        local n = 0; pcall(function() z:Kill(nil) end)"), MP, "s"),
  ("griffe : zombie pas tué chez son propriétaire (MP)", NC, ("            local ok = pcall(function() z:Kill(nil) end)", "            local ok = true"), MP, "s"),
+ ("griffe : retombe sur un zombie déjà tué que le serveur croit vivant (MP)", SV, ("            and not clawedLately(z, nowMs) then", "            then"), MP, "s"),
+ ("griffe : zombie griffé pas noté par le serveur (MP)", SV, ("        noteClawed(z, getTimestampMs())\n", ""), MP, "s"),
+ ("0.10.15 F1 : lettre redonnée à qui l'a déjà (vieille partie)", LS, ("                if alreadyHas(p, Lore.LETTER) then", "                if false then"), LORE, None),
+ ("0.10.15 F1 : sifflet redonné à qui l'a déjà (vieille partie)", LS, ("                if alreadyHas(p, Lore.WHISTLE) then", "                if false then"), LORE, None),
+ ("0.10.15 F2 : en solo, la liste d'un mort refuse le sifflet", LS, ("    if DBL.mode() == \"sp\" then return false end\n", ""), LORE, None),
+ ("0.10.15 F3 : dragon appelé d'une partie 0.10.4 sans compte d'appelant au redémarrage (MP)", SV, ("            d.callern = d.owner\n", ""), MP, "y"),
+ ("0.10.15 toit plat : dragon posé sur le toit avec son passager (MP)", SIM, ("    if top or g > 0 then\n", "    if top then\n"), MP, "pt"),
+ ("0.10.15 toit plat : passager posé à la verticale par son jeu (MP)", SIM, ("    if g <= 0 then return x, y, g end\n", "    if true then return x, y, g end\n"), MP, "pt"),
+ ("0.10.15 appel : appelant parti, le dragon va attendre près d'un autre (MP)", SIM, ("        Sim.sendHome(d)\n        return nil\n    end\n    if d.state == \"dive\" then", "    end\n    if d.state == \"dive\" then"), MP, "y"),
+ ("0.10.15 appel : appelant revenu sous un nouveau numéro pas reconnu (MP)", SIM, ("            if DBL.userName(p) == wantName then\n                d.caller = DBL.netId(p)", "            if false then\n                d.caller = DBL.netId(p)"), MP, "y"),
  ("santé : zombies collés sans effet", SV, ("        if #close > 0 then Needs.hurt(d, Needs.ZOMBIE_HIT_S * #close * dt) end\n", ""), SOLO, None),
  ("santé : feux sous lui sans effet", SV, ("        if burningUnder(d) then", "        if false then"), SOLO, None),
  ("lien : -2 à chaque seconde de feu", SV, ("            if Needs.hurt(d, Needs.FIRE_HIT_S * dt) > 0 and nowMs - r.fireMs > SELF_FIRE_MS\n", "            if Needs.hurt(d, Needs.FIRE_HIT_S * dt) > 0\n"), SOLO, None),

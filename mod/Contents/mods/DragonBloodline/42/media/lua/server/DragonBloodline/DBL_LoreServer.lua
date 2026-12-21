@@ -78,8 +78,31 @@ Lore.WHISTLE = "DragonBloodline.DBL_HollowWhistle"
 
 function Lore.whistleGiven(player)
     if player:getModData().DBL_whistle then return true end
+    -- 0.10.15 : en solo, la marque suffit (le jeu ne l'efface jamais) : la liste, par nom complet, pouvait venir d'un
+    -- mort du même nom. Un personnage recréé sous ce nom en 0.9.0 à 0.10.5 n'avait jamais reçu le sifflet, et la
+    -- liste l'en privait pour toujours (relecture des vieilles sauvegardes du 2026-12-21). En multijoueur, la marque
+    -- peut être effacée par le jeu du joueur (DBL_Server.lua setFlags) : la liste reste nécessaire.
+    if DBL.mode() == "sp" then return false end
     local st = store()
     return st.whistles ~= nil and st.whistles[Lore.characterKey(player)] == true
+end
+
+-- 0.10.15 : livraison tardive (personnage d'avant la 0.4 ou la 0.9.0) d'un objet qu'il a déjà dans son inventaire,
+-- sacs compris : les listes d'une vieille partie peuvent porter un ancien nom du personnage (renommé par un
+-- administrateur avant la 0.10.10), et le jeu efface ses marques en multijoueur ; il recevait alors une seconde
+-- lettre et un second sifflet. On ne note que la marque et la liste, sous son nom actuel.
+local function alreadyHas(player, fullType)
+    local inv = player:getInventory()
+    local ok, has = pcall(function() return inv ~= nil and inv:containsTypeRecurse(fullType) end)
+    return ok and has == true
+end
+
+function Lore.noteGiven(player, listName, mark)
+    player:getModData()[mark] = true
+    local st = store()
+    st[listName] = st[listName] or {}
+    st[listName][Lore.characterKey(player)] = true
+    DBL.log("lore: " .. Lore.characterKey(player) .. " already carries it (" .. listName .. "), noted without a second one")
 end
 
 function Lore.giveWhistle(player, lateDelivery)
@@ -136,8 +159,14 @@ function Lore.checkLegacy()
     for _, p in ipairs(DBL.onlinePlayers()) do
         if not p:isDead() and DBL.Skill and DBL.Skill.followName then DBL.Skill.followName(p) end   -- 0.10.10
         if not p:isDead() and DBL.isRider(p) then
-            if not Lore.letterGiven(p) then Lore.giveLetter(p, true) end
-            if not Lore.whistleGiven(p) then Lore.giveWhistle(p, true) end
+            if not Lore.letterGiven(p) then
+                if alreadyHas(p, Lore.LETTER) then Lore.noteGiven(p, "letters", "DBL_letter")
+                else Lore.giveLetter(p, true) end
+            end
+            if not Lore.whistleGiven(p) then
+                if alreadyHas(p, Lore.WHISTLE) then Lore.noteGiven(p, "whistles", "DBL_whistle")
+                else Lore.giveWhistle(p, true) end
+            end
         end
     end
 end

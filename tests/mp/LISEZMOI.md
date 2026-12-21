@@ -88,7 +88,11 @@ près de A.
   l'observateur s'il est sur une case sans sol, sans dégâts.
 - Cases en hauteur : seulement dans les morceaux de 8 × 8 cases qui ont un bâtiment à ce niveau (cases d'air sans sol
   à côté du bâtiment) ou créées par le processus (`createNewGridSquare`, nil hors des morceaux chargés : 64 cases
-  autour du joueur local, autour des joueurs en ligne pour le serveur).
+  autour du joueur local, autour des joueurs en ligne pour le serveur). Deux bâtiments de 2 étages : le premier
+  (120..125 × 100..105) a un toit en pente (un objet, pas un sol) ; le second (0.10.15, 400..409 × 400..409, loin des
+  autres scénarios) a un toit plat : une case dehors, avec un sol, sans pièce (scénario pt).
+- Zombies (0.10.15) : tué par le jeu qui le contrôle, un zombie meurt partout tout de suite, sauf si `H.deathLagMs` est
+  donné : le serveur l'apprend alors ce temps-là plus tard (vu en jeu 42.23 : 3 à 7 s ; scénario s).
 - Joueur local : chute vers le premier sol, sans dégâts sur le client (R2 §2). Copie du serveur : si elle est sur une
   case sans sol, la vitesse de chute **s'accumule** tant que le mod ne la remet pas à zéro, puis dégâts de chute
   sur le serveur (R2 §3).

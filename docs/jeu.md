@@ -117,7 +117,9 @@ Chaque Dragonnier a **un dragon à lui**, qui ne disparaît jamais (nouveau en 0
   point invisible : rien n'est dessiné sur la carte), et il y reste jusqu'au prochain appel. Il s'y repose.
 - **L'appel** : il vient de son nid, ou d'où il vole s'il est plus près, en partant de 100 cases au plus (une
   dizaine de secondes). Il se pose à votre étage, 2 à 5 cases devant vous, et attend 7 min 30 (2 heures de jeu)
-  qu'on le monte, puis rentre au nid.
+  qu'on le monte, puis rentre au nid. En multijoueur, si vous quittez la partie avant son arrivée, il rentre au nid
+  (0.10.15 : il allait attendre près d'un autre joueur, qui n'en pouvait rien faire) ; revenu après une coupure, vous
+  restez celui qui l'a appelé.
 - **Vous seul** le montez : un autre Dragonnier voit « Ce n'est pas ton dragon ». Les **dragons sauvages ne se
   montent plus** : « Un dragon sauvage ne se laisse pas monter ».
 - En multijoueur, il appartient à votre **compte** : si votre personnage meurt et que vous recréez un Dragonnier
@@ -504,7 +506,10 @@ d'eux pique sur lui. En multijoueur, il peut aussi **monter derrière un Dragonn
    60, est en selle et que son dragon est posé, n'importe quel autre joueur, à 4,5 cases au plus, monte derrière lui
    avec la flèche gauche ou clic droit > *Monter derrière le dragonnier*. Il s'assoit derrière la selle et suit le
    vol ; il ne pilote pas, ne crache pas de feu et ne gagne pas d'XP. Il descend quand le dragon est posé (flèche
-   gauche, ou clic droit > *Descendre du dragon*) ; si le Dragonnier descend, le passager descend aussi.
+   gauche, ou clic droit > *Descendre du dragon*) ; si le Dragonnier descend, le passager descend aussi. Si le
+   Dragonnier quitte la partie, meurt ou saute en vol, le dragon se pose doucement et le passager descend ; au-dessus
+   d'un toit plat ou d'un étage, il se pose au sol à côté, à 16 cases au plus (0.10.15 : le passager restait sur le
+   toit, souvent sans escalier).
 
 | Menu clic droit (dans le monde) | Quand il apparaît | Grisé si |
 |---|---|---|

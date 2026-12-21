@@ -94,7 +94,9 @@ function W.new(H)
     local w = setmetatable({}, W)
     w.H = H
     w.size = 1000
-    w.buildings = { { id = 1, x1 = 120, x2 = 125, y1 = 100, y2 = 105, floors = 2 } }
+    w.buildings = { { id = 1, x1 = 120, x2 = 125, y1 = 100, y2 = 105, floors = 2 },
+        -- (0.10.15) un magasin à toit plat, loin des autres scénarios : on peut marcher sur son toit (dehors, un sol)
+        { id = 2, x1 = 400, x2 = 409, y1 = 400, y2 = 409, floors = 2, flat = true } }
     w.trees = { ["130,102"] = true }
     w.zombies = {}              -- { id, x, y, z, owner = nom du client propriétaire }
     w.nextZombie = 1
@@ -123,7 +125,7 @@ function W:baseKind(x, y, z)
     local b = self:buildingAt(x, y)
     if z == 0 then return b and "room" or "ground" end
     if b and z < b.floors then return "room" end
-    if b and z == b.floors then return "roof" end
+    if b and z == b.floors then return b.flat and "flatroof" or "roof" end
     local top = self.chunkTop[(x // CHUNK) .. "," .. (y // CHUNK)]
     if top and z <= top then return "air" end
     return nil
@@ -165,10 +167,10 @@ function Square.m:getY() return self._y end
 function Square.m:getZ() return self._z end
 function Square.m:getCell() return self._cell end
 function Square.m:getChunk() return Chunk.new({ _proc = self._proc }) end
-function Square.m:TreatAsSolidFloor() return self._kind == "ground" or self._kind == "room" end
-function Square.m:isSolidFloor() return self._kind == "ground" or self._kind == "room" end
+function Square.m:TreatAsSolidFloor() return self._kind == "ground" or self._kind == "room" or self._kind == "flatroof" end
+function Square.m:isSolidFloor() return self._kind == "ground" or self._kind == "room" or self._kind == "flatroof" end
 function Square.m:getFloor()
-    if self._kind ~= "ground" and self._kind ~= "room" then return nil end
+    if self._kind ~= "ground" and self._kind ~= "room" and self._kind ~= "flatroof" then return nil end
     self._floorObj = self._floorObj or IsoObject.new({ _proc = self._proc, _square = self, _what = "floor" })
     return self._floorObj
 end
@@ -278,7 +280,7 @@ end
 function Cell.m:getZombieList()
     local out = {}
     for _, z in ipairs(self._proc.zombies) do
-        if not z._dead and self._proc:isLoaded(fl(z._x), fl(z._y)) then table.insert(out, z) end
+        if not z:isDead() and self._proc:isLoaded(fl(z._x), fl(z._y)) then table.insert(out, z) end
     end
     return W.list(self._proc, out)
 end
@@ -298,7 +300,11 @@ end
 function IsoZombie.m:getX() return self._x end
 function IsoZombie.m:getY() return self._y end
 function IsoZombie.m:getZ() return self._z end
-function IsoZombie.m:isDead() return self._dead == true end
+function IsoZombie.m:isDead()
+    -- mort chez son propriétaire, mais le serveur ne le sait qu'au bout de H.deathLagMs (vu en jeu : 3 à 7 s)
+    if self._deadAt and self._proc.H.now >= self._deadAt then self._dead, self._deadAt = true, nil end
+    return self._dead == true
+end
 function IsoZombie.m:isZombie() return true end
 function IsoZombie.m:getOnlineID() return self._zid end
 function IsoZombie.m:getCurrentSquare() return self._proc.cell:getGridSquare(self._x, self._y, self._z) end
@@ -323,7 +329,11 @@ function IsoZombie.m:Kill(killer)
     if owner then
         for _, q in ipairs(H.procs) do
             local zc = q.zombieById[self._zid]
-            if zc then zc._dead = true end
+            if zc and q.isServer and (H.deathLagMs or 0) > 0 then
+                zc._deadAt = zc._deadAt or (H.now + H.deathLagMs)   -- (0.10.15) le serveur l'apprend plus tard
+            elseif zc then
+                zc._dead = true
+            end
         end
     end
 end

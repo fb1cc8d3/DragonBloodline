@@ -5,6 +5,24 @@ Le détail de chaque version (ce qui a changé, ce qui a été vu, ✅ / ❌ / �
 [essais_0.7.md](essais_0.7.md) (le nouveau dragon) et [essais_0.6.md](essais_0.6.md). Ce document résume l'état des essais et reprend la partie « Tests en jeu » de
 l'ancien README.
 
+## État de la version 0.10.15
+
+- **0.10.15 en jeu** (2026-12-21, 42.23.0, banc de pz-modkit 0.5.121, zombies à la santé du jeu ; films
+  `Films/DragonBloodline/chasse_77` à `chasse_85`) : témoins sur la 0.10.14 ❌ (dédié : chaque zombie griffé demandé deux
+  fois, une griffe sur deux perdue ; cavalier coupé au-dessus d'un toit plat, passagère laissée sur le toit). Sur la
+  0.10.15 :
+  - griffe : trois zombies, trois griffes à 3,2-3,4 s d'écart ✅ en dédié et en partie hébergée ; solo inchangé ✅ ;
+  - passager au-dessus d'un toit plat posé au sol à côté ✅ en dédié et en partie hébergée ;
+  - appelant parti avant l'arrivée de son dragon : retour au nid ✅ en dédié ;
+  - partie 0.10.4 arrêtée pendant un appel puis vrai redémarrage : le dragon retrouve son propriétaire ✅ en dédié ;
+  - lettre et sifflet d'une vieille partie (personnage recréé en 0.10.5 sous le nom d'un mort ; listes sous un ancien
+    nom) ✅ en solo ;
+  - mesuré sans défaut : un administrateur coupé en plein vol revient sans no-clip ni mouvements bloqués (dédié).
+- **Pas vu** ⏳ : la griffe sur un zombie contrôlé par un autre joueur que le cavalier (le serveur l'oublie 10 s : un
+  autre zombie est griffé entre-temps) ; un toit plat sans case dégagée à 16 cases (le dragon se pose alors sur le toit,
+  hors jeu seulement) ; l'appelant revenu après une coupure pendant que son dragon arrive, seul sur le serveur (hors jeu
+  seulement, `sim_mp.lua` scénario y).
+
 ## État de la version 0.10.14
 
 - **0.10.14 en jeu** (2026-12-18, 42.23.0, banc de pz-modkit ; films `Films/DragonBloodline/chasse_69` à `chasse_76`) :

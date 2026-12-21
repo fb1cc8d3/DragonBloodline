@@ -12,7 +12,7 @@ profession and they spare you: you get **your own dragon**, which you whistle fo
 breathe fire on the dead. Feed it, pet it and fly together: your bond and your **Dragon Handling** skill unlock what
 it can do.
 
-Version **0.10.14** · Build 42.22+ · single player · multiplayer in testing · 6 languages · Mod ID `DragonBloodline` · Workshop: coming soon
+Version **0.10.15** · Build 42.22+ · single player · multiplayer in testing · 6 languages · Mod ID `DragonBloodline` · Workshop: coming soon
 
 More from the author: [the Knox series](https://steamcommunity.com/sharedfiles/filedetails/?id=3851413692), five mods about the night of 4 July 1993 in Knox County; with
 [Knox Parachute](https://steamcommunity.com/sharedfiles/filedetails/?id=3851407334), jump off your dragon in flight.
@@ -473,10 +473,11 @@ Every place, the odds of each container and coordinates (in French): [docs/ou-tr
   and altitude against the rider's level.
 - **Server**: `Mods=DragonBloodline` in `Zomboid/Server/<server>.ini` (and `WorkshopItems=` once the mod is
   published). Keep `AntiCheatNoClip` disabled (the default).
-- **A rider who disconnects in flight**: with a passenger, the dragon lands straight down and the passenger gets off
-  unharmed; without one, it flies home.
-- **Status (0.10.14)**: tried on a dedicated server since 0.7.1, and in a hosted game too since 0.8.0 (details below).
-  0.10.5 to 0.10.14 were tried with game 42.23.0 in all three modes.
+- **A rider who disconnects in flight**: with a passenger, the dragon lands straight down (above a flat roof, on the
+  ground beside it) and the passenger gets off unharmed; without one, it flies home. A dragon whose rider called it and
+  left before it arrived flies back to its nest.
+- **Status (0.10.15)**: tried on a dedicated server since 0.7.1, and in a hosted game too since 0.8.0 (details below).
+  0.10.5 to 0.10.15 were tried with game 42.23.0 in all three modes.
 
 <details><summary>Test results, version by version</summary>
 

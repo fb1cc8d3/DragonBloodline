@@ -519,6 +519,14 @@ function ItemContainer.m:getCountType(t)
     for _, it in ipairs(self._items) do if it._ft == t or it:getType() == t then n = n + 1 end end
     return n
 end
+-- 0.10.15 : « Module.Objet » ou « Objet », sacs compris (le jeu : ItemContainer.containsTypeRecurse)
+function ItemContainer.m:containsTypeRecurse(t)
+    for _, it in ipairs(self._items) do
+        if it._ft == t or it:getType() == t then return true end
+        if it._inv and it._inv:containsTypeRecurse(t) then return true end
+    end
+    return false
+end
 function ItemContainer.m:contains(it, deep) for _, v in ipairs(self._items) do if v == it then return true end end return false end
 -- 0.5 : chercher par numéro (ClientCommands.lua : getItemWithID), parcourir (getAllEvalRecurse), retirer (Remove)
 function ItemContainer.m:getItemWithID(id)

@@ -906,6 +906,10 @@ local function newWorld(opts)
     function W.newPlayer(spec)
         local p = { spec = spec, md = {}, inv = { items = {} } }
         function p.inv:AddItem(ft) local it = newItem(ft); table.insert(self.items, it); return it end
+        function p.inv:containsTypeRecurse(ft)   -- 0.10.15 (le jeu : sacs compris ; ici, pas de sac)
+            for _, it in ipairs(self.items) do if it.ft == ft then return true end end
+            return false
+        end
         function p:getInventory() return self.inv end
         function p:getModData() return self.md end
         function p:hasTrait(t) return spec.trait == true and t == TRAIT end
@@ -1026,9 +1030,16 @@ say("Dragonnier (métier) et trait seul : 1 lettre à la création ; ordinaire :
     WR.fire("EveryOneMinute")
     check(#pr:letters() == 1 and whistles() == 1, "0.10.10 : lettre et sifflet donnés une fois avant le renommage")
     pr.md.DBL_letter, pr.md.DBL_whistle = nil, nil
+    -- 0.10.15 : la lettre rangée dans un coffre (plus dans l'inventaire) : seules les listes l'empêchent de revenir
+    -- (avec la lettre dans l'inventaire, la vérification de l'inventaire de la 0.10.15 cachait des listes fausses)
+    local kept = {}
+    for _, it in ipairs(pr.inv.items) do if it.ft ~= "DragonBloodline.DBL_MamawLetter" then table.insert(kept, it) end end
+    local stored = #pr.inv.items - #kept
+    pr.inv.items = kept
+    check(stored == 1 and #pr:letters() == 0, "0.10.10 : lettre rangée hors de l'inventaire (" .. stored .. ")")
     spec.name = "Ruth Pike"
     for _ = 1, 3 do WR.fire("EveryOneMinute") end
-    check(#pr:letters() == 1, "0.10.10 : personnage renommé : " .. #pr:letters() .. " lettres (1 attendue)")
+    check(#pr:letters() == 0, "0.10.10 : personnage renommé, lettre rangée : " .. #pr:letters() .. " lettre de plus (0 attendue)")
     check(whistles() == 1, "0.10.10 : personnage renommé : " .. whistles() .. " sifflets (1 attendu)")
     local st = WR.md.DragonBloodlineLore
     check(st.letters["solo|Ruth Pike"] == true and st.letters["solo|Ruth Varney"] == nil
@@ -1067,6 +1078,9 @@ say("0.10.10 : personnage renommé par un administrateur : ni seconde lettre ni 
     local W2 = newWorld({ lang = "FR", skill = true })
     W2.md = W1.md
     local p2 = W2.newPlayer(spec)
+    -- (0.10.15) en solo, le jeu garde la marque du sifflet, et elle seule compte désormais (la liste ne sert plus qu'en
+    -- multijoueur) : seule la marque de la lettre est effacée ici ; la liste du sifflet est regardée plus bas
+    p2.md.DBL_whistle = true
     W2.current = p2
     local inst = W2.env.instanceof or function(o, c) return type(o) == "table" and o._class == c end
     W2.env.instanceof = function(o, c)
@@ -1102,8 +1116,50 @@ say("0.10.10 : personnage renommé par un administrateur : ni seconde lettre ni 
     for _, it in ipairs(p2.inv.items) do if it.ft == "DragonBloodline.DBL_HollowWhistle" then w = w + 1 end end
     check(#p2:letters() == 0 and w == 0, string.format(
           "0.10.12 : après ces morts, marques effacées : %d lettre(s), %d sifflet(s) de plus (0 attendu)", #p2:letters(), w))
+    check(st.whistles["solo|Ruth Varney"] == true and st.whistles["solo|Wandering Stranger"] == nil
+          and st.whistles["solo|Early Stranger"] == nil, "0.10.12 : après ces morts, liste du sifflet déplacée")
 end)()
 say("0.10.12-13 : mort d'un animal ou d'un personnage non joueur, même avant que le joueur soit vu : listes de la lettre et du sifflet intactes")
+
+-- 4d quater (0.10.15). Vieilles sauvegardes (relecture du 2026-12-21) :
+-- F1 : listes sous un ancien nom (renommage d'avant la 0.10.10, ou listes déplacées à tort par la 0.10.11-12), marques
+-- effacées : le personnage, vu pour la première fois sous son nom actuel, a déjà sa lettre et son sifflet : ni l'un ni
+-- l'autre en double, marques et listes notées sous son nom actuel.
+-- F2 : un personnage recréé sous le nom d'un mort en 0.9.0 à 0.10.5 n'avait pas reçu le sifflet (la liste du mort le
+-- lui refusait) : en solo, la marque suffit, il le reçoit.
+;(function()
+    local W1 = newWorld({ lang = "FR", skill = true })
+    W1.md.DragonBloodlineLore = { letters = { ["solo|Ruth Varney"] = true }, whistles = { ["solo|Ruth Varney"] = true } }
+    local p1 = W1.newPlayer({ trait = true, name = "Ruth Pike" })
+    p1.inv:AddItem("DragonBloodline.DBL_MamawLetter")
+    p1.inv:AddItem("DragonBloodline.DBL_HollowWhistle")
+    W1.current = p1
+    for _ = 1, 3 do W1.fire("EveryOneMinute") end
+    local function count(p, ft)
+        local n = 0
+        for _, it in ipairs(p.inv.items) do if it.ft == ft then n = n + 1 end end
+        return n
+    end
+    check(count(p1, "DragonBloodline.DBL_MamawLetter") == 1 and count(p1, "DragonBloodline.DBL_HollowWhistle") == 1,
+        string.format("0.10.15 F1 : listes sous un ancien nom : %d lettre(s), %d sifflet(s) (1 et 1 attendus)",
+            count(p1, "DragonBloodline.DBL_MamawLetter"), count(p1, "DragonBloodline.DBL_HollowWhistle")))
+    local st1 = W1.md.DragonBloodlineLore
+    check(p1.md.DBL_letter == true and p1.md.DBL_whistle == true and st1.letters["solo|Ruth Pike"] == true
+        and st1.whistles["solo|Ruth Pike"] == true, "0.10.15 F1 : marques et listes pas notées sous le nom actuel")
+    -- F2 : Kate Doe recréée sous le nom d'une morte en 0.10.5 : sa lettre (marque posée à sa création), pas de sifflet
+    local W2 = newWorld({ lang = "FR", skill = true })
+    W2.md.DragonBloodlineLore = { letters = { ["solo|Kate Doe"] = true }, whistles = { ["solo|Kate Doe"] = true } }
+    local p2 = W2.newPlayer({ trait = true, name = "Kate Doe" })
+    p2.md.DBL_letter = true
+    p2.inv:AddItem("DragonBloodline.DBL_MamawLetter")
+    W2.current = p2
+    for _ = 1, 3 do W2.fire("EveryOneMinute") end
+    check(count(p2, "DragonBloodline.DBL_HollowWhistle") == 1 and p2.md.DBL_whistle == true,
+        string.format("0.10.15 F2 : personnage recréé sous le nom d'un mort en 0.10.5 : %d sifflet(s) (1 attendu)",
+            count(p2, "DragonBloodline.DBL_HollowWhistle")))
+    check(count(p2, "DragonBloodline.DBL_MamawLetter") == 1, "0.10.15 F2 : une seconde lettre")
+end)()
+say("0.10.15 : vieilles sauvegardes : listes sous un ancien nom, ni lettre ni sifflet en double ; recréé sous le nom d'un mort (0.10.5) : son sifflet")
 
 -- 4e. nom du dragon dans la lettre
 local function show(world, item, player)

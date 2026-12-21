@@ -971,6 +971,32 @@ return function(opts)
         return string.format("dragon posé avec B depuis z %.1f, B libéré au sol %.1f s après la déconnexion, sans chute ni blessure", z0, tRel)
     end }
 
+    -- 0.10.15 (essai du 2026-12-21 sur un serveur dédié) : le cavalier part au-dessus d'un toit plat ; le dragon se
+    -- posait sur le toit et y laissait le passager, qui n'a pas forcément de dragon à appeler pour redescendre
+    SC[#SC + 1] = { id = "pt", title = "0.10.15 — passager au-dessus d'un toit plat : posé au sol, pas sur le toit", fn = function()
+        local T = H:connect("T", { id = 61, user = "joueurT", x = 396.5, y = 404.5, z = 0, trait = false, level = 0 })
+        H:run(2)
+        local Sim = S.env.DragonBloodline.Sim
+        local inside = function(x, y) return x >= 400 and x < 410 and y >= 400 and y < 410 end
+        local d = { id = 999, x = 404.5, y = 404.5, z = 4.5, hx = 1, hy = 0, state = "mounted" }
+        local lis = Sim.listener
+        Sim.listener = {}
+        local ok, err = pcall(Sim.landWithPassenger, d)
+        Sim.listener = lis
+        H:check(ok, "Sim.landWithPassenger : " .. tostring(err))
+        say("dragon au-dessus du toit plat (étage 2) : il se pose en %s,%s à l'étage %s", tostring(d.lx), tostring(d.ly), tostring(d.ground))
+        H:check(d.ground == 0 and d.lx and not inside(d.lx, d.ly) and U.dist2(d.lx, d.ly, d.x, d.y) <= 17,
+            string.format("passager posé sur le toit plat (étage %s, en %s,%s) au lieu du sol à côté", tostring(d.ground),
+                tostring(d.lx), tostring(d.ly)))
+        -- (dragon perdu de vue, retour après une coupure) le jeu du passager le pose lui-même
+        local px, py, pz = T.env.DragonBloodline.Sim.passengerGround(404.5, 404.5, 4.5)
+        H:check(pz == 0 and not inside(px, py), string.format("passager posé par son jeu sur le toit plat (étage %s)", tostring(pz)))
+        local qx, qy, qz = T.env.DragonBloodline.Sim.passengerGround(396.5, 404.5, 3.0)
+        H:check(qz == 0 and qx == 396.5 and qy == 404.5, "passager au-dessus de la rue : pas posé à la verticale")
+        H:disconnect(T)
+        return string.format("au-dessus du toit plat : dragon posé au sol en %.1f,%.1f ; passager posé au sol par son jeu", d.lx, d.ly)
+    end }
+
     -- ================================================================ scénarios de la 0.4 (docs/plan_0.4.md)
     -- Un nouveau dragonnier D (métier : bonus 2, niveau choisi par le banc sur sa copie du serveur, renvoyée à son
     -- jeu chaque seconde), puis E (dragonnier) pour le propriétaire. Progression activée. Le mod de référence ne
@@ -2037,6 +2063,22 @@ return function(opts)
         local killed = false
         for _, k in ipairs(H.killLog or {}) do if k.zid == zt.id and k.owner and k.proc == "C" then killed = true end end
         H:check(killed and S.zombieById[zt.id]._dead and N.zombieById[zt.id]._dead, "lien 80 : le zombie collé au cavalier n'est pas tué par son propriétaire")
+        -- 0.10.15 : le serveur apprend la mort d'un zombie griffé 3 à 7 s plus tard (vu en jeu le 2026-12-21) ; la
+        -- griffe suivante, 3 s après, ne doit pas retomber sur lui : deux zombies collés, deux griffes, deux morts
+        H:run(3.5)                                     -- (la griffe d'avant est oubliée : le dragon est prêt)
+        H.deathLagMs = 5000
+        local za = H.world:addZombie(lp(N)._x + 0.5, lp(N)._y, 0, "C")
+        local zb = H.world:addZombie(lp(N)._x - 0.5, lp(N)._y, 0, "C")
+        H:run(4.0)
+        local ka, kb = 0, 0
+        for _, k in ipairs(H.killLog or {}) do
+            if k.owner and k.proc == "C" and k.zid == za.id then ka = ka + 1 end
+            if k.owner and k.proc == "C" and k.zid == zb.id then kb = kb + 1 end
+        end
+        say("deux zombies collés, mort connue du serveur 5 s plus tard : griffés %d et %d fois en 4 s", ka, kb)
+        H:check(ka == 1 and kb == 1, "lien 80 : la griffe retombe sur un zombie déjà tué (le serveur le croit vivant)")
+        H.deathLagMs = nil
+        H:run(5.5)                                     -- (le serveur les sait morts)
         -- lien < 60 : pas de passager, et B sait pourquoi
         dd.bond.joueurN = 59
         H:run(1.0)
@@ -2409,10 +2451,30 @@ return function(opts)
         dc.state, dc.caller, dc.callern = "called", nil, "joueurP1"
         dc.x, dc.y = sp(P2):getX(), sp(P2):getY()
         local okC, fC = pcall(Sim.focus, dc, { sp(P2), sp(P1b) })
+        -- 0.10.15 : le même dragon qui se pose (landing, appelé) après le redémarrage, numéro de l'appelant effacé : le
+        -- compte seul le retrouve (le bloc « called » de la 0.10.15 ne vaut pas pour landing)
+        local dl = U.deepcopy(d1)
+        dl.state, dl.called, dl.caller, dl.callern = "landing", true, nil, "joueurP1"
+        dl.x, dl.y = sp(P2):getX(), sp(P2):getY()
+        local okL, fL = pcall(Sim.focus, dl, { sp(P2), sp(P1b) })
+        -- 0.10.15 (relecture du 2026-12-21) : l'appelant revenu après une coupure, sans redémarrage du serveur, a un
+        -- nouveau numéro : son compte suffit ; parti, le dragon rentre au nid au lieu d'aller attendre près de P2
+        local dr = U.deepcopy(d1)
+        dr.state, dr.caller, dr.callern = "called", 48, "joueurP1"
+        local okR, fR = pcall(Sim.focus, dr, { sp(P2), sp(P1b) })
+        local dg = U.deepcopy(d1)
+        dg.state, dg.caller, dg.callern = "called", 48, "joueurParti"
+        local okG, fG = pcall(Sim.focus, dg, { sp(P2), sp(P1b) })
         Sim.listener = lis
+        H:check(okR and fR == sp(P1b) and dr.caller == 50, "dragon appelé, appelant revenu après une coupure (nouveau numéro) : "
+            .. "il va vers " .. tostring(okR and fR and fR:getUsername()) .. " (numéro noté " .. tostring(dr.caller) .. ")")
+        H:check(okG and fG == nil and dg.state == "away", "dragon appelé, appelant parti : il va attendre près de "
+            .. tostring(okG and fG and fG:getUsername()) .. " (état " .. tostring(dg.state) .. ")")
         H:check(okN and dn.state ~= "dive", "piqué sans victime connue (redémarrage) : le dragon continue sur le plus proche")
         H:check(okC and fC == sp(P1b), "dragon appelé, appelant revenu sous un autre numéro : il va vers le plus proche ("
             .. tostring(okC and fC and fC:getUsername()) .. ")")
+        H:check(okL and fL == sp(P1b), "dragon qui se pose près de son appelant, revenu sous un autre numéro (numéro "
+            .. "effacé) : il regarde " .. tostring(okL and fL and fL:getUsername()))
         local d2 = ownDragon("joueurP2")
         d1.state = "dive"
         d1.tgt, d1.tgtn = 48, "joueurP1"
@@ -2420,6 +2482,18 @@ return function(opts)
         H:check(d1.state == "climb" and d1.tgt == nil, "redémarrage pendant un piqué : état " .. tostring(d1.state))
         H:check(d2 ~= nil and d2.caller == nil and d2.callern == "joueurP2",
             "redémarrage : le compte de l'appelant du dragon de P2 effacé (" .. tostring(d2 and d2.callern) .. ")")
+        -- 0.10.15 (vieilles sauvegardes, 2026-12-21) : un dragon appelé dans une partie d'avant la 0.10.5 n'a pas le
+        -- compte de son appelant ; seul son propriétaire l'appelle : c'est lui, et non le premier joueur venu
+        local keep = { state = d2.state, caller = d2.caller, callern = d2.callern, called = d2.called }
+        d2.state, d2.caller, d2.callern = "called", 47, nil
+        S.env.DragonBloodline.Server.startCleanup()          -- (redémarrage du serveur, partie 0.10.4)
+        H:check(d2.caller == nil and d2.callern == "joueurP2", "redémarrage d'une partie 0.10.4 : dragon appelé sans le "
+            .. "compte de son appelant (" .. tostring(d2.callern) .. ")")
+        d2.state, d2.called, d2.caller, d2.callern = "landing", true, 47, nil
+        S.env.DragonBloodline.Server.startCleanup()
+        H:check(d2.callern == "joueurP2", "redémarrage d'une partie 0.10.4 : dragon qui se posait près de son appelant, "
+            .. "compte de l'appelant (" .. tostring(d2.callern) .. ")")
+        d2.state, d2.called, d2.caller, d2.callern = keep.state, keep.called, keep.caller, keep.callern
         -- 0.10.12 (tour 8) : un dragon monté dont le cavalier (P1) vient de partir, P2 ayant repris son numéro dans la
         -- seconde avant Server.checkSeats : l'XP de vol ne va pas à P2 (cavalier cherché par numéro ET nom)
         local dm = U.deepcopy(d1)
