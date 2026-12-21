@@ -493,7 +493,12 @@ d'après le code ⏳ à confirmer en jeu) ; enflammer des zombies et lire les Ma
    par défaut). Chaque souffle use une charge (« feu 2/3 »).
 6. **Se poser** : flèche bas jusqu'au sol. **Descendre** : flèche gauche, ou clic droit > *Descendre du dragon*
    (refusé en l'air : « Pose-toi d'abord (descends jusqu'au sol) »). Votre dragon attend encore 7 min 30, puis
-   rentre à son nid.
+   rentre à son nid. Posé sur l'eau (un fleuve, un lac), vous descendez sur la rive la plus proche (à 100 cases au
+   plus) : posé à côté du dragon, puis mené à terre par bonds de 10 cases toutes les 1,5 s (0.10.16 : un personnage
+   posé sur l'eau ne peut plus faire un pas ; l'anti-triche d'un serveur compte plus de 20 cases en une seconde). De
+   même si vous revenez dans la partie au-dessus de l'eau (coupure en vol), ou si la partie a été sauvegardée en
+   chemin. Si vous bougez ou êtes déplacé en chemin, la marche s'arrête. Votre dragon, resté sur l'eau, répond à
+   l'appel depuis la rive.
 7. **Renommer** : à pied, près de votre dragon posé, clic droit > *son nom* > *Renommer ton dragon*.
 8. **S'occuper de lui** (0.5) : à pied, à 3 cases au plus de votre dragon posé, clic droit > *son nom* > *Caresser*,
    *Nourrir* > une viande de votre inventaire, *Soigner* > un onguent du Creux ou *Faire cuire du coke* (0.9) ; *Info* ouvre sa fiche ; en vol, ses moodles s'affichent à côté
@@ -509,7 +514,8 @@ d'eux pique sur lui. En multijoueur, il peut aussi **monter derrière un Dragonn
    gauche, ou clic droit > *Descendre du dragon*) ; si le Dragonnier descend, le passager descend aussi. Si le
    Dragonnier quitte la partie, meurt ou saute en vol, le dragon se pose doucement et le passager descend ; au-dessus
    d'un toit plat ou d'un étage, il se pose au sol à côté, à 16 cases au plus (0.10.15 : le passager restait sur le
-   toit, souvent sans escalier).
+   toit, souvent sans escalier). Au-dessus de l'eau, il va se poser sur la rive la plus proche, à 100 cases au plus, à
+   12 cases/s au plus (0.10.16 : il se posait sur l'eau, et le passager ne pouvait plus bouger).
 
 | Menu clic droit (dans le monde) | Quand il apparaît | Grisé si |
 |---|---|---|

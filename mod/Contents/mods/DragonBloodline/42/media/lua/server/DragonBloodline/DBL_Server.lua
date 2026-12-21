@@ -307,11 +307,12 @@ end
 -- (transmitModData), qui remplaçait celle du serveur : une clé écrite par le serveur seul (par ce mod : DBL_letter,
 -- DBL_whistle ; par un autre mod) disparaissait à chaque montée et à chaque descente (vu en jeu 42.23.0 sur le banc
 -- de pz-modkit).
-local function setFlags(player, m, p)
+local function setFlags(player, m, p, a)
     if DBL.mode() ~= "server" or not player then return end
     local md = player:getModData()
     if md.DBL_mounted ~= m then md.DBL_mounted = m end
     if md.DBL_passenger ~= p then md.DBL_passenger = p end
+    if md.DBL_ashore ~= a then md.DBL_ashore = a end         -- 0.10.16 : mené à la rive (DBL_Ride.lua, markAshore)
 end
 
 -- Un siège a changé : numéro de siège + 1 (les joueurs ignorent un message de siège plus ancien), et tout le
@@ -643,8 +644,39 @@ function H.flags(player, args)
     local m, p = args.m, args.p
     if m ~= nil and type(m) ~= "number" then return end
     if p ~= nil and type(p) ~= "number" then return end
-    setFlags(player, m, p)
+    local a = args.a == true or nil
+    -- 0.10.16 : un message plus ancien que le dernier reçu de la même session du jeu est ignoré (voir keepFlags,
+    -- DBL_Ride.lua) ; un jeu d'avant (sans s ni q) est suivi comme avant
+    local s, q = args.s, args.q
+    if type(s) == "number" and type(q) == "number" then
+        local P = pl(player)
+        if P.flagsS == s and q <= (P.flagsQ or 0) then return end
+        P.flagsS, P.flagsQ = s, q
+    end
+    setFlags(player, m, p, a)
     if args.h == true and DBL.mode() == "server" then player:getModData().DBL_hinted = true end
+end
+
+-- 0.10.16 : un joueur sur l'eau dont le jeu ne voit pas de rive (il n'a qu'environ 46 cases autour de lui ; le serveur
+-- en a plus de 100 autour de chaque joueur) : la rive la plus proche à Sim.SHORE_FAR cases, cherchée autour de la copie
+-- du serveur, renvoyée à ce joueur seul (« shore »). Rien trouvé, ou joueur pas sur l'eau : pas de réponse.
+local SHORE_ASK_MIN_MS = 2000
+function H.shore(player, args)
+    if DBL.mode() ~= "server" then return end
+    local P = pl(player)
+    local now = getTimestampMs()
+    if now - (P.shoreMs or 0) < SHORE_ASK_MIN_MS then return end
+    P.shoreMs = now
+    local x, y = player:getX(), player:getY()
+    if player:getZ() > 0.3 or not Sim.isWater(x, y) then return end
+    local tx, ty = Sim.nearestDry(x, y, Sim.SHORE_FAR)
+    if not tx then
+        DBL.log(string.format("shore for %s at %.0f,%.0f: no dry ground within %d tiles", who(player), x, y, Sim.SHORE_FAR))
+        return
+    end
+    DBL.toClients("shore", { x = tx, y = ty }, player)
+    DBL.log(string.format("shore for %s at %.0f,%.0f: %.1f,%.1f (%.1f tiles)", who(player), x, y, tx, ty,
+        DBL.dist2(x, y, tx, ty)))
 end
 
 function H.hello(player, args)

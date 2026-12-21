@@ -98,6 +98,10 @@ function W.new(H)
         -- (0.10.15) un magasin à toit plat, loin des autres scénarios : on peut marcher sur son toit (dehors, un sol)
         { id = 2, x1 = 400, x2 = 409, y1 = 400, y2 = 409, floors = 2, flat = true } }
     w.trees = { ["130,102"] = true }
+    -- (0.10.16) un lac de 60 × 60 cases : cases d'eau à l'étage 0 (drapeau water, pas libres, comme dans le jeu 42.23)
+    -- 0.10.16 : un lac de 60 cases (rive à 31 cases du milieu) et un de 120 (rive à 60 : plus loin que ce qu'un jeu
+    -- cherche, Sim.SHORE_RADIUS ; le serveur, lui, cherche à Sim.SHORE_FAR)
+    w.lakes = { { x1 = 600, x2 = 659, y1 = 600, y2 = 659 }, { x1 = 820, x2 = 939, y1 = 820, y2 = 939 } }
     w.zombies = {}              -- { id, x, y, z, owner = nom du client propriétaire }
     w.nextZombie = 1
     w.chunkTop = {}
@@ -131,6 +135,13 @@ function W:baseKind(x, y, z)
     return nil
 end
 
+function W:isLake(x, y)
+    for _, l in ipairs(self.lakes or {}) do
+        if x >= l.x1 and x <= l.x2 and y >= l.y1 and y <= l.y2 then return true end
+    end
+    return false
+end
+
 -- Ajoute un arbre à la carte (toutes les copies, y compris les cases déjà construites).
 function W:addTree(x, y)
     local k = x .. "," .. y
@@ -159,6 +170,7 @@ local function newSquare(cell, x, y, z, kind)
     if kind == "room" and z > 0 then table.insert(sq._objs, IsoObject.new({ _proc = p, _square = sq, _what = "floor" })) end
     if kind == "roof" then table.insert(sq._objs, IsoObject.new({ _proc = p, _square = sq, _what = "roof" })) end
     if z == 0 and w.trees[x .. "," .. y] then table.insert(sq._objs, IsoTree.new({ _proc = p, _square = sq })) end
+    if z == 0 and kind == "ground" and w:isLake(x, y) then sq._flags.water = true end
     return sq
 end
 
@@ -182,7 +194,8 @@ function Square.m:getTree()
 end
 function Square.m:getWall() return nil end
 function Square.m:isOutside() return self._building == nil end
-function Square.m:isFree() return self:getTree() == nil end
+-- une case d'eau n'est pas libre (42.23.0 : isFree(false) faux au milieu de l'Ohio)
+function Square.m:isFree() return self:getTree() == nil and not self._flags.water end
 function Square.m:has(f)
     if f == nil then error("IsoGridSquare.has(nil) : drapeau inconnu (IsoFlagType ?)", 2) end
     return self._flags[f] == true

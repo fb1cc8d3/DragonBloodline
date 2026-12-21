@@ -997,6 +997,218 @@ return function(opts)
         return string.format("au-dessus du toit plat : dragon posé au sol en %.1f,%.1f ; passager posé au sol par son jeu", d.lx, d.ly)
     end }
 
+    -- 0.10.16 (essai du 2026-12-21 sur un serveur dédié) : le cavalier part au-dessus de l'Ohio ; le dragon se posait sur
+    -- l'eau et y libérait le passager, qui ne pouvait plus bouger (collision vers chaque case d'eau voisine). Le lac du
+    -- banc : 600..659 × 600..659 ; la rive la plus proche du centre est à 30 cases.
+    SC[#SC + 1] = { id = "eau", title = "0.10.16 — passager au-dessus de l'eau : posé sur la rive, jamais sur l'eau", fn = function()
+        local W = H.world
+        local T = H:connect("T2", { id = 62, user = "joueurT2", x = 590.5, y = 630.5, z = 0, trait = false, level = 0 })
+        H:run(2)
+        local Sim = S.env.DragonBloodline.Sim
+        -- 1. le serveur : le dragon va se poser sur la rive, en volant
+        local d = { id = 998, x = 630.5, y = 630.5, z = 4.5, hx = 1, hy = 0, state = "mounted" }
+        local lis = Sim.listener
+        Sim.listener = {}
+        local ok, err = pcall(Sim.landWithPassenger, d)
+        Sim.listener = lis
+        H:check(ok, "Sim.landWithPassenger : " .. tostring(err))
+        say("dragon au-dessus du lac : il se pose en %s,%s à l'étage %s", tostring(d.lx), tostring(d.ly), tostring(d.ground))
+        H:check(d.lx and not W:isLake(math.floor(d.lx), math.floor(d.ly)) and d.ground == 0
+            and U.dist2(d.lx, d.ly, d.x, d.y) <= 31,
+            string.format("dragon posé sur l'eau avec son passager (en %s,%s)", tostring(d.lx), tostring(d.ly)))
+        -- 1 bis. son vol jusqu'à la rive, lien fort (appel à 18 cases/s) : un joueur porté ne dépasse pas 15 cases/s
+        -- (anti-triche de vitesse : 20), et il y arrive en volant (pas de saut au bout de 25 s)
+        d.bond, d.t = 90, 0
+        local DS = S.env.DragonBloodline
+        local wx, wy, vmax, stepMax, flew = d.x, d.y, 0, 0, 0
+        Sim.listener = {}
+        for i = 1, 400 do
+            local px, py = d.x, d.y
+            local okU, errU = pcall(Sim.update, d, 0.05, sp(T), DS.hours())
+            if not okU then H:fail("Sim.update (dragon qui va se poser) : " .. tostring(errU)); break end
+            stepMax = math.max(stepMax, U.dist2(px, py, d.x, d.y))
+            flew = flew + 0.05
+            if i % 20 == 0 then vmax = math.max(vmax, U.dist2(wx, wy, d.x, d.y)); wx, wy = d.x, d.y end
+            if d.state ~= "landing" then break end
+        end
+        Sim.listener = lis
+        say("vol jusqu'à la rive avec le passager : %.1f s, %.1f cases/s au plus, état %s en %.1f,%.1f", flew, vmax, tostring(d.state), d.x, d.y)
+        H:check(d.state == "landed" and U.dist2(d.x, d.y, d.lx, d.ly) < 0.1 and stepMax < 1.5,
+            string.format("dragon pas posé sur la rive en volant (état %s, pas de %.1f cases au plus)", tostring(d.state), stepMax))
+        H:check(vmax <= 15, string.format("passager porté à %.1f cases/s jusqu'à la rive (anti-triche : 20, marge du mod : 15)", vmax))
+        -- 2. le jeu du passager (dragon perdu de vue) : posé à la verticale, puis mené à la rive par bonds sous la limite
+        -- de l'anti-triche (20 cases par seconde)
+        local p = lp(T)
+        p:setX(630.5); p:setY(630.5); p:setZ(3.0); p:setLastX(630.5); p:setLastY(630.5); p:setLastZ(3.0)
+        H:run(0.3)
+        local TD = T.env.DragonBloodline
+        local ok2, err2 = pcall(TD.Ride.dropPassenger, p, "banc : dragon perdu de vue au-dessus du lac")
+        H:check(ok2, "Ride.dropPassenger : " .. tostring(err2))
+        -- (bonds comptés depuis la verticale du lâcher : un saut tout droit sur la rive, à 30 cases, doit se voir ; le
+        -- contrôle de vitesse du banc dort 15 s après la connexion, comme celui du jeu)
+        local jumps, lastX, lastY, lastJump, minGap, maxJump = 0, 630.5, 630.5, nil, 99, 0
+        local pr = H:onFrame(function(c)
+            if c ~= T then return end
+            local j = U.dist2(lastX, lastY, lp(T)._x, lp(T)._y)
+            if j > 1 then
+                jumps = jumps + 1
+                maxJump = math.max(maxJump, j)
+                if lastJump then minGap = math.min(minGap, (H.now - lastJump) / 1000) end
+                lastJump = H.now
+            end
+            lastX, lastY = lp(T)._x, lp(T)._y
+        end)
+        H:run(0.1)          -- (une image au moins : posé tout droit sur la rive, runUntil n'en ferait aucune)
+        local okA = H:runUntil(function() return TD.Ride.ashore == nil and not W:isLake(math.floor(lp(T)._x), math.floor(lp(T)._y)) end, 15, 0.1)
+        H:removeProbe(pr)
+        say("passager lâché au-dessus du lac : %d bonds (au plus %.1f cases, %.1f s au moins entre deux), sur la rive en %.1f,%.1f",
+            jumps, maxJump, minGap, lp(T)._x, lp(T)._y)
+        H:check(okA, string.format("passager laissé sur l'eau (en %.1f,%.1f, étage %.2f)", lp(T)._x, lp(T)._y, lp(T)._z))
+        H:check(lp(T)._z < 0.05, string.format("passager sur la rive à l'étage %.2f", lp(T)._z))
+        H:check(maxJump <= 10.01 and minGap >= 1.4, string.format("bonds de %.1f cases à %.1f s d'écart : l'anti-triche "
+            .. "du serveur compte plus de 20 cases en une seconde", maxJump, minGap))
+        -- 2 bis. dragon disparu alors que le joueur est déjà au niveau de l'eau (Ride.abort), et siège repris par le
+        -- serveur en l'air (Ride.forcedOff)
+        local function ashoreAfter(label, z, fn)
+            p:setX(625.5); p:setY(625.5); p:setZ(z); p:setLastX(625.5); p:setLastY(625.5); p:setLastZ(z)
+            H:run(0.3)
+            local okF, errF = pcall(fn)
+            H:check(okF, label .. " : " .. tostring(errF))
+            -- en chemin, la marche est notée dans les données du personnage (reprise après une coupure)
+            H:check(TD.Ride.ashore ~= nil and p:getModData().DBL_ashore == true,
+                label .. " : marche vers la rive non notée dans les données du personnage (DBL_ashore)")
+            local okR = H:runUntil(function() return TD.Ride.ashore == nil and lp(T)._z < 0.05
+                and not W:isLake(math.floor(lp(T)._x), math.floor(lp(T)._y)) end, 15, 0.1)
+            H:check(okR, string.format("%s : laissé sur l'eau (en %.1f,%.1f, étage %.2f)", label, lp(T)._x, lp(T)._y, lp(T)._z))
+            H:check(p:getModData().DBL_ashore == nil, label .. " : marque DBL_ashore restée une fois sur la rive")
+        end
+        ashoreAfter("dragon disparu, joueur sur l'eau (Ride.abort)", 0, function() TD.Ride.abort(p, "banc : dragon disparu") end)
+        ashoreAfter("siège repris par le serveur au-dessus du lac (Ride.forcedOff)", 2.5,
+            function() TD.Ride.forcedOff(p, { id = 997, x = 625.5, y = 625.5, z = 2.5 }, "banc") end)
+        H:disconnect(T)
+        H:run(1)
+        -- 3. retour en jeu d'un passager sauvegardé en l'air au-dessus du lac (Ride.rejoinStep)
+        local V = H:connect("V2", { id = 63, user = "joueurV2", x = 630.5, y = 640.5, z = 3, trait = false, level = 0,
+                                    md = { DBL_passenger = 998 } })
+        local okV = H:runUntil(function() return V.env.DragonBloodline.Ride.ashore == nil and lp(V)._z < 0.05
+            and not W:isLake(math.floor(lp(V)._x), math.floor(lp(V)._y)) end, 20, 0.1)
+        H:check(okV, string.format("passager revenu au-dessus du lac : laissé sur l'eau (en %.1f,%.1f, étage %.2f)",
+            lp(V)._x, lp(V)._y, lp(V)._z))
+        H:disconnect(V)
+        -- 4. revenus déjà au niveau de l'eau (vu en jeu, 42.23.0 : cavalier coupé en vol au-dessus de l'Ohio, revenu à
+        -- z 0 sur l'eau, bloqué) : un cavalier, puis un joueur coupé pendant qu'il était mené à la rive
+        local function rejoinsAshore(slot, id, label, md)
+            local J = H:connect(slot, { id = id, user = "joueur" .. slot, x = 640.5, y = 630.5, z = 0, trait = false,
+                                        level = 0, md = md })
+            local okJ = H:runUntil(function() return J.env.DragonBloodline.Ride.ashore == nil and lp(J)._z < 0.05
+                and not W:isLake(math.floor(lp(J)._x), math.floor(lp(J)._y)) end, 20, 0.1)
+            H:check(okJ, string.format("%s : laissé sur l'eau (en %.1f,%.1f, étage %.2f)", label, lp(J)._x, lp(J)._y, lp(J)._z))
+            H:check(lp(J):getModData().DBL_ashore == nil, label .. " : marque DBL_ashore restée une fois sur la rive")
+            H:disconnect(J)
+        end
+        rejoinsAshore("W2", 64, "cavalier revenu à z 0 sur le lac", { DBL_mounted = 998 })
+        rejoinsAshore("X2", 65, "joueur coupé en chemin vers la rive", { DBL_ashore = true })
+        -- témoin : un joueur sur l'eau qui ne vient pas d'un dragon n'est pas déplacé
+        local Y = H:connect("Y2", { id = 66, user = "joueurY2", x = 640.5, y = 630.5, z = 0, trait = false, level = 0 })
+        H:run(3)
+        H:check(math.abs(lp(Y)._x - 640.5) < 0.01 and math.abs(lp(Y)._y - 630.5) < 0.01 and Y.env.DragonBloodline.Ride.ashore == nil,
+            string.format("joueur sur l'eau sans dragon déplacé en %.1f,%.1f", lp(Y)._x, lp(Y)._y))
+        H:disconnect(Y)
+        -- relecture du 2026-12-21 :
+        local function putAt(P, x, y)
+            local q = lp(P)
+            q:setX(x); q:setY(y); q:setZ(0); q:setLastX(x); q:setLastY(y); q:setLastZ(0)
+        end
+        local function onLake(P) return W:isLake(math.floor(lp(P)._x), math.floor(lp(P)._y)) end
+        -- 5. coupé pendant la marche vers la rive : la marque est aussi dans la copie du serveur, celle qui revient à la
+        -- reconnexion (avant : seulement dans le jeu du joueur, perdue ; il revenait bloqué sur l'eau)
+        local T3 = H:connect("T3", { id = 67, user = "joueurT3", x = 590.5, y = 630.5, z = 0, trait = false, level = 0 })
+        H:run(2)
+        putAt(T3, 630.5, 630.5)
+        H:run(0.3)
+        T3.env.DragonBloodline.Ride.abort(lp(T3), "banc : dragon disparu sur le lac")
+        H:run(2.0)
+        local smd = U.deepcopy(H:serverPlayerModData(67) or {})
+        local cx, cy = lp(T3)._x, lp(T3)._y
+        H:check(onLake(T3), "coupé en chemin : déjà sur la rive (le banc doit couper avant)")
+        H:check(smd.DBL_ashore == true, "marche vers la rive absente de la copie du serveur (DBL_ashore) : perdue à la reconnexion")
+        H:disconnect(T3)
+        H:run(1)
+        local J3 = H:connect("T4", { id = 68, user = "joueurT3", x = cx, y = cy, z = 0, trait = false, level = 0, md = smd })
+        local okJ3 = H:runUntil(function() return J3.env.DragonBloodline.Ride.ashore == nil and lp(J3)._z < 0.05
+            and not onLake(J3) end, 20, 0.1)
+        H:check(okJ3, string.format("coupé en chemin vers la rive, revenu avec la copie du serveur : laissé sur l'eau (en %.1f,%.1f)",
+            lp(J3)._x, lp(J3)._y))
+        H:run(1.5)
+        H:check((H:serverPlayerModData(68) or {}).DBL_ashore == nil, "marque DBL_ashore restée dans la copie du serveur une fois sur la rive")
+        H:disconnect(J3)
+        -- 6. lâché en plein vol à 5 cases de la rive : pas posé dessus tout de suite (avec le vol de la dernière seconde,
+        -- jusqu'à 15 cases/s, l'anti-triche du serveur compterait plus de 20 cases en une seconde), mais au premier bond
+        local K = H:connect("K2", { id = 69, user = "joueurK2", x = 590.5, y = 640.5, z = 0, trait = false, level = 0 })
+        local KR = K.env.DragonBloodline.Ride
+        H:run(2)
+        putAt(K, 604.5, 640.5)
+        H:run(0.3)
+        KR.abort(lp(K), "banc : dragon disparu près de la rive")
+        H:run(0.5)
+        H:check(U.dist2(lp(K)._x, lp(K)._y, 604.5, 640.5) < 0.1, string.format("lâché en vol à 5 cases de la rive : posé "
+            .. "dessus tout de suite (en %.1f,%.1f), dans la même seconde que le vol", lp(K)._x, lp(K)._y))
+        local okK = H:runUntil(function() return KR.ashore == nil and not onLake(K) end, 5, 0.1)
+        H:check(okK, string.format("lâché à 5 cases de la rive : laissé sur l'eau (en %.1f,%.1f)", lp(K)._x, lp(K)._y))
+        -- 7. déplacé par un autre (administrateur) pendant la marche : elle s'arrête, il n'est pas ramené vers l'eau
+        putAt(K, 630.5, 640.5)
+        H:run(0.3)
+        KR.abort(lp(K), "banc : dragon disparu sur le lac")
+        H:run(2.0)
+        putAt(K, 590.5, 645.5)
+        H:run(3.5)
+        H:check(KR.ashore == nil and U.dist2(lp(K)._x, lp(K)._y, 590.5, 645.5) < 0.1, string.format("déplacé par un "
+            .. "administrateur pendant la marche vers la rive : tiré de nouveau (en %.1f,%.1f)", lp(K)._x, lp(K)._y))
+        H:check(lp(K):getModData().DBL_ashore == nil, "marche arrêtée par un déplacement : marque DBL_ashore restée")
+        -- 8. nouveau personnage (réapparu après une mort) pendant une marche : elle n'est pas la sienne
+        putAt(K, 630.5, 640.5)
+        H:run(0.3)
+        KR.abort(lp(K), "banc : dragon disparu sur le lac")
+        H:run(0.3)
+        lp(K):getModData().DBL_ashore = nil
+        KR.resume(lp(K))
+        H:run(3.5)
+        H:check(KR.ashore == nil and U.dist2(lp(K)._x, lp(K)._y, 630.5, 640.5) < 0.1, string.format("nouveau personnage "
+            .. "tiré vers la rive du précédent (en %.1f,%.1f)", lp(K)._x, lp(K)._y))
+        H:disconnect(K)
+        -- 9. au milieu d'un grand lac (rive à 60 cases) : le jeu n'en voit pas (Sim.SHORE_RADIUS), il la demande au serveur
+        local L = H:connect("L2", { id = 70, user = "joueurL2", x = 879.5, y = 879.5, z = 0, trait = false, level = 0 })
+        H:run(2)
+        local d2 = { id = 997, x = 879.5, y = 879.5, z = 4.5, hx = 1, hy = 0, state = "mounted" }
+        Sim.listener = {}
+        local okL, errL = pcall(Sim.landWithPassenger, d2)
+        Sim.listener = lis
+        H:check(okL, "Sim.landWithPassenger (grand lac) : " .. tostring(errL))
+        H:check(d2.lx and not W:isLake(math.floor(d2.lx), math.floor(d2.ly)) and d2.ground == 0,
+            string.format("grand lac : dragon posé sur l'eau avec son passager (en %s,%s)", tostring(d2.lx), tostring(d2.ly)))
+        local tL = H.now
+        L.env.DragonBloodline.Ride.abort(lp(L), "banc : dragon disparu au milieu du grand lac")
+        local okL2 = H:runUntil(function() return L.env.DragonBloodline.Ride.ashore == nil and not onLake(L) end, 25, 0.1)
+        say("grand lac : %d demande(s) au serveur, %d réponse(s) ; joueur en %.1f,%.1f",
+            #H.net:find({ dir = "C>S", cmd = "shore", from = "L2", since = tL }),
+            #H.net:find({ dir = "S>C", cmd = "shore", to = "L2", since = tL, delivered = true }), lp(L)._x, lp(L)._y)
+        H:check(okL2, string.format("grand lac : laissé sur l'eau, rive pas demandée au serveur (en %.1f,%.1f)", lp(L)._x, lp(L)._y))
+        H:disconnect(L)
+        -- 10. un Dragonnier qui voit l'aide (4 s après son arrivée) pendant qu'il est mené à la rive : le message de l'aide
+        -- n'efface pas la marche de la copie du serveur (avant : envoyé à part, sans la marque)
+        local Hh = H:connect("H2", { id = 71, user = "joueurH2", x = 879.5, y = 862.5, z = 0, trait = true, level = 1,
+            md = { DBL_ashore = true } })
+        local okH = H:runUntil(function() return (H:serverPlayerModData(71) or {}).DBL_hinted == true end, 10, 0.05)
+        local smh = U.deepcopy(H:serverPlayerModData(71) or {})
+        H:check(okH, "aide du dragonnier pas notée dans la copie du serveur")
+        H:check(Hh.env.DragonBloodline.Ride.ashore ~= nil, "banc : marche vers la rive finie avant l'aide (cas pas essayé)")
+        H:check(smh.DBL_ashore == true, "aide vue pendant la marche vers la rive : marque effacée de la copie du serveur")
+        local okH2 = H:runUntil(function() return Hh.env.DragonBloodline.Ride.ashore == nil and not onLake(Hh) end, 12, 0.1)
+        H:check(okH2, string.format("Dragonnier mené à la rive pendant l'aide : laissé sur l'eau (en %.1f,%.1f)", lp(Hh)._x, lp(Hh)._y))
+        H:disconnect(Hh)
+        return string.format("au-dessus du lac : dragon posé sur la rive en %.1f,%.1f ; passager mené à la rive en %d bonds", d.lx, d.ly, jumps)
+    end }
+
     -- ================================================================ scénarios de la 0.4 (docs/plan_0.4.md)
     -- Un nouveau dragonnier D (métier : bonus 2, niveau choisi par le banc sur sa copie du serveur, renvoyée à son
     -- jeu chaque seconde), puis E (dragonnier) pour le propriétaire. Progression activée. Le mod de référence ne

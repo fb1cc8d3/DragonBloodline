@@ -56,6 +56,10 @@ local REST_CHANCE = 25      -- % de chances qu'un dragon de passage se pose un m
 local WAKE_DIST = 6         -- un dragon posé attaque qui s'approche à moins de 6 cases (sauf lignée)
 local CALLED_WAIT_H = 2.0   -- un dragon appelé attend 2 heures de jeu qu'on le monte
 local SOFT_DESCENT = 1.5    -- étages par seconde au plus quand le dragon se pose avec un passager seul
+-- 0.10.16 : et 12 cases par seconde au plus à l'horizontale quand il va se poser plus loin (sur la rive) : un joueur porté
+-- ne doit pas dépasser 15 cases/s (anti-triche de vitesse du serveur : 20 ; docs/recherche/06 § 4.3). À la vitesse
+-- d'un appel avec un lien fort (18), le serveur comptait « speed=20.8 > limit=20 » pour le passager (banc, 2026-12-21).
+local PASSENGER_SPEED = 12.0
 local MOUNT_DIST = 4.5      -- on monte sur un dragon (ou derrière le dragonnier) à 4,5 cases au plus
 local LURE_FROM = 60        -- (0.9.0) un sauvage attiré par un sifflet arrive de 60 cases (≈ 5,5 s de piqué)
 
@@ -385,7 +389,10 @@ function Sim.call(player, d)
     if d.state == "mounted" then return false end
     if d.state == "landed" or d.state == "called" or d.state == "landing" then
         local dist = DBL.dist2(px, py, d.x, d.y)
-        if dist < 60 then
+        -- 0.10.16 : sauf un dragon posé sur l'eau, que son dragonnier, mené à la rive, ne peut plus rejoindre à pied
+        -- (relecture du 2026-12-21 : il attendait là 2 h de jeu, appel refusé)
+        local onWater = d.state == "landed" and (d.ground or 0) <= 0 and Sim.isWater(d.x, d.y)
+        if dist < 60 and not onWater then
             DBL.log("call: dragon #" .. d.id .. " already " .. d.state)
             return false
         end
@@ -431,10 +438,69 @@ function Sim.passengerGround(x, y, z, hx, hy)
     return x, y, g
 end
 
+-- 0.10.16 : jamais laissé sur l'eau. Un personnage posé au milieu d'un lac ou d'une rivière ne peut plus bouger : le
+-- jeu voit une collision vers chaque case d'eau voisine (IsoGridSquare.testCollideAdjacent vrai dans les quatre
+-- directions) et ne trouve aucun chemin, même vers la rive (essai du 2026-12-21, 42.23.0, serveur dédié : passager
+-- libéré au milieu de l'Ohio, au nord de West Point, après la coupure du cavalier). Une case d'eau n'est pas « libre »
+-- (isFree faux) : findLandingSpot ne la choisit jamais, mais floorZ rend 0 au-dessus de l'eau.
+Sim.SHORE_RADIUS = 45           -- cases ; le jeu d'un joueur n'a la carte que sur 46 cases environ autour de lui
+Sim.SHORE_FAR = 100             -- 0.10.16 : sur le serveur, qui a les cases à plus de 100 cases autour de chaque joueur
+
+-- La case (x, y) de l'étage 0 est-elle de l'eau ? (faux si la carte n'y est pas chargée)
+function Sim.isWater(x, y)
+    local cell = getCell()
+    local sq = cell and cell:getGridSquare(math.floor(x), math.floor(y), 0)
+    if sq == nil then return false end
+    local ok, w = pcall(function() return sq:has(IsoFlagType.water) end)
+    return ok and w == true
+end
+
+-- Une case sèche où poser quelqu'un : dehors, hors bâtiment, un sol, rien qui gêne, pas d'eau.
+local function dryOutdoor(sq)
+    if sq == nil or not sq:isOutside() or sq:getBuilding() ~= nil or not sq:TreatAsSolidFloor() or not sq:isFree(false) then
+        return false
+    end
+    local ok, w = pcall(function() return sq:has(IsoFlagType.water) end)
+    return not (ok and w == true)
+end
+
+-- La case sèche de l'étage 0 la plus proche de (x, y), à maxR cases au plus (anneaux carrés, la plus proche du
+-- premier anneau qui en a une) : centre de la case, ou nil.
+function Sim.nearestDry(x, y, maxR)
+    local cell = getCell()
+    if not cell then return nil end
+    local cx, cy = math.floor(x), math.floor(y)
+    local best, bestD = nil, nil
+    local function try(dx, dy)
+        local sq = cell:getGridSquare(cx + dx, cy + dy, 0)
+        if dryOutdoor(sq) then
+            local dd = dx * dx + dy * dy
+            if bestD == nil or dd < bestD then best, bestD = sq, dd end
+        end
+    end
+    for r = 1, maxR or Sim.SHORE_RADIUS do
+        for i = -r, r do
+            try(i, -r); try(i, r)
+            if i > -r and i < r then try(-r, i); try(r, i) end
+        end
+        if best then return best:getX() + 0.5, best:getY() + 0.5 end
+    end
+    return nil
+end
+
+-- Où poser quelqu'un dont le sol trouvé est (x, y, z) : sur l'eau (étage 0), la rive la plus proche ; sinon là.
+-- Rend x, y, étage.
+function Sim.offWater(x, y, z)
+    if (z or 0) > 0 or not Sim.isWater(x, y) then return x, y, z end
+    local tx, ty = Sim.nearestDry(x, y, Sim.SHORE_RADIUS)
+    if tx then return tx, ty, 0 end
+    return x, y, z
+end
+
 -- Le cavalier n'est plus là (parti, mort) et un passager est à bord : le dragon se pose doucement, à la
 -- verticale si c'est possible (sinon à côté, sur une case dégagée), avant de libérer le passager.
 -- Au-dessus d'un toit en pente, le sol trouvé par floorZ serait DANS le bâtiment : on cherche alors à côté ; au-dessus
--- d'un toit plat aussi (0.10.15, Sim.passengerGround).
+-- d'un toit plat aussi (0.10.15, Sim.passengerGround), et au-dessus de l'eau (0.10.16, la rive la plus proche).
 function Sim.landWithPassenger(d)
     local now = DBL.hours()
     local g = DBL.floorZ(d.x, d.y, d.z)
@@ -449,7 +515,17 @@ function Sim.landWithPassenger(d)
             d.lx, d.ly, d.ground = d.x, d.y, g            -- rien de dégagé : sur le toit plat
         end
     else
-        d.lx, d.ly, d.ground = d.x, d.y, g
+        -- 0.10.16 : au-dessus de l'eau, il va se poser sur la rive la plus proche, en volant (le passager ne pourrait
+        -- pas bouger sur l'eau) ; rien de sec en vue : sur l'eau, et le jeu du passager le mène à la rive
+        local tx, ty = nil, nil
+        if Sim.isWater(d.x, d.y) then tx, ty = Sim.nearestDry(d.x, d.y, Sim.SHORE_FAR) end
+        if tx then
+            d.lx, d.ly, d.ground = tx, ty, 0
+            DBL.log(string.format("dragon #%s lands with its passenger off the water, at %.1f,%.1f (%.1f tiles)",
+                tostring(d.id), tx, ty, DBL.dist2(d.x, d.y, tx, ty)))
+        else
+            d.lx, d.ly, d.ground = d.x, d.y, g
+        end
     end
     d.soft = true
     d.called = true                 -- posé, il n'attaque pas le passager qui descend
@@ -559,7 +635,9 @@ function Sim.update(d, dt, player, now)
     end
 
     if d.state == "landing" then
-        local rest = steer(d, d.lx, d.ly, math.max(2.5, math.min(Sim.callSpeed(d), DBL.dist2(d.x, d.y, d.lx, d.ly))), 3.0, dt)
+        local v = math.max(2.5, math.min(Sim.callSpeed(d), DBL.dist2(d.x, d.y, d.lx, d.ly)))
+        if d.soft then v = math.min(v, PASSENGER_SPEED) end
+        local rest = steer(d, d.lx, d.ly, v, 3.0, dt)
         local groundZ = (d.ground or 0) + DBL.saddleLevels(d)
         local eta = math.max(0.4, rest / 6)
         if d.soft then eta = math.max(eta, (d.z - groundZ) / SOFT_DESCENT) end   -- passager à bord : en douceur

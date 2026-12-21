@@ -369,6 +369,35 @@ Pas envoyés : `ev wing` (chaque jeu joue le son des ailes depuis l'animation, c
   `Sim.passengerGround`), il cherche d'abord une case au sol dégagée à 4, 8, 12 puis 16 cases, et ne se pose sur le
   toit que si rien n'est dégagé : le passager, sans dragon à appeler, y restait coincé (vu en jeu le 2026-12-21). Le
   jeu du passager suit la même règle quand il se pose seul (dragon perdu de vue, retour après une coupure).
+- Au-dessus de l'eau (0.10.16, `Sim.isWater`, `Sim.nearestDry`, `Sim.SHORE_FAR` = 100) : le dragon qui se pose avec
+  un passager va sur la case sèche la plus proche (dehors, hors bâtiment, sol plein, libre), à 12 cases/s au plus
+  (`PASSENGER_SPEED`), journal `dragon #… lands with its passenger off the water, at x,y (n tiles)`. Mesuré en jeu
+  (42.23.0, le 2026-12-21) : un personnage posé sur l'eau à l'étage 0 ne peut plus bouger (`testCollideAdjacent` vrai
+  vers chaque case d'eau voisine, la marche du jeu ne part pas) ; la 0.10.15 y laissait la passagère au milieu de
+  l'Ohio, à 47 cases de la rive. À la vitesse d'un appel (18 cases/s), le serveur notait `speed=20.79 > limit=20` pour
+  le passager porté : d'où le plafond de 12.
+- Chaque jeu (`DBL_Ride.lua`, `setDown`) : un personnage posé par le mod sur l'eau (descente d'un dragon posé sur
+  l'eau, dragon perdu de vue, selle reprise, retour en jeu) est posé à la verticale puis mené à la rive par bonds de
+  10 cases toutes les 1,5 s (`SHORE_STEP`, `SHORE_MS`, `Ride.ashoreStep`) ; à 10 cases au plus, il y est posé
+  tout de suite, sauf juste après un vol (premier bond 1,5 s plus tard : le vol de la dernière seconde compte déjà pour
+  l'anti-triche). La marche est notée dans le personnage (`DBL_ashore`), et dans sa copie du serveur (`flags`, champ
+  `a` ; c'est elle que le serveur rend au retour) : coupé ou sauvegardé en chemin, il est mené à la rive à son retour.
+  Les `flags` portent la session du jeu et un numéro (`s`, `q`) : le serveur ignore un message plus ancien que le
+  dernier reçu (deux `flags` de la même image arrivent dans n'importe quel ordre). L'aide vue (`h`) part par le même
+  envoi (`Ride.keepFlags`) : envoyée à part, sans `a`, elle effaçait la marche de la copie du serveur. La marche s'arrête si le personnage
+  a été déplacé par autre chose (plus de 2 cases depuis le dernier bond), dès qu'un bond le pose au sec, à la mort et
+  au chargement d'un personnage (seule la marque la reprend). Seulement depuis l'étage 0 : un personnage sur un pont
+  ou un toit au-dessus de l'eau n'est pas déplacé.
+- Rive loin : un jeu charge environ 46 anneaux de cases autour du joueur (le serveur environ 110) et cherche la rive à
+  45 cases (`Sim.SHORE_RADIUS`). S'il n'en trouve pas, il envoie `shore` au serveur (au plus toutes les 3 s), qui la
+  cherche à 100 cases autour de sa copie du personnage (au plus toutes les 2 s par joueur) et répond `shore`
+  `{x, y}` ; le jeu la suit si le joueur est toujours sur l'eau à l'étage 0, à 102 cases au plus. Journaux :
+  `no bank within 45 tiles here: asking the server` (jeu), `shore for …` / `no dry ground within 100 tiles` (serveur).
+- Un dragon resté posé sur l'eau (son Dragonnier descendu et mené à la rive) répond à l'appel même à moins de 60
+  cases (`Sim.call` : avant, « déjà posé », appel refusé). Un cavalier coupé en vol au-dessus de l'eau revient à l'étage 0, déjà sur l'eau (vu en jeu :
+  sa copie du serveur tombe pendant les 8 s où le serveur attend ses messages de vol) : `Ride.rejoinStep` le mène
+  aussi à la rive, pas seulement un personnage revenu en l'air. Journal du jeu : `put down on water at …: led ashore
+  to … (n tiles)`, `ashore at …`, `rejoined on water at … (was on dragon #…): led ashore`.
 - Pour un dragon, le « joueur » qu'il regarde : la victime choisie pendant un piqué, le dragonnier qui l'a
   appelé pour un dragon appelé, sinon le plus proche vivant (banc privé : sans cela, un dragon appelé allait
   se poser près d'un autre joueur plus proche que l'appelant).

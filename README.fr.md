@@ -13,7 +13,7 @@ métier **Dragonnier** et ils vous épargnent : vous avez **votre propre dragon*
 des toits et faites cracher du feu sur les morts. Nourrissez-le, caressez-le, volez ensemble : votre lien et votre
 compétence **Dressage de dragon** débloquent ce qu'il sait faire.
 
-Version **0.10.15** · Build 42.22+ · solo · multijoueur en test · 6 langues · Mod ID `DragonBloodline` · Workshop : bientôt
+Version **0.10.16** · Build 42.22+ · solo · multijoueur en test · 6 langues · Mod ID `DragonBloodline` · Workshop : bientôt
 
 Du même auteur : [la série Knox](https://steamcommunity.com/sharedfiles/filedetails/?id=3851413692), cinq mods sur la nuit du 4 juillet 1993 dans le comté de Knox ; avec
 [Knox Parachute](https://steamcommunity.com/sharedfiles/filedetails/?id=3851407334), sautez de votre dragon en vol.
@@ -487,10 +487,14 @@ Tous les lieux, la chance de chaque meuble et les coordonnées : [docs/ou-trouve
 - **Serveur** : `Mods=DragonBloodline` dans `Zomboid/Server/<serveur>.ini` (et `WorkshopItems=` une fois le mod
   publié). Laissez `AntiCheatNoClip` désactivé (le défaut).
 - **Un Dragonnier qui se déconnecte en vol** : avec un passager, le dragon se pose à la verticale (au-dessus d'un toit
-  plat, au sol à côté) et le passager descend sans dégâts ; sans passager, il rentre au nid. Un dragon appelé par un
-  Dragonnier parti avant son arrivée rentre au nid.
-- **État (0.10.15)** : essayé sur serveur dédié depuis la 0.7.1, et aussi en partie hébergée depuis la 0.8.0 (détail
-  ci-dessous). Les 0.10.5 à 0.10.15 ont été essayées avec le jeu 42.23.0 dans les trois modes.
+  plat, au sol à côté ; au-dessus de l'eau, sur la rive la plus proche) et le passager descend sans dégâts ; sans
+  passager, il rentre au nid. Un dragon appelé par un Dragonnier parti avant son arrivée rentre au nid.
+- **Jamais laissé sur l'eau** : un personnage ne peut pas faire un pas sur l'eau ; posé là (descente d'un dragon posé
+  sur un fleuve, retour dans la partie au-dessus de l'eau, même après une coupure en chemin), il est mené à la rive la
+  plus proche, 10 cases toutes les 1,5 s. Un dragon resté posé sur l'eau répond à l'appel de son Dragonnier depuis la
+  rive.
+- **État (0.10.16)** : essayé sur serveur dédié depuis la 0.7.1, et aussi en partie hébergée depuis la 0.8.0 (détail
+  ci-dessous). Les 0.10.5 à 0.10.16 ont été essayées avec le jeu 42.23.0 dans les trois modes.
 
 <details><summary>Résultats des essais, version par version</summary>
 

@@ -272,6 +272,13 @@ function H.seat(args)
 end
 
 -- Réponse du serveur à une demande : texte au-dessus du joueur (bon, neutre ou mauvais).
+-- 0.10.16 : la rive trouvée par le serveur pour ce joueur, sur l'eau sans rive vue ici (DBL_Ride.lua, Ride.askShore)
+function H.shore(args)
+    local x, y = Net.num(args.x), Net.num(args.y)
+    if not x or not y or not ride() then return end
+    ride().onShore(DBL.me(), x, y)
+end
+
 function H.res(args)
     local player = DBL.me()
     if not player then return end

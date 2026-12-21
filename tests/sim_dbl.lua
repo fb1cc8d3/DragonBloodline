@@ -4151,6 +4151,72 @@ assert(exact < 1.8 and near < 1.8, string.format("demi-tour : la cible pile derr
 print(string.format("demi-tour : cible pile derrière atteinte (au plus près %.2f, presque derrière %.2f)", exact, near))
 end)()
 
+-- 0.10.16 : dragon posé au milieu d'un lac, descente de selle (vu en jeu le 2026-12-21, 42.23.0 : un personnage posé sur
+-- l'eau ne peut plus bouger, collision vers chaque case d'eau voisine) : le dragonnier est mené à la rive, par bonds de
+-- 10 cases au plus à 1,5 s d'écart (l'anti-triche de vitesse d'un serveur compte plus de 20 cases en une seconde)
+;(function()
+local function lake(x, y) return x >= 700 and x < 740 and y >= 700 and y < 740 end
+for x = 700, 739 do
+    for y = 700, 739 do
+        local sq = square(x, y, 0)
+        sq.flags.water = true
+        sq.isFree = function() return false end
+    end
+end
+assert(DBL.Sim.isWater(720.5, 720.5) and not DBL.Sim.isWater(690.5, 720.5), "lac du banc : cases d'eau")
+local nx, ny = DBL.Sim.nearestDry(720.5, 720.5, 45)
+assert(nx and not lake(nx, ny) and DBL.dist2(nx, ny, 720.5, 720.5) <= 21, "rive la plus proche du milieu du lac : "
+    .. tostring(nx) .. "," .. tostring(ny))
+local ox, oy, oz = DBL.Sim.offWater(690.5, 720.5, 0)
+assert(ox == 690.5 and oy == 720.5 and oz == 0, "sur la terre ferme : pas déplacé")
+freshRider(690.5, 720.5, 4)
+callMount()
+local dd = place(720.5, 720.5, 3)
+landDismount()
+local x0, y0 = player.x, player.y
+local jumps, maxJump, minGap, lastT, t = 0, 0, 99, nil, 0
+local lx, ly = dd.x, dd.y          -- (depuis le dragon : un saut tout droit sur la rive doit se voir)
+if DBL.dist2(lx, ly, x0, y0) > 1 then jumps, maxJump, lastT = 1, DBL.dist2(lx, ly, x0, y0), 0 end
+lx, ly = x0, y0
+while t < 15 do
+    run(0.1); t = t + 0.1
+    local j = DBL.dist2(lx, ly, player.x, player.y)
+    if j > 1 then
+        jumps = jumps + 1
+        maxJump = math.max(maxJump, j)
+        if lastT then minGap = math.min(minGap, t - lastT) end
+        lastT = t
+    end
+    lx, ly = player.x, player.y
+    if DBL.Ride.ashore == nil and not lake(player.x, player.y) then break end
+end
+assert(not lake(player.x, player.y) and player.z < 0.05, string.format("dragonnier descendu sur le lac : laissé sur "
+    .. "l'eau (%.1f,%.1f, étage %.2f)", player.x, player.y, player.z))
+assert(maxJump <= 10.01 and minGap >= 1.4, string.format("bonds vers la rive de %.1f cases à %.1f s d'écart", maxJump, minGap))
+print(string.format("dragon posé sur un lac : dragonnier descendu en %.1f,%.1f, mené à la rive en %.1f,%.1f (%d bonds, "
+    .. "au plus %.1f cases, %.1f s d'écart au moins)", x0, y0, player.x, player.y, jumps, maxJump, minGap))
+assert(player:getModData().DBL_ashore == nil, "marque DBL_ashore restée une fois sur la rive")
+-- partie sauvegardée pendant la marche vers la rive, puis rechargée : le personnage revient sur l'eau, marqué
+player.x, player.y, player.z = 720.5, 720.5, 0
+player:getModData().DBL_ashore = true
+DBL.Ride.ashore, DBL.Ride.rejoinUntil = nil, nil
+DBL.Ride.resume(player)
+local tl = 0
+while tl < 15 and (DBL.Ride.ashore ~= nil or lake(player.x, player.y)) do run(0.1); tl = tl + 0.1 end
+assert(not lake(player.x, player.y) and player.z < 0.05, string.format("partie rechargée en chemin vers la rive : laissé "
+    .. "sur l'eau (%.1f,%.1f, étage %.2f)", player.x, player.y, player.z))
+assert(player:getModData().DBL_ashore == nil, "partie rechargée : marque DBL_ashore restée")
+print(string.format("partie rechargée en chemin vers la rive : sur la rive en %.1f,%.1f après %.1f s", player.x, player.y, tl))
+-- relecture du 2026-12-21 : le dragon est resté posé sur le lac, son dragonnier est mené à la rive, hors de portée pour
+-- remonter : il l'appelle, et le dragon vient (avant : « déjà posé », appel refusé à moins de 60 cases, 2 h d'attente)
+assert(DBL.Ride.nearestLanded(player, 6) == nil and dd.state == "landed" and lake(dd.x, dd.y), "dragon pas resté sur le lac")
+local dc = callMount()
+assert(not lake(player.x, player.y), "remonté sur le lac")
+landDismount()
+assert(not lake(player.x, player.y) and player.z < 0.05, "descendu du dragon appelé sur la rive : sur l'eau")
+print(string.format("dragon resté sur le lac : appelé de la rive, il vient (%.1f,%.1f) ; dragonnier remonté puis descendu", dc.x, dc.y))
+end)()
+
 local s = {}; for k, v in pairs(sounds) do table.insert(s, k .. "=" .. v) end
 print("dessins 2D : " .. draws .. " ; appels 3D : " .. stats.calls3D .. " ; textures : " .. n .. " ; sons : " .. table.concat(s, " "))
 assert((sounds.DBL_Wing or 0) > 0, "aucun son d'aile")

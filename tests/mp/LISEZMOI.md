@@ -93,6 +93,10 @@ près de A.
   autres scénarios) a un toit plat : une case dehors, avec un sol, sans pièce (scénario pt).
 - Zombies (0.10.15) : tué par le jeu qui le contrôle, un zombie meurt partout tout de suite, sauf si `H.deathLagMs` est
   donné : le serveur l'apprend alors ce temps-là plus tard (vu en jeu 42.23 : 3 à 7 s ; scénario s).
+- Lac (0.10.16, `w.lakes`, 600..659 × 600..659, `W:isLake`) : cases du sol marquées `water`, jamais libres
+  (`isFree` faux), comme dans le jeu 42.23 (scénario eau : dragon posé sur la rive avec son passager, personnage posé
+  sur l'eau mené à la rive par bonds, joueurs revenus en l'air ou à l'étage 0 au-dessus du lac, témoin qui ne vient pas
+  d'un dragon et n'est pas déplacé). Le banc ne bloque pas un joueur sur l'eau : le scénario regarde où il finit.
 - Joueur local : chute vers le premier sol, sans dégâts sur le client (R2 §2). Copie du serveur : si elle est sur une
   case sans sol, la vitesse de chute **s'accumule** tant que le mod ne la remet pas à zéro, puis dégâts de chute
   sur le serveur (R2 §3).

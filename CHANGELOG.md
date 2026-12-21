@@ -2,6 +2,123 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.10.16 — 2026-12-21 « Pas sur l'eau »
+
+Le tour 12 de la chasse aux bugs : un Dragonnier coupé en plein vol au-dessus de l'Ohio, avec une passagère. Trois
+défauts corrigés, tous vus en jeu, puis une relecture du correctif (huit défauts de plus, dans le correctif
+lui-même ou à côté). Rien ne change dans le monde ni dans une partie en cours.
+
+### Ce qui change pour les joueurs
+
+- **Passager au-dessus de l'eau** : quand le Dragonnier quitte la partie, meurt ou saute en vol au-dessus d'un fleuve
+  ou d'un lac, le dragon se posait sur l'eau et y libérait son passager. Or un personnage posé sur l'eau ne peut plus
+  faire un pas : la passagère restait au milieu de l'Ohio, à 47 cases de la rive, et le dragon rentrait au nid. Il va
+  maintenant se poser sur la rive la plus proche (45 cases au plus), à 12 cases/s au plus : à la vitesse d'un appel
+  (18 cases/s), l'anti-triche de vitesse du serveur notait le passager porté.
+- **Descendre d'un dragon posé sur l'eau** (et dragon perdu de vue, selle reprise par le serveur) : le personnage
+  restait sur l'eau. Il est maintenant posé à côté du dragon, puis mené à la rive par bonds de 10 cases toutes les
+  1,5 s (un seul bond de plus de 20 cases ferait réagir l'anti-triche d'un serveur).
+- **Retour dans la partie au-dessus de l'eau** : un Dragonnier coupé en vol au-dessus d'un fleuve revenait à l'étage 0,
+  sur l'eau, bloqué : seul un personnage revenu en l'air était reposé. Il est mené à la rive, comme un personnage coupé
+  (ou une partie solo sauvegardée) pendant qu'il y était mené.
+
+Après la relecture :
+
+- **Coupé pendant qu'il est mené à la rive** (multijoueur) : la marque n'était écrite que dans le jeu du joueur ; à son
+  retour, le serveur lui rendait sa propre copie du personnage, sans elle, et il restait sur l'eau. Elle est maintenant
+  aussi dans la copie du serveur.
+- **Rive loin** (milieu d'un grand lac, de l'Ohio en aval) : le jeu d'un joueur ne voit qu'environ 46 cases autour de
+  lui, et ne cherchait la rive qu'à 45 cases. Au-delà, il la demande au serveur, qui la cherche à 100 cases ; le dragon
+  qui porte un passager la cherche aussi à 100 cases.
+- **Lâché à quelques cases de la rive après un vol rapide** : le personnage était posé sur la rive dans la même seconde
+  que le vol (jusqu'à 15 cases/s, plus le saut) : de quoi faire réagir l'anti-triche. Le premier bond attend 1,5 s.
+- **Déplacé pendant la marche vers la rive** (un administrateur, un autre mod) : le personnage était ramené de force
+  vers la rive d'avant. La marche s'arrête dès qu'il est déplacé, ou dès qu'il touche le sec.
+- **Mort ou nouveau personnage** pendant la marche : le nouveau personnage pouvait être tiré vers la rive du précédent.
+- **Dragon resté posé sur l'eau** : son Dragonnier, mené à la rive, ne pouvait plus l'appeler (« déjà posé », refusé à
+  moins de 60 cases). L'appel est accepté, et le dragon vient sur la rive.
+- **Descendre quand le dragon a disparu** (perdu de vue) : le personnage était lâché sur place, au-dessus de l'eau
+  compris ; il est posé comme pour un dragon disparu en vol (au sol, ou mené à la rive).
+- Un personnage sur un pont, ou sur un toit au-dessus de l'eau, n'est pas tiré vers la rive.
+- L'aide du Dragonnier (une fois par personnage, 4 s après l'arrivée) partait au serveur par un message à part, sans
+  la marque de la marche vers la rive : elle l'effaçait de la copie du serveur. Elle part avec les autres marques.
+
+### Technique
+
+- `DBL_Sim.lua` : `Sim.SHORE_RADIUS` (45), `Sim.isWater`, `Sim.nearestDry` (anneaux de cases autour du point : dehors,
+  hors bâtiment, sol plein, libre, pas d'eau ; la plus proche du premier anneau qui en a une), `Sim.offWater`.
+  `Sim.landWithPassenger` cherche la rive au-dessus de l'eau (journal `dragon #… lands with its passenger off the
+  water, at x,y (n tiles)`) ; état « landing » : `PASSENGER_SPEED` (12 cases/s) quand le dragon porte un passager
+  (`d.soft`).
+- `DBL_Ride.lua` : `setDown` (pose le personnage, ou le mène à la rive), `Ride.ashore` et `Ride.ashoreStep`
+  (`SHORE_STEP` = 10 cases, `SHORE_MS` = 1,5 s), marque `DBL_ashore` dans les données du personnage tant qu'il y est
+  mené. `placeBeside` (dragon posé sur l'eau, rien de sec à côté), `Ride.forcedOff`, `Ride.abort`, `Ride.dropPassenger`
+  et `Ride.rejoinStep` passent par `setDown`. `Ride.rejoinStep` : un personnage revenu à son sol sur l'eau est mené à la
+  rive (nouvel essai toutes les 0,5 s pendant 10 s si la rive n'est pas encore chargée, `REJOIN_TRY_MS`) ;
+  `Ride.resume` reprend une marche notée, solo compris (`Ride.rejoinStep` tourne aussi en solo).
+- Relecture : `DBL_ashore` part au serveur avec les autres marques (`flags`, champ `a`), et la copie du serveur la
+  garde (`setFlags`). Les `flags` portent la session du jeu et un numéro (`s`, `q`) : deux messages envoyés dans la même
+  image (descente, puis marche vers la rive) arrivent dans n'importe quel ordre, le serveur ne garde que le dernier.
+  `Sim.SHORE_FAR` (100) : rive cherchée par le serveur (`Sim.landWithPassenger`, et nouvelle commande `shore` : un jeu
+  qui n'a rien trouvé à 45 cases la demande, au plus toutes les 3 s ; le serveur répond avec la rive, toutes les 2 s au
+  plus par joueur, depuis la position de sa copie du personnage ; `Ride.onShore` la suit si le joueur est toujours sur
+  l'eau, à 102 cases au plus). `leadAshore` : premier bond 1,5 s après le vol, sauf pour un personnage déjà immobile
+  (`still` : descente d'un dragon posé, retour dans la partie). `Ride.ashoreStep` s'arrête si le personnage a bougé de
+  plus de 2 cases depuis le dernier bond, ou dès qu'un bond le pose au sec. `Ride.resume` et la mort effacent la marche
+  en cours ; seule la marque du personnage la reprend. `Sim.call` accepte un dragon posé sur l'eau à moins de 60 cases.
+  `setDown` et `Ride.rejoinStep` ne mènent à la rive que depuis l'étage 0. `Ride.dismount` sans dragon passe par
+  `Ride.abort`. `DBL_Client.lua` : l'aide passe par `Ride.keepFlags(player, true)` (champ `h`), plus par son propre
+  `flags`.
+- Bancs : `tests/mp/world.lua` (un lac, 600..659 × 600..659, cases `water` jamais libres) ; scénario eau (dragon posé
+  sur la rive avec son passager, vitesse mesurée ; passager lâché, dragon disparu, selle reprise : bonds vers la rive ;
+  retours en l'air et à l'étage 0 au-dessus du lac, coupé en chemin ; témoin qui ne vient pas d'un dragon, pas déplacé) ;
+  `tests/sim_dbl.lua` (lac 700..739 : descente d'un dragon posé sur l'eau ; partie rechargée en chemin ; dragon resté
+  sur le lac, appelé de la rive). Relecture : un grand lac (820..939 × 820..939, rive à 60 cases du milieu) ; scénario
+  eau, cinq cas de plus : coupé en chemin puis revenu avec la copie du serveur, lâché à 5 cases de la rive (pas de bond
+  dans la seconde du vol), déplacé par un administrateur en chemin, nouveau personnage, rive demandée au serveur au
+  milieu du grand lac (et dragon posé avec son passager sur sa rive) ; un sixième : l'aide vue pendant la marche.
+
+### Tests en jeu
+
+Jeu 42.23.0, banc de pz-modkit 0.5.122, avec les mods Knox et Deadhide. Les leçons sont dans pz-modkit 0.5.123 et 0.5.124. Films
+`chasse_86` à `chasse_92` dans `Films/DragonBloodline/`. Lieu : la rive de l'Ohio au nord de West Point (11504,6603).
+
+- ❌ Témoin sur la 0.10.15, serveur dédié (`chasse_86`) : bob coupé au-dessus du fleuve, alice derrière lui ; le dragon
+  se pose sur l'eau (11537,6570) et y libère alice, puis rentre au nid. Collision vers ses quatre cases voisines, et la
+  marche du jeu vers la rive (46,7 cases) ne fait pas un pas. `chasse_87` : un joueur posé sur l'eau ne bouge plus.
+- ❌ Premier essai de la 0.10.16, dédié : alice posée sur la rive, mais le serveur note `speed=20.79 > limit=20` pour
+  elle, portée à 18 cases/s. D'où le plafond de 12 cases/s.
+- ❌ Dédié, 0.10.16 avant le correctif de `Ride.rejoinStep` : bob coupé en vol au-dessus du fleuve revient à l'étage 0
+  sur l'eau (11499,6587), bloqué, alors que son jeu savait qu'il revenait du dragon n° 2.
+- ✅ Passager au-dessus de l'eau : dragon posé sur la rive, à 15 cases en dédié (`chasse_88`, alice derrière bob) et à
+  16 cases en partie hébergée (`chasse_90`, l'hôte derrière alice coupée) ; passager libéré au sec, libre vers la terre.
+  En dédié, aucune ligne d'anti-triche de vitesse.
+- ✅ Dragonnier revenu au-dessus de l'eau : mené à la rive en deux bonds (16 cases), en dédié (`chasse_89`, bob) et en
+  partie hébergée (`chasse_91`, alice invitée) ; en dédié, aucune ligne d'anti-triche.
+- ✅ Solo (`chasse_92`) : dragon posé sur l'Ohio, descente de selle, personnage mené à la rive (12,5 cases, deux bonds).
+- Aucune erreur Lua dans les trois modes.
+- En partie hébergée, ni la console de l'hôte ni son chat d'administrateur n'écrivent de ligne d'anti-triche (pas même
+  pour la téléportation de 560 cases d'alice par une sonde) : la vitesse n'est jugée que sur le serveur dédié.
+- Après la relecture (films `chasse_93` à `chasse_100`), sur l'Ohio au même endroit :
+  - ✅ coupé pendant la marche vers la rive (à 40 cases), en dédié (bob, `chasse_95`, `chasse_96`) et en partie hébergée
+    (alice invitée, `chasse_97`, `chasse_98`) : la copie du serveur garde `DBL_ashore`, le joueur revient sur l'eau et
+    il est mené à la rive par bonds de 10 cases ; la marque est effacée de la copie du serveur une fois au sec. En
+    dédié, aucune ligne d'anti-triche.
+  - ✅ dragon resté posé sur l'eau, appelé de la rive : il vient (16 à 40 cases) et se pose à côté, en dédié
+    (`chasse_93`), en partie hébergée (`chasse_99`) et en solo (`chasse_100`).
+  - ✅ cavalier coupé en selle sur un dragon posé sur l'eau (dédié, `chasse_94`) : revenu à l'étage 0, mené à la rive.
+  - ✅ solo (`chasse_100`) : descente à 22 cases de la rive, premier bond 1,5 s après la descente, puis la rive.
+  - Leçon du banc : un film en cours s'arrête quand un jeu du banc relancé passe son écran « Cliquez pour commencer »
+    (ou ouvre sa fenêtre) ; le retour se filme une fois le jeu entré.
+- Pas vu en jeu ⏳ : partie solo sauvegardée pendant la marche vers la rive, rive pas encore chargée au retour, rive à
+  plus de 45 cases demandée au serveur et aide vue pendant la marche (hors jeu seulement).
+
+**Hors jeu** ✅ : `tests/sim_dbl.lua` (42.23 et 42.22), `tests/sim_lore.lua`, `tests/sim_mp.lua` (42.23 et 42.22) ;
+mutations : 457 sur 457 attrapées (`tests/mutations_04.py`, dont 30 pour la 0.10.16, 11 d'entre elles pour la
+relecture ; cibles mises à jour : une ligne de `Ride.abort`, le numéro de version, l'envoi des marques `flags` et l'aide,
+puis rejouées). Témoins : sans la recherche de la rive, le scénario eau échoue (« dragon posé sur l'eau avec son passager ») ;
+sans la branche « eau » de `Ride.rejoinStep`, il échoue aussi (« cavalier revenu à z 0 sur le lac : laissé sur l'eau »).
+
 ## 0.10.15 — 2026-12-21 « Une griffe sur deux »
 
 Le tour 11 de la chasse aux bugs (reprise le 2026-12-21) : un essai en jeu de la griffe contre des zombies à la santé du jeu (pz-modkit

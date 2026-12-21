@@ -5,6 +5,26 @@ Le détail de chaque version (ce qui a changé, ce qui a été vu, ✅ / ❌ / �
 [essais_0.7.md](essais_0.7.md) (le nouveau dragon) et [essais_0.6.md](essais_0.6.md). Ce document résume l'état des essais et reprend la partie « Tests en jeu » de
 l'ancien README.
 
+## État de la version 0.10.16
+
+- **0.10.16 en jeu** (2026-12-21, 42.23.0, banc de pz-modkit 0.5.122, rive de l'Ohio au nord de West Point ; films
+  `Films/DragonBloodline/chasse_86` à `chasse_92`) : témoins sur la 0.10.15 ❌ (dédié : passagère libérée sur l'eau au
+  milieu du fleuve, sans pouvoir bouger ; un joueur posé sur l'eau ne fait plus un pas). Sur la 0.10.16 :
+  - passager au-dessus de l'eau posé sur la rive ✅ en dédié (15 cases, aucune ligne d'anti-triche) et en partie
+    hébergée (16 cases) ;
+  - Dragonnier coupé en vol au-dessus de l'eau, revenu à l'étage 0 sur l'eau : mené à la rive en deux bonds ✅ en
+    dédié et en partie hébergée (invitée) ;
+  - descente d'un dragon posé sur l'eau : mené à la rive ✅ en solo.
+- **Après la relecture** (films `chasse_93` à `chasse_100`) :
+  - coupé pendant la marche vers la rive, à 40 cases : marque gardée par le serveur, mené à la rive au retour ✅ en dédié
+    (aucune ligne d'anti-triche) et en partie hébergée (invitée) ;
+  - dragon resté posé sur l'eau, appelé de la rive : il vient ✅ en dédié, en partie hébergée et en solo ;
+  - cavalier coupé en selle sur un dragon posé sur l'eau : mené à la rive au retour ✅ en dédié ;
+  - descente à 22 cases de la rive en solo : premier bond 1,5 s après, puis la rive ✅.
+- **Pas vu** ⏳ : partie solo sauvegardée pendant la marche vers la rive ; rive pas encore chargée au retour ; rive à
+  plus de 45 cases demandée au serveur ; aide vue pendant la marche (hors jeu seulement). En partie hébergée,
+  l'anti-triche n'écrit aucune ligne : la vitesse n'est jugée qu'en dédié.
+
 ## État de la version 0.10.15
 
 - **0.10.15 en jeu** (2026-12-21, 42.23.0, banc de pz-modkit 0.5.121, zombies à la santé du jeu ; films
