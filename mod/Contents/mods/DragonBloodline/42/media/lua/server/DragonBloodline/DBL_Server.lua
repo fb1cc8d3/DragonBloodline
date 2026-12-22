@@ -797,11 +797,13 @@ end
 
 -- Le sol sous (x, y) jusqu'à l'étage z. Si le serveur n'a pas cette partie de la carte, il croit le joueur.
 -- (0.6 : borné comme DBL.floorZ, 0 à DBL.MAX_ALT ; un sol forgé à 1e7 mettait sinon le dragon à z 1e7)
-local function groundAt(x, y, z, claimed)
+-- jump (0.10.18) : le vrai sol d'un saut en parachute (DBL.jumpGround : le toit d'une tour au-dessus de l'étage 7 aussi)
+local function groundAt(x, y, z, claimed, jump)
     local cell = getCell()
     if cell and cell:getGridSquare(math.floor(x), math.floor(y), 0) == nil and claimed ~= nil then
-        return math.max(0, math.min(DBL.MAX_ALT, claimed))
+        return math.max(0, math.min(jump and DBL.TOP_LEVEL or DBL.MAX_ALT, claimed))
     end
+    if jump then return DBL.jumpGround(x, y, z) end
     return DBL.floorZ(x, y, z)
 end
 
@@ -1494,7 +1496,7 @@ function H.jump(player, args)
     end
     local ok, why = Crafts.canJump(player)
     local claimed = Net.num(args.g)
-    local ground = groundAt(d.x, d.y, d.z, claimed and math.floor(claimed) or nil)
+    local ground = groundAt(d.x, d.y, d.z, claimed and math.floor(claimed) or nil, true)
     local h = d.z - ground
     if ok and h < Crafts.JUMP_MIN_H - 0.5 then ok, why = false, "IGUI_DBL_TooLowToJump" end
     if not ok then
@@ -1552,7 +1554,7 @@ function Server.noteGrave(d)
     elseif not Sim.isGrounded(d, 0.05) then
         -- 0.10.6 : mort en vol, l'étage du sol sous lui ; d.ground peut garder celui du toit qu'il vient de quitter, et
         -- le tombeau était noté en l'air, où aucun tertre ne peut être dressé (relecture du 2026-12-18)
-        z = DBL.floorZ(x, y, d.z)
+        z = DBL.floorZ(x, y, d.z, true)        -- 0.10.18 : sur le toit d'une tour au-dessus de l'étage 7 aussi
     end
     st.graves[d.owner] = { x = math.floor(x), y = math.floor(y), z = z, name = d.name, nameId = d.nameId, at = DBL.hours() }
     DBL.log(string.format("grave of dragon #%d noted at %d,%d,%d", d.id, math.floor(x), math.floor(y), z))

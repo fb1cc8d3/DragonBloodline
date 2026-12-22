@@ -452,6 +452,11 @@ return function(opts)
         H:check(d, "B ne voit pas le dragon de A")
         if setBond(dragonId(), 60) then H:run(0.5) end -- (0.5 : un passager demande un lien de 60)
         H:walkTo(B, d.x - d.hx * 2.5 + d.hy * 1.0, d.y - d.hy * 2.5 - d.hx * 1.0, 15)
+        -- 0.10.18 (relecture du 2026-12-22) : une marque de marche vers la rive et un endroit sec d'un vol d'avant (à des
+        -- kilomètres) ne survivent pas à la montée en passager
+        local BR = B.env.DragonBloodline.Ride
+        lp(B):getModData().DBL_ashore = true
+        BR.lastDry = { x = 5000.5, y = 5000.5 }
         local t0 = H.now
         H:press(B, KEY.action)
         local ok = H:runUntil(function() return seated(B) end, 3)
@@ -465,6 +470,11 @@ return function(opts)
         H:check(p._block, "B passager sans déplacements bloqués")
         local okMd = H:runUntil(function() local md = H:serverPlayerModData(B.spec.id); return md and md.DBL_passenger ~= nil end, 1.5)
         H:check(okMd, "le serveur n'a pas « DBL_passenger » de B (commande « flags », 0.10.5)")
+        local smB = H:serverPlayerModData(B.spec.id) or {}
+        H:check(p:getModData().DBL_ashore == nil and smB.DBL_ashore == nil, string.format("B monté en passager : marque "
+            .. "DBL_ashore restée (chez lui %s, sur le serveur %s)", tostring(p:getModData().DBL_ashore), tostring(smB.DBL_ashore)))
+        H:check(BR.lastDry == nil or U.dist2(BR.lastDry.x, BR.lastDry.y, p._x, p._y) < 12, string.format("B monté en passager : "
+            .. "endroit sec d'un vol d'avant gardé (%s)", BR.lastDry and (BR.lastDry.x .. "," .. BR.lastDry.y) or "nil"))
         local e = drawnNear(B, p._x, p._y, 3)
         H:check(e, "B ne dessine pas le dragon sous lui")
         local dh = U.dist2(e.x, e.y, p._x, p._y)
@@ -1308,6 +1318,36 @@ return function(opts)
             string.format("rive du serveur (%s,%s) pas suivie : sur la rive en %.1f,%.1f", tostring(a1.x), tostring(a1.y),
             lp(P4)._x, lp(P4)._y))
         H:disconnect(P4)
+        -- 0.10.18 (relecture du 2026-12-22) : pendant une marche lointaine, le serveur (qui voit à 100 cases, le jeu à 45)
+        -- est redemandé toutes les 30 cases parcourues tant que le jeu ne voit pas la rive, pas à chaque bond (71 ms de
+        -- recherche pour lui à chaque demande, mesurés sur le serveur dédié au milieu de l'Ohio). Ici le jeu ne voit qu'à 5 cases, le serveur
+        -- aussi pendant 8 s, puis à 100 : sa réponse est suivie.
+        H:run(1)
+        local smR = U.deepcopy(H:serverPlayerModData(76) or {})
+        smR.DBL_mounted, smR.DBL_dryX, smR.DBL_dryY = 995, 810.5, 810.5
+        Sim.SHORE_FAR = 5
+        local tR = H.now
+        local P5 = H:connect("P5", { id = 77, user = "joueurP2", x = 879.5, y = 879.5, z = 0, trait = false, level = 0, md = smR })
+        local P5R = P5.env.DragonBloodline.Ride
+        P5.env.DragonBloodline.Sim.SHORE_RADIUS = 5
+        H:run(8)
+        Sim.SHORE_FAR = farS
+        local okR = H:runUntil(function() return P5R.ashore == nil and P5R.rejoinUntil == nil and lp(P5)._z < 0.05
+            and not onLake(P5) end, 40, 0.1)
+        local askR = H.net:find({ dir = "C>S", cmd = "shore", from = "P5", since = tR })
+        local gapR = 99
+        for k = 2, #askR do gapR = math.min(gapR, (askR[k].t - askR[k - 1].t) / 1000) end
+        local ansR = H.net:find({ dir = "S>C", cmd = "shore", to = "P5", since = tR, delivered = true })
+        local aR = ansR[#ansR] and ansR[#ansR].args or {}
+        say("grand lac, serveur redemandé pendant la marche : %d demandes (%.1f s au moins entre deux), %d réponse(s) ; "
+            .. "sur la rive en %.1f,%.1f", #askR, gapR, #ansR, lp(P5)._x, lp(P5)._y)
+        H:check(okR, string.format("grand lac, serveur redemandé : laissé sur l'eau (en %.1f,%.1f)", lp(P5)._x, lp(P5)._y))
+        H:check(#askR >= 2 and #ansR >= 1 and type(aR.x) == "number" and U.dist2(lp(P5)._x, lp(P5)._y, aR.x, aR.y) < 0.1,
+            string.format("marche lointaine : serveur pas redemandé, ou sa rive pas suivie (%d demandes, %d réponses)",
+            #askR, #ansR))
+        H:check(gapR >= 4.4, string.format("marche lointaine : serveur redemandé %.1f s après la demande d'avant (toutes les "
+            .. "30 cases, 3 bonds de 1,5 s, attendu)", gapR))
+        H:disconnect(P5)
         return string.format("au-dessus du lac : dragon posé sur la rive en %.1f,%.1f ; passager mené à la rive en %d bonds", d.lx, d.ly, jumps)
     end }
 

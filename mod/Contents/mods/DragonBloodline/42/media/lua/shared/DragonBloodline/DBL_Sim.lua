@@ -431,7 +431,7 @@ end
 -- dehors et dégagée, à 16 cases au plus ; le toit seulement si rien n'est dégagé. Rend x, y, étage.
 Sim.PASSENGER_RADII = { 4, 8, 12, 16 }
 function Sim.passengerGround(x, y, z, hx, hy)
-    local g = DBL.floorZ(x, y, z)
+    local g = DBL.floorZ(x, y, z, true)     -- 0.10.18 : le toit d'une tour au-dessus de l'étage 7 aussi (relecture)
     if g <= 0 then return x, y, g end
     local tx, ty, tz = Sim.findLandingSpot(x, y, 0, hx or 1, hy or 0, Sim.PASSENGER_RADII)
     if tx then return tx, ty, tz end
@@ -456,8 +456,11 @@ function Sim.isWater(x, y)
 end
 
 -- Une case sèche où poser quelqu'un : dehors, hors bâtiment, un sol, rien qui gêne, pas d'eau.
+-- 0.10.18 : isFree d'abord, faux sur l'eau : une case d'eau ne coûte plus que deux appels au jeu au lieu de cinq (au
+-- milieu de l'Ohio, une recherche à 100 cases coûtait 71 ms au serveur dédié, et 13,5 ms à 45 cases au jeu en solo :
+-- mesuré le 2026-12-22).
 local function dryOutdoor(sq)
-    if sq == nil or not sq:isOutside() or sq:getBuilding() ~= nil or not sq:TreatAsSolidFloor() or not sq:isFree(false) then
+    if sq == nil or not sq:isFree(false) or not sq:isOutside() or sq:getBuilding() ~= nil or not sq:TreatAsSolidFloor() then
         return false
     end
     local ok, w = pcall(function() return sq:has(IsoFlagType.water) end)
@@ -503,7 +506,7 @@ end
 -- d'un toit plat aussi (0.10.15, Sim.passengerGround), et au-dessus de l'eau (0.10.16, la rive la plus proche).
 function Sim.landWithPassenger(d)
     local now = DBL.hours()
-    local g = DBL.floorZ(d.x, d.y, d.z)
+    local g = DBL.floorZ(d.x, d.y, d.z, true)   -- 0.10.18 : sur le toit plat d'une tour, pas un étage au-dessus (relecture)
     local top = DBL.occupiedTop(d.x, d.y, g + 1, math.floor(d.z))
     if top or g > 0 then
         local tx, ty, tz = Sim.findLandingSpot(d.x, d.y, 0, d.hx or 1, d.hy or 0, Sim.PASSENGER_RADII)

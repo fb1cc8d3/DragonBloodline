@@ -5,6 +5,20 @@ Le détail de chaque version (ce qui a changé, ce qui a été vu, ✅ / ❌ / �
 [essais_0.7.md](essais_0.7.md) (le nouveau dragon) et [essais_0.6.md](essais_0.6.md). Ce document résume l'état des essais et reprend la partie « Tests en jeu » de
 l'ancien README.
 
+## État de la version 0.10.18
+
+- **0.10.18 en jeu** (2026-12-22, 42.23.0, banc de pz-modkit 0.5.126 ; films `Films/DragonBloodline/chasse_112` à
+  `chasse_116`) :
+  - saut au-dessus du toit d'une tour de Louisville (étage 9) : refusé à 1,98 étage du toit, permis plus haut, posé sur
+    le toit avec Knox Parachute ✅ (solo) ;
+  - vieille marque de marche et endroit sec lointain effacés à la montée ✅ en solo, en dédié (cavalier et passagère,
+    copie du serveur comprise) et en partie hébergée (hôte et passagère) ;
+  - milieu de l'Ohio, dédié : serveur demandé toutes les 4,5 s (30 cases), à terre, aucune ligne d'anti-triche ✅ ;
+  - coût de la recherche d'une rive au milieu de l'Ohio : 9 ms à 45 cases en solo (13,5 ms avant), 71,2 ms à 100 cases
+    sur le serveur dédié.
+- **Pas vu** ⏳ (hors jeu seulement) : retour dans la partie, dragon disparu, selle reprise, passager et tombeau
+  au-dessus d'une tour ; serveur sans la case sous un saut ; toit en pente ; réponse « shore » dans un véhicule.
+
 ## État de la version 0.10.17
 
 - **0.10.17 en jeu** (2026-12-22, 42.23.0, banc de pz-modkit 0.5.124, Ohio au nord de West Point ; films

@@ -87,6 +87,11 @@ local REJOIN_TRY_MS = 500   -- 0.10.16 : revenu sur l'eau, rive cherchée toutes
 local SHORE_STEP = 10
 local SHORE_MS = 1500
 local SHORE_ASK_MS = 3000     -- 0.10.16 : sans rive vue ici, le serveur est interrogé au plus toutes les 3 s
+-- 0.10.18 : en marche lointaine, le serveur (qui voit à Sim.SHORE_FAR cases) est redemandé toutes les FAR_ASK_TILES cases
+-- parcourues, si ce jeu ne voit toujours pas de rive : chaque demande lui coûte une recherche sur 100 cases (71 ms
+-- mesurés sur le serveur dédié au milieu de l'Ohio, le 2026-12-22) ; à chaque bond, ce serait toutes les 3 s pendant
+-- toute la marche
+local FAR_ASK_TILES = 30
 local MOVED_TILES = 2         -- 0.10.16 : déplacé de plus que cela entre deux bonds : par un autre, la marche s'arrête
 -- 0.10.17 : après un saut en parachute, l'atterrissage est guetté (JUMP_WATCH_MS au plus, comme la plus longue descente
 -- prévue par Knox Parachute) ; posé depuis JUMP_SETTLE_MS (la voile retombe), un personnage sur l'eau est mené à la rive ;
@@ -218,7 +223,8 @@ local function leadAshore(player, x, y, gz, tx, ty, tz, still, far)
         ashoreDone(player)
     else
         hold(player, x, y, gz)
-        Ride.ashore = { x = tx, y = ty, z = tz, at = getTimestampMs() + SHORE_MS, lx = x, ly = y, far = far or nil }
+        Ride.ashore = { x = tx, y = ty, z = tz, at = getTimestampMs() + SHORE_MS, lx = x, ly = y, far = far or nil,
+                        ax = x, ay = y }      -- 0.10.18 : (ax, ay) : où le serveur a été demandé (setDown) en dernier
         markAshore(player, true)
     end
     DBL.log(string.format("put down on water at %.1f,%.1f: led ashore to %.1f,%.1f (%.1f tiles)", x, y, tx, ty, dist))
@@ -227,18 +233,20 @@ end
 -- 0.10.16 : sur l'eau sans rive à Sim.SHORE_RADIUS cases dans ce jeu (il n'a qu'environ 46 cases autour du joueur) : le
 -- serveur, qui a les cases plus loin, cherche à Sim.SHORE_FAR cases et répond « shore » (Ride.onShore).
 function Ride.askShore(player)
-    if DBL.mode() ~= "client" then return end
+    if DBL.mode() ~= "client" then return false end
     local now = getTimestampMs()
-    if Ride.shoreAskAt and now < Ride.shoreAskAt then return end
+    if Ride.shoreAskAt and now < Ride.shoreAskAt then return false end
     Ride.shoreAskAt = now + SHORE_ASK_MS
     DBL.toServer("shore", {})
     DBL.log(string.format("no bank within %d tiles here: asking the server", DBL.Sim.SHORE_RADIUS))
+    return true
 end
 
 -- Réponse du serveur : la rive (x, y) pour ce joueur, s'il est encore sur l'eau, à pied et pas déjà en chemin.
 -- 0.10.17 : elle remplace une marche vers le dernier endroit sec survolé (far), si la rive est plus près.
 function Ride.onShore(player, tx, ty)
-    if not player or player:isDead() or Ride.dragonId or Ride.passengerOf then return end
+    -- 0.10.18 : ni dans un véhicule (le bateau d'un autre mod), comme Ride.ashoreStep (relecture du 2026-12-22)
+    if not player or player:isDead() or Ride.dragonId or Ride.passengerOf or player:getVehicle() then return end
     local a = Ride.ashore
     if a and not a.far then return end
     local x, y, z = player:getX(), player:getY(), player:getZ()
@@ -331,6 +339,9 @@ function Ride.ashoreStep(player)
         if (sx ~= nx or sy ~= ny) and DBL.dist2(nx, ny, sx, sy) < DBL.dist2(nx, ny, a.x, a.y) then
             a.x, a.y, a.z, a.far = sx, sy, 0, nil
             DBL.log(string.format("walk ashore: bank in view at %.1f,%.1f", sx, sy))
+        elseif (sx == nx and sy == ny) and DBL.dist2(nx, ny, a.ax or nx, a.ay or ny) >= FAR_ASK_TILES
+            and Ride.askShore(player) then
+            a.ax, a.ay = nx, ny     -- 0.10.18 : le serveur voit plus loin (Sim.SHORE_FAR) : redemandé d'ici
         end
     end
 end
@@ -561,9 +572,21 @@ function Ride.mount(player, d)
     return true
 end
 
+-- 0.10.18 : à la montée (cavalier ou passager), la marche vers la rive n'a plus lieu d'être : arrêtée, et la marque
+-- retirée (elle part avec la montée, keepFlags) ; l'endroit sec repart d'ici, pas d'un vol d'avant (peut-être à des
+-- kilomètres : relecture du 2026-12-22).
+local function freshMount(player)
+    Ride.ashore = nil
+    player:getModData().DBL_ashore = nil
+    local tx, ty = DBL.Sim.nearestDry(player:getX(), player:getY(), DBL.Sim.SHORE_RADIUS)
+    Ride.lastDry = tx and { x = tx, y = ty } or nil
+    Ride.dryNoteAt = nil
+end
+
 -- Le serveur a donné le siège du dragonnier à ce joueur : en selle.
 function Ride.begin(player, d)
     player:StopAllActionQueue()
+    freshMount(player)
     Ride.dragonId = d.id
     Ride.vx, Ride.vy = 0.0, 0.0
     Ride.lastMs = nil
@@ -636,7 +659,8 @@ end
 function Ride.jumpBlock(player, d)
     local ok, why = DBL.Crafts.canJump(player)
     if not ok then return why end
-    if not d or d.z - DBL.floorZ(d.x, d.y, d.z) < DBL.Crafts.JUMP_MIN_H then return "IGUI_DBL_TooLowToJump" end
+    -- 0.10.18 : le vrai sol (toit d'une tour au-dessus de l'étage 7, toit en pente : DBL.jumpGround)
+    if not d or d.z - DBL.jumpGround(d.x, d.y, d.z) < DBL.Crafts.JUMP_MIN_H then return "IGUI_DBL_TooLowToJump" end
     return nil
 end
 
@@ -651,7 +675,7 @@ function Ride.jump(player)
     end
     if pendingIs("jump") then return false end
     setPending("jump")
-    DBL.toServer("jump", { i = d.id, x = d.x, y = d.y, z = d.z, g = DBL.floorZ(d.x, d.y, d.z) })
+    DBL.toServer("jump", { i = d.id, x = d.x, y = d.y, z = d.z, g = DBL.jumpGround(d.x, d.y, d.z) })
     return true
 end
 
@@ -670,7 +694,7 @@ function Ride.finishJump(player, d)
     release(player)
     settleCopy(d)
     DBL.log(string.format("jumped from dragon #%d at %.1f,%.1f z=%.2f (ground %d)", d.id, player:getX(), player:getY(),
-        player:getZ(), DBL.floorZ(player:getX(), player:getY(), player:getZ())))
+        player:getZ(), DBL.jumpGround(player:getX(), player:getY(), player:getZ())))   -- 0.10.18 : le vrai sol
 end
 
 -- 0.10.17 : après un saut, une fois posé (JUMP_SETTLE_MS au sol) : sur l'eau à l'étage 0, mené à la rive (sans rive ni
@@ -750,7 +774,7 @@ end
 function Ride.forcedOff(player, d, why)
     release(player)
     local x, y, z = player:getX(), player:getY(), player:getZ()
-    local gz = DBL.floorZ(x, y, z)
+    local gz = DBL.floorZ(x, y, z, true)      -- 0.10.18 : le toit d'une tour au-dessus de l'étage 7 aussi
     setDown(player, x, y, gz)                 -- 0.10.16 : à la rive au-dessus de l'eau
     settleCopy(d)
     DBL.log(string.format("seat on dragon #%d removed by the server (%s): put down at z=%d", d.id, why, gz))
@@ -767,7 +791,7 @@ function Ride.abort(player, reason)
         -- (0.6) dragon disparu en plein vol : posé au sol à la verticale, sans dégâts (comme Ride.forcedOff)
         if not player:isDead() then
             local x, y, z = player:getX(), player:getY(), player:getZ()
-            local gz = DBL.floorZ(x, y, z)
+            local gz = DBL.floorZ(x, y, z, true)  -- 0.10.18 : le toit d'une tour au-dessus de l'étage 7 aussi
             -- 0.10.16 : et à la rive s'il est sur l'eau (dragon posé sur l'eau, disparu)
             if z > gz + 0.05 or DBL.Sim.isWater(x, y) then setDown(player, x, y, gz) end
         end
@@ -795,6 +819,7 @@ end
 -- Le serveur a donné le siège arrière à ce joueur.
 function Ride.boardBegin(player, d)
     player:StopAllActionQueue()
+    freshMount(player)
     Ride.passengerOf = d.id
     Ride.lastMs = nil
     Ride.wasNoClip = player:isNoClip()
@@ -1540,7 +1565,9 @@ function Ride.rejoinStep(player)
     local x, y, z = player:getX(), player:getY(), player:getZ()
     local cell = getCell()
     local loaded = cell and cell:getGridSquare(math.floor(x), math.floor(y), 0) ~= nil
-    local gz = DBL.floorZ(x, y, z)
+    -- 0.10.18 : le sol jusqu'en haut des tours (relecture du 2026-12-22 : un parachutiste coupé pendant sa descente
+    -- au-dessus d'un toit à l'étage 10 revenait marqué, et était reposé à l'étage 7, dans la tour)
+    local gz = DBL.floorZ(x, y, z, true)
     if z <= gz + 0.3 then
         if not loaded then return end
         -- 0.10.16 : revenu au niveau de l'eau, où il ne pourrait plus bouger (vu en jeu, 42.23.0 : cavalier coupé en vol

@@ -420,6 +420,22 @@ Pas envoyés : `ev wing` (chaque jeu joue le son des ailes depuis l'animation, c
   sa copie du serveur tombe pendant les 8 s où le serveur attend ses messages de vol) : `Ride.rejoinStep` le mène
   aussi à la rive, pas seulement un personnage revenu en l'air. Journal du jeu : `put down on water at …: led ashore
   to … (n tiles)`, `ashore at …`, `rejoined on water at … (was on dragon #…): led ashore`.
+- Demandes au serveur pendant une marche lointaine (0.10.18) : chaque « shore » coûte au serveur une recherche sur
+  100 cases (`Sim.nearestDry`, 71,2 ms mesurés sur le serveur dédié au milieu de l'Ohio le 2026-12-22, avec 57 % des
+  cases chargées). La marche `far` note où le serveur a été demandé (`Ride.ashore.ax`, `ay`) et ne le redemande qu'à
+  30 cases de là (`FAR_ASK_TILES`), si le jeu ne voit toujours pas de rive, et au plus toutes les 3 s
+  (`SHORE_ASK_MS`) : en jeu, quatre demandes en 13,6 s, toutes les 4,5 s (trois bonds). `dryOutdoor` regarde d'abord
+  `isFree(false)`, faux sur l'eau (deux appels au jeu par case d'eau au lieu de cinq). La position notée par le
+  journal du serveur (`shore for … at …`) est celle de sa copie du joueur, en retard de quelques cases.
+- Montée (0.10.18, `freshMount` dans `Ride.begin` et `Ride.boardBegin`) : la marche vers la rive est arrêtée, la marque
+  `DBL_ashore` retirée (elle part au serveur avec la montée : la copie du serveur l'efface aussi, vu en jeu en dédié et
+  en partie hébergée, cavalier et passager) et l'endroit sec repart du lieu de la montée (`Sim.nearestDry` à 45 cases),
+  pas d'un vol d'avant.
+- Sol des tours (0.10.18) : `DBL.floorZ` ne cherche que jusqu'à l'étage 7 (`DBL.MAX_ALT`), sauf avec `high` (jusqu'à
+  l'étage 31). Le retour en jeu (`Ride.rejoinStep`), le dragon disparu (`Ride.abort`), la selle reprise
+  (`Ride.forcedOff`), le passager (`Sim.passengerGround`, `Sim.landWithPassenger`) et le tombeau (`Server.noteGrave`)
+  cherchent jusqu'en haut. Le saut se compte depuis `DBL.jumpGround` (le toit, ou le faîte d'un toit en pente), dans
+  le jeu et sur le serveur (`groundAt(…, jump)`) ; un serveur sans la case croit le sol annoncé jusqu'à l'étage 31.
 - Pour un dragon, le « joueur » qu'il regarde : la victime choisie pendant un piqué, le dragonnier qui l'a
   appelé pour un dragon appelé, sinon le plus proche vivant (banc privé : sans cela, un dragon appelé allait
   se poser près d'un autre joueur plus proche que l'appelant).

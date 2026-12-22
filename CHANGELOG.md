@@ -2,6 +2,103 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.10.18 — 2026-12-22 « Du haut des tours »
+
+Le tour 14 de la chasse aux bugs : une relecture de la 0.10.17. Les défauts trouvés touchent les toits des tours
+(au-dessus de l'étage 7), la montée sur un dragon pendant une marche vers la rive et les demandes faites au serveur au
+milieu d'un grand fleuve. Ils sont corrigés et essayés en jeu ou sur les bancs hors jeu. Rien ne change dans le monde
+ni dans une partie en cours.
+
+### Ce qui change pour les joueurs
+
+- **Saut en parachute au-dessus d'une tour** (avec Knox Parachute) : la hauteur du saut était comptée depuis l'étage 7
+  au plus. Au-dessus du toit plat d'une tour de Louisville (toit à l'étage 9), un dragon à 1,98 étage du toit en
+  comptait 3,98 : le saut était permis. Or Knox Parachute ne s'ouvre seul qu'à 2 étages de vide, et le cavalier
+  tombait sur le toit. Le saut est maintenant compté depuis le toit, dans le jeu du joueur comme sur le serveur
+  (« Trop bas pour sauter : monte encore »), et au-dessus d'un toit en pente, depuis son faîte.
+- **Sur le toit d'une tour** : un personnage reposé par le mod au-dessus d'un toit plus haut que l'étage 7 (retour
+  dans la partie après une coupure, dragon disparu en vol, selle reprise par le serveur) l'était à l'étage 7, dans la
+  tour. Il l'est maintenant sur le toit. De même :
+  - pour un passager posé sans place dégagée au sol ;
+  - pour un dragon qui s'y pose avec son passager (il se posait un étage au-dessus du toit) ;
+  - pour le tombeau d'un dragon mort au-dessus du toit (noté dans la tour, à l'étage 7).
+- **Monter sur son dragon** (en selle ou en passager) arrête une marche vers la rive en cours et retire sa marque, et
+  l'endroit sec repart du lieu de la montée. Avant, la marche et sa marque restaient, et l'endroit sec d'un vol
+  d'avant, peut-être à des kilomètres, pouvait guider une marche plus tard au milieu d'un fleuve.
+- **Moins de travail pour le serveur** (multijoueur) : au milieu d'un grand fleuve, sans rive en vue, la marche vers
+  la rive redemandait la rive au serveur toutes les 3 s, toute la marche durant. Or chaque demande lui coûte une
+  recherche sur 100 cases (71 ms mesurés sur le serveur dédié, au milieu de l'Ohio). Elle ne la redemande plus que
+  toutes les 30 cases parcourues, et seulement si le jeu du joueur ne voit toujours pas de rive. La recherche d'une
+  case sèche est aussi plus rapide sur l'eau (au milieu de l'Ohio, en solo : 9 ms au lieu de 13,5 ms à 45 cases).
+- Une réponse du serveur (la rive) arrivée quand le personnage est assis dans un véhicule (le bateau d'un autre mod)
+  est ignorée, comme la marche elle-même.
+
+### Technique
+
+- `DBL_Core.lua` : `DBL.jumpGround(x, y, z)`, le sol d'un saut : `DBL.floorZ(x, y, z, true)` (jusqu'à l'étage 31) ;
+  au-dessus d'un toit en pente (un étage occupé entre ce sol et z, `DBL.occupiedTop`), l'étage au-dessus de lui.
+- `DBL_Ride.lua` :
+  - `Ride.jumpBlock`, `Ride.jump` (sol annoncé `g`) et le journal du saut : `DBL.jumpGround`.
+  - `Ride.forcedOff`, `Ride.abort`, `Ride.rejoinStep` : `DBL.floorZ(…, true)`.
+  - `freshMount` (dans `Ride.begin` et `Ride.boardBegin`) : `Ride.ashore` et `DBL_ashore` retirés (la marque part au
+    serveur avec la montée) ; `Ride.lastDry` = la case sèche la plus proche à 45 cases (`Sim.nearestDry`), sinon rien ;
+    `Ride.dryNoteAt` remis à zéro.
+  - Marche `far` : `Ride.ashore.ax`, `ay`, où le serveur a été demandé en dernier. `Ride.ashoreStep` le redemande
+    (`Ride.askShore`, qui rend maintenant vrai s'il a envoyé) quand le jeu ne voit pas de rive et qu'il est à 30 cases
+    au moins de là (`FAR_ASK_TILES`), et toujours au plus une fois toutes les 3 s (`SHORE_ASK_MS`).
+  - `Ride.onShore` : rien dans un véhicule.
+- `DBL_Server.lua` :
+  - `groundAt(x, y, z, claimed, jump)` : pour un saut (`H.jump`), `DBL.jumpGround` ; quand le serveur n'a pas la case,
+    le sol annoncé, qu'il croit, est borné à l'étage 31 (`DBL.TOP_LEVEL`) au lieu de 7.
+  - `Server.noteGrave` : `DBL.floorZ(…, true)`.
+- `DBL_Sim.lua` :
+  - `Sim.passengerGround` et `Sim.landWithPassenger` : `DBL.floorZ(…, true)`.
+  - `dryOutdoor` regarde d'abord `isFree(false)`, faux sur l'eau : une case d'eau coûte deux appels au jeu au lieu de
+    cinq.
+- Bancs :
+  - `tests/sim_dbl.lua` :
+    - tour à l'étage 9 : retour dans la partie, dragon disparu, selle reprise ; passager sans case dégagée au sol,
+      dragon posé avec son passager ; tombeau ;
+    - saut au-dessus de cette tour : à 2,2 étages du toit, refusé dans le jeu et sur le serveur (aussi sur un serveur
+      sans la case, avec un sol annoncé à 9) ; à 3,5 étages, permis ;
+    - toit en pente du bâtiment du banc : saut compté depuis l'étage 3 ;
+    - montée : marque, marche et endroit sec d'un vol d'avant effacés ;
+    - réponse « shore » dans un véhicule : ignorée ;
+    - retour au nid à pile ou face : 40 tirages, bornes 8 à 32 (20 tirages bornés de 4 à 16 échouaient une fois sur
+      400 : vu le 2026-12-22).
+  - `tests/sim_mp.lua` :
+    - scénario d : montée en passager avec une vieille marque et un endroit sec lointain, effacés dans le jeu et dans
+      la copie du serveur ;
+    - scénario eau, grand lac : le jeu ne voit qu'à 5 cases, le serveur aussi pendant 8 s, puis à 100 cases ; deux
+      demandes au moins, 4,4 s au moins entre deux, la réponse du serveur suivie.
+
+### Tests en jeu
+
+Jeu 42.23.0, banc de pz-modkit 0.5.126, avec les mods Knox et Deadhide. Films `chasse_112` à `chasse_116` dans
+`Films/DragonBloodline/`.
+
+- ✅ Solo, tour de Louisville (`chasse_112`) : en selle au-dessus du toit à l'étage 9, à z 10,98 (la 0.10.17 comptait
+  depuis l'étage 7) : « Trop bas pour sauter : monte encore » ; à z 12,6 (option Progression désactivée : plafond plus
+  haut), saut permis ; avec Knox Parachute, « Atterrissage réussi » sur le toit à l'étage 9 ; guet fini, pas de marque.
+- ✅ Solo, montée (`chasse_113`) : une vieille marque de marche et un endroit sec à des kilomètres, posés avant la
+  montée : effacés ; l'endroit sec repart du lieu de la montée.
+- ✅ Serveur dédié, milieu de l'Ohio (`chasse_114`, bob) : saut à l'étage 4 au-dessus de 11506,6473 ; le serveur est
+  demandé quatre fois en 13,6 s, toutes les 4,5 s (30 cases, trois bonds) ; ses réponses (rives à 92 et 69 cases),
+  plus loin que l'endroit sec survolé, sont laissées comme prévu ; à terre en 11505,6603 ; aucune ligne d'anti-triche.
+  Coût d'une demande pour le serveur : 71,2 ms (seuls 57 % des cases à 100 cases chargées).
+- ✅ Dédié, montée (`chasse_115`) : la vieille marque de bob dans la copie du serveur est effacée à la montée ; alice
+  monte en passagère : sa marque est effacée dans son jeu et sur le serveur.
+- ✅ Partie hébergée (`chasse_116`) : admin (l'hôte) puis alice (passagère) montent avec une vieille marque dans leur
+  jeu et dans la copie du serveur : effacées des deux côtés ; l'endroit sec repart du lieu de la montée.
+- ✅ Solo, coût au milieu de l'Ohio : `Sim.nearestDry` à 45 cases, 9 ms (13,5 ms avant) ; à 100 cases, 35 à 39 ms (40
+  ms avant).
+- Aucune erreur Lua dans les trois modes.
+- Pas vu en jeu ⏳ (hors jeu seulement) : retour dans la partie, dragon disparu, selle reprise, passager et tombeau
+  au-dessus d'une tour ; serveur sans la case sous un saut ; toit en pente ; réponse « shore » dans un véhicule.
+
+**Hors jeu** ✅ : `tests/sim_dbl.lua` (42.23 et 42.22), `tests/sim_lore.lua`, `tests/sim_mp.lua` (42.23 et 42.22) ;
+mutations : 505 sur 505 (`tests/mutations_04.py`, dont 21 pour la 0.10.18 ; 4 cibles mises à jour, puis rejouées).
+
 ## 0.10.17 — 2026-12-22 « Pas dans le fleuve »
 
 Le tour 13 de la chasse aux bugs : un saut en parachute au-dessus de l'Ohio, puis une relecture de cette correction.

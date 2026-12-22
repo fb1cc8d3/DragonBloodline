@@ -379,7 +379,9 @@ Clic droit sur le sifflet > **Siffler** :
 
 Avec le mod Knox Parachute du même auteur et un parachute plié sur le dos, la touche d'appel en vol (ou clic droit >
 **Sauter (parachute)**, à la place de *Descendre du dragon*) vous fait sauter, à 3 étages au moins au-dessus du sol
-(« Trop bas pour sauter : monte encore »). « Tu sautes ! » : la voile s'ouvre comme pour toute chute avec Knox
+(« Trop bas pour sauter : monte encore »). Au-dessus d'une tour, les 3 étages se comptent depuis son toit, et depuis
+le faîte d'un toit en pente (0.10.18 : depuis l'étage 7 au plus ; au-dessus d'un toit plus haut, Knox Parachute, qui
+ne s'ouvre seul qu'à 2 étages de vide, pouvait ne pas s'ouvrir). « Tu sautes ! » : la voile s'ouvre comme pour toute chute avec Knox
 Parachute, et votre dragon rentre à son nid (s'il porte un passager, il se pose d'abord doucement). Sans parachute,
 ou sans le mod, rien ne change : « Pose-toi d'abord (descends jusqu'au sol) ». Posé sur l'eau (Knox Parachute ne
 cherche la terre qu'à 8 cases sous la voile), vous êtes mené à la rive la plus proche par bonds de 10 cases, comme
@@ -500,8 +502,8 @@ d'après le code ⏳ à confirmer en jeu) ; enflammer des zombies et lire les Ma
    plus) : posé à côté du dragon, puis mené à terre par bonds de 10 cases toutes les 1,5 s (0.10.16 : un personnage
    posé sur l'eau ne peut plus faire un pas ; l'anti-triche d'un serveur compte plus de 20 cases en une seconde). De
    même si vous revenez dans la partie au-dessus de l'eau (coupure en vol), ou si la partie a été sauvegardée en
-   chemin. Si vous bougez ou êtes déplacé en chemin, la marche s'arrête. Votre dragon, resté sur l'eau, répond à
-   l'appel depuis la rive.
+   chemin. Si vous bougez ou êtes déplacé en chemin, la marche s'arrête ; de même si vous montez sur un dragon, en
+   selle ou en passager (0.10.18). Votre dragon, resté sur l'eau, répond à l'appel depuis la rive.
 7. **Renommer** : à pied, près de votre dragon posé, clic droit > *son nom* > *Renommer ton dragon*.
 8. **S'occuper de lui** (0.5) : à pied, à 3 cases au plus de votre dragon posé, clic droit > *son nom* > *Caresser*,
    *Nourrir* > une viande de votre inventaire, *Soigner* > un onguent du Creux ou *Faire cuire du coke* (0.9) ; *Info* ouvre sa fiche ; en vol, ses moodles s'affichent à côté
@@ -518,7 +520,9 @@ d'eux pique sur lui. En multijoueur, il peut aussi **monter derrière un Dragonn
    Dragonnier quitte la partie, meurt ou saute en vol, le dragon se pose doucement et le passager descend ; au-dessus
    d'un toit plat ou d'un étage, il se pose au sol à côté, à 16 cases au plus (0.10.15 : le passager restait sur le
    toit, souvent sans escalier). Au-dessus de l'eau, il va se poser sur la rive la plus proche, à 100 cases au plus, à
-   12 cases/s au plus (0.10.16 : il se posait sur l'eau, et le passager ne pouvait plus bouger).
+   12 cases/s au plus (0.10.16 : il se posait sur l'eau, et le passager ne pouvait plus bouger). Au-dessus du toit
+   d'une tour plus haute que l'étage 7, sans place dégagée au sol, il se pose sur le toit (0.10.18 : un étage
+   au-dessus, ou le passager reposé dans la tour).
 
 | Menu clic droit (dans le monde) | Quand il apparaît | Grisé si |
 |---|---|---|

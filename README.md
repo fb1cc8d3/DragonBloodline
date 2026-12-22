@@ -12,7 +12,7 @@ profession and they spare you: you get **your own dragon**, which you whistle fo
 breathe fire on the dead. Feed it, pet it and fly together: your bond and your **Dragon Handling** skill unlock what
 it can do.
 
-Version **0.10.17** · Build 42.22+ · single player · multiplayer in testing · 6 languages · Mod ID `DragonBloodline` · Workshop: coming soon
+Version **0.10.18** · Build 42.22+ · single player · multiplayer in testing · 6 languages · Mod ID `DragonBloodline` · Workshop: coming soon
 
 More from the author: [the Knox series](https://steamcommunity.com/sharedfiles/filedetails/?id=3851413692), five mods about the night of 4 July 1993 in Knox County; with
 [Knox Parachute](https://steamcommunity.com/sharedfiles/filedetails/?id=3851407334), jump off your dragon in flight.
@@ -186,9 +186,9 @@ Your dragon's fire is a tool too, as it was for the Hollow families.
   calls your dragon. A survivor who was never Shown draws a wild dragon instead, which dives at them (single player
   only, by default).
 - **Parachute jump**: with the Knox Parachute mod and a packed parachute on your back, the call key (or right-click >
-  *Jump (parachute)*) makes you jump off your dragon in flight, at least 3 floors above the ground. The canopy opens
-  as in any fall, and your dragon flies home. Landed on a river or a lake, even in the middle of the Ohio, you are led
-  ashore (0.10.17).
+  *Jump (parachute)*) makes you jump off your dragon in flight, at least 3 floors above the ground, or above the roof
+  of a tower (0.10.18). The canopy opens as in any fall, and your dragon flies home. Landed on a river or a lake, even
+  in the middle of the Ohio, you are led ashore (0.10.17).
 - **Cairn** (option *The dragon can die*): six stones in a cairn (the game's stone cairn), raised within 3 tiles of
   where your dragon died, within 30 days, make the next one start at bond 40.
 
@@ -480,10 +480,10 @@ Every place, the odds of each container and coordinates (in French): [docs/ou-tr
 - **Never left on water**: a character can't take a step on water, so one set down there (dismounting a dragon landed
   on a river, coming back in the game above water, even after a disconnection on the way) is led to the nearest bank,
   10 tiles every 1.5 s. In the middle of a wide river (the Ohio is about 300 tiles wide), where no bank is in sight, the
-  walk heads for the last dry ground you flew over, and turns to a bank as soon as one comes in sight (0.10.17). A
-  dragon left landed on the water answers its rider's call from the bank.
-- **Status (0.10.17)**: tried on a dedicated server since 0.7.1, and in a hosted game too since 0.8.0 (details below).
-  0.10.5 to 0.10.17 were tried with game 42.23.0 in all three modes.
+  walk heads for the last dry ground you flew over, and turns to a bank as soon as one comes in sight (0.10.17).
+  Mounting a dragon ends the walk (0.10.18). A dragon left landed on the water answers its rider's call from the bank.
+- **Status (0.10.18)**: tried on a dedicated server since 0.7.1, and in a hosted game too since 0.8.0 (details below).
+  0.10.5 to 0.10.18 were tried with game 42.23.0 in all three modes.
 
 <details><summary>Test results, version by version</summary>
 

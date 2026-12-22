@@ -21,7 +21,7 @@ require "DragonBloodline/DBL_SpriteData"
 DragonBloodline = DragonBloodline or {}
 local DBL = DragonBloodline
 
-DBL.VERSION = "0.10.17"          -- version du mod, envoyée au serveur dans « hello »
+DBL.VERSION = "0.10.18"          -- version du mod, envoyée au serveur dans « hello »
 DBL.TRAIT_ID = "dragonbloodline:dragonrider"
 DBL.MODDATA = "DragonBloodline"
 DBL.NET = "DragonBloodline"     -- nom de « module » de nos messages réseau (le jeu les mélange avec ceux des autres mods)
@@ -193,6 +193,17 @@ function DBL.floorZ(x, y, maxZ, high)
         end
     end
     return 0
+end
+
+-- 0.10.18 : le vrai sol sous (x, y), au plus l'étage z, pour un saut en parachute : le toit d'une tour au-dessus de
+-- l'étage 7 (floorZ high) ; sous un toit en pente (rien de plat où se poser), l'étage au-dessus de lui. Relecture du
+-- 2026-12-22 : au-dessus d'un toit plat à l'étage 10, le saut était compté depuis l'étage 7 (4,75 étages de vide pour
+-- 1,75 en vrai) ; Knox Parachute ne s'ouvre seul qu'à 2 étages de vide : le cavalier tombait sur le toit.
+function DBL.jumpGround(x, y, z)
+    local g = DBL.floorZ(x, y, z, true)
+    local top = DBL.occupiedTop(x, y, g + 1, z)
+    if top then return top + 1 end
+    return g
 end
 
 -- Le plus haut étage occupé (toit, mur, étage d'un bâtiment) entre fromZ et toZ sous la case (x, y), ou nil.

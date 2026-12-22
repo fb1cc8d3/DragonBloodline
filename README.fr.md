@@ -13,7 +13,7 @@ métier **Dragonnier** et ils vous épargnent : vous avez **votre propre dragon*
 des toits et faites cracher du feu sur les morts. Nourrissez-le, caressez-le, volez ensemble : votre lien et votre
 compétence **Dressage de dragon** débloquent ce qu'il sait faire.
 
-Version **0.10.17** · Build 42.22+ · solo · multijoueur en test · 6 langues · Mod ID `DragonBloodline` · Workshop : bientôt
+Version **0.10.18** · Build 42.22+ · solo · multijoueur en test · 6 langues · Mod ID `DragonBloodline` · Workshop : bientôt
 
 Du même auteur : [la série Knox](https://steamcommunity.com/sharedfiles/filedetails/?id=3851413692), cinq mods sur la nuit du 4 juillet 1993 dans le comté de Knox ; avec
 [Knox Parachute](https://steamcommunity.com/sharedfiles/filedetails/?id=3851407334), sautez de votre dragon en vol.
@@ -190,9 +190,9 @@ Le feu de votre dragon sert aussi d'outil, comme pour les familles du Creux.
   appelle votre dragon. Un survivant qui n'a jamais été présenté fait venir un dragon sauvage, qui pique sur lui (en
   solo seulement, par défaut).
 - **Saut en parachute** : avec le mod Knox Parachute et un parachute plié sur le dos, la touche d'appel (ou clic
-  droit > *Sauter (parachute)*) vous fait sauter de votre dragon en vol, à 3 étages au moins du sol. La voile s'ouvre
-  comme pour toute chute, et votre dragon rentre à son nid. Posé sur un fleuve ou un lac, même au milieu de l'Ohio, vous
-  êtes mené à terre (0.10.17).
+  droit > *Sauter (parachute)*) vous fait sauter de votre dragon en vol, à 3 étages au moins du sol, ou du toit d'une
+  tour (0.10.18). La voile s'ouvre comme pour toute chute, et votre dragon rentre à son nid. Posé sur un fleuve ou un
+  lac, même au milieu de l'Ohio, vous êtes mené à terre (0.10.17).
 - **Tertre** (option *Le dragon peut mourir*) : six pierres en tertre (le cairn du jeu), dressées à moins de 3 cases
   de là où votre dragon est mort, dans les 30 jours, font commencer le suivant au lien 40.
 
@@ -493,10 +493,11 @@ Tous les lieux, la chance de chaque meuble et les coordonnées : [docs/ou-trouve
 - **Jamais laissé sur l'eau** : un personnage ne peut pas faire un pas sur l'eau ; posé là (descente d'un dragon posé
   sur un fleuve, retour dans la partie au-dessus de l'eau, même après une coupure en chemin), il est mené à la rive la
   plus proche, 10 cases toutes les 1,5 s. Au milieu d'un grand fleuve (l'Ohio fait près de 300 cases de large), sans
-  rive en vue, il part vers le dernier endroit sec survolé, et vers une rive dès qu'il en voit une (0.10.17). Un dragon
-  resté posé sur l'eau répond à l'appel de son Dragonnier depuis la rive.
-- **État (0.10.17)** : essayé sur serveur dédié depuis la 0.7.1, et aussi en partie hébergée depuis la 0.8.0 (détail
-  ci-dessous). Les 0.10.5 à 0.10.17 ont été essayées avec le jeu 42.23.0 dans les trois modes.
+  rive en vue, il part vers le dernier endroit sec survolé, et vers une rive dès qu'il en voit une (0.10.17). Monter
+  sur un dragon arrête la marche (0.10.18). Un dragon resté posé sur l'eau répond à l'appel de son Dragonnier depuis la
+  rive.
+- **État (0.10.18)** : essayé sur serveur dédié depuis la 0.7.1, et aussi en partie hébergée depuis la 0.8.0 (détail
+  ci-dessous). Les 0.10.5 à 0.10.18 ont été essayées avec le jeu 42.23.0 dans les trois modes.
 
 <details><summary>Résultats des essais, version par version</summary>
 

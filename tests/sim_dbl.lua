@@ -2492,15 +2492,15 @@ end
 -- < 20 : il ne vient qu'une fois sur deux au sifflet
 setBond(10)
 local came, ignored = 0, 0
-for _ = 1, 20 do
-    Sim.sendHome(mine)
+for _ = 1, 40 do                -- (40 tirages à pile ou face : hors de 8 à 32, une chance sur 24 000 ; 20 tirages
+    Sim.sendHome(mine)          -- hors de 4 à 16 : une sur 400, vu le 2026-12-22)
     local h = #halos
     Server.handle("call", player, {})
     if hasHalo(h, "IGUI_DBL_CallIgnored") then ignored = ignored + 1 elseif hasHalo(h, "IGUI_DBL_Calling") then came = came + 1 end
     run(5.1)
 end
-print(string.format("lien 10 : %d venues, %d sifflets ignorés sur 20", came, ignored))
-assert(came + ignored == 20 and ignored >= 4 and ignored <= 16, "lien < 20 : il vient une fois sur deux")
+print(string.format("lien 10 : %d venues, %d sifflets ignorés sur 40", came, ignored))
+assert(came + ignored == 40 and ignored >= 8 and ignored <= 32, "lien < 20 : il vient une fois sur deux")
 setBond(20)
 ignored = 0
 for _ = 1, 6 do
@@ -4295,7 +4295,10 @@ end
 remount()
 place(1190.5, 1262.5, 5)                    -- au-dessus de la terre, à l'ouest du grand lac
 run(0.6)
-assert(DBL.Ride.lastDry ~= nil and not bigLake(DBL.Ride.lastDry.x, DBL.Ride.lastDry.y), "endroit sec survolé pas noté")
+-- (0.10.18 : la montée note déjà l'endroit sec d'où il part, freshMount : celui-ci doit être sous le dragon, ici)
+assert(DBL.Ride.lastDry ~= nil and not bigLake(DBL.Ride.lastDry.x, DBL.Ride.lastDry.y)
+    and DBL.dist2(DBL.Ride.lastDry.x, DBL.Ride.lastDry.y, 1190.5, 1262.5) < 3, string.format("endroit sec survolé pas "
+    .. "noté (%s)", DBL.Ride.lastDry and (DBL.Ride.lastDry.x .. "," .. DBL.Ride.lastDry.y) or "nil"))
 local mdk = player:getModData()
 mdk.DBL_dryX, mdk.DBL_dryY = nil, nil       -- (celui du saut d'avant)
 place(1260.5, 1260.5, 5)                    -- au milieu du lac
@@ -4376,6 +4379,91 @@ run(3)
 player.getVehicle = getVehicle0
 assert(DBL.Ride.ashore == nil and player.x == 720.5 and player.y == 720.5 and mdk.DBL_ashore == nil,
     string.format("dans un véhicule : tiré vers la rive (%.1f,%.1f) ou marque restée", player.x, player.y))
+-- 0.10.18 (relecture du 2026-12-22) : une réponse « shore » du serveur arrivée dans un véhicule est ignorée
+player.getVehicle = function() return {} end
+DBL.Ride.onShore(player, 699.5, 720.5)
+player.getVehicle = getVehicle0
+assert(DBL.Ride.ashore == nil and player.x == 720.5 and player.y == 720.5 and mdk.DBL_ashore == nil,
+    string.format("réponse « shore » dans un véhicule : marche lancée (%.1f,%.1f)", player.x, player.y))
+player.x, player.y, player.z = 689.5, 726.5, 0
+-- 0.10.18 (relecture du 2026-12-22) : au-dessus du toit d'une tour (étage 9), un retour dans la partie, un dragon
+-- disparu et une selle reprise par le serveur reposent sur le toit, pas à l'étage 7 dans la tour (ici, au rez-de-chaussée)
+mdk.DBL_ashore = true
+player.x, player.y, player.z = 1501.5, 1501.5, 12.3
+DBL.Ride.resume(player)
+step(0.033)                                         -- (le banc fait tomber de 0,3 : 12 à OnTick)
+assert(math.abs(player.z - 9) < 0.01, string.format("revenu au-dessus du toit d'une tour : reposé à l'étage %.2f", player.z))
+assert(DBL.Ride.rejoinUntil == nil and DBL.Ride.ashore == nil, "revenu au-dessus du toit d'une tour : retour pas fini")
+mdk.DBL_ashore = nil
+player.z = 12
+DBL.Ride.abort(player, "banc : dragon disparu au-dessus d'une tour")
+assert(math.abs(player.z - 9) < 0.01, string.format("dragon disparu au-dessus du toit d'une tour : posé à l'étage %.2f", player.z))
+player.z = 12
+DBL.Ride.forcedOff(player, { id = 995, x = 1501.5, y = 1501.5, z = 11, hx = 1, hy = 0 }, "banc")
+assert(math.abs(player.z - 9) < 0.01, string.format("selle reprise au-dessus du toit d'une tour : posé à l'étage %.2f", player.z))
+-- un passager posé au-dessus d'une tour sans case dégagée au sol (Sim.passengerGround), un dragon qui s'y pose avec son
+-- passager (Sim.landWithPassenger) : sur le toit à l'étage 9, pas dans la tour (étage 7) ni un étage au-dessus du toit
+local flsT, lisT = DBL.Sim.findLandingSpot, DBL.Sim.listener
+DBL.Sim.findLandingSpot = function() return nil end
+local _, _, pzT = DBL.Sim.passengerGround(1501.5, 1501.5, 12)
+local dL = { id = 994, x = 1501.5, y = 1501.5, z = 12, hx = 1, hy = 0, state = "mounted" }
+DBL.Sim.listener = {}
+local okL, errL = pcall(DBL.Sim.landWithPassenger, dL)
+DBL.Sim.findLandingSpot, DBL.Sim.listener = flsT, lisT
+assert(okL, tostring(errL))
+assert(pzT == 9, "passager au-dessus du toit d'une tour, rien de dégagé au sol : posé à l'étage " .. tostring(pzT))
+assert(dL.ground == 9, "dragon posé avec son passager sur le toit d'une tour : à l'étage " .. tostring(dL.ground))
+-- un dragon mort au-dessus du toit d'une tour : tombeau sur le toit
+DBL.Server.noteGrave({ id = 993, owner = "banc_tour", x = 1501.5, y = 1501.5, z = 12, ground = 0, state = "pass" })
+assert(DBL.store().graves.banc_tour and DBL.store().graves.banc_tour.z == 9, "dragon mort au-dessus du toit d'une tour : "
+    .. "tombeau à l'étage " .. tostring(DBL.store().graves.banc_tour and DBL.store().graves.banc_tour.z))
+DBL.store().graves.banc_tour = nil
+-- un saut en parachute au-dessus du toit d'une tour est compté depuis le toit, chez le joueur et sur le serveur (2,2
+-- étages de vide sous le dragon : refusé ; compté depuis l'étage 7, ou le sol, il en avait 11,2)
+player.x, player.y, player.z = 1190.5, 1262.5, 0
+remount()
+local dT = place(1501.5, 1501.5, 11.2)
+dT.z = 11.2
+local chuteT = newFood("KnoxParachute.Parachute", nil, 0, { class = "InventoryItem" })
+getActivatedMods = function() return { size = function() return 1 end, get = function() return "KnoxParachute" end } end
+function player:getWornItems()
+    return { size = function() return 1 end, get = function() return { getItem = function() return chuteT end } end }
+end
+assert(DBL.Ride.jumpBlock(player, dT) == "IGUI_DBL_TooLowToJump", "saut à 2,2 étages au-dessus du toit d'une tour : "
+    .. tostring(DBL.Ride.jumpBlock(player, dT)))
+local hT = #halos
+DBL.Server.handle("jump", player, { i = dT.id, x = dT.x, y = dT.y, z = dT.z, g = 0 })
+assert(DBL.Ride.isMounted() and hasHalo(hT, "IGUI_DBL_TooLowToJump"), "saut forgé au-dessus du toit d'une tour (sol "
+    .. "annoncé : 0) : accepté par le serveur")
+-- le serveur sans les cases sous le dragon croit le sol annoncé, jusqu'en haut des tours (pas borné à l'étage 7)
+unloaded[sqKey(1501, 1501, 0)] = true
+hT = #halos
+DBL.Server.handle("jump", player, { i = dT.id, x = dT.x, y = dT.y, z = dT.z, g = 9 })
+unloaded[sqKey(1501, 1501, 0)] = nil
+assert(DBL.Ride.isMounted() and hasHalo(hT, "IGUI_DBL_TooLowToJump"), "saut au-dessus du toit d'une tour, serveur sans "
+    .. "la case (sol annoncé : 9) : accepté (sol borné à l'étage 7)")
+dT.z = 12.5
+assert(DBL.Ride.jumpBlock(player, dT) == nil, "saut à 3,5 étages au-dessus du toit d'une tour : refusé")
+-- au-dessus d'un toit en pente (le bâtiment du banc : sol à l'étage 1, toit à l'étage 2, rien de plat dessus) : compté
+-- depuis le haut du toit, l'étage 3
+local gJ, fJ = DBL.jumpGround(122.5, 102.5, 8), DBL.floorZ(122.5, 102.5, 8)
+assert(gJ == 3 and fJ == 1, string.format("sol d'un saut au-dessus d'un toit en pente : étage %s (sol %s)", tostring(gJ),
+    tostring(fJ)))
+player.getWornItems, getActivatedMods = nil, nil
+place(1190.5, 1262.5, 1)
+landDismount()
+-- à la montée : la marque retirée, l'endroit sec repart d'ici (pas d'un vol d'avant, à des kilomètres)
+player.x, player.y, player.z = 1190.5, 1262.5, 0
+mdk.DBL_ashore = true
+DBL.Ride.lastDry = { x = 5000.5, y = 5000.5 }
+local mx, my = player.x, player.y
+DBL.Ride.ashore = { x = 5000.5, y = 5000.5, z = 0, at = 1e15, lx = mx, ly = my }     -- (bond jamais dû avant la montée)
+remount()
+assert(mdk.DBL_ashore == nil, "monté en selle : marque DBL_ashore restée")
+assert(DBL.Ride.ashore == nil, "monté en selle : marche vers une rive lointaine gardée")
+assert(DBL.Ride.lastDry and DBL.dist2(DBL.Ride.lastDry.x, DBL.Ride.lastDry.y, mx, my) < 12, string.format("monté en "
+    .. "selle : endroit sec d'un vol d'avant gardé (%s)", DBL.Ride.lastDry and (DBL.Ride.lastDry.x .. "," .. DBL.Ride.lastDry.y) or "nil"))
+landDismount()
 player.x, player.y, player.z = 689.5, 726.5, 0
 end)()
 
