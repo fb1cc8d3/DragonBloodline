@@ -13,7 +13,7 @@ métier **Dragonnier** et ils vous épargnent : vous avez **votre propre dragon*
 des toits et faites cracher du feu sur les morts. Nourrissez-le, caressez-le, volez ensemble : votre lien et votre
 compétence **Dressage de dragon** débloquent ce qu'il sait faire.
 
-Version **0.10.21** · Build 42.22+ · solo · multijoueur en test · 6 langues · Mod ID `DragonBloodline` · Workshop : bientôt
+Version **0.10.22** · Build 42.22+ · solo · multijoueur en test · 6 langues · Mod ID `DragonBloodline` · Workshop : bientôt
 
 Du même auteur : [la série Knox](https://steamcommunity.com/sharedfiles/filedetails/?id=3851413692), cinq mods sur la nuit du 4 juillet 1993 dans le comté de Knox ; avec
 [Knox Parachute](https://steamcommunity.com/sharedfiles/filedetails/?id=3851407334), sautez de votre dragon en vol.
@@ -504,8 +504,12 @@ Tous les lieux, la chance de chaque meuble et les coordonnées : [docs/ou-trouve
   rattrape en moins d'une seconde (0.10.21). Avant, chaque cavalier perdait son siège en plein vol au bout de 8 s de
   gel ; et à pleine vitesse, une seule image lente du serveur ou une coupure du réseau de 1,5 s pouvait laisser la
   copie du serveur bloquée en arrière, jusqu'à la perte du siège.
-- **État (0.10.21)** : essayé sur serveur dédié depuis la 0.7.1, et aussi en partie hébergée depuis la 0.8.0 (détail
-  ci-dessous). Les 0.10.5 à 0.10.21 ont été essayées avec le jeu 42.23.0 dans les trois modes.
+- **Les autres cavaliers bien assis** : après un gel du serveur, une image très lente de votre jeu, ou un joueur que
+  le jeu retire du monde puis remet, un autre joueur monté (Dragonnier ou passager) était vu debout sur son dragon,
+  et il « marchait » en l'air pendant le vol, avec des bruits de pas, jusqu'à sa descente. Il garde maintenant la pose
+  du cavalier dans votre jeu, et se rassoit dès que son dragon s'arrête (0.10.22).
+- **État (0.10.22)** : essayé sur serveur dédié depuis la 0.7.1, et aussi en partie hébergée depuis la 0.8.0 (détail
+  ci-dessous). Les 0.10.5 à 0.10.22 ont été essayées avec le jeu 42.23.0 dans les trois modes.
 
 <details><summary>Résultats des essais, version par version</summary>
 

@@ -269,6 +269,34 @@ ajouter `-DragonBloodline.ride` à `ClientCommandFilter` pour ne pas remplir le 
   autour du siège (`getCell():createNewGridSquare(x, y, z, true)` si `getGridSquare` est nil et que le morceau de
   carte est chargé), épingle la copie distante au siège (`setX/Y/Z`, `setLastX/Y/Z`, chute à zéro, direction),
   et pose `setVariable("DBL_Riding", true)` dessus (à retirer quand il n'est plus monté).
+- **Copies des joueurs montés gardées assises** (0.10.22) : le jeu n'envoie l'état assis d'un joueur qu'au moment où
+  il s'assoit ou se relève. Une copie remise à zéro chez un autre joueur (`resetState` : gel du serveur, image très
+  lente de ce jeu, copie retirée du monde puis remise) restait debout sur le dragon jusqu'à la descente, et
+  « marchait » en l'air pendant le vol (état `movement`, `Bob_Walk`, bruits de pas). Deux parades :
+  - la pose : `pinRemote` pose aussi `DBL_RideCopy` (vrai) sur la copie, et `Ride.pinRemotes` la remet à faux quand
+    elle n'est plus sur un dragon. Les nœuds `media/AnimSets/player/<état>/DBL_RideCopy_<état>.xml` (`idle`,
+    `movement`, `run`, `sprint`, `turning`, `turningIdle180`, `turningMovement180`) jouent alors `Bob_IdleDriving`,
+    priorité 9 (au-dessus des nœuds du jeu, qui n'en ont pas, et sous les nœuds `KP_Canopy` de Knox Parachute, 10),
+    sans pas. Le joueur de ce jeu n'a jamais cette variable ;
+  - l'état : `keepSeated` rassoit une copie debout depuis `RESEAT_MS` (0,5 s) : `setMoving(false)`, `forceGetUp`
+    faux, `EventSitOnGround`. En vol, le jeu tient en `movement` une copie dont la position du réseau avance (isMoving
+    tiré du réseau ; `movement/to_idle.xml` demande isMoving faux et `idle/to_sitonground.xml` part de `idle`) : elle
+    ne se rassoit qu'à l'arrêt du dragon, en moins d'une seconde.
+
+  Mesuré en jeu, image par image (2026-12-22, 42.23.0) : le jeu suit la variable sans changement d'état (pose en
+  0,23 s, retour à `Bob_Idle` en 0,14 s) ; une copie hors de l'écran n'est pas animée, sa pose suit à son retour à
+  l'écran. Le délai de 0,5 s couvre un état « relevé » du jeu qui arriverait avant le message « seat » du mod, par un
+  autre canal : le serveur envoie « seat » à tous dès qu'il accepte une descente, et le joueur ne se relève qu'après.
+  Relecture de la 0.10.22 : si « seat » arrive plus de 0,5 s après cet état (paquet perdu, renvoyé), ou si le jeu du
+  joueur a refusé le siège, une copie rassise par nous restait assise à l'endroit de la selle, sans plus jamais
+  recevoir d'état « relevé ». Une copie rassise par nous (`Ride.reseated`) et encore assise quand son joueur n'est plus
+  sur un dragon est donc relevée par nous (`forceGetUp`, comme le jeu pour son propre joueur). Mesuré en jeu : le jeu
+  remet lui-même `forceGetUp` à faux en entrant dans l'état `getup` (`endGetUps` n'est qu'une sécurité, 3 s), et
+  `isSitOnGround` reste vrai pendant le relevé (1,9 s). En pratique, après une descente, la copie tenue sur la selle à
+  plus d'une case de sa position du réseau reste en `movement` et le jeu ne l'assoit pas (essais `chasse_166` et
+  `chasse_168`) : le cas demande une position du réseau à la selle même. Avec « seat » 1,5 s en retard, la copie,
+  debout à la hauteur de la selle quand elle est rendue, tombe au sol chez l'observateur (`Bob_FallLanding_Heavy`,
+  1,4 s, sans dégâts) : visuel, rare, pas corrigé (la copie d'un passager qui saute doit pouvoir tomber).
 - **Retour en jeu** : un joueur qui revient connecté en l'air (sa copie a été sauvegardée en vol) et qui n'est plus
   sur un dragon est reposé au sol à la verticale (`floorZ`), sans dégâts. Le jeu le sait par `DBL_mounted` ou
   `DBL_passenger` dans les données du personnage : au retour d'un joueur, c'est la copie du serveur qui revient

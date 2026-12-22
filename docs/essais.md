@@ -5,6 +5,28 @@ Le détail de chaque version (ce qui a changé, ce qui a été vu, ✅ / ❌ / �
 [essais_0.7.md](essais_0.7.md) (le nouveau dragon) et [essais_0.6.md](essais_0.6.md). Ce document résume l'état des essais et reprend la partie « Tests en jeu » de
 l'ancien README.
 
+## État de la version 0.10.22
+
+- **0.10.22 en jeu** (2026-12-22, 42.23.0, banc de pz-modkit 0.5.130 puis 0.5.131 ; films
+  `Films/DragonBloodline/chasse_158` à `chasse_169`) :
+  - un cavalier et sa passagère, serveur figé 9,5 s en plein vol : les copies remises à zéro chez l'autre joueur
+    gardent la pose de cavalier (`Bob_IdleDriving` à 100 % en `idle` comme en `movement`) et se rassoient à l'arrêt du
+    dragon ✅ en partie hébergée (`chasse_160`) et en dédié (`chasse_163`) ; avant, debout puis « en marche » en l'air
+    tout le vol (`chasse_158`), et la rassise seule ne tenait qu'à l'arrêt (`chasse_159`) ;
+  - même gel, dragon posé : pose en 0,05 s, rassises en 0,6 s ✅ (partie hébergée, `chasse_161`) ;
+  - descentes du passager puis du cavalier : copies debout, `DBL_Riding` faux ✅ en partie hébergée (terre ferme,
+    `chasse_162`) et en dédié (toit de l'étage 7, `chasse_164`) ;
+  - solo : montée, vol, pose et descente, `DBL_RideCopy` jamais posée sur le joueur ✅ (`chasse_165`, `chasse_169`) ;
+  - relecture : copie relevée par `forceGetUp` chez l'observateur ✅ (le jeu remet la variable à faux) ; descente avec
+    « seat » retenu 1,5 s chez l'observateur (sonde `c_d1`) : la copie reste en `movement`, jamais laissée assise ✅ en
+    partie hébergée (`chasse_166`) et en dédié (`chasse_168`) ; copie relevée en plein vol : `Bob_IdleDriving` en
+    `movement` avec les nœuds de priorité 9 ✅ (`chasse_167`) ;
+  - erreurs Lua du mod : 0 dans les trois modes.
+- **À surveiller** ⏳ : l'anti-triche « Speed » du jeu monte à 5/4 (action « expulser ») pour une passagère sans droits
+  à la reprise d'un gel de 9,5 s en dédié, sans l'expulser ; jamais vu sans gel.
+- **Connu, pas corrigé** : « seat » très en retard (paquet perdu) à une descente : la copie, debout à la hauteur de la
+  selle, tombe au sol chez l'observateur (`Bob_FallLanding_Heavy`, sans dégâts).
+
 ## État de la version 0.10.21
 
 - **0.10.21 en jeu** (2026-12-22, 42.23.0, banc de pz-modkit 0.5.129 ; films `Films/DragonBloodline/chasse_130` à

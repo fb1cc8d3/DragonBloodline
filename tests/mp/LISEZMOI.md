@@ -44,7 +44,7 @@ près de A.
 | `mp/scenarios.lua` | les scénarios du plan et leurs tolérances (table `TOL` en tête) |
 | `mp/selftest.lua` + `mp/selftest_mod/` | autotest du faux réseau avec un petit mod (shared/server/client) |
 | `mp/reference_mod/` | **mod de référence** : un Dragon Bloodline multijoueur minimal, écrit d'après le plan, qui passe tous les scénarios |
-| `mp/mutations.lua` | 20 mutations du mod de référence : chacune doit faire échouer son scénario |
+| `mp/mutations.lua` | 23 mutations du mod de référence : chacune doit faire échouer son scénario |
 
 ## Ce que le faux réseau modélise
 
@@ -100,8 +100,14 @@ près de A.
 - Joueur local : chute vers le premier sol, sans dégâts sur le client (R2 §2). Copie du serveur : si elle est sur une
   case sans sol, la vitesse de chute **s'accumule** tant que le mod ne la remet pas à zéro, puis dégâts de chute
   sur le serveur (R2 §3).
-- État assis synchronisé (à l'entrée, à la sortie, puis chaque seconde) ; variables d'animation **pas**
-  synchronisées, sauf les clés de `addVariableToSyncList` (renvoyées aussi en chaînes avec les positions),
+- État assis synchronisé à l'entrée et à la sortie seulement (0.10.22 : plus chaque seconde, sauf avec
+  `H.sitSyncAtRest` ; le jeu 42.23 ne le renvoie pas, une copie remise à zéro reste debout, au mod de la rasseoir).
+  Une copie « bouge » (isMoving, état `movement`) quand sa position du réseau avance de plus de 0,05 case d'un paquet
+  au suivant, sans compter la hauteur ; un `setMoving(false)` de Lua n'y change rien. `EventSitOnGround` sur une
+  copie est lu à sa mise à jour suivante, après isMoving : en vol, elle ne se rassoit pas (mesuré en jeu le
+  2026-12-22) ; il est perdu si la copie est retirée du monde. Une copie tenue loin de sa position du réseau (plus de
+  0,5 case : sur la selle, son joueur descendu à côté) bouge aussi (vu en jeu : 1,5 s en `movement` à 1,3 case).
+  `forceGetUp` relève une copie assise, et le jeu le remet à faux en entrant dans `getup`. Variables d'animation **pas** synchronisées, sauf les clés de `addVariableToSyncList` (renvoyées aussi en chaînes avec les positions),
   `clearVariable` jamais (R2 §6). Assis + touche de déplacement → relevé, sauf `setBlockMovement(true)`.
 - `setNoClip(v, true)` local ; non forcé → refusé ; le banc peut faire couper le noclip par le serveur (R2 §5).
   `setGodMod(true)`, `teleportTo`, `sendPlayerExtraInfo` sont notés comme appels interdits (échec au bilan).
@@ -153,10 +159,10 @@ près de A.
 | b | A et C en voiture (le dragon vise le joueur en ligne le plus proche hors véhicule, plan § 5) : B attaqué ; blessures présentes sur le serveur et encore chez B 2,5 s après ; griffes → renversement par le client de B ; feu → flammes chez B ; aucun son en double chez B et C |
 | c | A appelle (touche d'action) : dragon posé près de A, dessiné au même endroit par B et C ; A monte : assis, `DBL_Riding`, noclip, bloqué, sur la selle de son image ; `seat` (r = A) reçu par tous ; C pose `DBL_Riding` sur sa copie de A |
 | d | B monte derrière A (touche d'action) : 0,3 à 1 case derrière la selle, même hauteur ; `seat` (p = B) reçu par tous ; refus pour C trop loin, puis pour C près mais siège pris |
-| e | vol (montée, plein champ, vol stationnaire bas à côté du bâtiment, retour) : A sur sa selle, B sur son siège chez eux ; **chez C**, A et B visibles ≥ 97 % des images (disparition ≤ 0,35 s), à moins de 0,3 étage de la selle dessinée, avec `DBL_Riding` ; noclip coupé par le serveur remis en 0,2 s ; C ne peut pas monter sur un dragon en vol ; **pas de chute ni de dégâts de chute sur le serveur** ; pas d'anti-triche de vitesse |
+| e | vol (montée, plein champ, vol stationnaire bas à côté du bâtiment, retour) : A sur sa selle, B sur son siège chez eux ; **chez C**, A et B visibles ≥ 97 % des images (disparition ≤ 0,35 s), à moins de 0,3 étage de la selle dessinée, avec `DBL_Riding` ; copies de A et B remises à zéro chez C en plein vol : pose de cavalier (`DBL_RideCopy`) en 0,5 s au plus, et sur ≥ 97 % des images (0.10.22) ; noclip coupé par le serveur remis en 0,2 s ; C ne peut pas monter sur un dragon en vol ; **pas de chute ni de dégâts de chute sur le serveur** ; pas d'anti-triche de vitesse |
 | f | souffle de A au-dessus de zombies (3 de C, 2 de A, 1 de B, 1 derrière) et de deux arbres : 1 à 4 vrais feux, **seulement sur le serveur** ; aucun feu au sol créé sur un client ; flammes dessinées chez B et C ; chaque zombie du cône en feu chez son propriétaire, chez le serveur et chez tous, encore 3 s après ; pas celui de derrière ; pas de son en double |
 | i (en vol) | B envoie `ride` pour le dragon de A (position plausible) et `dismount` : ignorés ; A envoie un `breath` à 20 cibles (au plus 4 feux), un à 100 cases du dragon (aucun feu), B un `breath` (aucun) ; messages mal formés sans erreur du serveur |
-| g | A se pose (dragon en `idle`) et descend 0,5 s après : A et B au sol, sans chute (> 0,5 étage) ni blessure, sans noclip ; `DBL_Riding` retiré partout (aussi sur les copies de C) |
+| g | A se pose (dragon en `idle`) et descend 0,5 s après : A et B au sol, sans chute (> 0,5 étage) ni blessure, sans noclip ; `DBL_Riding` retiré partout (aussi sur les copies de C) ; avant la descente, copies remises à zéro chez C rassises en 2 s au plus ; après, ni assises ni en pose de cavalier (0.10.22) |
 | i (au sol) | `mount` de C sans le trait, touche d'action de C, `board` de B sur un dragon sans cavalier : refusés |
 | h | A remonte, B derrière, décollage à z ≈ 5 ; A se déconnecte : B descend avec le dragon (pas plus de 0,5 étage par image) et est libéré au sol en moins de 30 s, sans chute ni blessure ; C ne voit plus A |
 
@@ -171,6 +177,7 @@ nouveau dragonnier D (et E pour le propriétaire) se connecte après (h).
 | m | 6 zombies sur 8 (les plus proches, enflammés chez leur propriétaire), 3 charges puis refus (jeu et serveur), recharge en 20 minutes de jeu, délai du palier |
 | n | E (autre dragonnier) ne monte pas le dragon de D, dragon sauvage refusé, « Renommer » par D seulement, 30 caractères |
 | o | le dragon repart, reste au nid (position gardée), revient à l'appel avec son nom ; celui de A (déconnecté) aussi au nid |
+| rc | (0.10.22) chez l'observateur O, copie de R remise à zéro puis rassise ; R descend, les commandes du serveur vers O retenues 1,5 s, la position de R à la selle : la copie, rassise avant « seat », est relevée par O (ni assise ni en pose, sur R, `forceGetUp` faux) ; à la montée suivante, assise par l'état du jeu sans que O la rassoie |
 
 Bilan : appels interdits, anti-triche de vitesse, commandes jetées ; chaque arrivée d'un joueur (reconnexions
 comprises, au moins 1,5 s connecté après « Cliquez pour commencer ») doit avoir un `hello` reçu par le serveur et un
@@ -192,10 +199,11 @@ cases avec le serveur.
    premier tick (0.7.2). Les scénarios marqués `v04` (ceux de la 0.4 et après, propres au vrai mod) sont sautés, comme
    les vérifications qui lisent ses données (`opts.skip04`) : sinon l'autotest s'arrête (il l'était de la 0.10.5 à la
    0.10.21).
-3. **Mutations** (`mp/mutations.lua`) : 20 versions cassées du mod de référence (ride accepté de n'importe qui,
+3. **Mutations** (`mp/mutations.lua`) : 23 versions cassées du mod de référence (ride accepté de n'importe qui,
    pas de plafond de cibles, zombies enflammés par le seul cavalier, pas de cases créées, 3 × 3 cases seulement,
-   chute pas remise à zéro, noclip pas remis, sons avec `playSound`, blessures pas posées sur le serveur, déconnexion
-   pas vue…) : chacune doit faire échouer **son** scénario.
+   chute pas remise à zéro, noclip pas remis, copie remise à zéro jamais rassise, `DBL_RideCopy` pas posée ou pas
+   retirée, sons avec `playSound`, blessures pas posées sur le serveur, déconnexion pas vue…) : chacune doit faire
+   échouer **son** scénario.
 
 ## Ce que le mod de référence a appris (utile pour l'implémentation)
 

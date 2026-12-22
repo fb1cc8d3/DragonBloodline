@@ -275,6 +275,9 @@ function Player.m:setPath2(v) if v == nil then self._path = nil end end
 function Player.m:setAutoWalk(v) self._autoWalk = v == true end
 function Player.m:getCurrentActionContextStateName() return self._sit and "sitonground" or "idle" end
 function Player.m:reportEvent(e)
+    -- 0.10.22 : sur la copie d'un autre joueur, l'évènement est lu par le jeu à sa mise à jour suivante
+    -- (Process:updateRemote), après isMoving tiré du réseau (essai en jeu du 2026-12-22)
+    if e == "EventSitOnGround" and self._kind == "remote" then self._evSit = true; return end
     if e == "EventSitOnGround" and self._moving then return end
     if e == "EventSitOnGround" and not self._sit then
         self._sit = true
@@ -285,6 +288,7 @@ function Player.m:setVariable(k, v)
     self._vars[k] = v
     if k == "forceGetUp" and v and self._sit then
         self._sit = false
+        self._vars.forceGetUp = false   -- 0.10.22 : le jeu la remet à faux en entrant dans « getup » (vu en jeu)
         self._proc.H:playerStateChanged(self)
     end
     self._proc.H:playerVariable(self, k, v)

@@ -2,6 +2,123 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.10.22 — 2026-12-22 « Les autres cavaliers bien assis »
+
+Le tour 18 de la chasse aux bugs. Pendant les essais du serveur figé de la 0.10.21, les autres joueurs montés étaient
+vus debout sur leur dragon. Corrigé et essayé en jeu dans les trois modes, puis relu par un agent avec des yeux neufs
+avant la publication : un cas que la correction rendait possible (une copie laissée assise) est paré aussi. Rien ne
+change dans le monde ni dans une partie en cours.
+
+### Ce qui change pour les joueurs
+
+- **Les autres cavaliers bien assis** : après un gel du serveur, une image très lente de son jeu, ou un joueur que le
+  jeu retire du monde puis remet, un autre joueur monté (Dragonnier ou passager) était vu debout sur son dragon :
+  immobile au repos, et « en marche » en l'air pendant le vol, avec ses bruits de pas, jusqu'à sa descente (plus de
+  15 minutes à l'essai). Le jeu n'envoie l'état assis d'un joueur qu'au moment où il s'assoit ou se relève, et une
+  copie remise à zéro chez les autres ne le retrouvait jamais. Chaque jeu garde maintenant la pose du cavalier à ces
+  copies, quel que soit leur état (debout, en marche, en course, en train de tourner), et les rassoit dès que le jeu le
+  permet : dragon arrêté, en moins d'une seconde. Votre propre personnage ne change pas.
+
+### Technique
+
+- Nouveaux nœuds d'animation `media/AnimSets/player/<état>/DBL_RideCopy_<état>.xml` pour les états `idle`, `movement`,
+  `run`, `sprint`, `turning`, `turningIdle180` et `turningMovement180` : `Bob_IdleDriving`, priorité 9, condition
+  `DBL_RideCopy` vraie, sans événement de pas (`Footstep`). Priorité 9 : au-dessus des nœuds du jeu (sans priorité),
+  sous les nœuds `KP_Canopy` de Knox Parachute (10), qui passent devant si un passager saute avant que « seat »
+  arrive (avec 10, l'égalité laissait le choix au jeu).
+- `DBL_Ride.lua` :
+  - `pinRemote` pose `DBL_RideCopy` (vrai) sur chaque copie d'un joueur monté, et `Ride.pinRemotes` la remet à faux
+    quand il n'est plus sur un dragon. Le joueur de ce jeu ne l'a jamais : debout après une descente, il garde ses
+    animations ;
+  - `keepSeated` : une copie qui n'est plus assise depuis `RESEAT_MS` (0,5 s, `Ride.standing`) reçoit
+    `setMoving(false)`, `forceGetUp` faux et `EventSitOnGround`. Le délai couvre un état « relevé » du jeu qui
+    arriverait avant le message « seat » du mod, par un autre canal. Sa ligne de journal n'est plus fabriquée sans
+    journal, et dit ce qui se passe (« sit event sent », la copie ne s'assoit qu'à l'arrêt du dragon) ;
+  - relecture : si « seat » arrive plus de 0,5 s après l'état « relevé » du jeu (paquet perdu, renvoyé), ou si le jeu
+    du joueur a refusé le siège, la copie était rassise et restait assise à l'endroit de la selle, sans plus jamais
+    recevoir d'état « relevé ». Les copies rassises sont notées (`Ride.reseated`) ; une copie notée et encore assise
+    quand son joueur n'est plus sur un dragon est relevée (`forceGetUp` vrai, `Ride.gettingUp`), puis `forceGetUp`
+    est remis à faux une fois debout ou après `GETUP_MS` (3 s, `endGetUps` : une sécurité, le jeu le fait lui-même en
+    entrant dans `getup`).
+- Mesuré en partie hébergée, image par image :
+  - en vol, le jeu tient en `movement` une copie dont la position du réseau avance (isMoving tiré du réseau, un
+    `setMoving(false)` de Lua n'y change rien) ; `movement/to_idle.xml` demande isMoving faux, et
+    `idle/to_sitonground.xml` part de `idle` seulement : la copie ne se rassoit qu'à l'arrêt du dragon (5 à 9 s d'un
+    vol en ligne droite), d'où la pose par les nœuds d'animation ;
+  - dragon posé : rassise en 0,6 s ;
+  - le jeu suit la variable sans changement d'état : pose du cavalier en 0,23 s, retour à `Bob_Idle` en 0,14 s ;
+  - une copie hors de l'écran n'est pas animée : sa pose suit quand elle revient à l'écran.
+- Bancs :
+  - `tests/mp/process.lua` :
+    - isMoving d'une copie tiré de sa position du réseau (plus de 0,05 case d'un paquet au suivant, sans la hauteur) ;
+    - `EventSitOnGround` sur une copie lu à sa mise à jour suivante (`pz_stubs.lua`, `reportEvent`) ;
+    - l'état assis n'est plus renvoyé au repos (seulement avec `H.sitSyncAtRest`) : le jeu ne le fait pas ;
+    - `forceGetUp` relève une copie assise.
+  - `tests/mp/scenarios.lua` :
+    - e : copies de A et B remises à zéro chez C en plein vol, la pose du cavalier attendue en 0,5 s (immédiate),
+      et sur 97 % des images au moins ;
+    - g : remises à zéro, dragon posé, rassises en 2 s au plus (0,55 s) ; après la descente, ni assises ni en pose de
+      cavalier.
+    - (relecture) une copie tenue à plus de 0,5 case de sa position du réseau bouge (vu en jeu : 1,5 s en `movement`
+      à 1,3 case de la selle) ; le jeu remet `forceGetUp` à faux en relevant une copie ; un `EventSitOnGround` en
+      attente est perdu quand la copie est retirée du monde.
+    - rc (nouveau) : chez un observateur, copie remise à zéro et rassise ; descente avec les commandes du serveur vers
+      lui retenues 1,5 s et la position du cavalier à la selle : la copie doit être relevée, puis assise par le jeu à
+      la montée suivante sans être rassise.
+    - z : l'usure du vol mesurée aussi sur place, tics de 0,1 s contre 0,3 s. En croisière, un tic compté 0,25 s au
+      lieu de 0,3 s usait moins par tic, mais sa vitesse gonflée le comptait parfois comme un effort : les deux
+      s'annulaient presque (rapport 1,18 pour un seuil de 1,2) et deux mutations de la 0.10.5 n'étaient plus
+      attrapées. Sur place : 0,98 juste, 0,81 avec le tic plafonné.
+    - tt : l'altitude que le serveur garde pour le message forgé à z 33 est lue à la sortie de `Server.limitRide`, et
+      le message doit y passer (8 essais). Envoyé 60 ms après un vrai message, il était souvent jeté par le seau de
+      jetons, ou lu dans la même image qu'un vrai message qui ramenait la copie avant la mesure : le plafond de
+      l'étage 31 retiré sur le serveur n'était plus vu.
+  - Mod de référence : `keepSeated` et `DBL_RideCopy`, et 3 mutations de plus (23, toutes attrapées) : copie jamais
+    rassise, `DBL_RideCopy` pas posée, pas retirée à la descente. La mutation « cases 3 × 3 à floor(z) » passe à la
+    graine 4 : avec la graine 1, A restait visible sur 97,2 % des images, juste au-dessus du seuil.
+  - `tests/mutations_04.py` : 5 mutations de la 0.10.22 (577 en tout), toutes attrapées. Pas de mutation de
+    `RESEAT_MS` (sans lui, la copie relevée par le jeu avant « seat » est rassise plus tôt, puis relevée par nous :
+    la même fin) ni de `endGetUps` (le jeu remet `forceGetUp` à faux lui-même). La mutation « DBL.VERSION pas changé »
+    suit la version.
+
+### Tests en jeu
+
+Jeu 42.23.0, banc de pz-modkit 0.5.130 (0.5.131 pour la relecture), avec les mods Knox et Deadhide. Films
+`chasse_158` à `chasse_169` dans `Films/DragonBloodline/`.
+
+- ❌ puis ✅ Partie hébergée, l'hôte cavalier et alice passagère, serveur figé 9,5 s en plein vol :
+  - avant (`chasse_158`, 0.10.21) : l'hôte vu debout par alice après le gel ;
+  - la rassise seule (`chasse_159`) : copies rassises seulement à l'arrêt du dragon, 5,5 à 10,5 s debout. La première
+    remise à zéro est venue avant le gel, d'une image très lente chez alice (5 images par seconde) ;
+  - après (`chasse_160`) : chaque copie en `movement` en plein vol joue `Bob_IdleDriving` à 100 %, puis se rassoit à
+    l'arrêt ;
+  - gel du serveur dragon posé (`chasse_161`) : pose en 0,05 s, rassises en 0,6 s ;
+  - descentes du passager puis du cavalier, sur la terre ferme (`chasse_162`) : copies debout (`Bob_Idle`),
+    `DBL_Riding` faux.
+- ✅ Serveur dédié, bob cavalier et alice passagère, serveur figé 9,5 s en plein vol (`chasse_163`) : les deux copies
+  remises à zéro, l'une 2,7 s après le début du gel, gardent `Bob_IdleDriving` en `idle` comme en `movement`, et se
+  rassoient à l'arrêt du dragon. Juste après le retour d'une copie, son premier nœud d'animation peut rester 0,3 s
+  avant la pose. Descentes sur un toit de l'étage 7 (`chasse_164`) : copies debout (`Bob_Idle`).
+- ✅ Solo (`chasse_165`) : montée, vol, pose et descente ; le joueur assis pendant le vol, debout après, et
+  `DBL_RideCopy` jamais posée sur lui.
+- Après la relecture (sonde `c_d1` chez l'observateur : copie relevée par `forceGetUp`, rassise par le mod, puis
+  commandes du mod retenues pendant la descente, rendues 1,5 s après l'état « relevé » du jeu) :
+  - ✅ partie hébergée (`chasse_166`) et dédié (`chasse_168`) : `forceGetUp` relève la copie (le jeu le remet à faux
+    en entrant dans `getup`, `isSitOnGround` vrai pendant 1,9 s) ; rassise par le mod 0,5 s après ; à la descente,
+    la copie tenue sur la selle, à 1,3 case de sa position du réseau, reste en `movement` : le jeu ne l'assoit pas,
+    elle n'est jamais laissée assise. Rendue, elle tombe de la hauteur de la selle (`Bob_FallLanding_Heavy`, sans
+    dégâts) : seulement avec « seat » en retard ; dans l'ordre normal, elle se relève de la selle au sol sans chute ;
+  - ✅ partie hébergée, copie relevée en plein vol (`chasse_167`) : `Bob_IdleDriving` à 100 % en `movement` avec les
+    nœuds de priorité 9, puis rassise ;
+  - ✅ solo (`chasse_169`) : vol, pose, descente ; aucune copie rassise ni relevée, `forceGetUp` faux.
+- ✅ Erreurs Lua : 0 dans les trois modes (serveur et jeux), avant et après la relecture. Sur le serveur dédié, les
+  8 traductions qu'il ne lit jamais (le jeu). Au second essai en dédié, 3 lignes « Speed » pour alice à la préparation
+  du banc (sa téléportation), pas du mod. L'anti-triche « Speed » du jeu monte à 5/4 pour alice, simple joueuse, à la reprise après le gel
+  du serveur dédié (100 cases/s d'un coup, action « expulser ») : elle n'est pas expulsée. Comme en 0.10.21, c'est le
+  jeu, pour tout joueur rapide pendant un gel ; aucune ligne dans la partie hébergée.
+- Une erreur de sonde, pas du mod : la descente d'une passagère par la fonction du cavalier (`Ride.dismount`) la
+  libérait chez elle sans le dire au serveur. La touche passe par `Ride.leave`, la bonne fonction.
+
 ## 0.10.21 — 2026-12-22 « Les tours de Louisville »
 
 Le tour 17 de la chasse aux bugs, dans les tours du centre de Louisville (18, 20, 24, 25 et 29 étages, lues dans les

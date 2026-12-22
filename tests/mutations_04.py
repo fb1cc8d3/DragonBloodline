@@ -343,6 +343,15 @@ M = [
  ("0.10.21 file lue en plusieurs images : position du gel oubliée pendant que le seau de jetons jette encore (copie du serveur qui rampe après la file)", SV, ("    if from and now - Server.resumeMs > STALL_SETTLE_MS and now - (r.rateMs or 0) > RATE_QUIET_MS then", "    if from and now - Server.resumeMs > STALL_SETTLE_MS then"), MP, "sg"),
  ("0.10.21 file lue en plusieurs images : message jeté par le seau de jetons pas noté (position du gel oubliée trop tôt)", SV, ("    if P.rideBudget < 1 then st.rate, r.rateMs = st.rate + 1, now; return end", "    if P.rideBudget < 1 then st.rate = st.rate + 1; return end"), MP, "sg"),
  ("0.10.21 bond trop grand refusé, pas rattrapé (copie du serveur bloquée derrière le cavalier, siège perdu 8 s plus tard)", SV, ("        x, y = d.x + (x - d.x) * k, d.y + (y - d.y) * k\n        from = nil\n", "        do return end\n"), MP, "sg"),
+ ("0.10.22 copies debout : copie remise à zéro jamais rassise (debout sur le dragon posé)", R, ("    keepSeated(p, id, getTimestampMs())     -- 0.10.22\n", ""), MPR, "g"),
+ ("0.10.22 copies debout : pose de cavalier pas posée sur les copies (debout en vol après une remise à zéro)", R, ("    p:setVariable(\"DBL_RideCopy\", true)      -- 0.10.22 : la pose dans tous les états (voir keepSeated)\n", ""), MPR, "e"),
+ ("0.10.22 copies debout : pose de cavalier pas retirée à la descente (copie debout assise dans le vide)", R, ("            p:setVariable(\"DBL_RideCopy\", false)\n", ""), MPR, "g"),
+ ("0.10.22 relecture : copie rassise par nous pas relevée à la descente (« seat » en retard : laissée assise)", R, ("            if Ride.reseated[id] and p:isSitOnGround() then\n", "            if false then\n"), MPR, "rc"),
+ ("0.10.22 relecture : copie rassise jamais notée (pas relevée à la descente)", R, ("    Ride.reseated[id] = true\n", ""), MPR, "rc"),
+ # (0.10.22 : pas de mutation « forceGetUp jamais remis à faux » (endGetUps) : le jeu la remet à faux lui-même en
+ # entrant dans « getup » (vu en jeu, partie hébergée du 2026-12-22, et dans le banc) ; endGetUps n'est qu'une sécurité)
+ # (0.10.22 : pas de mutation « rassise sans attendre RESEAT_MS » : sans les 0,5 s, une copie relevée par l'état du
+ # jeu avant « seat » est rassise plus tôt, puis relevée par nous à « seat » (scénario rc) : la même fin)
  ("0.10.21 lumière : case du joueur jamais prise quand rien n'est éclairé dans la colonne (sauvage tout noir)", RE, ("    if lit(here) then return here end\n", ""), SOLO, None),
  ("0.10.21 lumière : case d'air pas éclairée prise quand le sol ne l'est pas non plus (sauvage tout noir)", RE, ("            if lit(own) and (not baseLit", "            if (not baseLit"), SOLO, None),
  ("0.10.21 lumière : sol éclairé sous le dragon laissé pour la case du joueur", RE, ("    if baseLit then return base end\n", ""), SOLO, None),
@@ -543,7 +552,7 @@ M090 = [
  ("0.9 cueillette : la Pie aussi", FO, ('Forage.ROBES = { "R", "N", "G" }', 'Forage.ROBES = { "R", "N", "G", "P" }'), SOLO, None),
  ("0.9 cueillette sans dragon sauvage", FO, ('    return DBL.Crafts.moltOn() and (tonumber(DBL.sandbox("WildDragons", 1)) or 1) > 0', "    return DBL.Crafts.moltOn()"), SOLO, None),
  ("0.9 onguent : UseDelta 0.33 (le joueur voit un usage de moins)", CT, ("        UseDelta = 0.33333334,", "        UseDelta = 0.33,"), LORE, None),
- ("0.9 DBL.VERSION pas changé avec mod.info", CO, ('DBL.VERSION = "0.10.21"', 'DBL.VERSION = "0.10.20"'), LORE, None),
+ ("0.9 DBL.VERSION pas changé avec mod.info", CO, ('DBL.VERSION = "0.10.22"', 'DBL.VERSION = "0.10.21"'), LORE, None),
 ]
 M += M090
 # ---------------------------------------------------------------- 0.10.0 « La radio du Creux »

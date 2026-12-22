@@ -78,6 +78,8 @@ local PASSENGER_BACK = 0.6  -- le passager est assis 0,6 case derrière la selle
 local PIN_RADIUS = 1        -- cases créées autour d'un joueur monté distant : 3 × 3 (voir ensureSquares)
 local PIN_AHEAD = 0.25      -- ... et 3 × 3 autour du point où il sera dans 0,25 s (vitesse en x, y et z)
 local PIN_MARGIN = 0.15     -- ... à 0,15 étage près
+local RESEAT_MS = 500       -- 0.10.22 : copie d'un monté debout depuis 0,5 s : rassise chez nous (voir keepSeated)
+local GETUP_MS = 3000       -- 0.10.22 : copie rassise par nous, relevée à la descente : forceGetUp tenu 3 s au plus
 local SEAT_MAX_DIST = 8     -- le serveur nous donne un siège sur un dragon à plus de 8 cases : on refuse
 local REJOIN_MS = 10000     -- après la connexion, 10 s pour reposer au sol un personnage resté en l'air
 local REJOIN_TRY_MS = 500   -- 0.10.16 : revenu sur l'eau, rive cherchée toutes les 0,5 s (elle se charge peut-être)
@@ -124,6 +126,9 @@ Ride.late = nil             -- 0.10.5 : la dernière demande oubliée sans répo
 Ride.q = 0                  -- numéro des messages « ride »
 Ride.sendAt = 0
 Ride.remote = {}            -- [numéro en ligne] = true : joueurs distants montés, épinglés chez nous
+Ride.standing = {}          -- 0.10.22 : [numéro en ligne] = heure (ms) depuis laquelle sa copie n'est plus assise
+Ride.reseated = {}          -- 0.10.22 : [numéro en ligne] = true : sa copie a été rassise par nous pendant ce vol
+Ride.gettingUp = {}         -- 0.10.22 : [numéro en ligne] = heure (ms) : copie relevée par nous (forceGetUp vrai)
 Ride.squaresMade = 0        -- cases créées en l'air pour eux (journal)
 
 function Ride.getDragon()
@@ -1452,6 +1457,63 @@ local function velocityOf(d)
     return d.vx or 0, d.vy or 0, d.vz or 0, d.motion == "ground" or d.motion == "takeoff"
 end
 
+-- 0.10.22 : la copie d'un autre joueur monté reste assise. Le jeu envoie l'état assis quand le joueur s'assoit ou se
+-- relève, pas ensuite : une copie remise à zéro (resetState : gel du serveur, image très lente chez nous, copie retirée
+-- du monde puis revenue) restait debout sur le dragon tant que son joueur ne changeait pas d'état, et « marchait » vers
+-- sa position du réseau pendant le vol (état « movement », bruits de pas dans le ciel). Essai en partie hébergée
+-- (42.23.0, 2026-12-22) : après un gel de 9,5 s du serveur, les deux copies debout (Bob_Idle, Bob_Walk en vol) plus de
+-- 15 minutes, leurs joueurs assis.
+-- Deux parades. 1) La pose : la variable DBL_RideCopy, posée sur ces copies seulement, choisit Bob_IdleDriving dans les
+-- états idle, movement, run, sprint et de virage (media/AnimSets/player/*/DBL_RideCopy_*.xml) : la copie paraît assise
+-- quel que soit son état. 2) L'état : une copie qui n'est plus assise depuis RESEAT_MS est rassise chez nous par
+-- EventSitOnGround. Le jeu ne l'assoit que depuis « idle » (actiongroups/player/idle/to_sitonground.xml ;
+-- movement/to_idle.xml demande isMoving faux) ; setMoving(false) n'y change rien en vol : mesuré image par image, le
+-- jeu reprend isMoving du réseau à chaque position reçue, la copie reste en « movement » jusqu'à l'arrêt du dragon,
+-- puis elle s'assoit (5 à 9 s d'un vol en ligne droite) ; dragon immobile, en 0,6 s. Une descente n'attend pas
+-- RESEAT_MS : le serveur envoie « seat » à tous dès qu'il l'accepte (seatChanged), et le joueur ne se relève qu'après
+-- l'avoir reçu ; son état fait un trajet de plus jusqu'à nous. Mais les commandes du mod et les paquets du jeu ne
+-- prennent pas le même chemin : si « seat » arrive plus de RESEAT_MS après l'état « relevé » (paquet perdu, renvoyé),
+-- ou si le jeu du joueur a refusé le siège (il ne s'est jamais assis), la copie est rassise ici et aucun état
+-- « relevé » ne viendra plus : elle restait assise à l'endroit de la selle (relecture de la 0.10.22, banc). Une copie
+-- rassise par nous est donc relevée par nous quand son joueur n'est plus sur un dragon (forceGetUp, comme le jeu pour
+-- son propre joueur : ISSitOnGround.lua), et DBL_RideCopy est remise à faux (Ride.pinRemotes).
+local function keepSeated(p, id, now)
+    if p:isSitOnGround() then
+        Ride.standing[id] = nil
+        return
+    end
+    local since = Ride.standing[id]
+    if not since then
+        Ride.standing[id] = now
+        return
+    end
+    if now - since < RESEAT_MS then return end
+    p:setMoving(false)
+    p:setVariable("forceGetUp", false)
+    p:reportEvent("EventSitOnGround")
+    Ride.reseated[id] = true
+    if DBL.logOn() then
+        DBL.logEvery("reseat" .. tostring(id), 5000, string.format(
+            "remote player #%s standing on a dragon for %.1f s: sit event sent (it sits once its dragon stops; "
+            .. "pose kept by DBL_RideCopy)", tostring(id), (now - since) / 1000))
+    end
+end
+
+-- 0.10.22 : copies relevées par nous (voir keepSeated) : forceGetUp remis à faux une fois debout, ou après GETUP_MS
+-- (resté vrai, il relèverait la copie à la prochaine montée de son joueur).
+local function endGetUps(now)
+    local done = {}
+    for id, t in pairs(Ride.gettingUp) do
+        local p = DBL.playerByNetId(id)
+        if not p or not p:isSitOnGround() or now - t > GETUP_MS or Ride.remote[id] then table.insert(done, id) end
+    end
+    for _, id in ipairs(done) do
+        Ride.gettingUp[id] = nil
+        local p = DBL.playerByNetId(id)
+        if p then p:setVariable("forceGetUp", false) end
+    end
+end
+
 -- La copie d'un autre joueur monté est posée sur le siège du dragon que NOUS voyons, à la bonne hauteur
 -- (le jeu ne reçoit que l'étage entier, et avec retard), tournée comme lui, avec la pose de cavalier (la
 -- variable DBL_Riding n'est pas transmise par le jeu : chacun la pose lui-même, recherche 06 § 6).
@@ -1467,10 +1529,12 @@ local function pinRemote(id, d, role, seen)
     hold(p, s.x, s.y, s.z)
     face(p, d)
     p:setVariable("DBL_Riding", true)
+    p:setVariable("DBL_RideCopy", true)      -- 0.10.22 : la pose dans tous les états (voir keepSeated)
     if not Ride.remote[id] then
         Ride.remote[id] = true
         DBL.log(string.format("remote %s #%d seen on dragon #%d", role, id, d.id))
     end
+    keepSeated(p, id, getTimestampMs())     -- 0.10.22
     if DBL.logOn() then                       -- (0.6 : le texte n'est plus fabriqué à chaque image sans journal)
         DBL.logEvery("remotepin" .. tostring(id), 5000, string.format(
             "remote %s #%d pinned on dragon #%d at %.1f,%.1f z=%.2f (squares created so far: %d)",
@@ -1491,11 +1555,24 @@ function Ride.pinRemotes()
     for id in pairs(Ride.remote) do
         if not seen[id] then table.insert(gone, id) end
     end
+    local now = getTimestampMs()
+    endGetUps(now)
     for _, id in ipairs(gone) do
         Ride.remote[id] = nil
         local p = DBL.playerByNetId(id)
+        Ride.standing[id] = nil
         -- clearVariable n'est pas transmis : on remet false (recherche 06 § 6)
-        if p then p:setVariable("DBL_Riding", false) end
+        if p then
+            p:setVariable("DBL_Riding", false)
+            p:setVariable("DBL_RideCopy", false)
+            -- 0.10.22 : rassise par nous, encore assise : son joueur est debout, aucun état « relevé » ne viendra plus
+            if Ride.reseated[id] and p:isSitOnGround() then
+                p:setVariable("forceGetUp", true)
+                Ride.gettingUp[id] = now
+                DBL.log("remote player #" .. tostring(id) .. " seated by us, off the dragon: getting it up")
+            end
+        end
+        Ride.reseated[id] = nil
         DBL.log("remote player #" .. tostring(id) .. " no longer on a dragon")
     end
 end

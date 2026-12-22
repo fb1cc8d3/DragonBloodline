@@ -382,6 +382,12 @@ function Process:remotePosition(pl)
     local r = self.players[pl.id]
     if not r or r._kind ~= "remote" or r._gone then return end
     local x, y, z = pl.x, pl.y, pl.z
+    -- 0.10.22 : une copie dont la position du réseau avance « bouge » (isMoving, état « movement ») : le jeu le tire du
+    -- réseau, un setMoving(false) de Lua n'y change rien (essai en jeu du 2026-12-22, trace image par image : en vol,
+    -- une copie remise à zéro reste en « movement » jusqu'à l'arrêt du dragon ; en vol stationnaire, qui monte et
+    -- descend un peu, elle s'assoit : la hauteur ne compte pas). Seuil : 0,05 case d'un paquet au suivant (200 ms) ; un
+    -- pas lent en fait 0,25, la selle d'un dragon posé du mod de référence glisse de 0,03
+    r._netMoving = math.abs(x - r._tx) + math.abs(y - r._ty) > 0.05
     r._tx, r._ty, r._tz = x, y, z
     if pl.dx then r._dx, r._dy = pl.dx, pl.dy end
     if pl.vars then for kk, v in pairs(pl.vars) do r._vars[kk] = v end end
@@ -411,6 +417,7 @@ function Process:remotePosition(pl)
         r._readds = r._readds + 1
         r._x, r._y, r._z = x, y, z
         r._sit = false               -- resetState : l'état assis revient au prochain paquet d'état
+        r._evSit = nil               -- (0.10.22) un évènement envoyé avant le retrait est perdu avec l'état
     end
 end
 
@@ -453,8 +460,11 @@ function Process:clientWorld(dt)
             self.nextPosAt = now + 200
             H:sendPosition(self, lp)
         end
-        -- état assis synchronisé au repos (environ toutes les secondes)
-        if lp._sit and now >= self.nextStateAt then
+        -- état assis renvoyé au repos (environ toutes les secondes) : seulement si H.sitSyncAtRest. Le jeu 42.23 ne le
+        -- fait pas (essai en partie hébergée du 2026-12-22 : copies remises à zéro par un gel du serveur, restées debout
+        -- plus de 15 minutes, leurs joueurs assis) : une copie remise à zéro (resetState) reste debout, au mod de la
+        -- rasseoir
+        if H.sitSyncAtRest and lp._sit and now >= self.nextStateAt then
             self.nextStateAt = now + 1000
             H:playerStateChanged(lp)
         end
@@ -498,12 +508,29 @@ end
 
 -- Copie d'un autre joueur chez ce client (IsoPlayer.updateRemotePlayer, R2 §2).
 function Process:updateRemote(r, dt)
+    -- forceGetUp est une variable lue à chaque image (actiongroups/player/sitonground*/to_getup.xml) : posée sur une
+    -- copie assise, elle la relève, même plus tard
+    if r._sit and r._vars.forceGetUp == true then r._sit = false; r._vars.forceGetUp = false end
     if not r._sit then          -- assis : isPlayerMoving = false, il ne suit pas sa cible
         local dx, dy = r._tx - r._x, r._ty - r._y
         local d = math.sqrt(dx * dx + dy * dy)
         local step = 10 * dt
         if d <= step then r._x, r._y = r._tx, r._ty
         elseif d > 1e-6 then r._x, r._y = r._x + dx / d * step, r._y + dy / d * step end
+        -- 0.10.22 : en marche si sa position du réseau avance (Process:remotePosition), ou si elle est loin de lui
+        -- (tenue ailleurs : sur la selle d'un dragon, alors que son joueur est descendu à côté). Vu en jeu (partie
+        -- hébergée, 2026-12-22) : une copie tenue sur la selle à 1,3 case de sa position du réseau est restée en
+        -- « movement » 1,5 s, et le jeu ne l'a pas assise
+        r._moving = r._netMoving == true or d > 0.5
+    else
+        r._moving = false
+    end
+    -- 0.10.22 : EventSitOnGround reçu de Lua à l'image d'avant (pz_stubs : reportEvent), lu ici après isMoving : de
+    -- « movement », le jeu n'assoit pas (actiongroups/player/movement/to_idle.xml demande isMoving faux, et
+    -- idle/to_sitonground.xml part de « idle » seulement)
+    if r._evSit then
+        r._evSit = nil
+        if not r._sit and not r._moving then r._sit = true end
     end
     -- chute chez l'observateur, sans dégâts, s'il est sur une case sans sol
     local sq = self.cell:getGridSquare(floor(r._x), floor(r._y), floor(r._z))

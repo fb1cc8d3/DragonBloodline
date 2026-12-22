@@ -319,12 +319,29 @@ local function ensureSquares(x, y, z, d)
     end
 end
 
+-- Copie restée debout (resetState : retirée du monde puis revenue, gel du serveur ; le jeu ne renvoie pas l'état assis à
+-- un joueur qui ne change pas d'état) : rassise ici après 0,5 s. En vol, le jeu la tient en « movement » tant que sa
+-- position du réseau avance : elle ne se rassoit qu'à l'arrêt du dragon. D'ici là, DBL_RideCopy lui donne la pose de
+-- cavalier dans les états idle et movement (nœuds d'animation du mod).
+local standing = {}
+local function keepSeated(r, id)
+    if r:isSitOnGround() then standing[id] = nil; return end
+    local ms = nowMs()
+    standing[id] = standing[id] or ms
+    if ms - standing[id] < 500 then return end
+    r:setMoving(false)
+    r:setVariable("forceGetUp", false)
+    r:reportEvent("EventSitOnGround")
+end
+
 local function pinRemote(id, x, y, z, d)
     local r = getPlayerByOnlineID(id)
     if not r or r == player() then return end
     if z >= 1 then ensureSquares(x, y, z, d) end
     hold(r, x, y, z, d)
     r:setVariable("DBL_Riding", true)
+    r:setVariable("DBL_RideCopy", true)
+    keepSeated(r, id)
     pinned[id] = true
 end
 
@@ -360,8 +377,11 @@ local function update()
     for id in pairs(pinned) do
         if not mounted[id] then
             local r = getPlayerByOnlineID(id)
-            if r then r:setVariable("DBL_Riding", false) end
-            pinned[id] = nil
+            if r then
+                r:setVariable("DBL_Riding", false)
+                r:setVariable("DBL_RideCopy", false)
+            end
+            pinned[id], standing[id] = nil, nil
         end
     end
     if me.poseClearAt and ms >= me.poseClearAt then

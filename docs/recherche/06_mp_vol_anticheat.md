@@ -230,6 +230,9 @@ Les notes de 42.21 parlent d'un anti-triche « étendu » (godlike.host,
 - **L'état assis est synchronisé.** `PlayerSitOnGroundState` est construit avec `State(true,true,true,true)` :
   synchro à l'entrée, à la sortie, sur la case et au repos. `StatePacket` passe par `NetworkState`, avec le
   paramètre `SitGroundAnim` et `setSitOnGround(true)` (`processOnEnter`, `setParams`).
+  ⚠️ Démenti en jeu le 2026-12-22 (42.23.0, partie hébergée) : l'état assis n'arrive aux autres qu'au moment où le
+  joueur s'assoit ou se relève, pas « au repos ». Une copie remise à zéro (gel du serveur de 9,5 s) est restée debout
+  plus de 15 minutes, son joueur assis. D'où `keepSeated` et `DBL_RideCopy` (0.10.22, `DBL_Ride.lua`).
   → Les autres voient le cavalier **assis par terre, en pose vanilla**. Pour qu'ils voient la pose du mod
   (nœuds `sitonground*/DBL_Ride*.xml`), il faut que `DBL_Riding` soit vrai **sur la copie distante**.
   ⏳ Je n'ai pas vérifié que la valeur chaîne `"true"` renvoyée par `setCustomVariables` déclenche une

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dragon Bloodline (0.10.22) : la copie d'un AUTRE joueur monté garde la pose de cavalier dans l'état « idle ».
+     Le jeu n'envoie l'état assis qu'au moment où le joueur s'assoit ou se relève : une copie remise à zéro (gel du
+     serveur, image très lente, copie retirée du monde puis revenue) se retrouve debout, et en vol le jeu la tient en
+     « movement » tant que sa position du réseau avance (essai en partie hébergée, 42.23.0, 2026-12-22). La variable
+     DBL_RideCopy n'est posée que sur ces copies, par chaque jeu chez lui (DBL_Ride.lua, pinRemote) : le joueur de ce
+     jeu, debout après une descente, garde ses animations. Priorité 9, au-dessus des nœuds du jeu (sans priorité) et sous les nœuds KP_Canopy de Knox Parachute (10) : la voile passe devant si un passager saute avant que « seat » arrive ; sans événement de
+     pas (Footstep) : la copie ne marche plus dans le ciel. -->
+<animNode>
+	<m_Name>DBL_RideCopy_idle</m_Name>
+	<m_ConditionPriority>9</m_ConditionPriority>
+	<m_AnimName>Bob_IdleDriving</m_AnimName>
+	<m_DeferredBoneName></m_DeferredBoneName>
+	<m_BlendTime>0.20</m_BlendTime>
+	<m_BlendOutTime>0.10</m_BlendOutTime>
+	<m_SpeedScale>0.80</m_SpeedScale>
+	<m_SyncTrackingEnabled>false</m_SyncTrackingEnabled>
+	<m_Conditions x_name="b51f175b-6977-4e07-a137-316e98921253">
+		<m_Name>DBL_RideCopy</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>true</m_Value>
+	</m_Conditions>
+	<m_Events x_name="a8861395-6981-4396-a372-134cdf5ee030">
+		<m_EventName>FlagWhileAlive</m_EventName>
+		<m_Time>Start</m_Time>
+		<m_ParameterValue>hideEquippedHandL</m_ParameterValue>
+	</m_Events>
+	<m_Events x_name="771c6fc1-359d-4c10-9016-cabc7c643de8">
+		<m_EventName>FlagWhileAlive</m_EventName>
+		<m_Time>Start</m_Time>
+		<m_ParameterValue>hideEquippedHandR</m_ParameterValue>
+	</m_Events>
+</animNode>

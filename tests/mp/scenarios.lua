@@ -20,6 +20,7 @@ local TOL = {
     visible = 0.97,        -- part des images où un monté distant doit être dans le monde
     invisibleRun = 0.35,   -- durée au plus d'une disparition (s)
     heightOk = 0.97,       -- part des images où la hauteur doit être juste
+    pose = 0.97,           -- 0.10.22 : part des images où la copie d'un monté doit avoir la pose de cavalier
     riderPin = 0.05,       -- cavalier sur la selle de son image (cases)
     fall = 0.5,            -- chute au plus d'un joueur côté client (étages)
 }
@@ -103,6 +104,12 @@ return function(opts)
     local function lp(c) return c.localPlayer end
     local function seated(c) local p = lp(c); return p._sit and p._vars.DBL_Riding == true end
     local function riding(v) return v == true or v == "true" end
+    -- 0.10.22 : pose de cavalier d'une copie, comme le jeu choisit son nœud d'animation : assise (sitonground*),
+    -- DBL_Riding ; debout (idle, movement…), DBL_RideCopy (media/AnimSets/player/*/DBL_RideCopy_*.xml)
+    local function ridePose(r)
+        if r._sit then return riding(r._vars.DBL_Riding) end
+        return riding(r._vars.DBL_RideCopy)
+    end
 
     -- sondes communes : dernière image avec des flammes du souffle (quads additifs) chez chaque client
     H:onFrame(function(p, f)
@@ -536,7 +543,7 @@ return function(opts)
         end
         for _, who in ipairs({ A, B }) do
             st.C[who.name] = { frames = 0, vis = 0, measured = 0, hOk = 0, worstDz = 0, ride = 0, run = 0, maxRun = 0,
-                               lastVisible = nil }
+                               lastVisible = nil, pose = 0 }
         end
         local tStart = H.now
         local probe = H:onFrame(function(p, f)
@@ -573,6 +580,7 @@ return function(opts)
                             s.lastInvisible = nil
                         end
                         if riding(r._vars.DBL_Riding) then s.ride = s.ride + 1 end
+                        if ridePose(r) then s.pose = s.pose + 1 end
                         local e, dh = nearest(f.dragons, r._x, r._y)
                         if e and dh > TOL.seatDh and dh <= 12 then
                             s.offSeat = (s.offSeat or 0) + 1
@@ -595,6 +603,22 @@ return function(opts)
         local tFly = H.now
         H:check(H:pilotTo(A, { z = 5.5 }, 8), "le dragon de A n'a pas décollé (touche monter, 8 s)")
         H:check(H:pilotTo(A, { x = 110, y = 112, z = 5.5 }, 15), "A n'atteint pas le premier point du vol")
+        -- 0.10.22 : copies de A et B chez C remises à zéro en plein vol (resetState du jeu : copie retirée du monde puis
+        -- revenue, gel du serveur, image très lente). Le jeu ne renvoie pas l'état assis à un joueur qui ne change pas
+        -- d'état, et il tient en « movement » une copie dont la position du réseau avance (essai en partie hébergée du
+        -- 2026-12-22 : copies debout sur le dragon, puis « en marche » tout le vol, plus de 15 minutes). Pas d'état
+        -- assis possible en vol : C doit leur garder la pose de cavalier (DBL_RideCopy)
+        do
+            local rA, rB = C.players[A.spec.id], C.players[B.spec.id]
+            H:check(rA and rB and rA._sit and rB._sit, "copies de A et B pas assises chez C en plein vol")
+            rA._sit, rB._sit = false, false
+            local tR = H.now
+            local okR = H:runUntil(function() return ridePose(rA) and ridePose(rB) end, 0.5)
+            say("copies de A et B remises à zéro chez C en plein vol (resetState) : pose de cavalier en %.2f s",
+                (H.now - tR) / 1000)
+            H:check(okR, "copies de A et B remises à zéro chez C en plein vol (resetState) sans la pose de cavalier "
+                .. "0,5 s plus tard : debout sur le dragon, puis « en marche » en l'air, tout le vol")
+        end
         if H.game < 23 then
             -- le serveur coupe le noclip (commande d'administrateur, changement de rôle) : remis au tic suivant ?
             H:serverResetsNoclip(A)
@@ -645,7 +669,8 @@ return function(opts)
             if s.lastInvisible then s.maxRun = math.max(s.maxRun, (H.now - s.lastInvisible) / 1000) end
             local fv = s.vis / math.max(1, s.frames)
             say("chez C, %s : visible %d/%d images (%.0f %%), plus longue disparition %.2f s, hauteur juste %d/%d (pire %.2f), "
-                .. "DBL_Riding %d", who.name, s.vis, s.frames, fv * 100, s.maxRun, s.hOk, s.measured, s.worstDz, s.ride)
+                .. "DBL_Riding %d, pose de cavalier %d", who.name, s.vis, s.frames, fv * 100, s.maxRun, s.hOk, s.measured,
+                s.worstDz, s.ride, s.pose)
             H:check(fv >= TOL.visible and s.maxRun <= TOL.invisibleRun, string.format("%s retiré du monde chez C pendant le vol "
                 .. "(visible %.0f %% des images, disparition jusqu'à %.2f s) : la case (x, y, étage) n'existe pas chez C ; créer les "
                 .. "cases autour du siège (createNewGridSquare, R2 §2, plan § 6)", who.name, fv * 100, s.maxRun))
@@ -661,6 +686,8 @@ return function(opts)
                 s.hOk, s.measured, s.worstDz))
             H:check(s.ride >= s.vis * TOL.visible, string.format("DBL_Riding absent sur la copie de %s chez C (%d/%d images)",
                 who.name, s.ride, s.vis))
+            H:check(s.pose >= s.vis * TOL.pose, string.format("copie de %s sans la pose de cavalier chez C (%d/%d images)",
+                who.name, s.pose, s.vis))
         end
         for i = fall0 + 1, #H.fallDamage do
             local f = H.fallDamage[i]
@@ -859,6 +886,19 @@ return function(opts)
         H:stopPilot(A)
         H:check(ok, string.format("le dragon de A ne s'est pas posé (z %.2f)", lp(A)._z))
         H:run(0.5)
+        -- 0.10.22 : copies remises à zéro chez C, dragon posé : C les rassoit (EventSitOnGround), en 1 s (essai en jeu)
+        do
+            local rA, rB = C.players[A.spec.id], C.players[B.spec.id]
+            if rA and rB then
+                rA._sit, rB._sit = false, false
+                local tR = H.now
+                local okR = H:runUntil(function() return rA._sit and rB._sit end, 2)
+                say("copies de A et B remises à zéro chez C, dragon posé : rassises en %.2f s", (H.now - tR) / 1000)
+                H:check(okR, "copies de A et B remises à zéro chez C, dragon posé, pas rassises en 2 s")
+            else
+                H:fail("C ne voit pas A et B sur le dragon posé")
+            end
+        end
         local falls0 = { A = #lp(A)._falls, B = #lp(B)._falls }
         local w0 = { A = Stubs.wounds(sp(A)), B = Stubs.wounds(sp(B)) }
         local fd0 = #H.fallDamage
@@ -891,6 +931,9 @@ return function(opts)
             H:check(not riding(lp(c)._vars.DBL_Riding), c.name .. " garde la pose de cavalier (DBL_Riding) 3 s après la descente")
             local r = C.players[c.spec.id]
             H:check(r and not riding(r._vars.DBL_Riding), "C garde DBL_Riding sur sa copie de " .. c.name .. " après la descente")
+            H:check(r and not r._sit, "C voit encore " .. c.name .. " assis 3 s après la descente")
+            H:check(r and not ridePose(r), "C voit encore " .. c.name .. " en pose de cavalier 3 s après la descente "
+                .. "(DBL_RideCopy)")
         end
         local e = drawnNear(C, lp(A)._x, lp(A)._y, 8)
         H:check(e and e.anim == "idle", "C ne voit pas le dragon posé à côté de A")
@@ -2965,6 +3008,26 @@ return function(opts)
         H:check(drop1 > 0 and math.abs(drop2 / drop1 - 1) < 0.2, string.format("serveur qui rame (tics de 0,3 s) : la "
             .. "croisière coûte %.2f fois l'endurance normale (vitesse mesurée sur 0,25 s au lieu du temps écoulé ?)",
             drop1 > 0 and drop2 / drop1 or 0))
+        -- (0.10.22) le même temps compté sur place : en croisière, un tic compté 0,25 s au lieu de 0,3 s usait moins par
+        -- tic, mais sa vitesse gonflée (× 1,2) le comptait parfois comme un effort (× 2) : les deux s'annulaient presque
+        -- (croisière du banc à 0,88 fois la vitesse de base, rapport 1,18) et le contrôle passait. Sur place, sans
+        -- vitesse, seul le temps compte : 0,98 juste, 0,81 avec le tic plafonné
+        local function hover(sec)
+            local dd = ownDragon("joueurR")
+            dd.stamina = 1
+            H:run(1.0)
+            local s0 = dd.stamina
+            H:run(sec)
+            return s0 - dd.stamina
+        end
+        local hov1 = hover(4)
+        S.period = 300
+        local hov2 = hover(4)
+        S.period = per
+        say("sur place 4 s : endurance -%.4f (tics de %d ms), -%.4f (tics de 300 ms)", hov1, per, hov2)
+        H:check(hov1 > 0 and math.abs(hov2 / hov1 - 1) < 0.08, string.format("serveur qui rame (tics de 0,3 s) : en vol sur "
+            .. "place, %.2f fois l'endurance normale (temps du tic plafonné à 0,25 s au lieu du temps écoulé ?)",
+            hov1 > 0 and hov2 / hov1 or 0))
         local md = H:serverPlayerModData(49) or {}
         H:check(md.DBL_mounted == d.id, string.format("en vol : le serveur n'a pas « DBL_mounted » de R (%s)", tostring(md.DBL_mounted)))
         H:check(md.AutreMod_cle == 7, "en vol : la clé écrite par le serveur seul a disparu de la copie du serveur")
@@ -3329,17 +3392,102 @@ return function(opts)
         H:check(lag < 2.0, string.format("serveur : copie restée %.2f étages sous le cavalier (montée contre la façade "
             .. "rabotée ?)", lag))
         -- un jeu modifié qui annonce z 33 au-dessus de la tour : le serveur le garde à l'étage 31 (+ 0,3)
+        -- (0.10.22) l'altitude gardée pour CE message, à la sortie de Server.limitRide (appelé pour un message accepté par
+        -- le seau de jetons) : envoyé 60 ms après un vrai message, il était souvent jeté ; lu dans la même image qu'un
+        -- vrai message, celui-ci ramenait la copie avant la mesure faite à chaque image du serveur : le contrôle passait
+        -- sans rien vérifier (plafond du serveur à 31 retiré : pas vu)
         local zHi = 0
-        local pz = H:onServerTick(function() zHi = math.max(zHi, d.z) end)
-        forgeRide(T, d.id, d.x, d.y, 33)
-        H:run(0.4)
-        H:removeProbe(pz)
+        local SV = S.env.DragonBloodline.Server
+        local limitRide1 = SV.limitRide
+        local read = false
+        SV.limitRide = function(d0, p0, x0, y0, z0, ...)
+            local a1, a2, a3, a4, a5, a6 = limitRide1(d0, p0, x0, y0, z0, ...)
+            if z0 and z0 > 32.9 then read = true; zHi = math.max(zHi, a3 or 0) end
+            return a1, a2, a3, a4, a5, a6
+        end
+        for _ = 1, 8 do
+            forgeRide(T, d.id, d.x, d.y, 33)
+            H:run(0.4)
+            if read then break end
+        end
+        SV.limitRide = limitRide1
+        H:check(read, "le message forgé (z 33) n'a jamais passé le seau de jetons du serveur en 8 essais : rien de vérifié")
         H:check(zHi <= 31.31, string.format("serveur : z 33 annoncé au-dessus de la tour, gardé à %.2f (étage 31 au "
             .. "plus)", zHi))
         landNow(T)
         H:check(math.abs(d.z - (29 + saddle)) < 0.1 and d.ground == 29, string.format("posé sur le toit de la tour de 29 "
             .. "étages : serveur z %.2f, sol %s", d.z, tostring(d.ground)))
         return string.format("au-dessus de la tour : cavalier %.2f, serveur %.2f, posé sur le toit (étage 29)", l._z, d.z)
+    end }
+
+    -- 0.10.22 (relecture) : chez un autre joueur, la copie d'un monté remise à zéro est rassise (keepSeated). Si
+    -- « seat » arrive plus de 0,5 s après l'état « relevé » du jeu à la descente (les commandes du mod et les paquets du
+    -- jeu ne prennent pas le même chemin : un paquet perdu, renvoyé), elle était rassise encore et restait assise à
+    -- l'endroit de la selle : aucun état « relevé » ne vient plus. Relevée par l'observateur (forceGetUp), puis
+    -- forceGetUp remis à faux : resté vrai, il relevait la copie à la montée suivante
+    SC[#SC + 1] = { id = "rc", v04 = true, title = "0.10.22 — copie rassise chez un autre joueur, « seat » en retard à la descente : relevée, pas laissée assise", fn = function()
+        local R = H:connect("R", { id = 83, user = "joueurRC", x = 60.5, y = 180.5, z = 0, trait = true, level = 8 })
+        local O = H:connect("O", { id = 84, user = "joueurRO", x = 64.5, y = 183.5, z = 0 })
+        H:run(3)
+        callAndMount(R)
+        local d = ownDragon("joueurRC")
+        H:check(d ~= nil and d.r == 83, "R : pas en selle sur son dragon pour le serveur")
+        H:run(1.0)
+        local OR = O.env.DragonBloodline.Ride
+        local rO = O.players[83]
+        H:check(rO ~= nil and rO._sit and ridePose(rO), "O ne voit pas R assis sur son dragon posé")
+        rO._sit = false                                     -- remise à zéro chez O (gel du serveur)
+        H:check(H:runUntil(function() return rO._sit end, 2), "copie de R remise à zéro chez O, pas rassise en 2 s")
+        H:check(OR.reseated[83] == true, "O ne note pas qu'il a rassis la copie de R")
+        -- commandes du serveur vers O retenues 1,5 s ; les paquets du jeu (état, position) passent
+        local net = H.net
+        local post0 = net.post
+        local untilMs = H.now + 1500
+        net.post = function(self, from, to, kind, payload, entry)
+            post0(self, from, to, kind, payload, entry)
+            if to == O and kind == "scmd" and H.now < untilMs then
+                local m = to.inbox[#to.inbox]
+                if m and m.kind == "scmd" then m.at = math.max(m.at, untilMs) end
+            end
+        end
+        local sx, sy = rO._x, rO._y                        -- la selle, chez O
+        H:press(R, KEY.action)
+        H:check(H:runUntil(function() return not lp(R)._sit and not lp(R)._block end, 3),
+            "R pas descendu du dragon posé 3 s après la touche d'action")
+        -- dans le jeu, la descente pose le joueur à côté du dragon : chez O, la copie tenue sur la selle, loin de sa
+        -- position du réseau, reste en « movement » et n'est pas rassise (essai du 2026-12-22). Le cas reste possible
+        -- quand cette position est à la selle : forcé ici (R posé au sol sous la selle)
+        lp(R)._x, lp(R)._y = sx, sy
+        local stoodNet, satAgain = false, false
+        H:runUntil(function()
+            if H.now < untilMs then
+                if not rO._sit then stoodNet = true elseif stoodNet then satAgain = true end
+            end
+            return H.now > untilMs + 1500
+        end, 6, 0.05)
+        net.post = post0
+        H:check(stoodNet and satAgain, string.format("cas pas atteint : chez O, copie de R relevée par le jeu %s, rassise "
+            .. "avant « seat » %s", tostring(stoodNet), tostring(satAgain)))
+        H:check(not rO._sit and not ridePose(rO), "O voit encore R assis 1,5 s après « seat » (copie rassise par O, « seat » "
+            .. "en retard sur l'état « relevé » du jeu : laissée assise à l'endroit de la selle)")
+        H:check(U.dist2(rO._x, rO._y, lp(R)._x, lp(R)._y) < 1.5, string.format("chez O, la copie de R ne suit plus R "
+            .. "(%.1f,%.1f ; R en %.1f,%.1f)", rO._x, rO._y, lp(R)._x, lp(R)._y))
+        H:check(rO._vars.forceGetUp ~= true, "chez O, forceGetUp resté vrai sur la copie de R")
+        -- nouvelle montée : la copie est assise par l'état du jeu, O n'a pas à la rassoir
+        H:press(R, KEY.action)
+        H:check(H:runUntil(function() return seated(R) end, 3), "R ne remonte pas sur son dragon posé")
+        H:run(2.0)
+        H:check(rO._sit and ridePose(rO), "O ne voit pas R assis à sa nouvelle montée")
+        H:check(OR.reseated[83] == nil, "O a dû rassoir la copie de R à sa nouvelle montée (forceGetUp resté vrai : la "
+            .. "copie relevée dès que le jeu l'assoit)")
+        H:press(R, KEY.action)
+        H:check(H:runUntil(function() return not lp(R)._sit end, 3), "R ne redescend pas")
+        H:run(2.0)
+        H:check(not rO._sit and not ridePose(rO), "O voit encore R assis après sa seconde descente")
+        H:disconnect(R)
+        H:disconnect(O)
+        return "copie rassise par O, relevée à la descente malgré « seat » 1,5 s en retard ; assise par le jeu à la montée "
+            .. "suivante"
     end }
 
     -- ================================================================ déroulement

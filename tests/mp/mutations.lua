@@ -27,13 +27,23 @@ return {
     -- (pas de mutation « aucune case créée pour le joueur monté lui-même » : dans ces scénarios, chaque client crée
     -- déjà des cases autour de l'autre monté, à 0,6 case, et elles restent ; c'est le banc solo, tests/sim_dbl.lua,
     -- qui l'attrape : cavalier seul, case courante jusqu'à 6 étages sous lui sans Ride.keepVisible)
-    { "cases 3 × 3 à floor(z) seulement (règle du plan § 6)", "e", 1, { [CLI] = {   -- graine 1 depuis « Cliquez pour commencer » (0.7.2)
+    -- graine 1 depuis « Cliquez pour commencer » (0.7.2) ; 4 depuis la 0.10.22 (copies remises à zéro en plein vol dans
+    -- le scénario e : avec la graine 1, A visible 97,2 % des images, juste au-dessus du seuil ; graines 4 et 7 : 95 %, et
+    -- 100 % sans la mutation)
+    { "cases 3 × 3 à floor(z) seulement (règle du plan § 6)", "e", 4, { [CLI] = {
         { "    local steps = math.ceil(v * 0.6)\n", "    local steps = 0\n" },
         { "for lz = math.max(1, math.floor(z) - 1), math.floor(z) + 1 do", "for lz = math.floor(z), math.floor(z) do" } } } },
     { "chute des montés pas remise à zéro sur le serveur", "e", 1, { [SRV] = { {
         "            if p then p:setFallTime(0); p:setLastFallSpeed(0); p:setbFalling(false) end", "" } } } },
     { "noclip pas remis à chaque tic", "e", 1, { [CLI] = { { "            if me.ride then p:setNoClip(true, true) end\n", "" } } } },
     { "copie distante pas épinglée au siège", "e", 1, { [CLI] = { { "    hold(r, x, y, z, d)\n    r:setVariable", "    r:setVariable" } } } },
+    -- 0.10.22 (pas de mutation « rassise sans isMoving remis à faux » : le jeu tire isMoving d'une copie de sa position
+    -- du réseau, setMoving(false) n'y change rien, ni en vol ni au repos)
+    { "copie distante remise à zéro pas rassise (debout sur le dragon posé)", "g", 1, { [CLI] = { { "    keepSeated(r, id)\n", "" } } } },
+    { "DBL_RideCopy pas posé sur les copies distantes (debout en vol après une remise à zéro)", "e", 1, { [CLI] = { {
+        '    r:setVariable("DBL_RideCopy", true)\n', "" } } } },
+    { "DBL_RideCopy pas retiré à la descente (copie debout en pose de cavalier)", "g", 1, { [CLI] = { {
+        '                r:setVariable("DBL_RideCopy", false)\n', "" } } } },
     { "DBL_Riding pas posé sur les copies distantes", "c", 1, { [CLI] = { {
         '    hold(r, x, y, z, d)\n    r:setVariable("DBL_Riding", true)', "    hold(r, x, y, z, d)" } } } },
     { "passager sur la selle au lieu du siège arrière", "d", 1, { [CORE] = { { "D.BACK = 0.6", "D.BACK = 0" } } } },
