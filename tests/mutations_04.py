@@ -64,7 +64,7 @@ M = [
  ("épuisé : pas d'atterrissage forcé", R, ("    if tired then up, down = false, true end\n", ""), SOLO, None),
  ("épuisé : pas d'atterrissage forcé (MP)", R, ("    if tired then up, down = false, true end\n", ""), MP, "l"),
  ("décollage permis sous 30 % chez le joueur", R, ("    if block and not overRoof", "    if false and not overRoof"), SOLO, None),
- ("serveur : décollage permis sous 30 %", SV, ("    if wasDown and not Dragon.canTakeOff(d) and z", "    if false and z"), MP, "l"),
+ ("serveur : décollage permis sous 30 %", SV, ("    if held and z > math.max(d.z, roofAlt) + 0.02 then", "    if false and z > math.max(d.z, roofAlt) + 0.02 then"), MP, "l"),   # 0.10.23 : held
  ("serveur : épuisé, il remonte ou reste en l'air", SV, ("        if z > down + 0.02 then\n            z = down", "        if false then\n            z = down"), MP, "l"),
  ("pas d'endurance consommée en vol", DR, ("    d.stamina = math.max(0, (d.stamina or 1) - rate * dt)", "    d.stamina = d.stamina or 1"), SOLO, None),
  ("n'importe quel dragon montable (sauvage, d'un autre)", SIM, ("    if not Sim.isOwner(player, d) then\n        return false, d.wild", "    if false then\n        return false, d.wild"), SOLO, None),
@@ -87,7 +87,7 @@ M = [
  ("2. « away » pas envoyé à tous", SV, ("local everyone = dirty[d] and d.state == \"away\"", "local everyone = false"), MP, "o"),
  ("2. copie sans nouvelles gardée si elle est près", NC, ("if player and not seated and now - rp.seenMs > FORGET_MS then", "if player and not seated and now - rp.seenMs > FORGET_MS and DBL.dist2(rp.x, rp.y, player:getX(), player:getY()) > Net.NEAR then"), MP, "o"),
  ("3. sol annoncé par le joueur cru", SV, ("    d.ground = ground                         -- le sol calculé", "    d.ground = math.floor(Net.num(args.g) or ground) -- le sol calculé"), MP, "l"),
- ("4. épuisé, pas de descente forcée", SV, ("local down = math.max(roofAlt, ground + saddle, d.z - SINK_MIN * dt)", "local down = math.max(roofAlt, ground + saddle, d.z)"), MP, "l"),
+ ("4. épuisé, pas de descente forcée", SV, ("local down = math.max(roofAlt, ground + saddle, d.z - SINK_MIN * vdt)", "local down = math.max(roofAlt, ground + saddle, d.z)"), MP, "l"),   # 0.10.23 : vdt
  # (0.6 : le démarrage du serveur efface aussi d.caller ; la mutation retire les deux protections)
  ("5. migration MP par le numéro en ligne", SV, [("if not o.wild and o.owner == nil and o.legacyRider ~= nil and o.legacyRider == account then", "if not o.wild and o.owner == nil and ((o.legacyRider ~= nil and o.legacyRider == account) or (o.caller ~= nil and o.caller == DBL.netId(player))) then"), ("        d.caller = nil          -- (0.6)", "        -- (0.6)")], MP, "p"),
  ("5. dragon de la 0.3 effacé avant le retour de son cavalier", SIM, ("    if d.owner ~= nil or d.legacyRider ~= nil then\n        Sim.sendHome(d)", "    if d.owner ~= nil then\n        Sim.sendHome(d)"), MP, "p"),
@@ -348,6 +348,22 @@ M = [
  ("0.10.22 copies debout : pose de cavalier pas retirée à la descente (copie debout assise dans le vide)", R, ("            p:setVariable(\"DBL_RideCopy\", false)\n", ""), MPR, "g"),
  ("0.10.22 relecture : copie rassise par nous pas relevée à la descente (« seat » en retard : laissée assise)", R, ("            if Ride.reseated[id] and p:isSitOnGround() then\n", "            if false then\n"), MPR, "rc"),
  ("0.10.22 relecture : copie rassise jamais notée (pas relevée à la descente)", R, ("    Ride.reseated[id] = true\n", ""), MPR, "rc"),
+ ("0.10.23 retenu au sol : regard devant compté (un dragon qui ne peut pas décoller monte le long d'une façade)", R, ("    local held = (block ~= nil or tired) and d.z <= minAlt + 0.02\n", "    local held = false\n"), SOLO, None),
+ ("0.10.23 retenu au sol : élan compté sous la selle (colonne seule oubliée)", R, ("    if underOnly then return hard, nil end\n", ""), SOLO, None),
+ ("0.10.23 retenu au sol : serveur qui regarde devant le cap (selle annoncée plus haut gardée)", SV, ("        roofAlt = under and DBL.skyCap(under + saddle) or -1\n", ""), SOLO, None),
+ ("0.10.23 fenêtre de rattrapage : jamais fermée à un jeu qui inonde le serveur", SV, ("            r.stallUntil = 0\n            DBL.logEvery(\"rideflood\"", "            DBL.logEvery(\"rideflood\""), SOLO, None),
+ ("0.10.23 fenêtre de rattrapage : messages comptés depuis le premier gel (vraie file coupée au gel suivant)", SV, ("                r.stallN = 0                -- 0.10.23", "                -- 0.10.23"), MP, "sg"),
+ ("0.10.23 fenêtre de rattrapage : plafond compté depuis la position du gel (copie sous le cavalier)", SV, ("    local cap = math.max(ceil, d.z - SINK_MIN * vdt)", "    local cap = math.max(ceil, d.z - SINK_MIN * dt)"), SOLO, None),
+ ("0.10.23 fenêtre de rattrapage : descente de l'épuisé comptée depuis la position du gel (copie au sol)", SV, ("        local down = math.max(roofAlt, ground + saddle, d.z - SINK_MIN * vdt)", "        local down = math.max(roofAlt, ground + saddle, d.z - SINK_MIN * dt)"), SOLO, None),
+ ("0.10.23 nouveau cavalier : position notée au gel gardée (bond pris d'un coup)", SV, ("    if not passengerOnly then r.stallUntil = 0 end\n    r.dirty = true\n", "    r.dirty = true\n"), SOLO, None),
+ # 0.10.23, relecture avant publication : glissade vers une façade, marge du serveur, passager
+ ("0.10.23 retenu au sol : élan gardé vers une façade (il glisse au-dessus d'elle et monte sur le toit)", R,
+  ("        if wall ~= nil and (hardFeet == nil or wall > hardFeet) then Ride.vx, Ride.vy = 0, 0 end\n", ""), SOLO, None),
+ ("0.10.23 retenu au sol : marge du serveur plus large que celle du cavalier (copie clouée sous lui)", SV,
+  ("    local wasDown = d.z <= (d.ground or ground) + saddle + 0.02\n",
+   "    local wasDown = d.z <= (d.ground or ground) + saddle + 0.05\n"), SOLO, None),
+ ("0.10.23 fenêtre de rattrapage fermée au cavalier quand un passager descend (copie en retard)", SV,
+  ("    if not passengerOnly then r.stallUntil = 0 end\n", "    r.stallUntil = 0\n"), SOLO, None),
  # (0.10.22 : pas de mutation « forceGetUp jamais remis à faux » (endGetUps) : le jeu la remet à faux lui-même en
  # entrant dans « getup » (vu en jeu, partie hébergée du 2026-12-22, et dans le banc) ; endGetUps n'est qu'une sécurité)
  # (0.10.22 : pas de mutation « rassise sans attendre RESEAT_MS » : sans les 0,5 s, une copie relevée par l'état du
@@ -552,7 +568,7 @@ M090 = [
  ("0.9 cueillette : la Pie aussi", FO, ('Forage.ROBES = { "R", "N", "G" }', 'Forage.ROBES = { "R", "N", "G", "P" }'), SOLO, None),
  ("0.9 cueillette sans dragon sauvage", FO, ('    return DBL.Crafts.moltOn() and (tonumber(DBL.sandbox("WildDragons", 1)) or 1) > 0', "    return DBL.Crafts.moltOn()"), SOLO, None),
  ("0.9 onguent : UseDelta 0.33 (le joueur voit un usage de moins)", CT, ("        UseDelta = 0.33333334,", "        UseDelta = 0.33,"), LORE, None),
- ("0.9 DBL.VERSION pas changé avec mod.info", CO, ('DBL.VERSION = "0.10.22"', 'DBL.VERSION = "0.10.21"'), LORE, None),
+ ("0.9 DBL.VERSION pas changé avec mod.info", CO, ('DBL.VERSION = "0.10.23"', 'DBL.VERSION = "0.10.22"'), LORE, None),
 ]
 M += M090
 # ---------------------------------------------------------------- 0.10.0 « La radio du Creux »
@@ -746,6 +762,35 @@ M0100 = [
 ]
 M += M0100
 os.makedirs(OUT, exist_ok=True)
+
+
+def bench_cmd(bench, only, root):
+    if bench == SOLO:
+        return ["/opt/homebrew/bin/lua", os.path.join(WT, "tests/sim_dbl.lua"), root]
+    if bench == SOLOR:
+        return ["/opt/homebrew/bin/lua", os.path.join(WT, "tests/sim_dbl.lua"), root, "real"]
+    if bench == MPR:
+        return ["/opt/homebrew/bin/lua", os.path.join(WT, "tests/sim_mp.lua"), root, "--real"] + (["--only", only] if only else [])
+    if bench == LORE:
+        return ["/opt/homebrew/bin/lua", os.path.join(WT, "tests/sim_lore.lua"), root]
+    return ["/opt/homebrew/bin/lua", os.path.join(WT, "tests/sim_mp.lua"), root] + (["--only", only] if only else [])
+
+
+# 0.10.23 : un banc qui ne se charge pas (là : plus de 200 variables locales dans le bloc principal) fait échouer
+# chaque mutation, comptée « attrapée » : faux vert. Avant les mutations, chaque banc utilisé doit se compiler, puis
+# passer sans mutation ; sinon rien n'est lancé.
+for t in ("sim_dbl.lua", "sim_mp.lua", "sim_lore.lua"):
+    c = subprocess.run(["/opt/homebrew/bin/luac", "-p", os.path.join(WT, "tests", t)], capture_output=True, text=True)
+    if c.returncode != 0:
+        sys.exit("BANC CASSÉ (ne se compile pas) : " + (c.stdout + c.stderr).strip())
+used = sorted(set(b for i, (_, _, _, b, _) in enumerate(M, 1) if not ONLY or i in ONLY))
+for b in used:
+    r = subprocess.run(bench_cmd(b, None, os.path.join(MEDIA, "lua")), capture_output=True, text=True, cwd=WT,
+                       timeout=2400)
+    if r.returncode != 0:
+        tail = (r.stdout + r.stderr).strip().splitlines()[-3:]
+        sys.exit("BANC CASSÉ (échoue sans mutation) : " + b + " : " + " | ".join(tail))
+    print("banc sans mutation : " + b + " OK", flush=True)
 res = []
 for i, (name, rel, change, bench, only) in enumerate(M, 1):
     if ONLY and i not in ONLY: continue
@@ -766,16 +811,7 @@ for i, (name, rel, change, bench, only) in enumerate(M, 1):
     for old, new in pairs: s = s.replace(old, new)
     open(p, "w", encoding="utf-8").write(s)
     root = os.path.join(d, "lua")
-    if bench == SOLO:
-        cmd = ["/opt/homebrew/bin/lua", os.path.join(WT, "tests/sim_dbl.lua"), root]
-    elif bench == SOLOR:
-        cmd = ["/opt/homebrew/bin/lua", os.path.join(WT, "tests/sim_dbl.lua"), root, "real"]
-    elif bench == MPR:
-        cmd = ["/opt/homebrew/bin/lua", os.path.join(WT, "tests/sim_mp.lua"), root, "--real", "--only", only]
-    elif bench == LORE:
-        cmd = ["/opt/homebrew/bin/lua", os.path.join(WT, "tests/sim_lore.lua"), root]
-    else:
-        cmd = ["/opt/homebrew/bin/lua", os.path.join(WT, "tests/sim_mp.lua"), root, "--only", only]
+    cmd = bench_cmd(bench, only, root)
     r = subprocess.run(cmd, capture_output=True, text=True, cwd=WT, timeout=1200)
     outp = r.stdout + r.stderr
     why = ""
@@ -790,3 +826,9 @@ for i, (name, rel, change, bench, only) in enumerate(M, 1):
     res.append((i, name, status, bench + (" --only " + only if only else ""), why[:170]))
     print(res[-1], flush=True)
 json.dump(res, open(os.path.join(OUT, "result.json"), "w"), ensure_ascii=False, indent=1)
+# 0.10.23 : une mutation introuvable (son code a changé) ne vérifie plus rien ; deux l'étaient restées sans qu'on le
+# voie. Toute mutation pas « attrapée » fait finir le lanceur en échec.
+bad = [r for r in res if r[2] != "attrapée"]
+if bad:
+    sys.exit("%d mutation(s) pas attrapée(s) sur %d" % (len(bad), len(res)))
+

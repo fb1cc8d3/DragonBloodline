@@ -13,6 +13,14 @@ for i = 2, #arg do
 end
 -- Kahlua n'a pas ces fonctions : on les retire pour qu'un appel plante ici aussi.
 next = nil
+-- 0.10.23 : graine du hasard (ZombRand) affichée et rejouable. Lua 5.4 et plus en tirent une au hasard à chaque
+-- lancement : un échec rare ne se rejouait pas (vu une fois en 67 lancements du banc solo). DBL_SEED=<n> la rejoue.
+-- Dans un bloc do : le bloc principal du banc solo est à la limite de 200 variables locales de Lua.
+do
+    local seed = tonumber(os.getenv("DBL_SEED") or "") or (os.time() % 1000000)
+    math.randomseed(seed)
+    print("graine du hasard : " .. seed .. " (pour la rejouer : DBL_SEED=" .. seed .. ")")
+end
 local real_random = math.random
 math.random = nil
 -- (Kahlua a table.sort, dans stdlib.lua du jeu ; seuls next et math.random manquent)
@@ -4777,6 +4785,111 @@ do
     assert(l.state == "landed" and tL < 8 and math.abs(l.z - (29 + DBL.saddleLevels(l))) < 0.03, string.format("dragon "
         .. "qui se pose sur le toit de la tour de 29 étages : %s en %.1f s, z %.2f", l.state, tL, l.z))
     DBL.Sim.removeDragon(l)
+    -- 0.10.23 (relecture du 2026-12-22) : posé et retenu au sol (endurance sous 30 %, ou épuisé), les touches vers la
+    -- façade de la tour à 1,4 case : il ne monte plus dessus. Le regard à 1,5 case dans la direction des touches (0.10.21)
+    -- comptait la tour comme sous lui : le dragon qui ne peut pas décoller grimpait le long de la façade (z 25,56 en 5 s),
+    -- et le serveur gardait la selle annoncée à z 12, le cap tourné vers la tour. Seule la colonne sous la selle compte
+    -- (sous le dragon, pour le serveur).
+    do
+        local m = DBL.Dragon.ofAccount("sp")
+        local st = { ok = 0, stale = 0, jump = 0, rate = 0, bad = 0, sent = 0, fast = 0, alt = 0, tired = 0 }
+        for _, tired in ipairs({ false, true }) do
+            local what = tired and "épuisé" or "à 20 % d'endurance"
+            local dT = place(1598.6, 1504.5, nil, 1, 0)
+            local sad = DBL.saddleLevels(dT)
+            dT.z = sad
+            DBL.Ride.vx, DBL.Ride.vy = 0, 0
+            m.stamina, m.tired = tired and 0 or 0.2, tired
+            run(0.3)
+            keys[31], keys[32] = true, true            -- vers l'est : la tour à 1,4 case
+            local zmax = 0
+            for _ = 1, 150 do run(0.033); zmax = math.max(zmax, DBL.Ride.getDragon().z) end
+            keys[31], keys[32] = nil, nil
+            local dd = DBL.Ride.getDragon()
+            print(string.format("dragon %s posé à 1,4 case de la tour, touches vers elle 5 s : z %.2f au plus haut, x %.2f",
+                what, zmax, dd.x))
+            assert(zmax <= sad + 0.03 and math.abs(dd.x - 1598.6) < 0.05, string.format("dragon %s posé à 1,4 case d'une "
+                .. "tour, touches vers elle 5 s : monté à z %.2f (selle %.2f), x %.2f", what, zmax, sad, dd.x))
+            -- (encore lancé vers la tour en se posant : l'élan ne compte pas non plus)
+            DBL.Ride.vx, DBL.Ride.vy = 3, 0
+            local hU, aU = DBL.Ride.clearance(dd, 0, 0, 0, true)
+            DBL.Ride.vx, DBL.Ride.vy = 0, 0
+            assert(hU == nil and aU == nil, string.format("dragon %s posé à 1,4 case d'une tour, lancé vers elle : la tour "
+                .. "comptée sous lui (étage %s, devant %s)", what, tostring(hU), tostring(aU)))
+            -- serveur : selle annoncée à z 12, cap vers la tour ou sans cap
+            for _, args in ipairs({ { a = 1, b = 0, u = 0, w = 0, g = 0 }, { u = 0, w = 0, g = 0 } }) do
+                dT = place(1598.6, 1504.5, nil, 1, 0)
+                dT.z, dT.ground = sad, 0
+                m.stamina, m.tired = tired and 0 or 0.2, tired
+                local _, _, zK = DBL.Server.limitRide(dT, player, 1598.6, 1504.5, 12, args, 0.1, st)
+                assert(zK <= sad + 0.03, string.format("serveur, dragon %s posé à 1,4 case d'une tour, selle annoncée à "
+                    .. "z 12 %s : gardée à z %.2f (selle %.2f)", what, args.a and "(cap vers la tour)" or "(sans cap)", zK, sad))
+            end
+        end
+        m.stamina, m.tired = 1, false
+        -- en forme, au même endroit : il décolle et passe toujours par-dessus la tour (0.10.21, gardé)
+        local dF = place(1598.6, 1504.5, nil, 1, 0)
+        dF.z = DBL.saddleLevels(dF)
+        DBL.Ride.vx, DBL.Ride.vy = 0, 0
+        run(0.3)
+        keys[31], keys[32] = true, true
+        local lowF = 99
+        for _ = 1, 900 do
+            run(0.033)
+            local dd = DBL.Ride.getDragon()
+            if inT(dd.x, dd.y) then lowF = math.min(lowF, dd.z) end
+            if dd.x > 1612 then break end
+        end
+        keys[31], keys[32] = nil, nil
+        local dG = DBL.Ride.getDragon()
+        assert(dG.x > 1612 and lowF >= 30 + DBL.saddleLevels(dG) - 0.06, string.format("dragon en forme posé à 1,4 case de "
+            .. "la tour : arrêté en %.1f (le plus bas au-dessus d'elle : %.2f)", dG.x, lowF))
+        -- (relecture de la 0.10.23) posé et retenu, encore lancé vers la tour (l'élan d'un atterrissage) : il glissait
+        -- jusqu'au-dessus de la façade, puis montait sur le toit (élan de 6 cases/s : z 29,81). Son élan s'arrête devant.
+        for _, v0 in ipairs({ 3, 6 }) do
+            for _, tired in ipairs({ false, true }) do
+                local what = tired and "épuisé" or "à 20 % d'endurance"
+                local dS = place(1598.0, 1504.5, nil, 1, 0)
+                local sad = DBL.saddleLevels(dS)
+                dS.z = sad
+                m.stamina, m.tired = tired and 0 or 0.2, tired
+                run(0.3)
+                DBL.Ride.vx, DBL.Ride.vy = v0, 0
+                local zmax, xmax = 0, 0
+                for _ = 1, 150 do
+                    run(0.033)
+                    local dd = DBL.Ride.getDragon()
+                    zmax, xmax = math.max(zmax, dd.z), math.max(xmax, dd.x)
+                end
+                assert(zmax <= sad + 0.03 and xmax < 1599.2, string.format("dragon %s posé à 2 cases d'une tour, lancé "
+                    .. "vers elle à %d cases/s : glissé jusqu'en x %.2f (la tour en 1600), monté à z %.2f (selle %.2f)",
+                    what, v0, xmax, zmax, sad))
+            end
+        end
+        -- (relecture de la 0.10.23) serveur : une copie à 0,04 étage au-dessus de la selle n'est pas posée chez le cavalier
+        -- (marge 0,02), qui monte en volant devant la façade ; avec 0,05 chez le serveur, la copie restait clouée au sol
+        -- et finissait 7 étages sous lui
+        do
+            local st = { ok = 0, stale = 0, jump = 0, rate = 0, bad = 0, sent = 0, fast = 0, alt = 0, tired = 0 }
+            local dM = place(1589.5, 1504.5, nil, 1, 0)
+            local sad = DBL.saddleLevels(dM)
+            m.stamina, m.tired = 0.2, false
+            dM.x, dM.y, dM.z, dM.ground = 1589.5, 1504.5, sad + 0.04, 0
+            local cx, cz, worst = 1589.5, sad + 0.04, 0
+            for _ = 1, 20 do
+                cx, cz = cx + 0.7, math.min(30 + sad, cz + 0.5)
+                local x, y, z, g = DBL.Server.limitRide(dM, player, cx, 1504.5, cz, { a = 1, b = 0, u = 7, w = 0, g = 0 },
+                    0.1, st)
+                dM.x, dM.y, dM.z, dM.ground = x, y, z, g
+                worst = math.max(worst, cz - z)
+            end
+            assert(worst < 1, string.format("serveur, endurance 20 %%, copie à la selle + 0,04, cavalier qui monte en volant "
+                .. "vers la tour : copie jusqu'à %.2f étages sous lui", worst))
+            m.stamina = 1
+        end
+        place(1590.5, 1504.5, 5, 1, 0)
+        run(0.5)
+    end
     -- (partie hébergée du 2026-12-22) le long de la façade nord de la tour, au-dessus d'un socle de 3 étages, le dragon
     -- était dessiné avec la case du socle : les étages de la tour au-dessus d'elle passaient par-dessus (dragon noir,
     -- puis invisible, le dragonnier assis dans le vide). La case d'air de son étage, quand elle existe, sert au dessin.
@@ -4855,6 +4968,115 @@ do
     end
     for x = 1600, 1609 do for y = 1500, 1509 do for z = 1, 29 do squares[sqKey(x, y, z)] = nil end end end
 end
+-- 0.10.23 (relecture du 2026-12-22) : la fenêtre de rattrapage après une image lente du serveur (0.10.21)
+do
+    local S = DBL.Server
+    local m = DBL.Dragon.ofAccount("sp")
+    m.stamina, m.tired = 1, false
+    local d = DBL.Ride.getDragon()
+    local q = 900000
+    local function send(x, y, z, u)
+        q = q + 1
+        S.handle("ride", player, { i = d.id, q = q, x = x, y = y, z = z or 5, a = 1, b = 0, u = u or 0, w = 0, m = "fly",
+                                    f = 1, g = 0 })
+    end
+    -- 1) un jeu modifié qui inonde le serveur (100 messages/s) gardait la fenêtre ouverte : chaque message jeté par le
+    -- seau de jetons repoussait sa fermeture, jusqu'à 8 s ; des bonds de 196 cases d'un message à l'autre étaient pris
+    -- pendant 7 s. Plus de 12 messages par seconde depuis la position notée (+ 15) : elle se ferme.
+    local function flood(periodMs)
+        d.x, d.y, d.z = 2000.5, 2000.5, 5
+        clockMs = clockMs + 100; S.onTick(); send(2000.5, 2000.5)
+        local ax, ay = d.x, d.y
+        clockMs = clockMs + 1000; S.onTick()          -- une image lente (1 s)
+        local t0 = clockMs
+        local lastX, lastY = d.x, d.y
+        local early, late, sign = 0, 0, 1
+        while clockMs - t0 < 7000 do
+            clockMs = clockMs + periodMs
+            if (clockMs - t0) % 100 == 0 then S.onTick() end
+            local el = (clockMs - t0 + 1100) / 1000
+            local R = 0.9 * math.min(15 * el + 2, S.maxSpeed(DBL.Skill.tier(player), d) * 1.25 * el + 1.5)
+            send(ax + sign * R, ay)
+            if d.x ~= lastX then
+                local hop = DBL.dist2(lastX, lastY, d.x, d.y)
+                if clockMs - t0 > 1500 then late = math.max(late, hop) else early = math.max(early, hop) end
+                lastX, lastY = d.x, d.y
+                sign = -sign
+            end
+        end
+        return early, late
+    end
+    local e1, l1 = flood(100)
+    local e2, l2 = flood(10)
+    print(string.format("fenêtre de rattrapage : plus grand bond pris %.1f cases (puis %.1f après 1,5 s) à 10 messages/s, "
+        .. "%.1f (puis %.1f) à 100 messages/s", e1, l1, e2, l2))
+    assert(e1 > 20, string.format("fenêtre de rattrapage : un bond de %.1f cases au plus juste après l'image lente (la "
+        .. "position notée ne sert plus)", e1))
+    assert(l1 < 10 and l2 < 10, string.format("fenêtre de rattrapage encore ouverte 1,5 s après l'image lente : bonds de "
+        .. "%.1f cases (10 messages/s) et %.1f cases (100 messages/s) pris", l1, l2))
+    -- 2) pendant la fenêtre, le plafond et la descente minimale se comptaient sur le temps écoulé depuis la position notée
+    -- au gel (from.el), pas depuis le dernier message accepté : 1 s après une image lente de 1 s, un cavalier qui descend
+    -- de z 25 (au-dessus du plafond de son palier, ou épuisé) avait sa copie du serveur 13 étages plus bas que lui
+    local function descent(withStall, tired)
+        d.x, d.y, d.z, d.ground = 3000.5, 3000.5, 25, 0
+        m.tired, m.stamina = tired, tired and 0 or 1
+        local cz, cx = 25, 3000.5
+        clockMs = clockMs + 100; S.onTick(); send(cx, 3000.5, cz, 5)
+        if withStall then clockMs = clockMs + 1000; S.onTick(); cx = cx + 5; cz = cz - 1.8 end
+        local worst = 0
+        for _ = 1, 30 do                      -- 3 s, un message toutes les 100 ms, descente à 1,8 étage/s
+            clockMs = clockMs + 100; S.onTick()
+            cx, cz = cx + 0.5, cz - 0.18
+            send(cx, 3000.5, cz, 5)
+            worst = math.max(worst, cz - d.z)
+        end
+        return worst, cz - d.z
+    end
+    for _, tired in ipairs({ false, true }) do
+        local w0 = descent(false, tired)
+        local w1, end1 = descent(true, tired)
+        print(string.format("descente %s : copie du serveur au plus %.2f étages sous le cavalier sans gel, %.2f après une "
+            .. "image lente de 1 s (%.2f à la fin)", tired and "épuisé" or "au-dessus du plafond", w0, w1, end1))
+        assert(w1 <= w0 + 0.3 and math.abs(end1) < 0.1, string.format("descente %s après une image lente de 1 s : copie du "
+            .. "serveur jusqu'à %.2f étages sous le cavalier (%.2f sans gel), %.2f à la fin", tired and "épuisé" or
+            "au-dessus du plafond", w1, w0, end1))
+    end
+    m.stamina, m.tired = 1, false
+    -- 3) la position notée au gel ne sert pas au cavalier suivant : descendu puis remonté pendant la fenêtre, un message
+    -- à 40 cases n'est pas pris d'un coup
+    d.x, d.y, d.z, d.ground = 2500.5, 2500.5, 5, 0
+    clockMs = clockMs + 100; S.onTick(); send(2500.5, 2500.5)
+    clockMs = clockMs + 1000; S.onTick()          -- une image lente (1 s)
+    clockMs = clockMs + 1500; S.onTick()
+    S.seatChanged(d)
+    clockMs = clockMs + 100; S.onTick(); send(2540.5, 2500.5)
+    local hop = DBL.dist2(2500.5, 2500.5, d.x, d.y)
+    assert(hop < 10, string.format("nouveau cavalier pendant la fenêtre de rattrapage : bond de %.1f cases pris d'un coup "
+        .. "(la position notée au gel servait encore)", hop))
+    -- 4) (relecture de la 0.10.23) un passager qui descend juste après une image lente de 3 s ne ferme pas la fenêtre au
+    -- cavalier, qui reste le même : sa copie rattrapait par bonds rabotés (20,8 cases de retard 0,5 s après)
+    local function queue(withSeat)
+        d.x, d.y, d.z, d.ground = 5000.5, 5000.5, 5, 0
+        local cx = 5000.5
+        clockMs = clockMs + 100; S.onTick(); send(cx, 5000.5)
+        cx = cx + 36                                -- 3 s de vol à 12 cases/s pendant l'image lente
+        clockMs = clockMs + 3000; S.onTick()
+        if withSeat then d.p, d.pn = 77, "passager"; S.releasePassenger(d, "banc") end
+        local lag = 0
+        for _ = 1, 5 do
+            clockMs = clockMs + 100; S.onTick()
+            cx = cx + 1.2
+            send(cx, 5000.5)
+            lag = cx - d.x
+        end
+        return lag
+    end
+    local lag0, lag1 = queue(false), queue(true)
+    print(string.format("image lente de 3 s : copie du serveur %.1f cases derrière le cavalier 0,5 s après, %.1f quand "
+        .. "un passager descend à la reprise", lag0, lag1))
+    assert(lag1 < lag0 + 2, string.format("passager descendu juste après une image lente : copie du serveur %.1f cases "
+        .. "derrière le cavalier 0,5 s après (%.1f sans lui)", lag1, lag0))
+end
 -- au-dessus d'un toit en pente (le bâtiment du banc : sol à l'étage 1, toit à l'étage 2, rien de plat dessus) : compté
 -- depuis le haut du toit, l'étage 3
 local gJ, fJ = DBL.jumpGround(122.5, 102.5, 8), DBL.floorZ(122.5, 102.5, 8)
@@ -4878,8 +5100,11 @@ landDismount()
 player.x, player.y, player.z = 689.5, 726.5, 0
 end)()
 
-local s = {}; for k, v in pairs(sounds) do table.insert(s, k .. "=" .. v) end
-print("dessins 2D : " .. draws .. " ; appels 3D : " .. stats.calls3D .. " ; textures : " .. n .. " ; sons : " .. table.concat(s, " "))
+do
+    local s = {}; for k, v in pairs(sounds) do table.insert(s, k .. "=" .. v) end
+    print("dessins 2D : " .. draws .. " ; appels 3D : " .. stats.calls3D .. " ; textures : " .. n .. " ; sons : "
+        .. table.concat(s, " "))
+end
 assert((sounds.DBL_Wing or 0) > 0, "aucun son d'aile")
 assert(netCalls == 0, "fonction réseau du jeu appelée en solo (" .. netCalls .. " fois)")
 print("OK")

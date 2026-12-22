@@ -5,6 +5,31 @@ Le détail de chaque version (ce qui a changé, ce qui a été vu, ✅ / ❌ / �
 [essais_0.7.md](essais_0.7.md) (le nouveau dragon) et [essais_0.6.md](essais_0.6.md). Ce document résume l'état des essais et reprend la partie « Tests en jeu » de
 l'ancien README.
 
+## État de la version 0.10.23
+
+- **0.10.23 en jeu** (2026-12-22, 42.23.0, banc de pz-modkit 0.5.132 et 0.5.133 ; films
+  `Films/DragonBloodline/chasse_170` à `chasse_179`) :
+  - dragon à 10 % d'endurance posé à 1,4 case du socle de la tour de Louisville (12780,5, 1510,6), touches vers lui
+    6 s : il reste au sol (z de selle tout du long), avec « Ton dragon est trop fatigué pour décoller », et regagne son
+    endurance ✅ en solo (`chasse_171`), en dédié (`chasse_173`) et en partie hébergée (`chasse_175`) ; avant (0.10.22,
+    solo, `chasse_170`), il montait le long du socle puis de la tour jusqu'à z 29,13, son endurance tombant de 10 à
+    7 % ;
+  - au même endroit, en forme : il décolle et passe au-dessus du bâtiment (z 29,97) ✅ (solo, `chasse_172`) ;
+  - après la relecture avant publication : dragon à 10 % posé à 2,2 cases du socle, lancé vers lui à 6 cases/s sans
+    touche : il glisse 0,7 case, s'arrête à 1,5 case du mur et reste à la hauteur de sa selle, la copie du serveur au
+    même endroit ✅ en solo (`chasse_177`), en dédié (`chasse_178`) et en partie hébergée (`chasse_179`) ;
+  - deux cavaliers à toute vitesse, image lente de 0,7 s puis serveur figé 9,6 s : sièges gardés, aucun bond raboté,
+    files d'attente de 86 à 103 messages jetés par le seau de jetons à la reprise sans fermer la fenêtre de
+    rattrapage (aucune ligne « catch-up window closed ») ✅ en dédié (`chasse_174`) et en partie hébergée
+    (`chasse_176`) ;
+  - erreurs Lua du mod : 0 dans les trois modes ; anti-triche : 2 lignes « Speed » du jeu pour alice à la reprise du
+    gel en dédié (le jeu, déjà vu en 0.10.21), aucune en partie hébergée.
+- **À surveiller** ⏳ : en partie hébergée, après le gel, le sol reste noir quelques secondes dans le jeu d'alice
+  (carte pas encore reçue) et son propre personnage n'y est pas dessiné pendant environ 3 s (le jeu dessine un
+  personnage avec sa case) ; revenu ensuite (`chasse_176`, 23 à 27 s).
+- **Pas vu en jeu**, seulement au banc hors jeu : la descente pendant la fenêtre de rattrapage (copie du serveur
+  13 étages sous le cavalier avant), le jeu modifié qui inonde le serveur, le nouveau cavalier pendant la fenêtre.
+
 ## État de la version 0.10.22
 
 - **0.10.22 en jeu** (2026-12-22, 42.23.0, banc de pz-modkit 0.5.130 puis 0.5.131 ; films

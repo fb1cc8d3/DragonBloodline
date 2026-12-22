@@ -13,7 +13,7 @@ métier **Dragonnier** et ils vous épargnent : vous avez **votre propre dragon*
 des toits et faites cracher du feu sur les morts. Nourrissez-le, caressez-le, volez ensemble : votre lien et votre
 compétence **Dressage de dragon** débloquent ce qu'il sait faire.
 
-Version **0.10.22** · Build 42.22+ · solo · multijoueur en test · 6 langues · Mod ID `DragonBloodline` · Workshop : bientôt
+Version **0.10.23** · Build 42.22+ · solo · multijoueur en test · 6 langues · Mod ID `DragonBloodline` · Workshop : bientôt
 
 Du même auteur : [la série Knox](https://steamcommunity.com/sharedfiles/filedetails/?id=3851413692), cinq mods sur la nuit du 4 juillet 1993 dans le comté de Knox ; avec
 [Knox Parachute](https://steamcommunity.com/sharedfiles/filedetails/?id=3851407334), sautez de votre dragon en vol.
@@ -146,8 +146,9 @@ avec son dragon est d'au moins 60 : clic droit > *Monter derrière le dragonnier
 pas de feu et ne gagne pas d'XP.
 
 Votre dragon **se fatigue** en vol (5 min au niveau 0, environ 9 min au niveau 10, deux fois plus vite en montée ou
-avec la touche de course) et récupère en 2 min au sol ; il ne décolle pas sous 30 %. Il garde **3 souffles** d'avance
-et en refait un toutes les 20 minutes de jeu.
+avec la touche de course) et récupère en 2 min au sol ; il ne décolle pas sous 30 %, même posé contre un bâtiment
+(avant la 0.10.23, les touches tenues vers sa façade le faisaient grimper jusqu'au toit). Il garde **3 souffles**
+d'avance et en refait un toutes les 20 minutes de jeu.
 
 <details><summary>Le menu clic droit, l'endurance et le souffle en chiffres</summary>
 
@@ -503,13 +504,15 @@ Tous les lieux, la chance de chaque meuble et les coordonnées : [docs/ou-trouve
   machine trop chargée, Wi-Fi) : les cavaliers gardent leur siège, et la copie de leur dragon sur le serveur les
   rattrape en moins d'une seconde (0.10.21). Avant, chaque cavalier perdait son siège en plein vol au bout de 8 s de
   gel ; et à pleine vitesse, une seule image lente du serveur ou une coupure du réseau de 1,5 s pouvait laisser la
-  copie du serveur bloquée en arrière, jusqu'à la perte du siège.
+  copie du serveur bloquée en arrière, jusqu'à la perte du siège. Depuis la 0.10.23, elle suit aussi un cavalier qui
+  descend juste après (épuisé, ou plus haut que son palier ne le permet) : elle pouvait rester jusqu'à 13 étages
+  sous lui.
 - **Les autres cavaliers bien assis** : après un gel du serveur, une image très lente de votre jeu, ou un joueur que
   le jeu retire du monde puis remet, un autre joueur monté (Dragonnier ou passager) était vu debout sur son dragon,
   et il « marchait » en l'air pendant le vol, avec des bruits de pas, jusqu'à sa descente. Il garde maintenant la pose
   du cavalier dans votre jeu, et se rassoit dès que son dragon s'arrête (0.10.22).
-- **État (0.10.22)** : essayé sur serveur dédié depuis la 0.7.1, et aussi en partie hébergée depuis la 0.8.0 (détail
-  ci-dessous). Les 0.10.5 à 0.10.22 ont été essayées avec le jeu 42.23.0 dans les trois modes.
+- **État (0.10.23)** : essayé sur serveur dédié depuis la 0.7.1, et aussi en partie hébergée depuis la 0.8.0 (détail
+  ci-dessous). Les 0.10.5 à 0.10.23 ont été essayées avec le jeu 42.23.0 dans les trois modes.
 
 <details><summary>Résultats des essais, version par version</summary>
 

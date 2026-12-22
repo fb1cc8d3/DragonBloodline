@@ -2,6 +2,122 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.10.23 — 2026-12-22 « Cloué au sol »
+
+Le tour 19 de la chasse aux bugs, tiré d'une relecture de la 0.10.21 par un agent avec des yeux neufs, puis d'une
+relecture de la 0.10.23 elle-même avant sa publication. Le défaut que les joueurs peuvent voir : un dragon qui ne peut
+pas décoller grimpait sur un bâtiment proche. Les autres touchent au serveur en multijoueur. Rien ne change dans le
+monde ni dans une partie en cours.
+
+### Ce qui change pour les joueurs
+
+- **Cloué au sol, même contre un mur** : un dragon épuisé, sous 30 % d'endurance ou affamé, posé à moins de deux
+  cases d'un bâtiment, montait le long de sa façade quand on tenait les touches vers lui, jusqu'au toit (z 25,56 en
+  5 s contre une tour de 29 étages au banc, 29,13 dans le jeu). Il reste maintenant au sol, avec son message (« trop
+  fatigué pour décoller », ou « trop faim »), en solo comme en multijoueur, et s'arrête devant le bâtiment s'il glisse
+  encore vers lui en se posant. Un dragon en forme décolle et passe par-dessus comme avant.
+- **Multijoueur, serveur lent** : 1 s après une image lente du serveur, un cavalier qui descendait (épuisé, ou
+  au-dessus du plafond de son palier) avait sa copie du serveur jusqu'à 13 étages plus bas que lui. Elle le suit
+  maintenant, même quand un passager monte ou descend à ce moment-là.
+
+### Technique
+
+- `DBL_Ride.lua` : `Ride.clearance(d, ground, ix, iy, underOnly)` ; dans `Ride.update`, un dragon posé et retenu au
+  sol (`Dragon.takeOffBlock`, ou épuisé : `held`) ne regarde que la colonne sous la selle, ni devant les touches, ni
+  dans le sens de son élan. Depuis la 0.10.21, la case à 1,5 case dans la direction des touches comptait comme sous
+  lui : `overRoof` vrai, plus de blocage, et la montée automatique le hissait jusqu'au toit. Il ne bouge pas au sol,
+  sauf l'élan d'un atterrissage : une façade à 1,5 case dans le sens de cet élan l'arrête (`Ride.vx`, `Ride.vy` à 0,
+  comme en 0.10.22), sans compter sous lui. Sans cet arrêt, il glissait au-dessus d'elle, puis montait sur le toit
+  (banc : élan de 6 cases/s, z 29,81 ; relecture avant publication).
+- `DBL_Server.lua` :
+  - `Server.limitRide` : dragon posé qui ne peut pas décoller, la hauteur permise vient de la colonne sous lui
+    (`Sim.feetNeeded(x, y, 0, 0, ground)`), pas du cap annoncé (une selle annoncée à z 12 était gardée, le cap tourné
+    vers une tour à 1,4 case) ;
+  - `Server.limitRide` : « posé » avec la même marge que chez le cavalier (selle + 0,02 étage, contre 0,05) : une
+    copie entre les deux était posée et retenue pour le serveur, en vol pour le cavalier, qui montait devant une
+    façade ; elle finissait 7 étages sous lui (banc, endurance 20 % ; relecture avant publication) ;
+  - `Server.limitRide` : le plafond et la descente minimale (0,9 étage/s) se comptent toujours sur le temps écoulé
+    depuis le dernier message accepté (`vdt`) ; seule la borne horizontale prend celui depuis la position notée au
+    gel (`from.el`) ;
+  - `H.ride` : messages de vol comptés depuis la position notée au gel (`r.stallN`, remis à zéro quand elle est notée,
+    `Server.stalled`) ; plus de 12 par seconde (+ 15), la fenêtre de rattrapage se ferme (journal « catch-up window
+    closed »). Un jeu modifié qui inondait le serveur (100 messages/s) la gardait ouverte jusqu'à 8 s, chaque message
+    jeté par le seau de jetons repoussant sa fermeture, et des bonds de 196 cases d'un message à l'autre étaient pris.
+    Une vraie file d'attente n'est jamais coupée, si longue soit-elle : un jeu envoie 10 messages par seconde en vol,
+    ceux qui attendaient pendant le gel compris ;
+  - `seatChanged` remet la fenêtre à zéro : un nouveau cavalier monté pendant la fenêtre profitait de la position
+    notée pour le précédent (bond de 36 cases pris d'un coup) ; exposée en `Server.seatChanged` pour les bancs.
+    Seulement quand la selle change : `seatChanged(d, passengerOnly)`, que `H.board` et `Server.releasePassenger`
+    appellent avec `true`, laisse la fenêtre ouverte au cavalier (avant, après une image lente de 3 s, sa copie avait
+    20,8 cases de retard 0,5 s plus tard ; relecture avant publication) ;
+  - commentaire de `Server.limitRide` corrigé : depuis la 0.10.21, un bond trop grand est raboté, pas refusé, et le
+    siège ne se perd qu'après 8 s sans aucun message accepté.
+- Bancs :
+  - `tests/sim_dbl.lua` : dragon à 20 % d'endurance et épuisé, posé à 1,4 case de la tour de 29 étages, touches vers
+    elle 5 s (reste à z 0,81) ; lancé vers elle (colonne sous la selle seule) ; serveur, selle annoncée à z 12 avec et
+    sans cap ; dragon en forme au même endroit, toujours par-dessus la tour ; jeu qui inonde le serveur pendant la
+    fenêtre (bonds de 2,8 cases au plus 1,5 s après l'image lente, à 10 et à 100 messages/s) ; descente au-dessus du
+    plafond et épuisé après une image lente de 1 s (copie à 0,00 étage du cavalier) ; nouveau cavalier pendant la
+    fenêtre ; dragon retenu, lancé vers la tour à 3 et 6 cases/s (arrêté avant elle, au sol) ; serveur, copie à la
+    selle + 0,04 sous un cavalier qui monte devant la tour (moins d'un étage d'écart) ; passager descendu juste après
+    une image lente de 3 s (copie à 0,0 case du cavalier 0,5 s après) ;
+  - `tests/sim_dbl.lua` et `tests/sim_lore.lua` : graine du hasard (`ZombRand`) affichée au départ, et rejouée avec
+    `DBL_SEED=<n>`. Lua 5.4 et plus en tirent une au hasard à chaque lancement : le banc solo a échoué une fois sur 67
+    lancements sans qu'on puisse revoir l'échec (240 graines fixées ensuite avec `lua -e`, avant ce changement :
+    aucun échec). La graine est lue dans un bloc `do … end` : le bloc principal du banc solo est à la limite de
+    200 variables locales de Lua, et une ligne `local` de plus l'empêchait de se charger ;
+  - `tests/mutations_04.py` : avant les mutations, chaque banc est compilé (`luac -p`) puis lancé une fois sans
+    mutation, et rien n'est lancé s'il échoue. Le banc solo qui ne se chargeait plus faisait échouer chacune de ses
+    mutations, comptées « attrapées » (relecture avant publication) ;
+  - `tests/mutations_04.py` : 11 mutations de la 0.10.23 (588 en tout), toutes attrapées. Deux anciennes (décollage
+    sous 30 %, descente de l'épuisé) ne trouvaient plus leur texte dans `Server.limitRide` : elles visent le nouveau
+    code ; une mutation introuvable ou pas attrapée fait maintenant finir le lanceur en échec.
+
+### Tests en jeu
+
+Jeu 42.23.0, banc de pz-modkit 0.5.132 et 0.5.133, films `Films/DragonBloodline/chasse_170` à `chasse_179`.
+
+- ❌ Témoin, 0.10.22 en solo (`chasse_170`) : dragon à 10 % d'endurance posé à 1,4 case du socle de 3 étages de la tour
+  de Louisville (12780,5, 1510,6), touches tenues vers lui 6 s : il monte le long du socle, avance dessus, puis monte
+  le long de la tour jusqu'à z 29,13, son endurance tombant de 10 à 7 %. (Un premier essai à 20 % ne montrait rien :
+  reposé 20 s au sol, le dragon était repassé à 35 % avant l'essai. L'endurance est maintenant fixée dans le même
+  appel que l'essai.)
+- ✅ Même essai en 0.10.23 : il reste au sol à la hauteur de sa selle, le message « Ton dragon est trop fatigué pour
+  décoller » à l'écran, et regagne son endurance, en solo (`chasse_171`), en dédié (`chasse_173`, le serveur dit
+  `canFly` faux) et en partie hébergée (`chasse_175`).
+- ✅ Au même endroit, en forme (solo, `chasse_172`) : il décolle et passe au-dessus du bâtiment (z 29,97).
+- ✅ Après la relecture avant publication : dragon à 10 % d'endurance posé à 2,2 cases du même socle, lancé vers lui
+  à 6 cases/s sans touche (l'élan d'un atterrissage) : il glisse 0,7 case et s'arrête à 1,5 case du mur, z de selle
+  tout du long, en solo (`chasse_177`), en dédié (`chasse_178`) et en partie hébergée (`chasse_179`) ; la copie du
+  serveur est au même endroit, à la même hauteur. (La rue derrière le personnage est sombre dans les films : le jeu
+  assombrit ce qui sort de son champ de vision.)
+- ✅ Deux cavaliers à toute vitesse, image lente de 0,7 s puis serveur figé 9,6 s, en dédié (`chasse_174`) et en
+  partie hébergée (`chasse_176`) : sièges gardés, aucun bond raboté ; à la reprise, 86 à 103 messages de chaque
+  cavalier jetés par le seau de jetons (la file d'attente), et la fenêtre de rattrapage n'est pas fermée par le
+  nouveau compte (aucune ligne « catch-up window closed »).
+- ✅ Erreurs Lua : 0 dans les trois modes, aussi pour les essais de la relecture. Anti-triche : 2 lignes « Speed » du
+  jeu pour alice à la reprise du gel en dédié (le jeu, comme en 0.10.21), aucune en partie hébergée.
+- ⏳ À surveiller : en partie hébergée, après le gel, le sol reste noir quelques secondes dans le jeu d'alice (carte
+  pas encore reçue), et son propre personnage n'y est pas dessiné pendant environ 3 s (le jeu dessine un personnage
+  avec sa case). Pas lié à cette version.
+- Vu au banc hors jeu seulement : la descente pendant la fenêtre de rattrapage, le jeu modifié qui inonde le serveur,
+  le nouveau cavalier pendant la fenêtre (un vrai jeu ne fait pas les deux derniers).
+
+### Limites connues (pour une version suivante)
+
+Trouvées par la relecture de la 0.10.23, déjà là en 0.10.22 :
+
+- Un jeu modifié qui envoie 10 messages par seconde par rafales (3 toutes les 300 ms) garde la fenêtre de rattrapage
+  ouverte jusqu'à 8 s après une image lente du serveur : chaque rafale fait jeter un message au seau de jetons, et
+  le compte reste sous 12 par seconde. La copie du serveur peut alors sauter de 200 cases d'un message à l'autre, dans
+  la portée d'un vol depuis la position notée. Piste : borner chaque bond accepté par l'avance du numéro `q`.
+- Un message forgé qui avance un dragon retenu de 1,6 case, dans un bâtiment, y garde la selle annoncée (z 12). Piste :
+  prendre aussi la colonne sous la copie d'avant, et garder la plus basse.
+- Le jeu du cavalier apprend « ne peut pas décoller » au plus une fois par seconde (`dst`) : si la faim passe 0,8
+  pendant qu'on tient les touches vers une façade proche, le dragon y monte chez le cavalier, et la copie du serveur
+  reste au sol. Piste : renvoyer `dst` tout de suite quand le serveur rabote un décollage refusé.
+- Les seuils 12 messages/s + 15 ne sont pas protégés par un essai : 10 + 5 passent aussi tous les bancs.
+
 ## 0.10.22 — 2026-12-22 « Les autres cavaliers bien assis »
 
 Le tour 18 de la chasse aux bugs. Pendant les essais du serveur figé de la 0.10.21, les autres joueurs montés étaient

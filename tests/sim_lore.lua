@@ -818,6 +818,14 @@ end
 
 -- ================================================================== 4. solo
 print("== 4. solo : lettre, nom du dragon, affichage, butin, livres")
+-- 0.10.23 : graine du hasard (ZombRand) affichée et rejouable. Lua 5.4 et plus en tirent une au hasard à chaque
+-- lancement : un échec rare ne se rejouait pas (vu une fois en 67 lancements du banc solo). DBL_SEED=<n> la rejoue.
+-- Dans un bloc do : le bloc principal du banc solo est à la limite de 200 variables locales de Lua.
+do
+    local seed = tonumber(os.getenv("DBL_SEED") or "") or (os.time() % 1000000)
+    math.randomseed(seed)
+    print("graine du hasard : " .. seed .. " (pour la rejouer : DBL_SEED=" .. seed .. ")")
+end
 local real_random = math.random
 local function lua51Env(name)
     local env = {}

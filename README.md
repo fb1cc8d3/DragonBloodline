@@ -12,7 +12,7 @@ profession and they spare you: you get **your own dragon**, which you whistle fo
 breathe fire on the dead. Feed it, pet it and fly together: your bond and your **Dragon Handling** skill unlock what
 it can do.
 
-Version **0.10.22** · Build 42.22+ · single player · multiplayer in testing · 6 languages · Mod ID `DragonBloodline` · Workshop: coming soon
+Version **0.10.23** · Build 42.22+ · single player · multiplayer in testing · 6 languages · Mod ID `DragonBloodline` · Workshop: coming soon
 
 More from the author: [the Knox series](https://steamcommunity.com/sharedfiles/filedetails/?id=3851413692), five mods about the night of 4 July 1993 in Knox County; with
 [Knox Parachute](https://steamcommunity.com/sharedfiles/filedetails/?id=3851407334), jump off your dragon in flight.
@@ -140,8 +140,9 @@ In multiplayer, any other player can **ride behind** a Hollow Rider of level 4 o
 is 60 or more: right-click > *Climb on behind the rider*. The passenger doesn't steer, breathe fire or earn XP.
 
 Your dragon **tires** in flight (5 min at level 0, up to about 9 min at level 10, twice as fast when climbing or
-running) and gets its breath back in 2 min on the ground; it won't take off under 30 %. It keeps **3 breaths** in
-reserve and makes a new one every 20 game minutes.
+running) and gets its breath back in 2 min on the ground; it won't take off under 30 %, even landed next to a building
+(before 0.10.23, holding the keys toward its wall made it climb up to the roof). It keeps **3 breaths** in reserve and
+makes a new one every 20 game minutes.
 
 <details><summary>Right-click menu, stamina and breath in numbers</summary>
 
@@ -489,13 +490,14 @@ Every place, the odds of each container and coordinates (in French): [docs/ou-tr
   an overloaded machine, Wi-Fi): riders keep their seat, and the server's copy of their dragon catches up with them
   within a second (0.10.21). Before, every rider lost their seat in mid-flight after 8 s of freeze; and at full speed,
   one slow server frame or a 1.5 s network cut could leave the server's copy stuck behind until the rider lost their
-  seat.
+  seat. Since 0.10.23 it also follows a rider who comes down right after (worn out, or higher than their level
+  allows): it could stay up to 13 levels below them.
 - **Other riders seen seated**: after a server freeze, a very slow frame in your game, or a player the game takes out of
   the world and puts back, another mounted player (rider or passenger) was seen standing on their dragon, and
   "walking" in the air during the flight, with footstep sounds, until they dismounted. They now keep the rider's pose
   in your game, and sit down again as soon as their dragon stops (0.10.22).
-- **Status (0.10.22)**: tried on a dedicated server since 0.7.1, and in a hosted game too since 0.8.0 (details below).
-  0.10.5 to 0.10.22 were tried with game 42.23.0 in all three modes.
+- **Status (0.10.23)**: tried on a dedicated server since 0.7.1, and in a hosted game too since 0.8.0 (details below).
+  0.10.5 to 0.10.23 were tried with game 42.23.0 in all three modes.
 
 <details><summary>Test results, version by version</summary>
 

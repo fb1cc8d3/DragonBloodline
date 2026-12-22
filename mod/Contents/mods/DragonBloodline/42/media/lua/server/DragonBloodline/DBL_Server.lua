@@ -320,14 +320,20 @@ end
 
 -- Un siège a changé : numéro de siège + 1 (les joueurs ignorent un message de siège plus ancien), et tout le
 -- monde est prévenu.
-local function seatChanged(d)
+local function seatChanged(d, passengerOnly)
     local r = rt(d)
     r.n = r.n + 1
     r.rideQ = -1                -- un nouveau cavalier recommence ses numéros
     r.rideMs, r.rideTick = getTimestampMs(), Server.ticks
+    -- 0.10.23 : la position notée à une image lente (Server.stalled) ne sert pas au cavalier suivant (relecture du
+    -- 2026-12-22 : remonté dans la fenêtre, un bond de 36 cases était pris d'un coup). Seulement quand la selle change :
+    -- un passager qui monte ou descend ne la ferme pas au cavalier, qui reste le même (relecture de la 0.10.23 : après
+    -- une image lente de 3 s, sa copie avait 20,8 cases de retard 0,5 s plus tard, au lieu de rattraper d'un coup).
+    if not passengerOnly then r.stallUntil = 0 end
     r.dirty = true
     DBL.toClients("seat", { i = d.id, r = d.r, p = d.p, n = r.n }, nil)
 end
+Server.seatChanged = seatChanged       -- (aussi pour les bancs hors jeu)
 
 -- ---------------------------------------------------------------- ce que la simulation annonce
 Sim.listener.event = function(d, e, x, y, z, target)
@@ -380,7 +386,7 @@ function Server.releasePassenger(d, why)
     DBL.log(string.format("passenger %s released from dragon #%d (%s)", tostring(d.pn or d.p), d.id, why))
     d.p, d.pn = nil, nil
     d.soft = nil
-    seatChanged(d)
+    seatChanged(d, true)
 end
 
 -- Le cavalier n'est plus là (parti, mort, revenu en jeu, ou il a signalé un problème). Sans passager, le
@@ -434,6 +440,8 @@ Server.ticks = 0             -- 0.10.21 : images du serveur (Server.onTick)
 Server.tickMs = nil          -- 0.10.21 : heure de la dernière
 Server.resumeMs = 0          -- 0.10.21 : fin de la dernière image lente (Server.stalled)
 local STALL_SETTLE_MS = 1000 -- 0.10.21 : messages en attente pendant une image lente, lus dans cette fenêtre...
+local STALL_RATE = 12        -- 0.10.23 : messages de vol par seconde au plus depuis la position notée (voir H.ride)...
+local STALL_SLACK = 15       -- ... plus ceux-ci
 local RATE_QUIET_MS = 500    -- ... et tant que le seau de jetons en jette (sur un serveur dédié, la file est lue en
                              -- plusieurs images : ~200 messages après un gel de 10,5 s, le 2026-12-22)
 function Server.checkSeats()
@@ -868,8 +876,9 @@ end
 -- 0.4 : ce que le serveur permet au dragon monté, avec le niveau qu'IL connaît du cavalier (multijoueur ; en
 -- solo, le jeu du joueur applique les mêmes règles, DBL_Ride.lua). Renvoie la position gardée.
 --   - vitesse : au plus celle du palier × 1,25 (+ 1,5 case) depuis le dernier état accepté ; au-delà, le dragon
---     du serveur n'avance que de ce qui est permis (un jeu modifié qui va trop vite finit hors de portée de
---     son dragon : ses messages sont ignorés, puis il perd son siège, Server.checkSeats) ;
+--     du serveur n'avance que de ce qui est permis vers la position annoncée (un jeu modifié qui va trop vite laisse
+--     sa copie en arrière : les autres joueurs la voient voler à la vitesse permise ; depuis la 0.10.21, un bond trop
+--     grand est raboté, pas refusé : le siège ne se perd qu'après 8 s sans aucun message accepté, Server.checkSeats) ;
 --   - altitude : au plus le palier au-dessus du sol (ou ce qu'il faut pour passer les toits, sous lui et
 --     devant lui), + 0,3 étage ; au-dessus (le sol a baissé sous lui), il redescend d'au moins 0,9 étage/s ;
 --   - endurance : pas de décollage sous 30 % (ni épuisé) ; épuisé, il ne remonte plus (sauf pour un toit) et
@@ -882,6 +891,12 @@ function Server.limitRide(d, player, x, y, z, args, elapsed, st, from)
     local t = Skill.tier(player)
     local saddle = DBL.saddleLevels(d)
     local dt = math.max(0.1, elapsed)
+    -- 0.10.23 : la hauteur se borne toujours depuis le dernier message accepté (d.z), sur le temps écoulé depuis lui.
+    -- Avec le temps depuis la position notée au gel (from.el, ci-dessous), la descente permise vers le plafond (au moins
+    -- 0,9 étage/s) devenait toute la hauteur : 1 s après une image lente de 1 s, un cavalier qui descendait de z 25,
+    -- au-dessus du plafond de son palier ou épuisé, avait sa copie du serveur 13 étages plus bas que lui (relecture du
+    -- 2026-12-22, banc hors jeu)
+    local vdt = dt
     -- 0.10.21 : après un gel du serveur (Server.stalled), la vitesse se mesure depuis la position notée au gel, sur le
     -- temps écoulé depuis elle : les messages en attente arrivent dans le désordre, la copie du serveur n'est pas un
     -- point de départ sûr
@@ -917,7 +932,7 @@ function Server.limitRide(d, player, x, y, z, args, elapsed, st, from)
     local roofAlt = feet and DBL.skyCap(feet + saddle) or -1
     local maxAlt = Skill.maxAlt(t)
     local ceil = DBL.skyCap(math.max(ground + maxAlt + saddle, roofAlt)) + ALT_MARGIN   -- 0.10.21 : étage 31 au plus
-    local cap = math.max(ceil, d.z - SINK_MIN * dt)
+    local cap = math.max(ceil, d.z - SINK_MIN * vdt)
     if z > cap then
         DBL.logEvery("ridealt" .. d.id, 5000, string.format("ride #%d: z=%.2f above what level %s allows (%.2f)",
             d.id, z, tostring(t), cap))
@@ -925,12 +940,24 @@ function Server.limitRide(d, player, x, y, z, args, elapsed, st, from)
         st.alt = st.alt + 1
     end
     Dragon.defaults(d)
-    local wasDown = d.z <= (d.ground or ground) + saddle + 0.05
-    if wasDown and not Dragon.canTakeOff(d) and z > math.max(d.z, roofAlt) + 0.02 then
+    -- (relecture de la 0.10.23) la même marge que chez le cavalier (Ride.update : 0,02) : à 0,05, une copie entre les
+    -- deux était « posée » pour le serveur, mais pas pour le cavalier, qui montait le long d'une façade en volant ; la
+    -- copie, clouée, finissait 7 étages sous lui (banc hors jeu, endurance 20 %)
+    local wasDown = d.z <= (d.ground or ground) + saddle + 0.02
+    local held = wasDown and not Dragon.canTakeOff(d)
+    if held then
+        -- 0.10.23 : posé et retenu au sol, seule compte la colonne sous lui, pas devant son cap : un cap tourné vers une
+        -- façade proche laissait la selle monter sur le toit (relecture du 2026-12-22 : selle annoncée à z 12 gardée, le
+        -- dragon à 20 % d'endurance, une tour de 29 étages à 1,4 case ; 0,81 sans cap). Comme chez le cavalier
+        -- (Ride.update), qui ne bouge pas au sol.
+        local under = Sim.feetNeeded(x, y, 0, 0, ground)
+        roofAlt = under and DBL.skyCap(under + saddle) or -1
+    end
+    if held and z > math.max(d.z, roofAlt) + 0.02 then
         z = math.max(d.z, roofAlt)
         st.tired = st.tired + 1
     elseif d.tired then
-        local down = math.max(roofAlt, ground + saddle, d.z - SINK_MIN * dt)
+        local down = math.max(roofAlt, ground + saddle, d.z - SINK_MIN * vdt)
         if z > down + 0.02 then
             z = down
             st.tired = st.tired + 1
@@ -956,6 +983,22 @@ function H.ride(player, args)
     if q <= r.rideQ then st.stale = st.stale + 1; return end         -- arrivé après un plus récent
     local now = getTimestampMs()
     Server.frameCheck(now)          -- 0.10.21 : image lente vue avant OnTick (les messages passent parfois avant lui)
+    -- 0.10.23 : un jeu modifié qui inonde le serveur (100 messages/s) gardait la fenêtre de rattrapage ouverte : chaque
+    -- message jeté par le seau de jetons repoussait sa fermeture (RATE_QUIET_MS), jusqu'à 8 s, et des bonds de 196 cases
+    -- d'un message à l'autre étaient pris (relecture du 2026-12-22, banc hors jeu). Un jeu envoie 10 messages par seconde
+    -- en vol (Ride.sendRide), ceux qui attendaient pendant le gel compris : depuis la position notée, plus de STALL_RATE
+    -- par seconde (+ STALL_SLACK), c'est autre chose qu'une file d'attente, la fenêtre se ferme. Une vraie file n'est
+    -- jamais coupée, si longue soit-elle (sur un serveur dédié, elle est lue en plusieurs images : 3,1 s pour un seul
+    -- cavalier après un gel de 9,5 s, banc multijoueur, scénario sg ; plus avec plusieurs joueurs).
+    if (r.stallUntil or 0) > now then
+        r.stallN = (r.stallN or 0) + 1
+        local sinceS = (now - (r.stallMs or now)) / 1000
+        if r.stallN > sinceS * STALL_RATE + STALL_SLACK then
+            r.stallUntil = 0
+            DBL.logEvery("rideflood" .. d.id, 5000, string.format("ride #%d: %d messages in %.1f s since the stall point, "
+                .. "more than a game sends: catch-up window closed", d.id, r.stallN, sinceS))
+        end
+    end
     local P = pl(player)
     -- seau de jetons : un jeton toutes les 80 ms, 2 au plus ; un message en coûte un
     P.rideBudget = math.min(RIDE_BURST, P.rideBudget + (now - P.rideMs) / RIDE_MIN_MS)
@@ -1029,7 +1072,7 @@ function H.board(player, args)
         return
     end
     d.p, d.pn = DBL.netId(player), DBL.userName(player)
-    seatChanged(d)
+    seatChanged(d, true)
     DBL.log(string.format("board by %s on dragon #%d accepted (rider %s)", who(player), d.id, tostring(d.rn or d.r)))
 end
 
@@ -2158,6 +2201,7 @@ function Server.stalled(stallMs)
         if r and d.state == "mounted" then
             if (r.stallUntil or 0) <= now or now - (r.stallMs or now) > ANCHOR_MAX_MS then
                 r.stallX, r.stallY, r.stallMs = d.x, d.y, r.rideMs or now
+                r.stallN = 0                -- 0.10.23 : messages comptés depuis ce point (H.ride)
             end
             r.stallUntil = now + RIDE_TIMEOUT_MS
         end

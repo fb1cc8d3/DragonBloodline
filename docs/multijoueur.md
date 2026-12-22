@@ -478,6 +478,16 @@ Pas envoyés : `ev wing` (chaque jeu joue le son des ailes depuis l'animation, c
   et pour les dragons qui volent seuls (`Sim.overRoofs`, appelé par `Sim.update` sur le serveur et en solo). Contre une
   façade, le cavalier s'arrête et monte. Arrêté, il regarde devant dans la direction des touches, et le serveur
   devant son cap (`args.a`, `args.b`) : sinon la copie du serveur restait 21,7 étages plus bas, puis sautait.
+  0.10.23 : pas pour un dragon posé qui ne peut pas décoller (épuisé, sous 30 % d'endurance, affamé). Chez le cavalier
+  (`Ride.update`, `held`) comme sur le serveur (`Server.limitRide`), seule compte alors la colonne sous la selle (sous
+  le dragon, pour le serveur) : la case à 1,5 case dans la direction des touches comptait comme sous lui, il n'était
+  plus « posé », et la montée automatique le hissait sur le toit d'un bâtiment proche (banc hors jeu : z 25,56 en
+  5 s contre une tour de 29 étages à 1,4 case ; le serveur gardait une selle annoncée à z 12 avec un cap tourné vers
+  elle). Il ne bouge pas au sol, sauf l'élan d'un atterrissage : une façade à 1,5 case dans le sens de cet élan
+  l'arrête, comme en 0.10.22, sans compter sous lui (sinon il glissait au-dessus d'elle, puis montait sur le toit :
+  z 29,81 au banc avec un élan de 6 cases/s). Le serveur le dit « posé » avec la même marge que le cavalier (selle
+  + 0,02 étage) : avec 0,05, une copie entre les deux restait clouée au sol pendant que le cavalier montait en volant
+  devant une façade (7 étages de retard au banc).
 - Dessin du dragon dans chaque jeu (0.10.21, `lightSquare` de `DBL_Render.lua`) : la case donne au modèle sa lumière
   et son étage de dessin (les étages au-dessus d'elle passent par-dessus lui). Une case qu'un joueur n'a jamais vue a
   une lumière de 0 dans son jeu, même en plein jour ; le dragon d'un autre joueur ou un sauvage au-dessus d'elle était
@@ -496,6 +506,27 @@ Pas envoyés : `ev wing` (chaque jeu joue le son des ailes depuis l'animation, c
   - hors de cette portée, un bond n'est plus refusé : la position est ramenée à ce qui est permis depuis la copie
     (`RIDE_JUMP`, 8 cases, ou 15 cases/s), puis bornée par `Server.limitRide`. La copie rattrape le cavalier
     d'elle-même, à ~25 cases/s de plus que lui.
+  - (0.10.23) les messages de vol reçus depuis la position notée sont comptés (`r.stallN`, remis à zéro quand elle est
+    notée) : au-delà de 12 par seconde (`STALL_RATE`) + 15 (`STALL_SLACK`), ce n'est plus une file d'attente, la
+    fenêtre se ferme (journal « catch-up window closed »). Un jeu envoie 10 messages par seconde en vol, ceux qui
+    attendaient pendant le gel compris ; une vraie file n'est donc jamais coupée, si longue soit-elle (3,1 s pour un
+    seul cavalier après un gel de 9,5 s, banc multijoueur ; plus avec plusieurs joueurs : une limite de temps l'aurait
+    coupée). Avant, un jeu modifié qui inondait le serveur (100 messages/s) gardait la fenêtre ouverte jusqu'à 8 s,
+    chaque message jeté par le seau de jetons repoussant sa fermeture, et des bonds de 196 cases d'un message à
+    l'autre étaient pris (relecture du 2026-12-22, banc hors jeu) ;
+  - (0.10.23) seule la vitesse horizontale se compte depuis la position notée (`from.el`). Le plafond et la descente
+    minimale (0,9 étage/s) se comptent toujours sur le temps depuis le dernier message accepté (`vdt`) : avec
+    `from.el`, toute la hauteur au-dessus du plafond était permise d'un coup, et 1 s après une image lente de 1 s, un
+    cavalier qui descendait de z 25 (épuisé, ou au-dessus du plafond de son palier) avait sa copie 13 étages plus bas
+    que lui ;
+  - (0.10.23) un changement de cavalier (`seatChanged`) ferme la fenêtre : un nouveau cavalier monté pendant elle
+    profitait de la position notée pour le précédent (bond de 36 cases pris d'un coup). Un passager qui monte ou
+    descend (`H.board`, `Server.releasePassenger` : `seatChanged(d, true)`) ne la ferme pas : le cavalier reste le
+    même (avant cette correction, sa copie avait 20,8 cases de retard 0,5 s après une image lente de 3 s) ;
+  - limite connue : un jeu modifié qui envoie 10 messages par seconde par rafales (3 toutes les 300 ms) garde la
+    fenêtre ouverte jusqu'à 8 s (chaque rafale fait jeter un message au seau de jetons, et le compte reste sous
+    12 par seconde) ; bonds de 200 cases au plus, dans la portée d'un vol depuis la position notée (relecture de la
+    0.10.23, banc hors jeu ; déjà là en 0.10.22).
 
   Ce qui ne marchait pas, vu en jeu :
   - partie hébergée : les vieux messages acceptés à la reprise remettaient l'heure du dernier message à « maintenant »,

@@ -1114,8 +1114,9 @@ end
 -- dragon (obligatoire), et sur le trajet de la prochaine seconde (pour monter avant d'arriver). Test 0.2.2 :
 -- à hauteur d'un toit, le jeu croit le cavalier dans le bâtiment (toit retiré, ou dessiné par-dessus lui).
 -- 0.10.21 : à l'arrêt, devant lui = la direction des touches (ix, iy) ; sinon, arrêté contre un mur (Ride.update), il
--- ne le voyait plus et repartait dedans.
-function Ride.clearance(d, ground, ix, iy)
+-- ne le voyait plus et repartait dedans. 0.10.23 : underOnly, la colonne sous la selle seulement (dragon retenu au sol,
+-- Ride.update).
+function Ride.clearance(d, ground, ix, iy, underOnly)
     local s = Ride.seat or d
     local scanTo = math.max(math.floor(d.z) + 6, DBL.MAX_ALT + 1)
     local function feetAt(x, y)
@@ -1124,6 +1125,7 @@ function Ride.clearance(d, ground, ix, iy)
     end
     local function maxOf(a, b) if a == nil then return b elseif b == nil then return a end return math.max(a, b) end
     local hard = feetAt(s.x, s.y)
+    if underOnly then return hard, nil end
     local ahead = nil
     local vx, vy = Ride.vx or 0, Ride.vy or 0
     local v = math.sqrt(vx * vx + vy * vy)
@@ -1224,16 +1226,31 @@ function Ride.update(player)
     local minAlt = ground + saddle
     local t = Skill.tier(player)                    -- palier de la compétence (10 : progression désactivée)
 
-    -- toits sous le dragon et sur son chemin : il passe au-dessus (voir Ride.clearance)
-    local hardFeet, aheadFeet = Ride.clearance(d, ground, moving and ix or 0, moving and iy or 0)
-    local overRoof = hardFeet ~= nil and hardFeet + saddle > minAlt + 0.01
-    local roofAlt = DBL.skyCap(math.max(minAlt, (hardFeet or 0) + saddle, (aheadFeet or 0) + saddle))
-
     -- endurance (décidée par le serveur) : épuisé, il descend se poser tout seul ; sous 30 %, il ne décolle pas ;
     -- 0.5 : affamé (faim > 0,8, DBL_Needs.lua), il ne décolle pas non plus
     local info = Dragon.info(d)
     local tired = info ~= nil and info.tired == true
     local block = Dragon.takeOffBlock(info)
+
+    -- toits sous le dragon et sur son chemin : il passe au-dessus (voir Ride.clearance). 0.10.23 : posé et retenu au sol
+    -- (ci-dessus), seule compte la colonne sous la selle. Le regard à 1,5 case dans la direction des touches (0.10.21)
+    -- comptait une façade proche comme sous lui : il n'était plus « posé », la montée automatique le hissait sur le toit,
+    -- et un dragon qui ne peut pas décoller y grimpait (relecture du 2026-12-22, banc hors jeu : endurance 20 %, touches
+    -- vers une tour de 29 étages à 1,4 case, z 25,56 en 5 s). Il ne bouge pas au sol : rien devant ne compte.
+    local held = (block ~= nil or tired) and d.z <= minAlt + 0.02
+    local hardFeet, aheadFeet
+    if held then
+        hardFeet, aheadFeet = Ride.clearance(d, ground, 0, 0, true)
+        -- (relecture de la 0.10.23) encore lancé en se posant, il glissait jusqu'au-dessus de la façade, puis la montée
+        -- automatique le hissait sur le toit (banc hors jeu : élan de 6 cases/s, z 29,81). Comme en 0.10.22, son élan
+        -- s'arrête devant elle (regard à 1,5 case dans le sens de l'élan), sans qu'elle compte sous lui.
+        local wall = Ride.clearance(d, ground, 0, 0)
+        if wall ~= nil and (hardFeet == nil or wall > hardFeet) then Ride.vx, Ride.vy = 0, 0 end
+    else
+        hardFeet, aheadFeet = Ride.clearance(d, ground, moving and ix or 0, moving and iy or 0)
+    end
+    local overRoof = hardFeet ~= nil and hardFeet + saddle > minAlt + 0.01
+    local roofAlt = DBL.skyCap(math.max(minAlt, (hardFeet or 0) + saddle, (aheadFeet or 0) + saddle))
     if block and not overRoof and d.z <= minAlt + 0.02 and (moving or up) then
         moving, up = false, false
         hint(player, block)
