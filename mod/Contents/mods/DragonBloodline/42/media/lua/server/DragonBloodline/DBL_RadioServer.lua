@@ -186,5 +186,21 @@ function RS.onLoadRadioScripts(scriptManager, isNewGame)
     if not ok then DBL.logError("radio", "AEBS hook error: " .. tostring(err)) end
 end
 
+-- 0.10.20 : les bornes de la carte cherchées au démarrage, pas au premier passage dit (balayage de la grille : 0,13 à
+-- 0,45 s mesurées en 42.23.0 ; le serveur s'arrêtait d'autant). Pas pendant le chargement (OnLoadRadioScripts) : la
+-- grille n'y a pas encore toutes ses cellules (mesuré sur un serveur dédié 42.23.0 : bornes jusqu'à la cellule 55 au
+-- lieu de 62), et ces bornes fausses auraient été gardées.
+function RS.findBounds()
+    if DBL.mode() == "client" then return end
+    Radio.bounds = nil
+    local t0 = getTimestampMs()
+    local ok, x0, y0, x1, y1 = pcall(Radio.mapBounds)
+    log(string.format("map bounds %s,%s -> %s,%s (%s, %d ms)", tostring(ok and x0), tostring(y0), tostring(x1),
+        tostring(y1), Radio.bounds and "kept" or "not kept", getTimestampMs() - t0))
+end
+
 Events.OnLoadRadioScripts.Add(RS.onLoadRadioScripts)
+function RS.onGameStart() if DBL.mode() == "sp" then RS.findBounds() end end
+Events.OnServerStarted.Add(RS.findBounds)
+Events.OnGameStart.Add(RS.onGameStart)
 Events.EveryHours.Add(RS.everyHour)

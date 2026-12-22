@@ -437,6 +437,17 @@ Pas envoyés : `ev wing` (chaque jeu joue le son des ailes depuis l'animation, c
   cherchent jusqu'en haut. Le saut se compte depuis `DBL.jumpGround` (le toit, ou le faîte d'un toit en pente), dans
   le jeu et sur le serveur (`groundAt(…, jump)`) ; un serveur sans la case croit le sol annoncé jusqu'à l'étage 31.
   0.10.19 : l'ombre et la lumière du dragon (`DBL_Render.lua`, dessinées par chaque jeu) cherchent aussi jusqu'en haut.
+  0.10.20 : le sol du dragon monté aussi, dans le jeu du cavalier (`Ride.update`) et sur le serveur (`groundAt`, pour
+  `Server.limitRide` et `H.dismount`) : au-dessus d'un toit plat plus haut que l'étage 7, le plafond de vol se compte
+  depuis le toit, et le dragon s'y pose (vu en jeu en dédié et en partie hébergée : montée à 9 + 3 étages + la selle
+  au palier 1, aucune ligne « ridealt » au journal du serveur, descente de selle acceptée, cavalière à l'étage 9). Un
+  serveur sans la case croit le sol annoncé pour le vol jusqu'à l'étage 7 seulement (forgé à 31, il ferait voler à
+  38). Le souffle vise aussi le toit (`Ride.breathe`, lumières du jet dans `DBL_Fire.lua`) ; l'anneau du serveur
+  contre la propagation du feu prend son étage.
+- Montée sur un dragon tout juste posé (0.10.20, `Ride.begin`) : la copie du dragon chez le joueur peut avoir encore
+  quelques centièmes d'étage de retard sur la pose du serveur (0,03 vu en dédié, monté dès l'arrivée du dragon
+  appelé) ; il n'était pas « posé » (0,02 de marge) et la descente de selle était refusée. À la montée, il est remis
+  à hauteur de selle s'il est à moins de 0,25 étage au-dessus.
 - Robes décochées (0.10.19) : ce que le serveur donne ou annonce suit la robe montrée (`Robes.of`), pas la robe tirée
   au sort : écaille de mue (`H.pet`), écaille d'un reposoir, `API.dragonOf` et signaux « après un souffle ». La
   cueillette (définitions faites par chaque machine) n'a alors que la Rouille. Vu en jeu en partie hébergée : le
@@ -637,6 +648,13 @@ Aucun message nouveau du mod : la radio passe par celle du jeu.
   0.10.19 : la ligne est insérée juste après l'intro du bulletin (`bc:getLines():add(1, line)`, la liste du bulletin,
   un `java.util.ArrayList`), pas à la fin : le serveur remplace le bulletin à chaque heure de jeu, et une ligne en
   dernier pouvait être coupée. Vu en jeu en dédié (bob à la radio) et en partie hébergée.
+  0.10.20 : le côté de la carte. Dans le jeu 42.23.0, `getCellMinX`… et `getMinX`… de la grille donnent -250 à 250
+  cellules (tout le monde possible) : chaque passage tombait au centre. Les bornes viennent des cellules qui ont des
+  données (`IsoMetaGrid.getCellData`, 4 065 cellules de 0,0 à 77,62 pour « Muldraugh, KY »), cherchées une fois au
+  démarrage (`RS.findBounds` : `OnServerStarted`, et `OnGameStart` en solo ; 63 ms sur un serveur dédié, 154 ms en
+  solo) puis gardées (`Radio.bounds`). Pas pendant `OnLoadRadioScripts` : la grille n'y avait pas encore toutes ses
+  cellules (bornes jusqu'à la cellule 55, vu sur un serveur dédié). Vu en jeu : « secteur du nord » pour un passage en
+  13000,1500, entendu par bob sur 96,2 MHz ; « ouest » pour un sauvage passé en 6437,7499 en solo.
 - **La cassette** : chaque machine enregistre la cassette (`OnInitRecordedMedia`) et lit ses lignes dans sa propre
   langue (0.10.19 : le nom de son onglet dans la fenêtre Littérature, `IGUI_LiteratureUI_RecordedMedia_DBL-VHS`,
   aussi) ; l'objet est créé là où naît le butin (le serveur) et son `OnCreate` y pose la cassette ; le numéro de la

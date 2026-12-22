@@ -981,6 +981,49 @@ return function(opts)
         return string.format("dragon posé avec B depuis z %.1f, B libéré au sol %.1f s après la déconnexion, sans chute ni blessure", z0, tRel)
     end }
 
+    -- 0.10.20 (essai du 2026-12-22, partie solo, au-dessus du parking de Louisville) : au-dessus du toit d'une tour
+    -- plus haut que l'étage 7, le plafond de vol se comptait depuis l'étage 7 ; le serveur aussi (Server.limitRide) :
+    -- il rabattait le cavalier monté jusqu'au palier au-dessus du toit
+    SC[#SC + 1] = { id = "tc", title = "0.10.20 — plafond de vol au-dessus du toit d'une tour (étage 9), sur le serveur", fn = function()
+        sandbox("Progression", true)
+        local U2 = H:connect("U", { id = 78, user = "joueurU", x = 456.5, y = 462.5, z = 0, trait = false, level = 1 })
+        H:run(2)
+        local D = S.env.DragonBloodline
+        local SV, Skill = D.Server, D.Skill
+        local p = S.players[78]
+        H:check(p ~= nil and U2 ~= nil, "U pas connecté au serveur")
+        -- (0.10.20) bornes de la carte de l'AEBS cherchées au démarrage du serveur (OnServerStarted) : la carte chargée
+        -- (cellules 0 à 3 de 250 cases), pas toute la grille (-10 à 10 ici, -250 à 250 dans le jeu 42.23.0)
+        local bd = D.Radio.bounds
+        H:check(bd and bd[1] == 0 and bd[2] == 0 and bd[3] == 1000 and bd[4] == 1000, "serveur : bornes de la carte "
+            .. (bd and table.concat(bd, ",") or "pas cherchées au démarrage"))
+        local d = { id = 998, x = 462.5, y = 462.5, z = 12, hx = 1, hy = 0, state = "mounted", ground = 7 }
+        local saddle = D.saddleLevels(d)
+        local t = Skill.tier(p)
+        local want = 9 + Skill.maxAlt(t) + saddle
+        local st = { fast = 0, alt = 0, tired = 0 }
+        H:check(D.floorZ(d.x, d.y, 20, true) == 9 and D.floorZ(d.x, d.y, 20) == 7, "tour du banc : toit pas à l'étage 9")
+        d.z = want
+        local _, _, z1 = SV.limitRide(d, p, d.x, d.y, want, { u = 0, w = 0, g = 7 }, 1.0, st)
+        say("palier %s (%d étages) au-dessus du toit de la tour (étage 9) : z %.2f gardé %.2f par le serveur", tostring(t),
+            Skill.maxAlt(t), want, z1)
+        H:check(math.abs(z1 - want) < 0.01 and st.alt == 0, string.format("au-dessus du toit d'une tour : le serveur "
+            .. "rabat le cavalier à %.2f (plafond %.2f compté depuis le toit)", z1, want))
+        local _, _, z4, g4 = SV.limitRide(d, p, d.x, d.y, 9 + saddle, { u = 0, w = 0, g = 7 }, 1.0, st)
+        H:check(g4 == 9 and z4 >= 9 + saddle - 0.01, string.format("au-dessus du toit d'une tour : sol du serveur %s, "
+            .. "z %.2f (le dragon doit pouvoir s'y poser)", tostring(g4), z4))
+        d.z = want
+        local _, _, z2 = SV.limitRide(d, p, d.x, d.y, want + 3, { u = 0, w = 0, g = 7 }, 1.0, st)
+        H:check(z2 <= want + 0.31 and z2 >= want and st.alt == 1, string.format("au-dessus du toit d'une tour, 3 étages "
+            .. "plus haut que le palier : gardé %.2f (plafond %.2f)", z2, want))
+        -- à côté de la tour (sol à l'étage 0) : plafond compté depuis le sol, le dragon redescend (0,9 étage/s au moins)
+        local _, _, z3 = SV.limitRide(d, p, d.x - 8, d.y, want, { u = 0, w = 0, g = 0 }, 1.0, st)
+        H:check(z3 < want - 0.5, string.format("à côté de la tour : plafond du toit gardé (z %.2f)", z3))
+        sandbox("Progression", false)
+        return string.format("palier %s : plafond à %.2f au-dessus du toit de la tour, 3 étages de plus rabattus à %.2f",
+            tostring(t), want, z2)
+    end }
+
     -- 0.10.15 (essai du 2026-12-21 sur un serveur dédié) : le cavalier part au-dessus d'un toit plat ; le dragon se
     -- posait sur le toit et y laissait le passager, qui n'a pas forcément de dragon à appeler pour redescendre
     SC[#SC + 1] = { id = "pt", title = "0.10.15 — passager au-dessus d'un toit plat : posé au sol, pas sur le toit", fn = function()

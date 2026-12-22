@@ -2,6 +2,86 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.10.20 — 2026-12-22 « Le haut des tours »
+
+Le tour 16 de la chasse aux bugs : deux défauts vus pendant les essais en jeu de la 0.10.19, et trois autres trouvés
+en les corrigeant. Ils sont corrigés et essayés en jeu dans les trois modes. Rien ne change dans le monde ni dans une
+partie en cours.
+
+### Ce qui change pour les joueurs
+
+- **Au-dessus d'une tour** (un toit plat plus haut que l'étage 7, comme le parking de Louisville, toit à l'étage 9) :
+  - le sol du vol s'arrêtait à l'étage 7, et le toit comptait comme un obstacle. Le dragon ne s'y posait donc jamais,
+    et on ne pouvait pas y descendre de selle (« Posez-vous d'abord ») ;
+  - l'altitude permise se comptait aussi depuis l'étage 7. Au niveau 1 (3 étages), le dragon ne montait plus du tout
+    au-dessus du toit.
+  
+  Maintenant, l'altitude se compte depuis le toit, le dragon s'y pose, et vous y descendez de selle. Le serveur
+  compte de même.
+- **Souffle sur le toit d'une tour** : le jet visait l'étage 7, deux étages sous le toit, dans la tour, ses lumières
+  aussi. Il vise maintenant le toit.
+- **Ligne de l'AEBS** (passage d'un sauvage) : avec le jeu 42.23, elle disait toujours « secteur du centre ». Ce jeu
+  donne comme bornes de la carte tout le monde possible (-250 à 250 cellules), et chaque passage tombait au milieu.
+  Elle dit maintenant le vrai côté de la carte : « secteur du nord » pour un passage au-dessus de Louisville.
+- **Monter dès l'arrivée du dragon appelé** : sa copie chez le joueur pouvait garder 0,03 étage de retard sur sa pose.
+  Monté à ce moment-là, il ne comptait pas comme posé, et la descente de selle était refusée tant qu'on n'appuyait pas
+  sur la touche pour descendre. Il est maintenant remis à hauteur de selle à la montée.
+
+### Technique
+
+- `DBL_Ride.lua` :
+  - `Ride.update` : le sol du vol est `DBL.floorZ(…, true)` (jusqu'à l'étage 31), et le plafond se compte depuis lui ;
+  - `Ride.breathe` vise `DBL.floorZ(…, true)` ;
+  - `Ride.begin` remet le dragon à hauteur de selle s'il est à moins de 0,25 étage au-dessus.
+- `DBL_Server.lua` : `groundAt` (vol, descente de selle) cherche jusqu'en haut avec la carte. Sans la carte, le sol
+  annoncé pour le vol reste borné à l'étage 7.
+- `DBL_Fire.lua` : les lumières du jet sont à `DBL.floorZ(…, true)`.
+- `DBL_Radio.lua` : `Radio.mapBounds` prend les cellules qui ont des données (`IsoMetaGrid.getCellData` ; 4 065
+  cellules de 0,0 à 77,62 pour « Muldraugh, KY »), les cherche une fois et les garde (`Radio.bounds`). Sans grille ni
+  cellule de données : `getCellMinX`… comme avant, sans les garder.
+- `DBL_RadioServer.lua` : `RS.findBounds` au démarrage (`OnServerStarted`, et `OnGameStart` en solo) ; 63 ms sur un
+  serveur dédié, 154 ms en solo. Pas pendant `OnLoadRadioScripts` : la grille n'y avait pas encore toutes ses cellules
+  (bornes jusqu'à la cellule 55 au lieu de 62, vu sur un serveur dédié), et ces bornes fausses auraient été gardées.
+- Bancs :
+  - `tests/sim_dbl.lua` :
+    - au-dessus de la tour du banc (toit à l'étage 9) : plafond à 9 + le palier + la selle ; dragon posé sur le toit,
+      descente de selle à l'étage 9 ; montée avec 0,03 étage de retard ; souffle visé à l'étage 9, lumières à
+      l'étage 9 ; rien ne change au-dessus d'une rue ou d'un toit en pente ;
+    - AEBS : grille de -30 à 30 cellules, données de 0 à 9 : bornes 0 à 3000, balayage une seule fois, « North
+      sector » ; rien de gardé pendant le chargement des scripts radio, bornes cherchées au début d'une partie
+      solo ; sans cellule de données, `getCellMinX`… sans les garder.
+  - `tests/mp/world.lua` : une tour à toit plat à l'étage 9. `tests/mp/pz_stubs.lua` : la grille de cellules
+    (`getMinX`… à -10 et 10, données de 0 à 3) et `getCellMinX`…, `getCellSizeInSquares`.
+  - `tests/mp/scenarios.lua`, nouveau scénario tc :
+    - bornes du serveur gardées au démarrage ;
+    - au-dessus de la tour, sol du serveur à 9 ;
+    - plafond du palier 1 gardé par le serveur ; 3 étages de trop rabattus au plafond ;
+    - à côté de la tour, il redescend.
+  - `tests/mutations_04.py` : 21 mutations de la 0.10.20.
+
+### Tests en jeu
+
+Jeu 42.23.0, banc de pz-modkit 0.5.128, avec les mods Knox et Deadhide. Films `chasse_123` à `chasse_129` dans
+`Films/DragonBloodline/`.
+
+- ✅ Solo, bornes : 0,0 à 19968,16128 (154 ms) ; Muldraugh « centre », 13000,1500 « nord ». Un sauvage passé en
+  6437,7499 : « ouest » au journal.
+- ✅ Solo, parking de Louisville, palier 1 (`chasse_123`, `chasse_129`) : montée de 11,00 à 12,85 (9 + 3 + la selle) ;
+  avant, le plafond était 10,85. Dragon posé sur le toit à 9,81, descente de selle, cavalier à l'étage 9.
+- ✅ Solo, souffle sur le toit (`chasse_124`) : « visé 12627,4,1972,5 étage 9 », flammes sur le toit.
+- ✅ Serveur dédié, bornes au démarrage : « map bounds 0,0 -> 19968,16128 (kept, 63 ms) ». Avant, pendant le
+  chargement des scripts radio, elles allaient jusqu'à 14336 : grille incomplète.
+- ✅ Dédié, AEBS (`chasse_125`, bob sur 96,2 MHz) : « Contact aérien de grande taille, secteur du nord. Non
+  mécanique. Aucun transpondeur. » au-dessus de bob.
+- ✅ Dédié, alice au palier 1 sur le toit (`chasse_126`, `chasse_127`) : montée à 12,81, et le serveur garde 12,81
+  (aucune ligne « ridealt ») ; dragon posé à 9,81 ; « dismount by alice from dragon #3 accepted » ; alice à
+  l'étage 9.
+- ✅ Partie hébergée, alice (`chasse_128`, `chasse_128b`) : bornes gardées dès le démarrage ; montée sur le dragon
+  tout juste arrivé, déjà posé (9,98, selle 0,98) ; montée à 12,98, et le serveur garde 12,98 ; descente de selle sur
+  le toit.
+- ✅ Erreurs Lua du mod : 0 dans les trois modes. Les seules erreurs relevées venaient des sondes.
+- ⏳ Un serveur sans les cases sous un cavalier au-dessus d'une tour. Il compte alors depuis l'étage 7.
+
 ## 0.10.19 — 2026-12-22 « Ce qui se voit »
 
 Le tour 15 de la chasse aux bugs : une relecture des fichiers pas encore relus (dessin du dragon, robes, moodles, radio

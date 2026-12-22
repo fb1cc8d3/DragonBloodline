@@ -96,7 +96,9 @@ function W.new(H)
     w.size = 1000
     w.buildings = { { id = 1, x1 = 120, x2 = 125, y1 = 100, y2 = 105, floors = 2 },
         -- (0.10.15) un magasin à toit plat, loin des autres scénarios : on peut marcher sur son toit (dehors, un sol)
-        { id = 2, x1 = 400, x2 = 409, y1 = 400, y2 = 409, floors = 2, flat = true } }
+        { id = 2, x1 = 400, x2 = 409, y1 = 400, y2 = 409, floors = 2, flat = true },
+        -- (0.10.20) une tour à toit plat à l'étage 9, plus haut que DBL.MAX_ALT, loin des autres scénarios
+        { id = 3, x1 = 460, x2 = 465, y1 = 460, y2 = 465, floors = 9, flat = true } }
     w.trees = { ["130,102"] = true }
     -- (0.10.16) un lac de 60 × 60 cases : cases d'eau à l'étage 0 (drapeau water, pas libres, comme dans le jeu 42.23)
     -- 0.10.16 : un lac de 60 cases (rive à 31 cases du milieu) et un de 120 (rive à 60 : plus loin que ce qu'un jeu

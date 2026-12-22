@@ -449,6 +449,16 @@ function MetaGrid.m:getZonesAt(x, y, z)
     return W.list(self._proc, out)
 end
 function World.m:getMetaGrid() return MetaGrid.new({ _proc = self._proc }) end
+-- (0.10.20) cellules de la carte, comme le jeu 42.23.0 : la grille va de -250 à 250 (ici -10 à 10), seules les
+-- cellules de la carte chargée ont des données (ici 0 à 3, de 250 cases : la carte de 1000 cases du banc)
+function MetaGrid.m:getMinX() return -10 end
+function MetaGrid.m:getMinY() return -10 end
+function MetaGrid.m:getMaxX() return 10 end
+function MetaGrid.m:getMaxY() return 10 end
+function MetaGrid.m:getCellData(x, y)
+    if x >= 0 and x <= 3 and y >= 0 and y <= 3 then return Strict.static("IsoMetaCell", {}, self._proc.name) end
+    return nil
+end
 
 -- ---------------------------------------------------------------- dessin (clients ; repris de sim_dbl.lua)
 local InventoryItem = Strict.class("InventoryItem")
@@ -871,6 +881,10 @@ function Stubs.install(proc)
     -- (0.9.0) mods actifs (getActivatedMods) : H.activeMods = { "KnoxParachute", ... } ; aucun par défaut
     g.getActivatedMods = function() return W.list(proc, H.activeMods or {}) end
     g.getWorld = function() return World.new({ _proc = proc }) end
+    -- (0.10.20) bornes de la grille comme le jeu 42.23.0 (tout le monde possible, pas la carte chargée)
+    g.getCellMinX, g.getCellMinY = function() return -10 end, function() return -10 end
+    g.getCellMaxX, g.getCellMaxY = function() return 10 end, function() return 10 end
+    g.getCellSizeInSquares = function() return 250 end
     g.getSoundManager = function() return Strict.static("SoundManager", {}, proc.name) end
     g.IsoFire = Strict.static("IsoFire", {
         new = function(cell, sq)

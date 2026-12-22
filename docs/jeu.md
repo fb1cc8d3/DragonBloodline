@@ -421,7 +421,7 @@ les joueurs entendent la même chose, dans la langue du serveur (en anglais s'il
   donne un bulletin chaque heure. Quand un dragon sauvage est vraiment passé près de vous dans les deux dernières
   heures de jeu, le bulletin suivant a une ligne de plus, juste après son début (0.10.19 : à la fin avant, où le
   bulletin de l'heure suivante pouvait la couper), avec le côté de la carte où il est passé (« secteur
-  du nord-est », « du centre »…) : « Contact aérien de grande taille… », « Pertes de bétail signalées… » ou
+  du nord-est », « du centre »… ; 0.10.20 : avec le jeu 42.23, c'était toujours « du centre ») : « Contact aérien de grande taille… », « Pertes de bétail signalées… » ou
   « Activité aérienne à basse altitude… ». Une seule fois par passage (0.10.1) : un sauvage qui se pose puis redécolle
   n'est pas redit ; il le sera à son prochain passage, après être reparti au loin. Sans dragon sauvage (option à 0), jamais.
 - **La cassette** *VHS faite maison : Films de famille 1958-1966* : du butin rare (vieilles maisons de Coalfield,
@@ -492,8 +492,10 @@ d'après le code ⏳ à confirmer en jeu) ; enflammer des zombies et lire les Ma
    fait décoller), flèche haut / flèche bas changent l'altitude, jusqu'à ce que permet votre niveau (2 à 7 étages
    au-dessus du sol), la touche de course va plus vite à partir du niveau 3. Le dragon passe toujours **au-dessus
    des toits** : devant un bâtiment, il monte tout seul (et ralentit s'il est déjà dessus) ; on ne peut pas
-   descendre dans un toit ni se poser dessus (sauf un toit plat). Surveillez l'endurance dans le texte au-dessus de
-   vous.
+   descendre dans un toit ni se poser dessus (sauf un toit plat). Au-dessus du toit plat d'une tour (le parking de
+   Louisville, toit à l'étage 9), l'altitude se compte depuis le toit, et le dragon peut s'y poser : on y descend de
+   selle (0.10.20 : le sol s'arrêtait à l'étage 7 ; le dragon ne s'y posait jamais, et au niveau 1 il ne montait
+   plus au-dessus du toit). Surveillez l'endurance dans le texte au-dessus de vous.
 5. **Souffle de feu** (à partir du niveau 2) : flèche droite, ou clic droit > *Souffle de feu*. Les zombies devant
    le dragon prennent feu (6 au plus) ; le sol s'éclaire en orange ; de petites flammes restent quelques secondes au
    sol (en solo : un zombie qui y entre prend feu, dans la même limite de 6 par souffle). À partir du niveau 5, les

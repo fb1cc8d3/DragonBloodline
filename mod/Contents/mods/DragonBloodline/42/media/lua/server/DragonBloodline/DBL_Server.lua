@@ -798,13 +798,15 @@ end
 -- Le sol sous (x, y) jusqu'à l'étage z. Si le serveur n'a pas cette partie de la carte, il croit le joueur.
 -- (0.6 : borné comme DBL.floorZ, 0 à DBL.MAX_ALT ; un sol forgé à 1e7 mettait sinon le dragon à z 1e7)
 -- jump (0.10.18) : le vrai sol d'un saut en parachute (DBL.jumpGround : le toit d'une tour au-dessus de l'étage 7 aussi)
+-- 0.10.20 : avec la carte, le toit d'une tour au-dessus de l'étage 7 aussi ; sans elle, le sol annoncé pour le vol
+-- reste borné à l'étage 7 (forgé à l'étage 31, il ferait voler le dragon à 38 étages)
 local function groundAt(x, y, z, claimed, jump)
     local cell = getCell()
     if cell and cell:getGridSquare(math.floor(x), math.floor(y), 0) == nil and claimed ~= nil then
         return math.max(0, math.min(jump and DBL.TOP_LEVEL or DBL.MAX_ALT, claimed))
     end
     if jump then return DBL.jumpGround(x, y, z) end
-    return DBL.floorZ(x, y, z)
+    return DBL.floorZ(x, y, z, true)          -- 0.10.20 : le toit d'une tour au-dessus de l'étage 7 aussi (comme le joueur)
 end
 
 -- Descendre du dragon (posé, pas au-dessus d'un toit). Le passager descend aussi.

@@ -593,6 +593,11 @@ function Ride.begin(player, d)
     Ride.wasNoClip = player:isNoClip()
     d.state = "mounted"            -- (en multijoueur, la copie n'attend pas le prochain état du serveur)
     d.called = true
+    -- 0.10.20 : à hauteur de selle. Relecture du 2026-12-22, vu sur un serveur dédié : monté dès l'arrivée du dragon
+    -- appelé, sa copie avait encore 0,03 étage de retard sur sa pose ; il n'était pas « posé » (0,02 de marge) et la
+    -- descente de selle était refusée (« Posez-vous d'abord ») jusqu'à un appui sur la touche pour descendre.
+    local seatZ = DBL.floorZ(d.x, d.y, d.z, true) + DBL.saddleLevels(d)
+    if d.z > seatZ and d.z < seatZ + 0.25 then d.z = seatZ end
     Ride.motion = "ground"
     Ride.sendAt = 0
     Ride.sentGrounded = nil
@@ -966,7 +971,7 @@ function Ride.breathe(player)
     local shift = Robes.mouthShift(d)
     local ox, oy = d.x + d.hx * shift, d.y + d.hy * shift
     local gx, gy = ox + d.hx * reach * 0.75, oy + d.hy * reach * 0.75
-    local gz = DBL.floorZ(gx, gy, alt)
+    local gz = DBL.floorZ(gx, gy, alt, true)      -- 0.10.20 : sur le toit d'une tour au-dessus de l'étage 7 aussi
     -- flammes, lumières, sons, feux au sol (option) : DBL_Fire.lua ; le jet suit la gueule et le dragon
     local fx = DBL.Fire and DBL.Fire.breath(d, gx, gy, gz, 1.2, {}) or nil
     -- vrais feux du jeu sur les bâtiments, arbres, clôtures et herbes touchés (palier 5 et option) : ce jeu
@@ -1197,7 +1202,11 @@ function Ride.update(player)
     local up, down = keyDown(Ride.keyUp), keyDown(Ride.keyDown)
     -- descente demandée au serveur (multijoueur) : le dragon reste posé en attendant la réponse
     if pendingIs("dismount") then moving, up, down = false, false, false end
-    local ground = DBL.floorZ(d.x, d.y, d.z)
+    -- 0.10.20 : jusqu'en haut des tours (floorZ high), pas seulement l'étage 7. Relecture du 2026-12-22, vu en jeu
+    -- au-dessus du parking de Louisville (toit plat à l'étage 9) : le sol était l'étage 7, le toit un obstacle (pieds à
+    -- l'étage 10) ; le dragon ne s'y posait jamais (pas de descente de selle : « Posez-vous d'abord ») et son plafond
+    -- de vol se comptait depuis l'étage 7 (au palier 1, il ne montait plus du tout au-dessus du toit).
+    local ground = DBL.floorZ(d.x, d.y, d.z, true)
     d.ground = ground
     local minAlt = ground + saddle
     local t = Skill.tier(player)                    -- palier de la compétence (10 : progression désactivée)

@@ -5,6 +5,20 @@ Le détail de chaque version (ce qui a changé, ce qui a été vu, ✅ / ❌ / �
 [essais_0.7.md](essais_0.7.md) (le nouveau dragon) et [essais_0.6.md](essais_0.6.md). Ce document résume l'état des essais et reprend la partie « Tests en jeu » de
 l'ancien README.
 
+## État de la version 0.10.20
+
+- **0.10.20 en jeu** (2026-12-22, 42.23.0, banc de pz-modkit 0.5.128 ; films `Films/DragonBloodline/chasse_123` à
+  `chasse_129`) :
+  - bornes de la carte de l'AEBS : 0,0 à 19968,16128 ✅ en solo (154 ms), en dédié (63 ms, au démarrage) et en partie
+    hébergée (gardées dès le démarrage) ; « secteur du nord » pour un passage en 13000,1500, entendu à la radio ✅
+    (dédié) ;
+  - au-dessus du toit du parking de Louisville (étage 9), au palier 1 : montée jusqu'à 9 + 3 étages + la selle ✅ dans
+    les trois modes, sans rabat du serveur (aucune ligne « ridealt ») ✅ en dédié et en partie hébergée ;
+  - dragon posé sur ce toit et descente de selle à l'étage 9 ✅ dans les trois modes ;
+  - souffle sur ce toit : visé à l'étage 9, flammes sur le toit ✅ (solo) ;
+  - monté dès l'arrivée du dragon appelé : posé, descente de selle sans appui sur « descendre » ✅ (partie hébergée).
+- **Pas vu** ⏳ : un serveur sans les cases sous un cavalier au-dessus d'une tour (il compte alors depuis l'étage 7).
+
 ## État de la version 0.10.19
 
 - **0.10.19 en jeu** (2026-12-22, 42.23.0, banc de pz-modkit 0.5.127 ; films `Films/DragonBloodline/chasse_117` à

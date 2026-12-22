@@ -826,7 +826,7 @@ local function emitBreath(b, dt, mpl)
             end
             local x = b.mx + (b.ax - b.mx) * f
             local y = b.my + (b.ay - b.my) * f
-            local lz = DBL.floorZ(x, y, b.mz / mpl)
+            local lz = DBL.floorZ(x, y, b.mz / mpl, true)     -- 0.10.20 : toit d'une tour (étage 8 et plus)
             addLight(x, y, lz, 1.0, 0.5, 0.15, 6, 7)
         end
         if b.hit then

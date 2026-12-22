@@ -130,14 +130,41 @@ function Radio.zoneKey(x, y, minX, minY, maxX, maxY)
     return "AEBS_zone_name_" .. Radio.ZONES[third(y, minY, maxY)][third(x, minX, maxX)]
 end
 
--- Les bornes de la carte chargée, en cases (cellules du jeu × leur taille ; getCellMinX… sont des fonctions globales
--- du jeu, LuaManager.GlobalObject).
+-- Les bornes de la carte chargée, en cases (cellules du jeu × leur taille).
+-- 0.10.20 : les cellules qui ont des données (IsoMetaGrid.getCellData : celles des cartes chargées ; en 42.23.0, les
+-- 4 065 cellules de « Muldraugh, KY », 0,0 à 77,62, autant que ses fichiers .lotheader), cherchées une fois puis
+-- gardées. Relecture du 2026-12-22, vu en jeu (serveur dédié et partie hébergée, 42.23.0) : getCellMinX… et
+-- getMinX… de la grille donnent -250 à 250 cellules, tout le monde possible ; chaque passage tombait au centre de
+-- cette grille, et la ligne de l'AEBS disait toujours « secteur du centre ». Le balayage des 251 001 cellules coûte
+-- 124 ms sur le serveur dédié, une fois (au premier passage dit). Sans la grille : getCellMinX… comme avant.
+Radio.bounds = nil
 function Radio.mapBounds()
-    local ok, minX, minY, maxX, maxY, size = pcall(function()
+    local b = Radio.bounds
+    if b then return b[1], b[2], b[3], b[4] end
+    local ok, x0, y0, x1, y1, size = pcall(function()
+        local mg = getWorld():getMetaGrid()
+        local a0, b0, a1, b1
+        for x = mg:getMinX(), mg:getMaxX() do
+            for y = mg:getMinY(), mg:getMaxY() do
+                if mg:getCellData(x, y) ~= nil then      -- (x croissant : le premier est le plus petit)
+                    a0, a1 = a0 or x, x
+                    if b0 == nil or y < b0 then b0 = y end
+                    if b1 == nil or y > b1 then b1 = y end
+                end
+            end
+        end
+        return a0, b0, a1, b1, getCellSizeInSquares()
+    end)
+    if ok and x0 and size then
+        Radio.bounds = { x0 * size, y0 * size, (x1 + 1) * size, (y1 + 1) * size }
+        b = Radio.bounds
+        return b[1], b[2], b[3], b[4]
+    end
+    ok, x0, y0, x1, y1, size = pcall(function()
         return getCellMinX(), getCellMinY(), getCellMaxX(), getCellMaxY(), getCellSizeInSquares()
     end)
     if not ok or not size then return nil end
-    return minX * size, minY * size, (maxX + 1) * size, (maxY + 1) * size
+    return x0 * size, y0 * size, (x1 + 1) * size, (y1 + 1) * size
 end
 
 -- ---------------------------------------------------------------- textes anglais de repli (= Translate/EN/IG_UI.json)

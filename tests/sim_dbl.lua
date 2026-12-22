@@ -4087,6 +4087,63 @@ RS.onChanged({ wild = true, state = "takeoff", x = 10, y = 10 })
 b = bulletin()
 getCellMinX = realMin
 assert(b.lines[2] and b.lines[2].text:find("Central sector", 1, true), "sans bornes de carte : " .. texts(b))
+-- 0.10.20 (essai du 2026-12-22, serveur dédié et partie hébergée, jeu 42.23.0) : getCellMinX… y donnent -250 à 250
+-- cellules (tout le monde possible), et chaque passage tombait au centre ; les bornes sont celles des cellules qui ont
+-- des données (IsoMetaGrid.getCellData), cherchées une fois puis gardées
+do
+    local cm = { getCellMinX, getCellMinY, getCellMaxX, getCellMaxY }
+    getCellMinX, getCellMinY = function() return -250 end, function() return -250 end
+    getCellMaxX, getCellMaxY = function() return 250 end, function() return 250 end
+    local scans = 0
+    local mg = { getMinX = function() return -30 end, getMinY = function() return -20 end,
+        getMaxX = function() return 30 end, getMaxY = function() return 20 end,
+        getCellData = function(_, x, y)
+            scans = scans + 1
+            if x >= 0 and x <= 9 and y >= 0 and y <= 9 and not (x == 0 and y == 0) then return {} end
+            return nil
+        end }
+    local realGW = getWorld
+    getWorld = function() return { getMetaGrid = function() return mg end } end
+    Radio.bounds = nil
+    local x0, y0, x1, y1 = Radio.mapBounds()
+    local n1 = scans
+    local a0, b0, a1, b1 = Radio.mapBounds()
+    getWorld = realGW
+    assert(x0 == 0 and y0 == 0 and x1 == 3000 and y1 == 3000 and n1 == 61 * 41, string.format("bornes de la carte "
+        .. "(cellules qui ont des données, 0,0 à 9,9 de 300 cases) : %s,%s à %s,%s (%d cellules vues)", tostring(x0),
+        tostring(y0), tostring(x1), tostring(y1), n1))
+    assert(scans == n1 and a0 == 0 and b1 == 3000, "bornes de la carte : grille balayée à chaque appel")
+    -- cherchées au démarrage (OnServerStarted, OnGameStart en solo), pas au premier passage dit ; ni pendant le
+    -- chargement (OnLoadRadioScripts : grille pas encore complète, vu sur un serveur dédié 42.23.0)
+    Radio.bounds = nil
+    getWorld = function() return { getMetaGrid = function() return mg end } end
+    RS.onLoadRadioScripts(newManager(), false)
+    assert(Radio.bounds == nil, "bornes de la carte gardées pendant le chargement des scripts radio")
+    local function registered(ev, f)
+        for _, g in ipairs(handlers[ev] or {}) do if g == f then return true end end
+        return false
+    end
+    assert(registered("OnServerStarted", RS.findBounds) and registered("OnGameStart", RS.onGameStart),
+        "bornes de la carte : RS.findBounds pas appelée au démarrage (OnServerStarted, OnGameStart)")
+    Radio.bounds = { 1, 1, 2, 2 }
+    RS.onGameStart()
+    getWorld = realGW
+    assert(Radio.bounds and Radio.bounds[1] == 0 and Radio.bounds[4] == 3000, "bornes de la carte pas cherchées au "
+        .. "début de la partie (OnGameStart, solo)")
+    RS.onChanged({ wild = true, state = "takeoff", x = 1500, y = 10 })
+    b = bulletin()
+    assert(b.lines[2] and b.lines[2].text:find("North sector", 1, true), "passage au nord, getCellMinX… à -250 et 250 "
+        .. "(jeu 42.23.0) : " .. texts(b))
+    DBL.store().radioSeen = nil
+    -- sans aucune cellule de données : getCellMinX…, comme avant (non gardé)
+    mg.getCellData = function() return nil end
+    getWorld = function() return { getMetaGrid = function() return mg end } end
+    Radio.bounds = nil
+    local c0, _, c1 = Radio.mapBounds()
+    getWorld = realGW
+    assert(c0 == -75000 and c1 == 75300 and Radio.bounds == nil, "sans cellule de données : bornes " .. tostring(c0))
+    getCellMinX, getCellMinY, getCellMaxX, getCellMaxY = cm[1], cm[2], cm[3], cm[4]
+end
 -- erreur dans notre ligne : le bulletin du jeu passe quand même
 local realLE, errs = DBL.logError, 0
 DBL.logError = function(key) if key == "radio" then errs = errs + 1 end end
@@ -4566,6 +4623,73 @@ assert(DBL.Ride.isMounted() and hasHalo(hT, "IGUI_DBL_TooLowToJump"), "saut au-d
     .. "la case (sol annoncé : 9) : accepté (sol borné à l'étage 7)")
 dT.z = 12.5
 assert(DBL.Ride.jumpBlock(player, dT) == nil, "saut à 3,5 étages au-dessus du toit d'une tour : refusé")
+-- 0.10.20 (essai du 2026-12-22 au-dessus du parking de Louisville, toit à l'étage 9) : au-dessus du toit d'une tour, le
+-- plafond de vol (le palier) se compte depuis le toit, pas depuis l'étage 7 (DBL.floorZ s'arrête à DBL.MAX_ALT)
+do
+    local tC = DBL.Skill.tier(player)
+    local wantC = 9 + DBL.Skill.maxAlt(tC) + DBL.saddleLevels(dT)
+    place(1501.5, 1501.5, 11.2)
+    climb(6)
+    local zC = DBL.Ride.getDragon().z
+    print(string.format("palier %s au-dessus du toit d'une tour (étage 9) : z=%.2f après 6 s de montée (plafond %.2f)",
+        tostring(tC), zC, wantC))
+    assert(math.abs(zC - wantC) < 0.06, string.format("au-dessus du toit d'une tour (étage 9) : plafond à %.2f (compté "
+        .. "depuis le toit : %.2f ; depuis l'étage 7 : %.2f)", zC, wantC, wantC - 2))
+    -- ... et le dragon se pose sur ce toit : la descente de selle y laisse le cavalier (avant : sol à l'étage 7, toit
+    -- pris pour un obstacle, pieds à l'étage 10 ; jamais posé, « Posez-vous d'abord »)
+    keys[208] = true; run(8); keys[208] = nil
+    local dL = DBL.Ride.getDragon()
+    assert(math.abs(dL.z - (9 + DBL.saddleLevels(dL))) < 0.05 and DBL.Ride.isGrounded(dL) and dL.ground == 9,
+        string.format("posé sur le toit d'une tour (étage 9) : z=%.2f, sol %s", dL.z, tostring(dL.ground)))
+    press(Keyboard.KEY_LEFT)
+    assert(not DBL.Ride.isMounted() and math.floor(player.z) == 9, string.format("descente de selle sur le toit d'une "
+        .. "tour : en selle %s, cavalier à l'étage %.2f", tostring(DBL.Ride.isMounted()), player.z))
+    -- 0.10.20 : monté sur un dragon tout juste posé dont la copie a encore 0,03 étage de retard sur sa pose (vu sur un
+    -- serveur dédié) : à hauteur de selle, posé, la descente de selle n'est pas refusée
+    local realBegin = DBL.Ride.begin
+    DBL.Ride.begin = function(p, d) d.z = d.z + 0.03; return realBegin(p, d) end
+    remount()
+    DBL.Ride.begin = realBegin
+    local dM = DBL.Ride.getDragon()
+    assert(math.abs(dM.z - (9 + DBL.saddleLevels(dM))) < 0.005 and DBL.Ride.isGrounded(dM), string.format("monté sur "
+        .. "un dragon posé avec 0,03 étage de retard : z=%.3f, posé %s", dM.z, tostring(DBL.Ride.isGrounded(dM))))
+    -- au sol d'une rue (étage 0) ou d'un toit en pente (le bâtiment du banc : rien de plat au-dessus de l'étage 1),
+    -- rien ne change
+    assert(DBL.floorZ(122.5, 102.5, 12, true) == 1 and DBL.floorZ(1190.5, 1262.5, 12, true) == 0,
+        "sol du vol changé au-dessus d'un toit en pente ou d'une rue")
+end
+-- 0.10.20 : un souffle sur le toit d'une tour (étage 9) le vise, lui (avant : DBL.floorZ s'arrêtait à l'étage 7 ; le
+-- jet finissait 2 étages sous le toit, dans la tour, ses lumières aussi, et le serveur gardait l'anneau contre la
+-- propagation du feu autour de l'étage 7)
+do
+    for x = 1503, 1530 do
+        for y = 1500, 1502 do
+            local t = {}
+            for k, v in pairs(square(x, y, 0)) do t[k] = v end
+            t.getZ = function() return 9 end
+            squares[sqKey(x, y, 9)] = t
+        end
+    end
+    local sent, realTS = nil, DBL.toServer
+    DBL.toServer = function(cmd, args, ...)
+        if cmd == "breath" then sent = args end
+        return realTS(cmd, args, ...)
+    end
+    DBL.Ride.breathReady = 0
+    place(1501.5, 1501.5, 11.5, 1, 0)
+    local lz, realNL = {}, IsoLightSource.new
+    IsoLightSource.new = function(x, y, z, ...) lz[#lz + 1] = z; return realNL(x, y, z, ...) end
+    DBL.Ride.breathe(player)
+    DBL.toServer = realTS
+    assert(sent and sent.x > 1503 and sent.x < 1530 and sent.z == 9, string.format("souffle sur le toit d'une tour "
+        .. "(étage 9) : visé à l'étage %s (en %s)", tostring(sent and sent.z), tostring(sent and sent.x)))
+    run(2)
+    IsoLightSource.new = realNL
+    table.sort(lz)
+    assert(#lz > 0 and lz[1] == 9, string.format("souffle sur le toit d'une tour : %d lumière(s), la plus basse à "
+        .. "l'étage %s", #lz, tostring(lz[1])))
+    for x = 1503, 1530 do for y = 1500, 1502 do squares[sqKey(x, y, 9)] = nil end end
+end
 -- au-dessus d'un toit en pente (le bâtiment du banc : sol à l'étage 1, toit à l'étage 2, rien de plat dessus) : compté
 -- depuis le haut du toit, l'étage 3
 local gJ, fJ = DBL.jumpGround(122.5, 102.5, 8), DBL.floorZ(122.5, 102.5, 8)
