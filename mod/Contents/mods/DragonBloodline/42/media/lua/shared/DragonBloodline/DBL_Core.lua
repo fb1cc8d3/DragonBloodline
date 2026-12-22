@@ -21,7 +21,7 @@ require "DragonBloodline/DBL_SpriteData"
 DragonBloodline = DragonBloodline or {}
 local DBL = DragonBloodline
 
-DBL.VERSION = "0.10.20"          -- version du mod, envoyée au serveur dans « hello »
+DBL.VERSION = "0.10.21"          -- version du mod, envoyée au serveur dans « hello »
 DBL.TRAIT_ID = "dragonbloodline:dragonrider"
 DBL.MODDATA = "DragonBloodline"
 DBL.NET = "DragonBloodline"     -- nom de « module » de nos messages réseau (le jeu les mélange avec ceux des autres mods)
@@ -182,6 +182,10 @@ end
 -- Le plus haut étage, au plus maxZ, qui a un sol (ou un toit) sous (x, y). 0 par défaut.
 -- high (0.10.17) : jusqu'à DBL.TOP_LEVEL, pas DBL.MAX_ALT (un personnage posé sur le toit d'une tour).
 DBL.TOP_LEVEL = 31              -- étage le plus haut d'une carte du jeu 42
+-- 0.10.21 : et la plus haute selle. Le jeu ne met jamais un personnage plus haut que l'étage 31 (z 31,00) : au-dessus
+-- du toit de la tour de 29 étages de Louisville, le plafond (le sol, l'étage 28, + 7 + la selle) menait le dragon à
+-- z 35,81 et laissait son dragonnier assis dans le vide à 31,00 (essai du 2026-12-22, 42.23.0, solo).
+function DBL.skyCap(z) return math.min(z, DBL.TOP_LEVEL) end
 function DBL.floorZ(x, y, maxZ, high)
     local cell = getCell()
     if not cell then return 0 end
@@ -210,7 +214,12 @@ end
 -- Une case vide (l'air au-dessus d'une rue, ou la case créée par le jeu sous un cavalier) ne compte pas ;
 -- les personnages ne sont pas dans getObjects(). Sert à faire passer le dragon au-dessus des toits : un
 -- cavalier à hauteur d'un toit est vu par le jeu comme dans le bâtiment (toit retiré, cavalier caché).
-DBL.SCAN_TOP = 15               -- étage le plus haut examiné
+-- 0.10.21 : jusqu'au plus haut étage d'une carte (DBL.TOP_LEVEL), plus seulement jusqu'à l'étage 15. Le centre de Louisville a cinq tours de
+-- plus de 15 étages (18, 20, 24, 25 et 29, lues dans les fichiers de la carte du jeu 42.23.0) : un dragon y entrait
+-- (essai du 2026-12-22 : dragonnier passé dans la tour de 29 étages, un bureau de l'étage 26 à l'écran, son « sol »
+-- pris aux étages de la tour : 14, 21, 24, 26). Coût mesuré sur un serveur dédié : 0,07 ms par Sim.feetNeeded (5
+-- colonnes) au lieu de 0,04.
+DBL.SCAN_TOP = DBL.TOP_LEVEL    -- étage le plus haut examiné
 
 -- 0.10.5 : les fils aériens, le haut des poteaux (tuiles appliances_com_01_*) et les têtes de lampadaires (propriété
 -- streetlight) ne comptent pas. Vu en jeu (42.23.0, banc de pz-modkit, 18/12/2026) : un dragon posé sous une ligne

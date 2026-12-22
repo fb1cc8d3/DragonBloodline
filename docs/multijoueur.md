@@ -444,6 +444,42 @@ Pas envoyés : `ev wing` (chaque jeu joue le son des ailes depuis l'animation, c
   serveur sans la case croit le sol annoncé pour le vol jusqu'à l'étage 7 seulement (forgé à 31, il ferait voler à
   38). Le souffle vise aussi le toit (`Ride.breathe`, lumières du jet dans `DBL_Fire.lua`) ; l'anneau du serveur
   contre la propagation du feu prend son étage.
+- Tours de plus de 15 étages (0.10.21) : la recherche des toits (`DBL.SCAN_TOP`) va jusqu'à l'étage 31, et aucune
+  altitude ne passe l'étage 31 (`DBL.skyCap`), où le jeu laisse un personnage : dans le jeu du cavalier
+  (`Ride.update`), sur le serveur (`Server.limitRide` : plafond ; message refusé au-dessus de 31 + 3, 15 + 3 avant)
+  et pour les dragons qui volent seuls (`Sim.overRoofs`, appelé par `Sim.update` sur le serveur et en solo). Contre une
+  façade, le cavalier s'arrête et monte. Arrêté, il regarde devant dans la direction des touches, et le serveur
+  devant son cap (`args.a`, `args.b`) : sinon la copie du serveur restait 21,7 étages plus bas, puis sautait.
+- Dessin du dragon dans chaque jeu (0.10.21, `lightSquare` de `DBL_Render.lua`) : la case donne au modèle sa lumière
+  et son étage de dessin (les étages au-dessus d'elle passent par-dessus lui). Une case qu'un joueur n'a jamais vue a
+  une lumière de 0 dans son jeu, même en plein jour ; le dragon d'un autre joueur ou un sauvage au-dessus d'elle était
+  noir. Ordre : la case d'air de son étage si elle est éclairée, sinon le sol éclairé, sinon la case du joueur.
+- Serveur figé ou lent (0.10.21, `Server.frameCheck`, appelé par `Server.onTick` et par chaque message de vol, car
+  dans le jeu les messages passent parfois avant l'image du serveur) :
+  - le silence d'un cavalier (`Server.checkSeats`) ne compte qu'après 8 s **et** 20 images du serveur sans message
+    accepté (`RIDE_TIMEOUT_TICKS`) : un serveur figé n'avance pas ses images ;
+  - une image plus de 400 ms après la précédente (`SLOW_MS`) appelle `Server.stalled` : pour chaque cavalier, la
+    position de la copie et l'heure de son dernier message accepté sont notées (8 s). Une position est alors permise
+    si elle est à portée de ce point (15 cases/s depuis lui), et `Server.limitRide` compte la vitesse depuis ce point.
+    Une autre image lente dans la fenêtre garde ce point, 20 s au plus (`ANCHOR_MAX_MS`) ;
+  - la fenêtre se ferme au premier message accepté plus d'1 s après la dernière image lente (`STALL_SETTLE_MS`) et
+    500 ms sans message jeté par le seau de jetons (`RATE_QUIET_MS`) : un serveur dédié lit sa file en plusieurs
+    images (~200 messages après un gel de 10,5 s), et un bond forgé ne doit pas profiter de la fenêtre ensuite ;
+  - hors de cette portée, un bond n'est plus refusé : la position est ramenée à ce qui est permis depuis la copie
+    (`RIDE_JUMP`, 8 cases, ou 15 cases/s), puis bornée par `Server.limitRide`. La copie rattrape le cavalier
+    d'elle-même, à ~25 cases/s de plus que lui.
+
+  Ce qui ne marchait pas, vu en jeu :
+  - partie hébergée : les vieux messages acceptés à la reprise remettaient l'heure du dernier message à « maintenant »,
+    et la vraie position, 131 cases plus loin, était refusée à chaque message (49 refus) ;
+  - un « crédit » (la durée du gel ajoutée une fois au saut permis) : quand la file était lue dans le désordre, un
+    message du milieu le prenait, et la vraie position était encore refusée ;
+  - serveur dédié, une image de 700 ms : la file lue dans l'ordre, le seau de jetons garde les plus anciens, et le
+    saut permis rattrapait à 1 case/s (23 et 10 refus, copies figées au moins 4 s) ;
+  - serveur dédié chargé, sans gel : quelques images lentes de 0,5 à 1,3 s, puis 51 et 46 bonds refusés de suite. Un
+    bond refusé ne changeait rien, l'écart ne se refermait pas (le cavalier vole presque à 15 cases/s), et les deux
+    cavaliers ont perdu leur siège au bout de 8 s (film `chasse_153`). Le même blocage suivait une coupure du réseau
+    du cavalier de 1,5 s à pleine vitesse (banc multijoueur, scénario sg).
 - Montée sur un dragon tout juste posé (0.10.20, `Ride.begin`) : la copie du dragon chez le joueur peut avoir encore
   quelques centièmes d'étage de retard sur la pose du serveur (0,03 vu en dédié, monté dès l'arrivée du dragon
   appelé) ; il n'était pas « posé » (0,02 de marge) et la descente de selle était refusée. À la montée, il est remis

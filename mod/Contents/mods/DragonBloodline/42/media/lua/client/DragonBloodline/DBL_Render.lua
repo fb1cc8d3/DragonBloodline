@@ -305,14 +305,46 @@ local function warmup(player, square)
 end
 
 -- Case qui éclaire le dragon : le sol (ou le toit) juste sous lui.
+-- 0.10.21 : ou, plus haut, la case d'air de son étage quand elle existe et qu'elle est éclairée comme le sol (celle
+-- du cavalier). Le jeu dessine le modèle avec l'étage de cette case : les étages au-dessus d'elle passent par-dessus.
+-- Essai du 2026-12-22 (partie hébergée, montée le long de la façade nord de la tour de 29 étages, au-dessus d'un socle
+-- de 3 étages) : avec la case du socle, le dragon devenait noir puis invisible de l'étage 11 à l'étage 18, le
+-- dragonnier assis dans le vide ; avec la case de son étage, il se voit. Une case d'air créée par un mod n'est pas
+-- toujours éclairée par le jeu (lumière 0,00 à quatre cases du cavalier, contre le socle, et le reste ; rien ne la
+-- fait recalculer) : avec elle, le dragon était noir. Une case moins éclairée que le sol n'est donc pas prise.
+-- 0.10.21 encore : une case que le joueur de ce jeu n'a jamais vue a une lumière de 0,00, même dehors en plein jour (le
+-- toit d'un bâtiment plus haut que lui, la colonne d'air au-dessus) : un dragon d'un autre joueur ou un sauvage qui
+-- passe au-dessus était dessiné tout noir sur un parc ensoleillé (partie hébergée du 2026-12-22, vu par le second
+-- joueur). Le jeu remet ces cases « pas vues » à chaque image, et la lumière écrite dans leur ColorInfo ne change pas
+-- le dessin du modèle. Quand rien n'est éclairé dans sa colonne, le dragon prend donc la case du joueur (la lumière
+-- là où il se tient) : essayé en jeu, le dragon est éclairé et entier, même quand le joueur est plus bas que le toit.
+local LIGHT_SLACK = 0.05
+local LIGHT_MIN = 0.01
+local function lit(sq) return sq ~= nil and sq:getLightLevel(0) >= LIGHT_MIN end
 local function lightSquare(d)
     local cell = getCell()
     if not cell then return nil end
     local fx, fy = math.floor(d.x), math.floor(d.y)
     -- 0.10.19 : jusqu'au toit d'une tour (au-dessus de l'étage 7, le dragon était éclairé par une pièce de l'étage 7)
     local z = DBL.floorZ(d.x, d.y, d.z, true)
-    return cell:getGridSquare(fx, fy, z) or (z ~= 0 and cell:getGridSquare(fx, fy, 0)) or nil
+    local base = cell:getGridSquare(fx, fy, z) or (z ~= 0 and cell:getGridSquare(fx, fy, 0)) or nil
+    local baseLit, own = lit(base), nil
+    for lz = math.min(DBL.TOP_LEVEL, math.floor(d.z - 0.5)), z + 1, -1 do
+        own = cell:getGridSquare(fx, fy, lz)
+        if own then
+            if lit(own) and (not baseLit or own:getLightLevel(0) >= base:getLightLevel(0) - LIGHT_SLACK) then
+                return own
+            end
+            break
+        end
+    end
+    if baseLit then return base end
+    local player = getSpecificPlayer(0)
+    local here = player and player:getCurrentSquare()
+    if lit(here) then return here end
+    return base or own
 end
+Render.lightSquare = lightSquare      -- (bancs)
 
 -- Events.RenderOpaqueObjectsInWorld (playerIndex, x, y, z, case) : une fois par image et par joueur,
 -- pendant le dessin du monde.

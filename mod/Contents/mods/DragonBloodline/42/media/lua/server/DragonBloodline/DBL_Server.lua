@@ -324,7 +324,7 @@ local function seatChanged(d)
     local r = rt(d)
     r.n = r.n + 1
     r.rideQ = -1                -- un nouveau cavalier recommence ses numéros
-    r.rideMs = getTimestampMs()
+    r.rideMs, r.rideTick = getTimestampMs(), Server.ticks
     r.dirty = true
     DBL.toClients("seat", { i = d.id, r = d.r, p = d.p, n = r.n }, nil)
 end
@@ -425,15 +425,29 @@ end
 -- aucun message de vol n'est arrivé depuis RIDE_TIMEOUT_MS (client figé, « abort » perdu, erreur Lua répétée)
 -- perd aussi son siège : sinon les autres le verraient sur la selle à jamais, le passager resterait en l'air.
 local RIDE_TIMEOUT_MS = 8000
+-- 0.10.21 : ... et au moins 20 images du serveur. Un serveur figé (sauvegarde, chargement de la carte, machine trop
+-- chargée) n'en compte pas : partie hébergée du 2026-12-22, 6 images en 9,3 s, et à la reprise les deux cavaliers
+-- perdaient leur siège en plein vol, alors que leurs jeux n'avaient pas cessé d'envoyer. Un serveur qui rame sans
+-- cesse (2,5 images par seconde) compte encore le silence d'un jeu bloqué en 8 s.
+local RIDE_TIMEOUT_TICKS = 20
+Server.ticks = 0             -- 0.10.21 : images du serveur (Server.onTick)
+Server.tickMs = nil          -- 0.10.21 : heure de la dernière
+Server.resumeMs = 0          -- 0.10.21 : fin de la dernière image lente (Server.stalled)
+local STALL_SETTLE_MS = 1000 -- 0.10.21 : messages en attente pendant une image lente, lus dans cette fenêtre...
+local RATE_QUIET_MS = 500    -- ... et tant que le seau de jetons en jette (sur un serveur dédié, la file est lue en
+                             -- plusieurs images : ~200 messages après un gel de 10,5 s, le 2026-12-22)
 function Server.checkSeats()
     local now = getTimestampMs()
     for _, d in ipairs(DBL.dragons()) do
         if d.r ~= nil then
             local ok, why = present(d.r, d.rn)
+            local r = rt(d)
+            local quiet = now - (r.rideMs or now)
             if not ok then
                 Server.riderLost(d, why)
-            elseif d.state == "mounted" and now - (rt(d).rideMs or now) > RIDE_TIMEOUT_MS then
-                Server.riderLost(d, string.format("no ride message for %.0f s", (now - rt(d).rideMs) / 1000))
+            elseif d.state == "mounted" and quiet > RIDE_TIMEOUT_MS
+                and Server.ticks - (r.rideTick or Server.ticks) >= RIDE_TIMEOUT_TICKS then
+                Server.riderLost(d, string.format("no ride message for %.0f s", quiet / 1000))
             end
         elseif d.state == "mounted" then
             Server.riderLost(d, "no rider")
@@ -547,10 +561,10 @@ function Server.logRides()
         local r = RT[d]
         local s = r and r.stat
         if s and (s.ok + s.stale + s.jump + s.rate + s.bad) > 0 then
-            DBL.log(string.format("ride relay #%d (%s): %d accepted (%.1f/s), ignored %d stale / %d jump / %d rate / %d bad, "
-                .. "limited %d speed / %d altitude / %d tired, %d rs sent",
-                d.id, tostring(s.who or d.rn or d.r), s.ok, s.ok * 1000 / LOG_RIDE_MS, s.stale, s.jump, s.rate, s.bad,
-                s.fast, s.alt, s.tired, s.sent))
+            DBL.log(string.format("ride relay #%d (%s): %d accepted (%.1f/s), ignored %d stale / %d rate / %d bad, "
+                .. "limited %d jump / %d speed / %d altitude / %d tired, %d rs sent",
+                d.id, tostring(s.who or d.rn or d.r), s.ok, s.ok * 1000 / LOG_RIDE_MS, s.stale, s.rate, s.bad,
+                s.jump, s.fast, s.alt, s.tired, s.sent))
             r.stat = { ok = 0, stale = 0, jump = 0, rate = 0, bad = 0, sent = 0, fast = 0, alt = 0, tired = 0 }
         end
     end
@@ -788,7 +802,7 @@ function H.mount(player, args)
     d.motion, d.flap = "ground", 0
     Sim.setState(d, "mounted")
     rt(d).vx, rt(d).vy, rt(d).vz = 0, 0, 0
-    rt(d).rideMs = getTimestampMs()          -- départ du délai sans message de vol (checkSeats)
+    rt(d).rideMs, rt(d).rideTick = getTimestampMs(), Server.ticks   -- départ du délai sans message de vol (checkSeats)
     seatChanged(d)
     -- le grognement du dragon s'entend chez les voisins (le cavalier le joue chez lui en montant)
     DBL.toNear("ev", { i = d.id, e = "growl", x = d.x, y = d.y, z = d.ground or 0 }, d.x, d.y, Net.NEAR, player)
@@ -864,15 +878,20 @@ end
 --     serveur n'a pas la carte à cet endroit, docs/multijoueur.md § 10) ; la vitesse annoncée (regard devant
 --     pour les toits, prolongation chez les autres) est bornée à celle du palier.
 -- Renvoie x, y, z, le sol et la vitesse (u, w) gardés.
-function Server.limitRide(d, player, x, y, z, args, elapsed, st)
+function Server.limitRide(d, player, x, y, z, args, elapsed, st, from)
     local t = Skill.tier(player)
     local saddle = DBL.saddleLevels(d)
     local dt = math.max(0.1, elapsed)
-    local jump = DBL.dist2(d.x, d.y, x, y)
+    -- 0.10.21 : après un gel du serveur (Server.stalled), la vitesse se mesure depuis la position notée au gel, sur le
+    -- temps écoulé depuis elle : les messages en attente arrivent dans le désordre, la copie du serveur n'est pas un
+    -- point de départ sûr
+    local ox, oy = d.x, d.y
+    if from then ox, oy, dt = from.x, from.y, math.max(dt, from.el) end
+    local jump = DBL.dist2(ox, oy, x, y)
     local allowed = Server.maxSpeed(t, d) * SPEED_MARGIN * dt + 1.5
     if jump > allowed then
         local k = allowed / jump
-        x, y = d.x + (x - d.x) * k, d.y + (y - d.y) * k
+        x, y = ox + (x - ox) * k, oy + (y - oy) * k
         st.fast = st.fast + 1
         DBL.logEvery("ridefast" .. d.id, 5000, string.format("ride #%d: %.1f tiles in %.2f s, more than level %s allows (%.1f)",
             d.id, jump, dt, tostring(t), allowed))
@@ -883,10 +902,21 @@ function Server.limitRide(d, player, x, y, z, args, elapsed, st)
     local u, w = Net.num(args.u) or 0, Net.num(args.w) or 0
     local v, vmax = math.sqrt(u * u + w * w), Server.maxSpeed(t, d)
     if v > vmax then u, w = u * vmax / v, w * vmax / v end
-    local feet = Sim.feetNeeded(x, y, u, w, ground)
-    local roofAlt = feet and (feet + saddle) or -1
+    -- 0.10.21 : arrêté contre un mur, le cavalier monte sans vitesse (Ride.update) : le serveur regarde devant son cap
+    -- (a, b). Sinon il ne voyait que la case sous lui et rabotait la montée : contre la façade d'une tour de 29 étages,
+    -- sa copie restait 21,7 étages plus bas que le cavalier, puis sautait (banc multijoueur, scénario tt).
+    local lu, lw = u, w
+    if v <= 0.5 then
+        local a, b = Net.num(args.a), Net.num(args.b)
+        if a and b and a * a + b * b > 0.01 then
+            local l = math.sqrt(a * a + b * b)
+            lu, lw = a / l * 0.6, b / l * 0.6
+        end
+    end
+    local feet = Sim.feetNeeded(x, y, lu, lw, ground)
+    local roofAlt = feet and DBL.skyCap(feet + saddle) or -1
     local maxAlt = Skill.maxAlt(t)
-    local ceil = math.max(ground + maxAlt + saddle, roofAlt) + ALT_MARGIN
+    local ceil = DBL.skyCap(math.max(ground + maxAlt + saddle, roofAlt)) + ALT_MARGIN   -- 0.10.21 : étage 31 au plus
     local cap = math.max(ceil, d.z - SINK_MIN * dt)
     if z > cap then
         DBL.logEvery("ridealt" .. d.id, 5000, string.format("ride #%d: z=%.2f above what level %s allows (%.2f)",
@@ -925,23 +955,50 @@ function H.ride(player, args)
     if not (q and x and y and z) then st.bad = st.bad + 1; return end
     if q <= r.rideQ then st.stale = st.stale + 1; return end         -- arrivé après un plus récent
     local now = getTimestampMs()
+    Server.frameCheck(now)          -- 0.10.21 : image lente vue avant OnTick (les messages passent parfois avant lui)
     local P = pl(player)
     -- seau de jetons : un jeton toutes les 80 ms, 2 au plus ; un message en coûte un
     P.rideBudget = math.min(RIDE_BURST, P.rideBudget + (now - P.rideMs) / RIDE_MIN_MS)
     P.rideMs = now
-    if P.rideBudget < 1 then st.rate = st.rate + 1; return end
+    if P.rideBudget < 1 then st.rate, r.rateMs = st.rate + 1, now; return end
     local jump = DBL.dist2(d.x, d.y, x, y)
-    local allowed = math.max(RIDE_JUMP, RIDE_SPEED_MAX * (now - r.rideMs) / 1000 + 2)
-    if jump > allowed then
+    local el = (now - r.rideMs) / 1000
+    local allowed = math.max(RIDE_JUMP, RIDE_SPEED_MAX * el + 2)
+    -- 0.10.21 : après une image lente du serveur, une position est permise aussi si elle est à portée de la position
+    -- notée à cette image (Server.stalled), sur le temps écoulé depuis elle : le cavalier volait pendant ce temps ; sans
+    -- elle, sa vraie position était refusée à la reprise (« jump of 131.0 tiles »)
+    local from = (r.stallUntil or 0) > now and { x = r.stallX, y = r.stallY, el = (now - r.stallMs) / 1000 } or nil
+    local reach = from and DBL.dist2(from.x, from.y, x, y)
+    if jump > allowed and not (from and reach <= RIDE_SPEED_MAX * from.el + 2) then
+        -- 0.10.21 : un bond trop grand n'est plus refusé : la copie du serveur avance de ce qui est permis vers ce point
+        -- (puis Server.limitRide la borne encore à la vitesse du palier). Refusé, il ne changeait rien : la copie restait
+        -- en place, le message suivant était encore un bond, l'écart ne se refermait pas (le saut permis grandit de
+        -- 15 cases/s, le cavalier vole presque aussi vite) et le siège se perdait 8 s plus tard, faute de message
+        -- accepté (serveur dédié chargé du 2026-12-22 : images lentes de 0,5 à 1,3 s, puis 51 et 46 bonds refusés de
+        -- suite, les deux cavaliers posés au sol ; aussi après une coupure du réseau du cavalier de 1,5 s)
         st.jump = st.jump + 1
-        DBL.logEvery("ridejump" .. d.id, 5000, string.format("ride #%d ignored: jump of %.1f tiles (allowed %.1f)", d.id, jump, allowed))
-        return
+        DBL.logEvery("ridejump" .. d.id, 5000, string.format("ride #%d: jump of %.1f tiles (allowed %.1f)%s: kept %.1f "
+            .. "tiles toward it", d.id, jump, allowed, from and string.format("; %.1f from the stall point (allowed %.1f)",
+            reach, RIDE_SPEED_MAX * from.el + 2) or "", allowed))
+        local k = allowed / jump
+        x, y = d.x + (x - d.x) * k, d.y + (y - d.y) * k
+        from = nil
     end
-    if z < -0.5 or z > DBL.SCAN_TOP + 3 then st.bad = st.bad + 1; return end
+    -- 0.10.21 : borne de l'étage 31 (DBL.TOP_LEVEL), plus de l'étage 15 + 3. Depuis la 0.10.20, au-dessus d'un toit à
+    -- l'étage 11 ou plus, le plafond (toit + 7 + selle) passait z 18 : le serveur ignorait chaque message (essai du
+    -- 2026-12-22 sur un serveur dédié, tour de 29 étages : sa copie figée à z 17,81 dans la tour 7 s, puis 58 cases d'un
+    -- coup ; « 12 bad »)
+    if z < -0.5 or z > DBL.TOP_LEVEL + 3 then st.bad = st.bad + 1; return end
     P.rideBudget = P.rideBudget - 1
     local ground, u, w
-    x, y, z, ground, u, w = Server.limitRide(d, player, x, y, z, args, (now - r.rideMs) / 1000, st)
-    r.rideQ, r.rideMs = q, now
+    x, y, z, ground, u, w = Server.limitRide(d, player, x, y, z, args, el, st, from)
+    -- la position notée ne sert plus au premier message accepté après la file d'attente (1 s après la dernière image
+    -- lente, et 500 ms sans message jeté par le seau de jetons : sur un serveur dédié, la file est lue en plusieurs
+    -- images) : un bond forgé ne doit pas en profiter ensuite
+    if from and now - Server.resumeMs > STALL_SETTLE_MS and now - (r.rateMs or 0) > RATE_QUIET_MS then
+        r.stallUntil = 0
+    end
+    r.rideQ, r.rideMs, r.rideTick = q, now, Server.ticks
     st.who = d.rn or d.r
     d.x, d.y, d.z = x, y, z
     local a, b = Net.num(args.a), Net.num(args.b)
@@ -2073,11 +2130,59 @@ local function step(dt, realDt)
     end
 end
 
+-- 0.10.21 : une image lente du serveur (plus de 400 ms : sauvegarde, chargement de la carte, machine trop chargée).
+-- Le cavalier a volé pendant ce temps, et ses messages attendaient : le serveur les lit ensuite d'un coup, dans
+-- l'ordre ou non, et le seau de jetons n'en prend que deux, les plus anciens. Le saut permis, compté depuis le dernier
+-- message accepté (8 cases, puis 15 cases par seconde), refusait alors la vraie position, loin devant :
+-- - partie hébergée du 2026-12-22, gel de 9,5 s en plein vol : « jump of 131.0 tiles (allowed 16.2) », 49 refus ;
+-- - banc multijoueur, une seule image de 700 ms, cavalier au plus vite (14 cases/s) : 8,4 cases d'écart, rattrapées
+--   à 1 case par seconde, copie du serveur 64 cases derrière 4 s plus tard (siège perdu au bout de 8 s sans message
+--   accepté).
+-- Le serveur note donc, à l'image lente, la position de sa copie et l'heure de son dernier message accepté ; jusqu'au
+-- premier message accepté plus d'1 s après la dernière image lente (STALL_SETTLE_MS) et 500 ms sans message jeté par
+-- le seau de jetons (RATE_QUIET_MS), une position est permise si elle est à portée de ce point (RIDE_SPEED_MAX, puis
+-- la vitesse du niveau), sur le temps écoulé depuis lui, quel que soit l'ordre des messages. Une autre image lente
+-- dans la fenêtre garde ce point (la copie est alors une vieille position de la file), 20 s au plus : sur un serveur
+-- qui rame sans cesse, la fenêtre ne se ferme pas, et la portée doit rester bornée.
+-- Hors de cette portée, un bond n'est plus refusé : la copie avance de ce qui est permis vers lui (H.ride) et rattrape
+-- le cavalier d'elle-même, à ~25 cases/s de plus que lui. La position notée la remet à jour d'un coup après un long
+-- gel (sans elle : 4 s de plus pour 73 cases) ; pour une image de 700 ms, le rattrapage suffit, le seuil de 400 ms
+-- n'y change presque rien (banc : 2,1 cases d'écart 0,5 s après, au lieu de 1,9).
+local SLOW_MS = 400
+local ANCHOR_MAX_MS = 20000
+function Server.stalled(stallMs)
+    local now = getTimestampMs()
+    Server.resumeMs = now
+    for _, d in ipairs(DBL.dragons()) do
+        local r = RT[d]
+        if r and d.state == "mounted" then
+            if (r.stallUntil or 0) <= now or now - (r.stallMs or now) > ANCHOR_MAX_MS then
+                r.stallX, r.stallY, r.stallMs = d.x, d.y, r.rideMs or now
+            end
+            r.stallUntil = now + RIDE_TIMEOUT_MS
+        end
+    end
+    DBL.logEvery("stalled", 5000, string.format("server stalled %.1f s: riders' flight allowed from where the server "
+        .. "last had them", stallMs / 1000))
+end
+
+-- Une fois par image : par OnTick, ou par le premier message de vol de l'image s'il passe avant lui.
+local slowSeen = nil
+function Server.frameCheck(now)
+    local t = Server.tickMs
+    if t and now - t > SLOW_MS and slowSeen ~= t then
+        slowSeen = t
+        Server.stalled(now - t)
+    end
+end
+
 -- Un tic : 10 par seconde sur un serveur (recherche 05 § 1.4), à chaque image en solo.
 function Server.onTick()
     local ms = getTimestampMs()
     local dt = lastMs and (ms - lastMs) / 1000 or 0
+    Server.frameCheck(ms)
     lastMs = ms
+    Server.tickMs, Server.ticks = ms, Server.ticks + 1
     if dt <= 0 or isGamePaused() then return end
     -- (0.6 : protégé ; une erreur arrêtait sinon à chaque tic la vie des dragons, sans trace sans -debug)
     -- 0.10.5 : le vol monté reçoit aussi le temps réel (au plus 1 s). Jusqu'à la 0.10.4, sur un serveur qui rame (tics

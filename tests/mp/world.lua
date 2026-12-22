@@ -98,7 +98,9 @@ function W.new(H)
         -- (0.10.15) un magasin à toit plat, loin des autres scénarios : on peut marcher sur son toit (dehors, un sol)
         { id = 2, x1 = 400, x2 = 409, y1 = 400, y2 = 409, floors = 2, flat = true },
         -- (0.10.20) une tour à toit plat à l'étage 9, plus haut que DBL.MAX_ALT, loin des autres scénarios
-        { id = 3, x1 = 460, x2 = 465, y1 = 460, y2 = 465, floors = 9, flat = true } }
+        { id = 3, x1 = 460, x2 = 465, y1 = 460, y2 = 465, floors = 9, flat = true },
+        -- (0.10.21) une tour de 29 étages, comme la plus haute de Louisville (plus haut que l'étage 15 d'avant)
+        { id = 4, x1 = 480, x2 = 489, y1 = 460, y2 = 469, floors = 29, flat = true } }
     w.trees = { ["130,102"] = true }
     -- (0.10.16) un lac de 60 × 60 cases : cases d'eau à l'étage 0 (drapeau water, pas libres, comme dans le jeu 42.23)
     -- 0.10.16 : un lac de 60 cases (rive à 31 cases du milieu) et un de 120 (rive à 60 : plus loin que ce qu'un jeu
@@ -196,6 +198,8 @@ function Square.m:getTree()
 end
 function Square.m:getWall() return nil end
 function Square.m:isOutside() return self._building == nil end
+-- IsoGridSquare.getLightLevel(joueur) : 1 (plein jour) ; _light pour une case moins éclairée (0.10.21)
+function Square.m:getLightLevel(i) return self._light or 1 end
 -- une case d'eau n'est pas libre (42.23.0 : isFree(false) faux au milieu de l'Ohio)
 function Square.m:isFree() return self:getTree() == nil and not self._flags.water end
 function Square.m:has(f)

@@ -344,6 +344,9 @@ local function square(x, y, z)
         getTree = function() return tree and {} or nil end, getWall = function() return nil end,
         isOutside = function() return not inBuilding end, getBuilding = function() return inBuilding and {} or nil end,
         isFree = function() return true end, getX = function() return x end, getY = function() return y end,
+        -- IsoGridSquare.getLightLevel : 1 (plein jour) ; light pour une case moins éclairée (0.10.21 : une case d'air
+        -- créée par un mod n'est pas toujours éclairée par le jeu)
+        getLightLevel = function(self) return self.light or 1 end,
         getZ = function() return z end,
         has = function(_, f) assert(f ~= nil, "has(nil)"); return flags[f] == true end,
         getProperties = function() return { unset = function(_, f) assert(f ~= nil); flags[f] = nil end,
@@ -4596,7 +4599,10 @@ do
     renderer.render = realRender
     local sqz
     for _, c in ipairs(frameCalls) do if c.sqz ~= nil then sqz = c.sqz end end
-    assert(sqz == 9, "au-dessus du toit d'une tour : dragon éclairé par la case de l'étage " .. tostring(sqz))
+    -- (0.10.21 : ou la case d'air de son étage quand elle existe, ici celle du cavalier, à l'étage 10)
+    local wantZ = square(1501, 1501, 10) and 10 or 9
+    assert(sqz == wantZ, "au-dessus du toit d'une tour : dragon éclairé par la case de l'étage " .. tostring(sqz)
+        .. " (attendu : " .. wantZ .. ")")
     local sh, want = shadows[#shadows], isoToScreenY(0, dT.x, dT.y, 9)
     assert(sh and math.abs(sh.y + sh.h / 2 - want) < 48, string.format("au-dessus du toit d'une tour : ombre en y %s "
         .. "(toit : %.0f ; étage 7 : %.0f)", sh and string.format("%.0f", sh.y + sh.h / 2) or "aucune", want,
@@ -4689,6 +4695,165 @@ do
     assert(#lz > 0 and lz[1] == 9, string.format("souffle sur le toit d'une tour : %d lumière(s), la plus basse à "
         .. "l'étage %s", #lz, tostring(lz[1])))
     for x = 1503, 1530 do for y = 1500, 1502 do squares[sqKey(x, y, 9)] = nil end end
+end
+-- 0.10.21 (essais du 2026-12-22, 42.23.0, tour de 29 étages de Louisville) : la recherche de toit s'arrêtait à l'étage
+-- 15 et à 6 étages au-dessus du dragon, et il ne freinait qu'à 30 % : il entrait dans la tour (son « sol » pris à ses
+-- étages) ; au-dessus, son plafond (sol + 7 + selle) passait l'étage 31, où le jeu laisse le cavalier ; un sauvage de
+-- passage volait à sa croisière (4,5 à 6 étages) à travers tout bâtiment plus haut
+do
+    local function towerSq(x, y, z)
+        local t = {}
+        for k, v in pairs(square(x, y, 0)) do t[k] = v end
+        local objs = { setmetatable({ _class = "IsoObject", floor = true }, { __index = { getSprite = function() return nil end } }) }
+        t.getZ = function() return z end
+        t.getObjects = function() return { size = function() return #objs end, get = function(_, i) return objs[i + 1] end } end
+        squares[sqKey(x, y, z)] = t
+    end
+    for x = 1600, 1609 do for y = 1500, 1509 do for z = 1, 29 do towerSq(x, y, z) end end end
+    local inT = function(x, y) return x >= 1600 and x < 1610 and y >= 1500 and y < 1510 end
+    -- le dragonnier vole vers l'est à 6 étages, droit sur la tour : il s'arrête devant et monte par-dessus
+    local dW = place(1585.5, 1504.5, 6.8, 1, 0)
+    local saddleW = DBL.saddleLevels(dW)
+    local low, high = 99, 0
+    keys[31], keys[32] = true, true
+    for _ = 1, 600 do
+        run(0.033)
+        local dd = DBL.Ride.getDragon()
+        if inT(dd.x, dd.y) then low = math.min(low, dd.z) end
+        high = math.max(high, dd.z)
+        if dd.x > 1615 then break end
+    end
+    keys[31], keys[32] = nil, nil
+    local dE = DBL.Ride.getDragon()
+    print(string.format("tour de 29 étages : dragonnier passé en %.1f (le plus bas au-dessus d'elle : %.2f, le plus haut : "
+        .. "%.2f)", dE.x, low, high))
+    assert(dE.x > 1612, string.format("tour de 29 étages : dragonnier arrêté en %.1f,%.1f z=%.2f", dE.x, dE.y, dE.z))
+    assert(low >= 30 + saddleW - 0.06, string.format("tour de 29 étages : dragonnier dedans, à z %.2f (il fallait %.2f)",
+        low, 30 + saddleW))
+    assert(high <= 31 + 1e-6, string.format("tour de 29 étages : dragon à z %.2f, plus haut que l'étage 31", high))
+    -- au-dessus de son toit, le palier ne mène pas plus haut que l'étage 31 (avant : 29 + 7 + selle ; jeu : cavalier
+    -- laissé à 31,00, dragon à 35,81)
+    place(1604.5, 1504.5, 30.9)
+    climb(4)
+    local dC = DBL.Ride.getDragon()
+    -- (le cavalier suit la selle, quelques centièmes plus haut selon l'animation)
+    assert(dC.z <= 31 + 1e-6 and player.z <= 31.1, string.format("au-dessus de la tour de 29 étages : dragon à z %.2f, "
+        .. "cavalier à %.2f (étage 31 au plus)", dC.z, player.z))
+    -- une selle déjà plus haut (un dragon à 35,81 d'avant la 0.10.21) : ramenée à l'étage 31 tout de suite
+    local dH = place(1604.5, 1504.5, 35.8)
+    assert(dH.z <= 31 + 1e-6, string.format("selle à z 35,8 au-dessus de la tour : encore à %.2f", dH.z))
+    -- un sauvage de passage à 5 étages, droit sur la tour : par-dessus lui aussi, sans passer l'étage 31
+    local w = DBL.newDragon(true)
+    w.x, w.y, w.hx, w.hy, w.z, w.cruise, w.ground = 1585.5, 1504.5, 1, 0, 5, 5, 0
+    w.ex, w.ey, w.rolled, w.rest = 1700.5, 1504.5, true, false
+    DBL.Sim.setState(w, "pass")
+    local lowW, highW, tW = 99, 0, 0
+    for _ = 1, 900 do
+        DBL.Sim.update(w, 0.033, player, DBL.hours())
+        tW = tW + 0.033
+        if inT(w.x, w.y) then lowW = math.min(lowW, w.z) end
+        highW = math.max(highW, w.z)
+        if w.x > 1615 or w.state ~= "pass" then break end
+    end
+    print(string.format("tour de 29 étages : sauvage passé en %.1f (%s) en %.1f s, le plus bas au-dessus d'elle : %.2f, le "
+        .. "plus haut : %.2f", w.x, w.state, tW, lowW, highW))
+    -- (il monte à 5 étages par seconde : pas de longue attente devant la façade)
+    assert(w.x > 1612 and w.state == "pass" and tW < 14, string.format("sauvage arrêté par la tour en %.1f (%s) après %.1f s",
+        w.x, w.state, tW))
+    assert(lowW >= 30 + DBL.saddleLevels(w) - 0.06 and highW <= 31 + 1e-6, string.format("sauvage dans la tour de 29 "
+        .. "étages : z %.2f au-dessus d'elle, %.2f au plus haut", lowW, highW))
+    DBL.Sim.removeDragon(w)
+    -- un dragon qui se pose sur le toit de la tour (appelé par un dragonnier qui s'y tient) : sa propre case est occupée
+    -- à l'étage 29, il y descend quand même (les toits à passer s'arrêtent à 2 cases de sa case)
+    local l = DBL.newDragon(true)
+    l.x, l.y, l.hx, l.hy, l.z, l.ground = 1596.5, 1504.5, 1, 0, 30.9, 29
+    l.lx, l.ly, l.called, l.restUntil = 1604.5, 1504.5, true, DBL.hours() + 1
+    DBL.Sim.setState(l, "landing")
+    local tL = 0
+    while l.state == "landing" and tL < 30 do
+        DBL.Sim.update(l, 0.033, player, DBL.hours())
+        tL = tL + 0.033
+    end
+    assert(l.state == "landed" and tL < 8 and math.abs(l.z - (29 + DBL.saddleLevels(l))) < 0.03, string.format("dragon "
+        .. "qui se pose sur le toit de la tour de 29 étages : %s en %.1f s, z %.2f", l.state, tL, l.z))
+    DBL.Sim.removeDragon(l)
+    -- (partie hébergée du 2026-12-22) le long de la façade nord de la tour, au-dessus d'un socle de 3 étages, le dragon
+    -- était dessiné avec la case du socle : les étages de la tour au-dessus d'elle passaient par-dessus (dragon noir,
+    -- puis invisible, le dragonnier assis dans le vide). La case d'air de son étage, quand elle existe, sert au dessin.
+    do
+        place(1599.5, 1504.5, 17.81)
+        getCell():createNewGridSquare(1599, 1504, 17, true)
+        local o3 = opt3D
+        opt3D = true
+        step(0.033)
+        opt3D = o3
+        local sqz
+        for _, c in ipairs(frameCalls) do if c.sqz ~= nil then sqz = c.sqz end end
+        assert(sqz == 17, "dragon le long d'une tour, case d'air à son étage (17) : dessiné avec la case de l'étage "
+            .. tostring(sqz) .. " (les étages au-dessus d'elle le cachent)")
+        -- une case d'air que le jeu n'éclaire pas (lumière 0,00, vu en jeu le même jour) : dragon noir avec elle ; la
+        -- case du sol sous lui reste prise
+        square(1599, 1504, 17).light = 0
+        opt3D = true
+        step(0.033)
+        opt3D = o3
+        sqz = nil
+        for _, c in ipairs(frameCalls) do if c.sqz ~= nil then sqz = c.sqz end end
+        assert(sqz == 0, "dragon le long d'une tour, case d'air pas éclairée à son étage : dessiné avec la case de "
+            .. "l'étage " .. tostring(sqz) .. " (noir)")
+        -- (vu en jeu le même jour, par le second joueur) un sauvage au-dessus de cases que ce joueur n'a jamais vues :
+        -- toute sa colonne est à 0,00 ; il est dessiné avec la case du joueur (éclairée), pas tout noir
+        square(1599, 1504, 17).light = 1
+        local w = DBL.newDragon(true)
+        w.x, w.y, w.z, w.hx, w.hy = 1597.5, 1504.5, 9.81, 1, 0
+        DBL.Sim.setState(w, "pass")
+        getCell():createNewGridSquare(1597, 1504, 9, true)
+        square(1597, 1504, 9).light = 0
+        square(1597, 1504, 0).light = 0
+        local mine = DBL.Ride.getDragon()
+        local st = mine.state
+        local function wildSqz()
+            mine.state = "away"                              -- seul le sauvage est dessiné
+            frameCalls = {}
+            opt3D = true
+            fire("RenderOpaqueObjectsInWorld", 0, 1599, 1504, 17, square(1599, 1504, 17))
+            opt3D = o3
+            mine.state = st
+            local z
+            for _, c in ipairs(frameCalls) do if c.sqz ~= nil then z = c.sqz end end
+            return #frameCalls, z
+        end
+        local n
+        n, sqz = wildSqz()
+        assert(n == 1 and sqz == 17, string.format("sauvage au-dessus de cases jamais vues (lumière 0) : %d dessin(s), "
+            .. "case de l'étage %s (attendu : la case du joueur, à l'étage 17 ; sinon il est noir)", n, tostring(sqz)))
+        -- le sol sous lui éclairé : c'est lui qui sert (la case du joueur n'est qu'un secours)
+        square(1597, 1504, 0).light = 1
+        n, sqz = wildSqz()
+        assert(n == 1 and sqz == 0, string.format("sauvage au-dessus d'un sol éclairé (case d'air pas éclairée) : "
+            .. "dessiné avec la case de l'étage %s, pas celle du sol", tostring(sqz)))
+        DBL.Sim.removeDragon(w)
+        -- (0.10.19, gardé) au-dessus du toit de la tour, toit et air de son étage pas éclairés ici (jamais vus), une
+        -- pièce de l'étage 7 éclairée : la lumière ne vient jamais d'une pièce de la tour (la recherche du sol monte
+        -- jusqu'à l'étage 31 ; bornée à l'étage 7, elle prenait cette pièce pour le sol)
+        local w2 = DBL.newDragon(true)
+        w2.x, w2.y, w2.z, w2.hx, w2.hy = 1604.5, 1504.5, 30.81, 1, 0
+        DBL.Sim.setState(w2, "pass")
+        square(1604, 1504, 29).light, square(1604, 1504, 30).light = 0, 0
+        square(1604, 1504, 7).light = 1
+        -- (14 étages au-dessus du joueur, il est hors de l'écran : la case est demandée directement)
+        local sq2 = DBL.Render.lightSquare(w2)
+        sqz = sq2 and sq2:getZ()
+        assert(sqz == 17, string.format("sauvage au-dessus du toit de la tour, toit pas éclairé ici : éclairé par la "
+            .. "case de l'étage %s (attendu : la case du joueur, à l'étage 17 ; pas une pièce de la tour)",
+            tostring(sqz)))
+        DBL.Sim.removeDragon(w2)
+        square(1604, 1504, 29).light, square(1604, 1504, 30).light, square(1604, 1504, 7).light = nil, nil, nil
+        square(1597, 1504, 0).light = nil
+        squares[sqKey(1597, 1504, 9)], created[sqKey(1597, 1504, 9)] = nil, nil
+        squares[sqKey(1599, 1504, 17)], created[sqKey(1599, 1504, 17)] = nil, nil
+    end
+    for x = 1600, 1609 do for y = 1500, 1509 do for z = 1, 29 do squares[sqKey(x, y, z)] = nil end end end
 end
 -- au-dessus d'un toit en pente (le bâtiment du banc : sol à l'étage 1, toit à l'étage 2, rien de plat dessus) : compté
 -- depuis le haut du toit, l'étage 3

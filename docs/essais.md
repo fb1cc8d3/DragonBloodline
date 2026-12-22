@@ -5,6 +5,31 @@ Le détail de chaque version (ce qui a changé, ce qui a été vu, ✅ / ❌ / �
 [essais_0.7.md](essais_0.7.md) (le nouveau dragon) et [essais_0.6.md](essais_0.6.md). Ce document résume l'état des essais et reprend la partie « Tests en jeu » de
 l'ancien README.
 
+## État de la version 0.10.21
+
+- **0.10.21 en jeu** (2026-12-22, 42.23.0, banc de pz-modkit 0.5.129 ; films `Films/DragonBloodline/chasse_130` à
+  `chasse_157`) :
+  - tour de 29 étages de Louisville : par-dessus, jamais dedans ; plafond à l'étage 31 en selle ; dragon posé sur
+    son toit et descente de selle ✅ en solo ; le serveur suit jusqu'à 30,81 ✅ en dédié et en partie hébergée ;
+  - sauvage forcé à passer : au-dessus des toits, jamais dedans ✅ (dédié, solo) ;
+  - montée le long de la façade nord : dragon visible du début à la fin ✅ (partie hébergée ; noir puis invisible
+    avant) ;
+  - sauvage au-dessus de cases jamais vues par le joueur : éclairé ✅ (partie hébergée, vu par alice ; silhouette noire
+    avant) ; éclairé aussi en solo, par sa case d'air ✅ ;
+  - serveur figé 9,5 s en plein vol, deux cavaliers à toute vitesse, avec une image lente de 700 ms avant et les
+    images lentes naturelles d'une machine chargée (0,4 à 1,5 s) : sièges gardés, aucun bond refusé ✅ en dédié
+    (`chasse_154`), en partie hébergée (`chasse_156`) et en solo (`chasse_157`) ; avant, une image de 700 ms laissait
+    les copies du serveur figées au moins 4 s (`chasse_151`), une file lue en plusieurs images faisait refuser des
+    bonds (`chasse_152`), et des bonds refusés de suite faisaient perdre leur siège aux deux cavaliers (`chasse_153`) ;
+  - copie du serveur reculée de 25 cases pendant le vol (comme après une coupure du réseau) : bonds ramenés à 8 cases,
+    copie à moins de 2 cases du cavalier en 3 s, sièges gardés ✅ en dédié (`chasse_155`) et en partie hébergée
+    (`chasse_156`) ;
+  - erreurs Lua du mod : 0 dans les trois modes.
+- **Pas vu** ⏳ :
+  - le secours par la case du joueur, filmé seulement en partie hébergée (c'est le même code dans le jeu de chaque
+    joueur) ;
+  - le dragon noir vu une fois en solo (`chasse_135`), pas reproduit.
+
 ## État de la version 0.10.20
 
 - **0.10.20 en jeu** (2026-12-22, 42.23.0, banc de pz-modkit 0.5.128 ; films `Films/DragonBloodline/chasse_123` à

@@ -1,3 +1,5 @@
+
+
 -- Scénarios multijoueur de Dragon Bloodline (docs/multijoueur.md § 8). Les observations ne lisent pas le code
 -- du mod : positions des dragons d'après les appels à Render3DItem de chaque client (et les points de MODEL),
 -- joueurs, blessures, feux, zombies et sons d'après les objets simulés, messages d'après le journal du réseau
@@ -454,9 +456,12 @@ return function(opts)
         H:walkTo(B, d.x - d.hx * 2.5 + d.hy * 1.0, d.y - d.hy * 2.5 - d.hx * 1.0, 15)
         -- 0.10.18 (relecture du 2026-12-22) : une marque de marche vers la rive et un endroit sec d'un vol d'avant (à des
         -- kilomètres) ne survivent pas à la montée en passager
-        local BR = B.env.DragonBloodline.Ride
-        lp(B):getModData().DBL_ashore = true
-        BR.lastDry = { x = 5000.5, y = 5000.5 }
+        -- (mod de référence de l'autotest, opts.skip04 : ni DragonBloodline.Ride ni marche vers la rive)
+        local BR = not opts.skip04 and B.env.DragonBloodline.Ride or nil
+        if BR then
+            lp(B):getModData().DBL_ashore = true
+            BR.lastDry = { x = 5000.5, y = 5000.5 }
+        end
         local t0 = H.now
         H:press(B, KEY.action)
         local ok = H:runUntil(function() return seated(B) end, 3)
@@ -468,13 +473,15 @@ return function(opts)
         H:run(0.5)
         local p = lp(B)
         H:check(p._block, "B passager sans déplacements bloqués")
-        local okMd = H:runUntil(function() local md = H:serverPlayerModData(B.spec.id); return md and md.DBL_passenger ~= nil end, 1.5)
-        H:check(okMd, "le serveur n'a pas « DBL_passenger » de B (commande « flags », 0.10.5)")
-        local smB = H:serverPlayerModData(B.spec.id) or {}
-        H:check(p:getModData().DBL_ashore == nil and smB.DBL_ashore == nil, string.format("B monté en passager : marque "
-            .. "DBL_ashore restée (chez lui %s, sur le serveur %s)", tostring(p:getModData().DBL_ashore), tostring(smB.DBL_ashore)))
-        H:check(BR.lastDry == nil or U.dist2(BR.lastDry.x, BR.lastDry.y, p._x, p._y) < 12, string.format("B monté en passager : "
-            .. "endroit sec d'un vol d'avant gardé (%s)", BR.lastDry and (BR.lastDry.x .. "," .. BR.lastDry.y) or "nil"))
+        if BR then
+            local okMd = H:runUntil(function() local md = H:serverPlayerModData(B.spec.id); return md and md.DBL_passenger ~= nil end, 1.5)
+            H:check(okMd, "le serveur n'a pas « DBL_passenger » de B (commande « flags », 0.10.5)")
+            local smB = H:serverPlayerModData(B.spec.id) or {}
+            H:check(p:getModData().DBL_ashore == nil and smB.DBL_ashore == nil, string.format("B monté en passager : marque "
+                .. "DBL_ashore restée (chez lui %s, sur le serveur %s)", tostring(p:getModData().DBL_ashore), tostring(smB.DBL_ashore)))
+            H:check(BR.lastDry == nil or U.dist2(BR.lastDry.x, BR.lastDry.y, p._x, p._y) < 12, string.format("B monté en "
+                .. "passager : endroit sec d'un vol d'avant gardé (%s)", BR.lastDry and (BR.lastDry.x .. "," .. BR.lastDry.y) or "nil"))
+        end
         local e = drawnNear(B, p._x, p._y, 3)
         H:check(e, "B ne dessine pas le dragon sous lui")
         local dh = U.dist2(e.x, e.y, p._x, p._y)
@@ -984,7 +991,7 @@ return function(opts)
     -- 0.10.20 (essai du 2026-12-22, partie solo, au-dessus du parking de Louisville) : au-dessus du toit d'une tour
     -- plus haut que l'étage 7, le plafond de vol se comptait depuis l'étage 7 ; le serveur aussi (Server.limitRide) :
     -- il rabattait le cavalier monté jusqu'au palier au-dessus du toit
-    SC[#SC + 1] = { id = "tc", title = "0.10.20 — plafond de vol au-dessus du toit d'une tour (étage 9), sur le serveur", fn = function()
+    SC[#SC + 1] = { id = "tc", v04 = true, title = "0.10.20 — plafond de vol au-dessus du toit d'une tour (étage 9), sur le serveur", fn = function()
         sandbox("Progression", true)
         local U2 = H:connect("U", { id = 78, user = "joueurU", x = 456.5, y = 462.5, z = 0, trait = false, level = 1 })
         H:run(2)
@@ -1026,7 +1033,7 @@ return function(opts)
 
     -- 0.10.15 (essai du 2026-12-21 sur un serveur dédié) : le cavalier part au-dessus d'un toit plat ; le dragon se
     -- posait sur le toit et y laissait le passager, qui n'a pas forcément de dragon à appeler pour redescendre
-    SC[#SC + 1] = { id = "pt", title = "0.10.15 — passager au-dessus d'un toit plat : posé au sol, pas sur le toit", fn = function()
+    SC[#SC + 1] = { id = "pt", v04 = true, title = "0.10.15 — passager au-dessus d'un toit plat : posé au sol, pas sur le toit", fn = function()
         local T = H:connect("T", { id = 61, user = "joueurT", x = 396.5, y = 404.5, z = 0, trait = false, level = 0 })
         H:run(2)
         local Sim = S.env.DragonBloodline.Sim
@@ -1053,7 +1060,7 @@ return function(opts)
     -- 0.10.16 (essai du 2026-12-21 sur un serveur dédié) : le cavalier part au-dessus de l'Ohio ; le dragon se posait sur
     -- l'eau et y libérait le passager, qui ne pouvait plus bouger (collision vers chaque case d'eau voisine). Le lac du
     -- banc : 600..659 × 600..659 ; la rive la plus proche du centre est à 30 cases.
-    SC[#SC + 1] = { id = "eau", title = "0.10.16 — passager au-dessus de l'eau : posé sur la rive, jamais sur l'eau", fn = function()
+    SC[#SC + 1] = { id = "eau", v04 = true, title = "0.10.16 — passager au-dessus de l'eau : posé sur la rive, jamais sur l'eau", fn = function()
         local W = H.world
         local T = H:connect("T2", { id = 62, user = "joueurT2", x = 590.5, y = 630.5, z = 0, trait = false, level = 0 })
         H:run(2)
@@ -2986,6 +2993,353 @@ return function(opts)
         H:disconnect(R2)
         return string.format("siège libéré pendant le gel, « en selle » gardé (dragon #%d), rendu au retour puis effacé ; "
             .. "clé du serveur gardée", d.id)
+    end }
+
+    -- 0.10.21 (partie hébergée du 2026-12-22) : serveur figé (6 images en 9,3 s) ; à la reprise, aucun message de vol lu
+    -- depuis plus de 8 s : les deux cavaliers perdaient leur siège en plein vol (posés au sol, dragons rentrés au nid)
+    SC[#SC + 1] = { id = "sg", v04 = true, title = "0.10.21 — serveur figé ou lent en plein vol : le cavalier garde son siège, le serveur le suit", fn = function()
+        local A = H:connect("A", { id = 81, user = "joueurSG", x = 60.5, y = 160.5, z = 0, trait = true, level = 8 })
+        H:run(3)
+        callAndMount(A)
+        local d = ownDragon("joueurSG")
+        H:check(d ~= nil and d.r == 81, "A : pas en selle sur son dragon pour le serveur")
+        H:check(H:pilotTo(A, { z = 3.0 }, 8), "A : le dragon ne décolle pas")
+        -- la ligne y = 160 est libre d'un bord à l'autre de la carte du banc (1000 cases)
+        H:pilot(A, { x = 940, y = lp(A)._y, z = 3.0 })
+        H:run(1.0)
+        local DS = S.env.DragonBloodline
+        -- serveur figé 9,5 s ; dropRides : messages de vol envoyés pendant ce temps perdus (toute la machine figée, le jeu
+        -- n'envoyait rien), sinon ils l'attendent et sont lus d'un coup à la reprise ; tickFirst : l'image du serveur passe
+        -- avant eux (l'ordre du journal de la partie hébergée : « server stalled », puis les messages) ; midFirst : la file
+        -- lue dans cet ordre, un message du milieu, puis un des trois quarts, puis les autres (le réseau ne garantit pas
+        -- l'ordre : la série complète du banc tombait sur un tel ordre, le second prenait le crédit d'avant, la vraie
+        -- position était refusée, « jump of 36.9 tiles (allowed 8.0) ») ; again : un second gel de 1,5 s juste après la file,
+        -- avant tout message accepté de plus (la position notée au premier gel doit rester : la copie du serveur est
+        -- alors une vieille position du milieu de la file)
+        local function stall(dropRides, tickFirst, midFirst, again)
+            S.nextAt = H.now + 9500
+            H:run(9.45)
+            local keep, n, rides = {}, 0, {}
+            for _, m in ipairs(S.inbox) do
+                local ride = m.from == A and m.kind == "ccmd" and m.payload.cmd == "ride"
+                if ride then n = n + 1; rides[#rides + 1] = m end
+                if not (ride and dropRides) then keep[#keep + 1] = m end
+            end
+            S.inbox = keep
+            local shuffle0 = H.net.shuffle
+            if midFirst and #rides >= 4 then
+                table.sort(rides, function(a, b) return a.at < b.at end)
+                local first = rides[1].at
+                rides[#rides // 2].at, rides[(#rides * 3) // 4].at = first - 2, first - 1
+                H.net.shuffle = false
+            end
+            say("gel : %d messages de vol %s ; prochain tic du serveur dans %d ms", n, dropRides and "perdus" or "en attente",
+                S.nextAt - H.now)
+            H:check(n >= 50, "serveur figé : " .. n .. " messages de vol seulement")
+            -- (les positions du jeu arrivent toutes au même tic, mélangées : l'anti-triche de vitesse du jeu, imité par
+            -- le banc, mesure alors d'une position ancienne à la dernière ; c'est le jeu, pas le mod : délai de grâce)
+            S.players[81]._speedGraceUntil = H.now + (again and 5000 or 3000)
+            local lead = DS.dist2(d.x, d.y, lp(A)._x, lp(A)._y)
+            -- à la reprise : les messages en attente, la première image du serveur, puis le contrôle des sièges
+            if tickFirst then DS.Server.onTick() end
+            H:run(0.06)
+            H.net.shuffle = shuffle0
+            if again then
+                S.nextAt = H.now + 1500
+                H:run(1.45)
+                DS.Server.onTick()
+                H:run(0.5)
+                -- la vraie position prise tout de suite ; avec une position du gel reprise à la copie du serveur (vieille
+                -- position de la file), elle était refusée environ 1 s (le saut permis rattrape ensuite)
+                local gap1 = DS.dist2(d.x, d.y, lp(A)._x, lp(A)._y)
+                say("second gel juste après la file : copie du serveur %.1f cases derrière le cavalier 0,5 s après", gap1)
+                H:check(gap1 < 8, string.format("second gel de 1,5 s juste après la file d'attente : copie du serveur %.1f "
+                    .. "cases derrière le cavalier 0,5 s après la reprise (la position du premier gel oubliée)", gap1))
+            end
+            DS.Server.checkSeats()
+            H:check(d.r == 81, "serveur figé 9,5 s : siège du cavalier libéré à la reprise (le gel du serveur compté comme "
+                .. "un silence du cavalier)")
+            -- le cavalier a volé pendant le gel : sa vraie position, loin devant la copie du serveur, doit être prise (le
+            -- saut permis compte le temps du gel) ; sinon chaque message est refusé et le siège se perd 8 s plus tard
+            H:run(2)
+            local gap = DS.dist2(d.x, d.y, lp(A)._x, lp(A)._y)
+            say("gel : cavalier %.1f cases devant la copie du serveur à la reprise, %.1f deux secondes plus tard", lead, gap)
+            H:check(lead > 30 and gap < 8, string.format("serveur figé 9,5 s : copie du serveur %.1f cases derrière le "
+                .. "cavalier 2 s après la reprise (%.1f à la reprise) : messages de vol refusés (saut trop grand)", gap, lead))
+        end
+        -- 1) toute la machine figée (partie hébergée du 2026-12-22 : 6 images du serveur en 9,3 s, les deux cavaliers
+        -- posés au sol à la reprise)
+        stall(true)
+        -- la position du gel ne sert plus après la file d'attente : un bond forgé de 60 cases, encore dans les 8 s, est
+        -- refusé (Server.limitRide n'est appelé que pour un message accepté ; renvoyé tant que le débit permis l'a
+        -- peut-être jeté)
+        local SV = DS.Server
+        local limitRide0 = SV.limitRide
+        local forgedX, forgedSeen = nil, false
+        SV.limitRide = function(d0, p0, fx, ...)
+            if forgedX and math.abs(fx - forgedX) < 0.01 then forgedSeen = true end
+            return limitRide0(d0, p0, fx, ...)
+        end
+        for _ = 1, 6 do
+            forgedX = d.x + 60
+            forgeRide(A, d.id, forgedX, d.y, d.z)
+            H:run(0.4)
+            if forgedSeen then break end
+        end
+        SV.limitRide = limitRide0
+        H:check(not forgedSeen, "après un gel du serveur : bond forgé de 60 cases accepté : la position du gel sert encore "
+            .. "après la file d'attente")
+        H:run(9)
+        -- 2) le serveur seul figé (même partie, gel de 9,5 s en plein vol : 14 messages acceptés et 5 refusés au même tic,
+        -- de vieilles positions ; puis la vraie, 131 cases plus loin, refusée : « jump of 131.0 tiles (allowed 16.2) »),
+        -- dans les deux ordres
+        stall(false, true)
+        H:run(9)
+        stall(false, false)
+        H:run(9)
+        stall(false, true, true)
+        H:pilot(A, { x = 60.5, y = lp(A)._y, z = 3.0 })   -- demi-tour avant le bord de la carte
+        H:run(9)
+        stall(false, false, true)
+        H:run(9)
+        -- (au plus vite, touche de course : avec un cavalier lent, les messages de la file, à moins de 8 cases l'un de
+        -- l'autre, passent un à un même sans la position du premier gel)
+        A.keys[42] = true
+        H:run(4)
+        stall(false, true, true, true)
+        A.keys[42] = nil
+        H:run(9)
+        -- un bond forgé (Server.limitRide n'est appelé que pour un message accepté) : vrai s'il a été accepté. Il est lu
+        -- le premier de l'image suivante du serveur : mêlé aux vrais messages, le seau de jetons le jetait presque toujours
+        -- (une quinzaine par image de 1,5 s, deux pris), et le contrôle passait sans rien vérifier
+        local function forgedAccepted(dx, dy, tries)
+            local limitRide1 = SV.limitRide
+            local fx, fy, seen = nil, nil, false
+            SV.limitRide = function(d0, p0, x0, y0, ...)
+                if fx and math.abs(x0 - fx) < 0.01 and math.abs(y0 - fy) < 0.01 then seen = true end
+                return limitRide1(d0, p0, x0, y0, ...)
+            end
+            for _ = 1, tries do
+                H:run(math.max(0, (S.nextAt - H.now) / 1000 - 0.1))
+                fx, fy = d.x + dx, d.y + dy
+                forgeRide(A, d.id, fx, fy, d.z)
+                local first
+                for _, m in ipairs(S.inbox) do
+                    if first == nil or m.at < first then first = m.at end
+                end
+                for _, m in ipairs(S.inbox) do
+                    local a = m.payload and m.payload.args
+                    if m.from == A and a and a.q and a.q % 1 == 0.5 and math.abs((a.x or 0) - fx) < 0.01 then
+                        m.at = first - 1
+                    end
+                end
+                local sh0 = H.net.shuffle
+                H.net.shuffle = false
+                H:run(0.15)
+                H.net.shuffle = sh0
+                if seen then break end
+            end
+            SV.limitRide = limitRide1
+            return seen
+        end
+        -- 3) le serveur lent (la partie hébergée du 2026-12-22 : 6 images en 9,3 s) : une image toutes les 1,5 s pendant
+        -- 30 s, chacune lit les messages arrivés depuis la précédente, mélangés ; la fenêtre ne se ferme pas, la position
+        -- notée ne sert que 20 s (sa portée : 302 cases au plus) : un bond forgé de 350 cases sur le côté reste refusé
+        do
+            local period0 = S.period
+            H:pilot(A, { x = lp(A)._x > 500 and 60.5 or 940, y = lp(A)._y, z = 3.0 })   -- loin du bord, en vol
+            H:run(3)
+            local x0 = lp(A)._x
+            S.players[81]._speedGraceUntil = H.now + 45000
+            S.period, S.nextAt = 1500, H.now + 1500
+            H:run(30)
+            local forged = forgedAccepted(0, 350, 3)
+            S.period, S.nextAt = period0, H.now + period0
+            local lead = DS.dist2(d.x, d.y, lp(A)._x, lp(A)._y)
+            H:run(0.06)
+            DS.Server.checkSeats()
+            H:check(d.r == 81, "serveur lent (une image toutes les 1,5 s) : siège du cavalier libéré")
+            H:check(not forged, "serveur lent 30 s : bond forgé de 350 cases accepté (la position notée à la première "
+                .. "image lente sert plus de 20 s)")
+            H:run(2)
+            local gap = DS.dist2(d.x, d.y, lp(A)._x, lp(A)._y)
+            say("serveur lent : %.0f cases volées, cavalier %.1f cases devant la copie du serveur à la fin, %.1f deux "
+                .. "secondes plus tard", math.abs(lp(A)._x - x0), lead, gap)
+            H:check(math.abs(lp(A)._x - x0) > 150, "serveur lent : le cavalier ne volait pas (" .. math.abs(lp(A)._x - x0)
+                .. " cases)")
+            H:check(gap < 8, string.format("serveur lent (une image toutes les 1,5 s pendant 30 s) : copie du serveur %.1f "
+                .. "cases derrière le cavalier 2 s après (%.1f à la fin)", gap, lead))
+        end
+        -- 4) une seule image lente de 700 ms pendant un vol au plus vite (14 cases/s), messages lus dans l'ordre : le seau
+        -- de jetons n'en prend que les deux plus anciens ; la copie restait 8,4 cases derrière, rattrapées à 1 case par
+        -- seconde (64 cases derrière 4 s plus tard) ; le premier message de l'image passe avant ou après OnTick
+        local function slowFrame(ms, tickFirst)
+            A.keys[42] = true
+            H:run(4)
+            S.players[81]._speedGraceUntil = H.now + 4000
+            local sh0 = H.net.shuffle
+            H.net.shuffle = false
+            S.nextAt = H.now + ms
+            H:run(ms / 1000 - 0.05)
+            if tickFirst then DS.Server.onTick() end
+            H:run(0.1)
+            H.net.shuffle = sh0
+            H:run(0.5)
+            local gap = DS.dist2(d.x, d.y, lp(A)._x, lp(A)._y)
+            H:run(1.5)
+            local gap2 = DS.dist2(d.x, d.y, lp(A)._x, lp(A)._y)
+            A.keys[42] = nil
+            say("image lente de %d ms (%s) : copie du serveur %.1f cases derrière le cavalier 0,5 s après, %.1f 2 s après",
+                ms, tickFirst and "OnTick d'abord" or "messages d'abord", gap, gap2)
+            H:check(gap < 8 and gap2 < 8, string.format("une image lente de %d ms (%s), cavalier au plus vite : copie du "
+                .. "serveur %.1f cases derrière 0,5 s après, %.1f 2 s après (vraie position refusée)", ms,
+                tickFirst and "OnTick d'abord" or "messages d'abord", gap, gap2))
+        end
+        slowFrame(700, false)
+        H:run(3)
+        slowFrame(700, true)
+        H:pilot(A, { x = lp(A)._x > 500 and 60.5 or 940, y = lp(A)._y, z = 3.0 })
+        -- 5) serveur dédié : après un gel de 9,5 s, la file lue en plusieurs images (4 commandes au plus par image), dans
+        -- l'ordre, cavalier au plus vite. La position notée servait jusqu'au premier message accepté 1 s après la
+        -- reprise : un vieux message de la file, encore loin derrière ; ensuite, la vraie position était refusée
+        -- (serveur dédié du 2026-12-22 : « jump of 9.8 tiles (allowed 8.0); 26.4 from the stall point (allowed 18.9) »)
+        do
+            A.keys[42] = true
+            H:run(4)
+            S.nextAt = H.now + 9500
+            H:run(9.45)
+            S.players[81]._speedGraceUntil = H.now + 6000
+            local lead = DS.dist2(d.x, d.y, lp(A)._x, lp(A)._y)
+            local sh0 = H.net.shuffle
+            H.net.shuffle, S.dueMax = false, 4
+            local t0 = H.now
+            -- la file du cavalier vidée : plus aucune de ses commandes en attente depuis plus de deux images du serveur.
+            -- Elle dure ~3 s (commandes lues 4 par image, celles des autres joueurs comprises) : on compte depuis sa
+            -- fin. La copie doit être à jour au plus 0,5 s après (0,1 s mesuré) ; sans la position du gel jusqu'à la fin
+            -- de la file, elle rampait ensuite derrière le cavalier (1 s de plus)
+            local drained = H:runUntil(function()
+                for _, m in ipairs(S.inbox) do
+                    if m.from == A and m.kind == "ccmd" and m.at <= H.now - 250 then return false end
+                end
+                return true
+            end, 15, 0.1)
+            local tq = (H.now - t0) / 1000
+            local ok = H:runUntil(function() return DS.dist2(d.x, d.y, lp(A)._x, lp(A)._y) < 8 end, 0.5, 0.1)
+            local took = (H.now - t0) / 1000
+            H.net.shuffle, S.dueMax = sh0, nil
+            A.keys[42] = nil
+            say("file lue en plusieurs images : cavalier %.1f cases devant la copie du serveur à la reprise, file vidée "
+                .. "en %.1f s, rattrapé en %.1f s", lead, tq, took)
+            H:check(drained, string.format("serveur dédié, file lue en plusieurs images : file pas vidée en 15 s"))
+            H:check(d.r == 81 and ok, string.format("serveur dédié, file lue en plusieurs images après un gel : copie du "
+                .. "serveur pas revenue à moins de 8 cases du cavalier 0,5 s après la fin de la file (vidée en %.1f s ; "
+                .. "%.1f à la reprise)", tq, lead))
+            H:run(3)
+        end
+        -- 6) réseau du cavalier coupé 1,5 s (Wi-Fi, renvoi TCP), le serveur tourne : ses messages arrivent ensemble, le
+        -- seau de jetons prend les deux plus vieux, puis la vraie position, 20 cases plus loin, était refusée à chaque
+        -- message : au plus vite, l'écart ne se refermait pas (le saut permis grandit de 15 cases/s, le cavalier vole
+        -- presque aussi vite) et le siège se perdait 8 s plus tard, faute de message accepté (serveur dédié chargé du
+        -- 2026-12-22 : 51 et 46 bonds refusés de suite, les deux cavaliers posés au sol). Pas de gel : pas de position
+        -- notée, la copie du serveur doit rattraper le cavalier d'elle-même
+        H:pilot(A, { x = lp(A)._x > 500 and 60.5 or 940, y = lp(A)._y, z = 3.0 })
+        do
+            A.keys[42] = true
+            H:run(4)
+            -- (dans l'ordre : les paquets d'un même joueur arrivent dans l'ordre où il les a envoyés ; mélangés, le
+            -- plus récent passait souvent le premier, et le cas ne vérifiait rien)
+            local sh0 = H.net.shuffle
+            H.net.shuffle = false
+            H.net.holdFrom, H.net.holdUntil = A, H.now + 1500
+            H:run(1.5)
+            S.players[81]._speedGraceUntil = H.now + 3000
+            local lead = DS.dist2(d.x, d.y, lp(A)._x, lp(A)._y)
+            local t0 = H.now
+            local ok = H:runUntil(function() return DS.dist2(d.x, d.y, lp(A)._x, lp(A)._y) < 8 end, 4, 0.1)
+            local took = (H.now - t0) / 1000
+            H.net.holdFrom, H.net.shuffle = nil, sh0
+            H:run(9)
+            DS.Server.checkSeats()
+            local gap = DS.dist2(d.x, d.y, lp(A)._x, lp(A)._y)
+            A.keys[42] = nil
+            say("réseau du cavalier coupé 1,5 s : cavalier %.1f cases devant la copie du serveur, rattrapé en %.1f s, "
+                .. "%.1f cases 9 s plus tard", lead, took, gap)
+            H:check(lead > 12, string.format("réseau du cavalier coupé 1,5 s : copie du serveur %.1f cases derrière "
+                .. "seulement (le cas ne vérifie rien)", lead))
+            H:check(ok and d.r == 81, string.format("réseau du cavalier coupé 1,5 s, serveur normal : copie du serveur "
+                .. "pas revenue à moins de 8 cases du cavalier en 4 s (%.1f au retour du réseau, %.1f 9 s plus tard, siège "
+                .. "%s)", lead, gap, d.r == 81 and "gardé" or "perdu"))
+        end
+        H:run(1)
+        local d2 = ownDragon("joueurSG")
+        H:check(d2 ~= nil and d2.r == 81 and d2.state == "mounted", "après les gels du serveur : cavalier plus en selle ("
+            .. tostring(d2 and d2.state) .. ")")
+        H:check(lp(A)._z > 2, string.format("après les gels du serveur : cavalier posé au sol (z %.2f)", lp(A)._z))
+        H:stopPilot(A)
+        H:run(1)
+        H:disconnect(A)
+        return string.format("serveur figé six fois 9,5 s (une fois suivi d'un gel de 1,5 s), lent 30 s, deux images de "
+            .. "700 ms, file lue en plusieurs images, réseau du cavalier coupé 1,5 s : siège gardé, copie du serveur à "
+            .. "jour, en vol à z %.2f", lp(A)._z)
+    end }
+
+    -- 0.10.21 (essais du 2026-12-22, 42.23.0, tour de 29 étages de Louisville) : la recherche de toit s'arrêtait à
+    -- l'étage 15, le dragon entrait dans la tour (son « sol » pris aux étages de la tour) ; au-dessus, le jeu laisse le
+    -- cavalier à l'étage 31 ; le serveur ignorait chaque message au-dessus de z 18 (sa copie figée dans la tour)
+    SC[#SC + 1] = { id = "tt", v04 = true, title = "0.10.21 — tour de 29 étages : par-dessus, jamais dedans ; le serveur suit jusqu'à l'étage 31", fn = function()
+        local T = H:connect("T", { id = 79, user = "joueurTT", x = 474.5, y = 464.5, z = 0, trait = true, level = 8 })
+        H:run(3)
+        callAndMount(T)
+        local d = ownDragon("joueurTT")
+        H:check(d ~= nil and d.r == 79, "T : pas en selle sur son dragon pour le serveur")
+        local inside = function(x, y) return x >= 480 and x < 490 and y >= 460 and y < 470 end
+        local lowIn, hiC, lowSrvIn, lag = 99, 0, 99, 0
+        local fp = H:onFrame(function(p)
+            if p ~= T then return end
+            local l = lp(T)
+            if inside(l._x, l._y) then lowIn = math.min(lowIn, l._z) end
+            hiC = math.max(hiC, l._z)
+        end)
+        local sp2 = H:onServerTick(function()
+            if d and inside(d.x, d.y) then lowSrvIn = math.min(lowSrvIn, d.z) end
+            if d then lag = math.max(lag, lp(T)._z - d.z) end
+        end)
+        H:pilotTo(T, { x = 486.5, y = 464.5, z = 6 }, 30)
+        H:pilot(T, { z = 40 })
+        H:run(4)
+        H:stopPilot(T)
+        H:run(1)
+        H:removeProbe(fp)
+        H:removeProbe(sp2)
+        local l = lp(T)
+        say("tour de 29 étages : cavalier à %.2f (le plus bas au-dessus de la tour : %.2f, le plus haut : %.2f) ; serveur "
+            .. "%.2f (le plus bas au-dessus de la tour : %.2f, retard le plus grand sur le cavalier : %.2f)", l._z, lowIn, hiC,
+            d.z, lowSrvIn, lag)
+        local saddle = S.env.DragonBloodline.saddleLevels(d)
+        H:check(inside(l._x, l._y), string.format("T n'est pas arrivé au-dessus de la tour (%.1f, %.1f)", l._x, l._y))
+        -- (le toit plat du banc n'a pas d'objet : le plus haut étage occupé est le 28e, les pieds passent à l'étage 29)
+        H:check(lowIn >= 29 + saddle - 0.06, string.format("dans la tour de 29 étages : cavalier à z %.2f au-dessus d'elle "
+            .. "(il fallait %.2f)", lowIn, 29 + saddle))
+        -- (le cavalier suit la selle, qui bouge de quelques centièmes avec l'animation ; avant : 35,8 dans le jeu)
+        H:check(hiC <= 31.1, string.format("au-dessus de l'étage 31 : cavalier à z %.2f (le jeu le laisse à 31)", hiC))
+        H:check(math.abs(d.z - l._z) < 0.35 and d.z > 30, string.format("serveur : copie à z %.2f, cavalier à %.2f (messages "
+            .. "au-dessus de z 18 ignorés ?)", d.z, l._z))
+        H:check(lowSrvIn >= 29 + saddle - 0.4, string.format("serveur : copie du dragon dans la tour (z %.2f)", lowSrvIn))
+        -- arrêté contre la façade, il monte : la copie du serveur suit (le temps d'un message), elle ne reste pas en bas
+        H:check(lag < 2.0, string.format("serveur : copie restée %.2f étages sous le cavalier (montée contre la façade "
+            .. "rabotée ?)", lag))
+        -- un jeu modifié qui annonce z 33 au-dessus de la tour : le serveur le garde à l'étage 31 (+ 0,3)
+        local zHi = 0
+        local pz = H:onServerTick(function() zHi = math.max(zHi, d.z) end)
+        forgeRide(T, d.id, d.x, d.y, 33)
+        H:run(0.4)
+        H:removeProbe(pz)
+        H:check(zHi <= 31.31, string.format("serveur : z 33 annoncé au-dessus de la tour, gardé à %.2f (étage 31 au "
+            .. "plus)", zHi))
+        landNow(T)
+        H:check(math.abs(d.z - (29 + saddle)) < 0.1 and d.ground == 29, string.format("posé sur le toit de la tour de 29 "
+            .. "étages : serveur z %.2f, sol %s", d.z, tostring(d.ground)))
+        return string.format("au-dessus de la tour : cavalier %.2f, serveur %.2f, posé sur le toit (étage 29)", l._z, d.z)
     end }
 
     -- ================================================================ déroulement

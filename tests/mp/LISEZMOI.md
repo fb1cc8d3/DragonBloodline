@@ -189,7 +189,9 @@ cases avec le serveur.
    déconnexion, contrôle de syntaxe.
 2. **Mod de référence** (`mp/reference_mod/`, ~900 lignes) : tous les scénarios doivent passer. Il prouve qu'ils sont
    réalisables et sert d'exemple ; ce n'est pas le vrai mod (ni animation, ni vrai souffle). Il envoie « hello » au
-   premier tick (0.7.2).
+   premier tick (0.7.2). Les scénarios marqués `v04` (ceux de la 0.4 et après, propres au vrai mod) sont sautés, comme
+   les vérifications qui lisent ses données (`opts.skip04`) : sinon l'autotest s'arrête (il l'était de la 0.10.5 à la
+   0.10.21).
 3. **Mutations** (`mp/mutations.lua`) : 20 versions cassées du mod de référence (ride accepté de n'importe qui,
    pas de plafond de cibles, zombies enflammés par le seul cavalier, pas de cases créées, 3 × 3 cases seulement,
    chute pas remise à zéro, noclip pas remis, sons avec `playSound`, blessures pas posées sur le serveur, déconnexion

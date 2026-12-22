@@ -13,7 +13,7 @@ métier **Dragonnier** et ils vous épargnent : vous avez **votre propre dragon*
 des toits et faites cracher du feu sur les morts. Nourrissez-le, caressez-le, volez ensemble : votre lien et votre
 compétence **Dressage de dragon** débloquent ce qu'il sait faire.
 
-Version **0.10.20** · Build 42.22+ · solo · multijoueur en test · 6 langues · Mod ID `DragonBloodline` · Workshop : bientôt
+Version **0.10.21** · Build 42.22+ · solo · multijoueur en test · 6 langues · Mod ID `DragonBloodline` · Workshop : bientôt
 
 Du même auteur : [la série Knox](https://steamcommunity.com/sharedfiles/filedetails/?id=3851413692), cinq mods sur la nuit du 4 juillet 1993 dans le comté de Knox ; avec
 [Knox Parachute](https://steamcommunity.com/sharedfiles/filedetails/?id=3851407334), sautez de votre dragon en vol.
@@ -131,7 +131,7 @@ captures en jeu.*
 3. **Montez** (à 4,5 cases au plus, au même étage) : flèche gauche, ou clic droit > *Monter sur le dragon*.
 4. **Volez** : les touches de déplacement dirigent (au sol, avancer fait décoller) ; les flèches haut et bas changent
    l'altitude, de 2 à 7 étages au-dessus du sol selon votre niveau (ou du toit d'une tour, où le dragon peut aussi se
-   poser : 0.10.20) ; la touche de course va plus vite à partir du niveau 3. Au-dessus de vous : « Vieille-Rouille
+   poser : 0.10.20 ; par-dessus les plus hautes, jamais au-dessus de l'étage 31, le plus haut d'une carte : 0.10.21) ; la touche de course va plus vite à partir du niveau 3. Au-dessus de vous : « Vieille-Rouille
    (Rouille des collines)  -  endurance 73 %  -  feu 2/3 ».
 5. **Souffle de feu** (à partir du niveau 2) : flèche droite, ou clic droit > *Souffle de feu*. Jusqu'à 6 zombies
    devant le dragon prennent feu, jamais sous un toit. À partir du niveau 5, bâtiments et arbres prennent aussi
@@ -499,8 +499,13 @@ Tous les lieux, la chance de chaque meuble et les coordonnées : [docs/ou-trouve
   rive en vue, il part vers le dernier endroit sec survolé, et vers une rive dès qu'il en voit une (0.10.17). Monter
   sur un dragon arrête la marche (0.10.18). Un dragon resté posé sur l'eau répond à l'appel de son Dragonnier depuis la
   rive.
-- **État (0.10.20)** : essayé sur serveur dédié depuis la 0.7.1, et aussi en partie hébergée depuis la 0.8.0 (détail
-  ci-dessous). Les 0.10.5 à 0.10.20 ont été essayées avec le jeu 42.23.0 dans les trois modes.
+- **Serveur figé ou ralenti, ou connexion d'un cavalier coupée un instant** (sauvegarde, chargement de la carte,
+  machine trop chargée, Wi-Fi) : les cavaliers gardent leur siège, et la copie de leur dragon sur le serveur les
+  rattrape en moins d'une seconde (0.10.21). Avant, chaque cavalier perdait son siège en plein vol au bout de 8 s de
+  gel ; et à pleine vitesse, une seule image lente du serveur ou une coupure du réseau de 1,5 s pouvait laisser la
+  copie du serveur bloquée en arrière, jusqu'à la perte du siège.
+- **État (0.10.21)** : essayé sur serveur dédié depuis la 0.7.1, et aussi en partie hébergée depuis la 0.8.0 (détail
+  ci-dessous). Les 0.10.5 à 0.10.21 ont été essayées avec le jeu 42.23.0 dans les trois modes.
 
 <details><summary>Résultats des essais, version par version</summary>
 

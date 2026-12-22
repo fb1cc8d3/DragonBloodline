@@ -1108,7 +1108,9 @@ end
 -- sous lui, au-dessus de son sol `ground`. Renvoie deux valeurs (ou nil) : sous le cavalier et la tête du
 -- dragon (obligatoire), et sur le trajet de la prochaine seconde (pour monter avant d'arriver). Test 0.2.2 :
 -- à hauteur d'un toit, le jeu croit le cavalier dans le bâtiment (toit retiré, ou dessiné par-dessus lui).
-function Ride.clearance(d, ground)
+-- 0.10.21 : à l'arrêt, devant lui = la direction des touches (ix, iy) ; sinon, arrêté contre un mur (Ride.update), il
+-- ne le voyait plus et repartait dedans.
+function Ride.clearance(d, ground, ix, iy)
     local s = Ride.seat or d
     local scanTo = math.max(math.floor(d.z) + 6, DBL.MAX_ALT + 1)
     local function feetAt(x, y)
@@ -1120,8 +1122,14 @@ function Ride.clearance(d, ground)
     local ahead = nil
     local vx, vy = Ride.vx or 0, Ride.vy or 0
     local v = math.sqrt(vx * vx + vy * vy)
+    local ux, uy = nil, nil
     if v > 0.5 then
-        local ux, uy = vx / v, vy / v
+        ux, uy = vx / v, vy / v
+    elseif ix and iy and (ix ~= 0 or iy ~= 0) then
+        local l = math.sqrt(ix * ix + iy * iy)
+        ux, uy = ix / l, iy / l
+    end
+    if ux then
         hard = maxOf(hard, feetAt(d.x + ux * 1.5, d.y + uy * 1.5))
         for _, dist in ipairs({ 3.0, 3.0 + v * 0.45, 3.0 + v * 0.9 }) do
             ahead = maxOf(ahead, feetAt(d.x + ux * dist, d.y + uy * dist))
@@ -1212,9 +1220,9 @@ function Ride.update(player)
     local t = Skill.tier(player)                    -- palier de la compétence (10 : progression désactivée)
 
     -- toits sous le dragon et sur son chemin : il passe au-dessus (voir Ride.clearance)
-    local hardFeet, aheadFeet = Ride.clearance(d, ground)
+    local hardFeet, aheadFeet = Ride.clearance(d, ground, moving and ix or 0, moving and iy or 0)
     local overRoof = hardFeet ~= nil and hardFeet + saddle > minAlt + 0.01
-    local roofAlt = math.max(minAlt, (hardFeet or 0) + saddle, (aheadFeet or 0) + saddle)
+    local roofAlt = DBL.skyCap(math.max(minAlt, (hardFeet or 0) + saddle, (aheadFeet or 0) + saddle))
 
     -- endurance (décidée par le serveur) : épuisé, il descend se poser tout seul ; sous 30 %, il ne décolle pas ;
     -- 0.5 : affamé (faim > 0,8, DBL_Needs.lua), il ne décolle pas non plus
@@ -1245,7 +1253,8 @@ function Ride.update(player)
     local maxAlt = Skill.maxAlt(t)
     local cap = math.max(ground + maxAlt + saddle, roofAlt)
     if alt > cap then alt = math.max(cap, math.min(alt, d.z) - CLIMB_RATE * dt) end
-    alt = math.max(minAlt, alt)
+    -- 0.10.21 : jamais au-dessus de l'étage 31, où le jeu laisse le cavalier (DBL.skyCap)
+    alt = DBL.skyCap(math.max(minAlt, alt))
     -- montée automatique (plus rapide que la descente : on ne peut pas descendre dans un toit)
     local autoClimb = alt < roofAlt - 0.01
     if autoClimb then
@@ -1268,7 +1277,12 @@ function Ride.update(player)
     if DBL.mode() ~= "sp" then speed = math.min(speed, MP_SPEED_MAX) end
     local tvx, tvy = 0, 0
     if moving and not grounded then tvx, tvy = ix * speed, iy * speed end
-    if hardFeet and alt < hardFeet + saddle - 0.05 then tvx, tvy = tvx * 0.3, tvy * 0.3 end   -- freine en montant
+    -- 0.10.21 : un toit sous lui ou à 1,5 case devant, plus haut que ses pieds : il s'arrête et monte (avant : 30 % de
+    -- sa vitesse ; contre la façade d'une tour de 29 étages, il y entrait en montant : banc multijoueur, scénario tt)
+    if hardFeet and alt < DBL.skyCap(hardFeet + saddle) - 0.05 then
+        tvx, tvy = 0, 0
+        Ride.vx, Ride.vy = 0, 0
+    end
     local k = math.min(1, dt * 2.2)
     Ride.vx = Ride.vx + (tvx - Ride.vx) * k
     Ride.vy = Ride.vy + (tvy - Ride.vy) * k

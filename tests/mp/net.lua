@@ -43,6 +43,11 @@ function Net:post(from, to, kind, payload, entry)
     end
     self.seq = self.seq + 1
     local at = nowMs(self) + self.latency + self.rng.float() * self.jitter
+    -- (0.10.21) réseau d'un joueur coupé jusqu'à holdUntil (self.holdFrom) : ses paquets attendent, puis arrivent
+    -- ensemble, dans l'ordre (coupure du Wi-Fi, renvoi TCP) ; le serveur, lui, tourne
+    if self.holdFrom == from and nowMs(self) < (self.holdUntil or 0) then
+        at = math.max(at, self.holdUntil + self.latency)
+    end
     table.insert(to.inbox, { at = at, seq = self.seq, kind = kind, from = from, payload = payload, entry = entry })
     if not entry then self.packets[kind] = (self.packets[kind] or 0) + 1 end
 end
@@ -54,8 +59,25 @@ function Net:due(proc)
     for _, m in ipairs(proc.inbox) do
         if m.at <= now then table.insert(due, m) else table.insert(rest, m) end
     end
-    proc.inbox = rest
     table.sort(due, function(a, b) if a.at ~= b.at then return a.at < b.at end return a.seq < b.seq end)
+    -- (0.10.21) au plus proc.dueMax commandes Lua (« ccmd ») par image, les plus anciennes ; les autres attendent
+    -- l'image suivante. Un serveur dédié du jeu lit ainsi sa file en plusieurs images (essai du 2026-12-22 : après un
+    -- gel de 10,5 s, 17 messages de vol lus à la reprise, les ~200 autres dans les images suivantes). Les paquets du
+    -- jeu (positions, états, zombies) ne comptent pas : limités eux aussi, les états de zombies du banc (un paquet par
+    -- zombie toutes les 200 ms, bien plus que le jeu) saturaient la file dans la série complète
+    if proc.dueMax then
+        local kept, n = {}, 0
+        for _, m in ipairs(due) do
+            if m.kind == "ccmd" then
+                n = n + 1
+                if n > proc.dueMax then table.insert(rest, m) else table.insert(kept, m) end
+            else
+                table.insert(kept, m)
+            end
+        end
+        due = kept
+    end
+    proc.inbox = rest
     if self.shuffle and #due > 1 then self.rng.shuffle(due) end
     return due
 end

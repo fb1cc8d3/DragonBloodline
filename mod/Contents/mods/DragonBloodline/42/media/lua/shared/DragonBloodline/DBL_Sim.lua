@@ -226,6 +226,56 @@ function Sim.feetNeeded(x, y, vx, vy, ground)
     return best
 end
 
+-- 0.10.21 : un dragon qui vole seul (passage d'un sauvage, appel, piqué, remontée, décollage, pose) passe lui aussi
+-- au-dessus des toits. Avant, il volait à son altitude de croisière (4,5 à 6 étages) à travers tout bâtiment plus haut
+-- (essai du 2026-12-22, 42.23.0, solo : un sauvage à z 5 au-dessus du parking de Louisville, toit à l'étage 9, son
+-- modèle dans le bâtiment). Étages où doivent passer ses pieds, comme Ride.clearance : sous lui et à 1,5 case devant
+-- (hard), puis sur la route de la prochaine seconde (ahead) ; pas au-delà de reach cases (sa cible : une case où se
+-- poser, un piqué), pour que le bâtiment derrière sa cible ne l'empêche pas d'y descendre. Chaque valeur : étage, ou nil.
+local CLEAR_EVERY = 0.25        -- secondes entre deux recherches (11 cases/s au plus : 2,75 cases)
+local CLIMB_OVER = 5.0          -- étages par seconde (la montée automatique du dragon monté)
+local FLYING = { pass = true, dive = true, climb = true, called = true, landing = true, takeoff = true }
+function Sim.feetAhead(d, speed, reach)
+    local function feetAt(px, py)
+        local top = DBL.occupiedTop(px, py, 1, DBL.SCAN_TOP)
+        return top and (top + 1) or nil
+    end
+    local function maxOf(a, b) if a == nil then return b elseif b == nil then return a end return math.max(a, b) end
+    local hard, ahead = feetAt(d.x, d.y), nil
+    for i, dist in ipairs({ 1.5, 3.0, 3.0 + speed * 0.45, 3.0 + speed * 0.9 }) do
+        if reach and dist > reach then break end
+        local f = feetAt(d.x + (d.hx or 0) * dist, d.y + (d.hy or 0) * dist)
+        if i == 1 then hard = maxOf(hard, f) else ahead = maxOf(ahead, f) end
+    end
+    return hard, ahead
+end
+
+-- Après le pas de la simulation (x0, y0, z0 : où il était) : il monte au-dessus des toits trouvés (5 étages/s), sur
+-- place tant qu'un toit est déjà sous lui ou tout près ; jamais au-dessus de l'étage 31 (DBL.skyCap).
+function Sim.overRoofs(d, dt, x0, y0, z0, player)
+    local reach = nil
+    if d.state == "dive" and player then
+        reach = DBL.dist2(d.x, d.y, player:getX(), player:getY())
+    elseif (d.state == "called" or d.state == "landing") and d.lx then
+        reach = DBL.dist2(d.x, d.y, d.lx, d.ly)
+    end
+    if d.state == "landing" and reach and reach < 2 then return end     -- au-dessus de sa case : il descend dessus
+    d.clrT = (d.clrT or 0) - dt
+    if d.clrT <= 0 then
+        d.clrT = CLEAR_EVERY
+        local v = dt > 0 and DBL.dist2(x0, y0, d.x, d.y) / dt or 0
+        d.clrHard, d.clrAhead = Sim.feetAhead(d, v, reach)
+    end
+    local need = math.max(d.clrHard or -1, d.clrAhead or -1)
+    if need < 0 then return end
+    local saddle = DBL.saddleLevels(d)
+    local needZ = DBL.skyCap(need + saddle)
+    if d.z < needZ then
+        d.z = math.min(needZ, math.max(d.z, z0) + CLIMB_OVER * dt)
+        if d.clrHard and d.z < DBL.skyCap(d.clrHard + saddle) - 0.05 then d.x, d.y = x0, y0 end
+    end
+end
+
 -- ---------------------------------------------------------------- sièges
 -- Le dragon sur lequel ce joueur est assis (cavalier ou passager), parmi les vrais dragons, ou nil.
 function Sim.seatedOn(player)
@@ -538,7 +588,15 @@ end
 
 -- ---------------------------------------------------------------- mise à jour de chaque dragon
 -- player : le joueur que ce dragon « regarde » (voir l'en-tête) ; now : heure de jeu.
+local move
 function Sim.update(d, dt, player, now)
+    local x0, y0, z0, s0 = d.x, d.y, d.z, d.state
+    move(d, dt, player, now)
+    -- (0.10.21) même état qu'avant le pas : un début de passage part de loin, sans rien à freiner
+    if FLYING[d.state] and d.state == s0 then Sim.overRoofs(d, dt, x0, y0, z0, player) end
+end
+
+move = function(d, dt, player, now)
     d.t = (d.t or 0) + dt
     local px, py, pz = player:getX(), player:getY(), player:getZ()
     local hdist = DBL.dist2(d.x, d.y, px, py)

@@ -2,6 +2,191 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.10.21 — 2026-12-22 « Les tours de Louisville »
+
+Le tour 17 de la chasse aux bugs, dans les tours du centre de Louisville (18, 20, 24, 25 et 29 étages, lues dans les
+fichiers de la carte du jeu 42.23.0), puis sur un serveur figé ou trop chargé. Dix défauts, vus en jeu ou trouvés en
+les corrigeant, sont corrigés et essayés en jeu dans les trois modes. Deux existaient bien avant cette version : un
+bond refusé bloquait la copie du serveur derrière le cavalier, et une seule image lente de 700 ms suffisait. Rien ne
+change dans le monde ni dans une partie en cours.
+
+### Ce qui change pour les joueurs
+
+- **Tours de plus de 15 étages** : la recherche des toits s'arrêtait à l'étage 15. Le dragon entrait dans la tour, et
+  son « sol » était pris aux étages de la tour (dragonnier passé dans la tour de 29 étages, un bureau de l'étage 26 à
+  l'écran). Elle va maintenant jusqu'à l'étage 31, le plus haut d'une carte : le dragon passe par-dessus.
+- **Au-dessus de la tour de 29 étages** : le plafond (le toit, l'étage 28, + 7 + la selle) menait le dragon à z 35,81.
+  Le jeu ne met jamais un personnage plus haut que l'étage 31 : le dragonnier restait assis dans le vide à 31,00. Le
+  dragon ne monte plus au-dessus de l'étage 31, dans le jeu du cavalier comme sur le serveur.
+- **Le serveur au-dessus de l'étage 18** : il ignorait chaque message de vol plus haut que l'étage 15 + 3. Sa copie
+  restait figée dans la tour 7 s, puis sautait de 58 cases. Sa borne est maintenant l'étage 31 + 3.
+- **Contre la façade d'une tour** : le dragon freinait à 30 % de sa vitesse en montant, et entrait dans la tour. Il
+  s'arrête maintenant et monte. Arrêté contre le mur, il regarde devant lui dans la direction des touches, sinon il
+  repartait dedans. Le serveur aussi regarde devant le cap d'un cavalier arrêté : sa copie restait 21,7 étages plus
+  bas, puis sautait.
+- **Dragons qui volent seuls** (passage d'un sauvage, appel, piqué, remontée, décollage, pose) : ils volaient à leur
+  altitude de croisière (4,5 à 6 étages) à travers tout bâtiment plus haut. Ils montent maintenant au-dessus des toits
+  (5 étages par seconde), s'arrêtent devant un mur tant qu'ils montent, et se posent quand même sur leur case.
+- **Dragon noir, puis invisible, le long d'une façade nord** : il était dessiné avec la case du socle de 3 étages sous
+  lui, et les étages de la tour au-dessus de cette case passaient par-dessus lui (dragon noir de l'étage 11 à
+  l'étage 18, puis le dragonnier assis dans le vide). Il est maintenant dessiné avec la case d'air de son étage quand
+  elle est éclairée comme le sol.
+- **Le dragon d'un autre joueur, ou un sauvage, tout noir** : une case que ce joueur n'a jamais vue a une lumière de 0
+  dans son jeu, même dehors en plein jour (le toit d'un bâtiment plus haut que lui, l'air au-dessus). Un dragon qui
+  passait au-dessus était dessiné en silhouette noire sur un parc ensoleillé. Quand rien n'est éclairé dans sa
+  colonne, il prend maintenant la lumière de la case du joueur.
+- **Serveur figé quelques secondes** (sauvegarde, chargement de la carte, machine trop chargée) : à la reprise, aucun
+  message de vol n'était lu depuis plus de 8 s, et tous les cavaliers perdaient leur siège en plein vol (posés au sol,
+  dragons rentrés au nid). Le silence d'un cavalier ne compte plus que si le serveur a aussi tourné au moins 20 images
+  sans message de lui.
+- **Copie du serveur bloquée derrière le cavalier** (défaut ancien) : un message de vol trop loin de la copie du
+  serveur était refusé, sans rien changer. Le message suivant était donc encore trop loin, et l'écart ne se refermait
+  pas : le saut permis grandit de 15 cases/s, et le cavalier vole presque aussi vite. Au bout de 8 s sans message
+  accepté, il perdait son siège. Il suffisait d'une coupure de son réseau de 1,5 s à pleine vitesse, ou de quelques
+  images lentes sur un serveur chargé (serveur dédié : 51 et 46 refus de suite, les deux cavaliers posés au sol). La
+  copie avance maintenant de ce qui est permis vers ce point, et rattrape le cavalier en moins d'une seconde.
+- **Après un gel ou une image lente** (plus de 400 ms) : le serveur note où était sa copie. Pendant la lecture des
+  messages en attente, une position est permise si elle est à portée de ce point sur le temps écoulé, quel que soit
+  l'ordre des messages : la copie reprend tout de suite la vraie position, au lieu de la rattraper en 4 s. Défaut
+  ancien aussi : une seule image de 700 ms laissait la copie 64 cases derrière un cavalier à pleine vitesse. Un bond
+  forgé ne peut pas en profiter après la file d'attente, ni au-delà de 20 s sur un serveur qui rame sans cesse.
+
+### Technique
+
+- `DBL_Core.lua` : `DBL.SCAN_TOP = DBL.TOP_LEVEL` (31 ; 15 avant), soit 0,07 ms par `Sim.feetNeeded` (5 colonnes) au
+  lieu de 0,04, mesurés sur un serveur dédié. `DBL.skyCap(z)` borne une altitude à l'étage 31.
+- `DBL_Ride.lua` :
+  - `Ride.clearance(d, ground, ix, iy)` : à l'arrêt, devant lui = la direction des touches ;
+  - `Ride.update` : un toit sous lui ou à 1,5 case devant, plus haut que ses pieds, l'arrête (vitesse à 0, l'élan
+    aussi) ;
+  - le plafond, le toit à passer et l'altitude sont bornés par `DBL.skyCap`.
+- `DBL_Sim.lua` : `Sim.feetAhead` (sous lui et à 1,5 case : `hard` ; sur la route de la prochaine seconde : `ahead` ;
+  pas au-delà de sa cible) et `Sim.overRoofs` (montée à 5 étages/s, sur place tant qu'un toit est sous lui ou tout
+  près, jamais au-dessus de l'étage 31). `Sim.update` l'appelle après le pas, pour les états en vol, si l'état n'a pas
+  changé pendant le pas.
+- `DBL_Server.lua` :
+  - message de vol refusé au-dessus de `DBL.TOP_LEVEL + 3` (18 avant) ; plafond borné par `DBL.skyCap` ;
+  - `Server.limitRide` : cavalier presque arrêté (vitesse ≤ 0,5), le regard devant pour les toits suit son cap
+    (`args.a`, `args.b`) ;
+  - `Server.frameCheck(now)`, appelée par `Server.onTick` et par chaque message de vol (les messages passent parfois
+    avant l'image du serveur) : une image plus de 400 ms après la précédente (`SLOW_MS`) appelle `Server.stalled`.
+    Celle-ci note la reprise (`Server.resumeMs`) et, pour chaque cavalier, la position de la copie et l'heure de son
+    dernier message accepté (`r.stallX`, `r.stallY`, `r.stallMs`, pendant 8 s) ; une autre image lente dans la fenêtre
+    garde ce point, 20 s au plus (`ANCHOR_MAX_MS`) ;
+  - `Server.checkSeats` : un cavalier est perdu après 8 s **et** 20 images du serveur sans message accepté
+    (`RIDE_TIMEOUT_TICKS`, `r.rideTick`, `Server.ticks`) ;
+  - `H.ride` : un bond est permis s'il est à portée du point noté (15 cases/s depuis lui), et `Server.limitRide` compte
+    alors la vitesse depuis ce point (`from`). La fenêtre se ferme au premier message accepté plus d'1 s après la
+    dernière image lente (`STALL_SETTLE_MS`) et 500 ms sans message jeté par le seau de jetons (`RATE_QUIET_MS`, `r.rateMs` :
+    un serveur dédié lit sa file en plusieurs images) ;
+  - `H.ride` : un bond au-delà de ce qui est permis n'est plus refusé ; la position est ramenée à ce qui est permis
+    depuis la copie (puis bornée par `Server.limitRide`). Le journal des messages de vol range les bonds dans
+    « limited ».
+- `DBL_Render.lua` : `lightSquare` prend :
+  - la case d'air de l'étage du dragon si elle est éclairée (au moins 0,01) et pas moins que le sol (marge 0,05) ;
+  - sinon le sol, s'il est éclairé ;
+  - sinon la case du joueur (`getCurrentSquare`).
+  
+  Le jeu remet les cases « pas vues » à chaque image (`setIsSeen` ne tient pas), et la lumière écrite dans leur
+  `ColorInfo` (`getLightInfo`) ne change pas le dessin du modèle : essayés en jeu, sans effet.
+- Bancs :
+  - `tests/sim_dbl.lua` :
+    - une tour de 29 étages : par-dessus, jamais dedans ; plafond à l'étage 31 en selle ; une selle d'avant à 35,8
+      ramenée à 31 ; un sauvage passé par-dessus ; pose sur le toit ;
+    - le dessin : case d'air de son étage ; case d'air pas éclairée laissée pour le sol ; sauvage au-dessus de cases
+      jamais vues dessiné avec la case du joueur, ou avec le sol s'il est éclairé ; au-dessus du toit de la tour, toit
+      et air jamais vus, jamais éclairé par une pièce de la tour (`Render.lightSquare`, ouverte aux bancs : 14 étages
+      au-dessus du joueur, le sauvage est hors de l'écran). Sans ce cas, la mutation de la 0.10.19 (sol borné à
+      l'étage 7) n'était plus attrapée depuis que la case d'air de son étage passe d'abord.
+  - `tests/mp/world.lua` : une tour de 29 étages ; `getLightLevel` des cases.
+  - `tests/mp/scenarios.lua` :
+    - tt : la tour de 29 étages, le serveur suit jusqu'à l'étage 31 ;
+    - sg, en huit cas, le siège gardé et la copie du serveur à jour à chaque fois :
+      - le serveur figé six fois 9,5 s en plein vol : messages perdus, ou en attente, l'image du serveur avant ou
+        après eux, lus dans l'ordre ou non (un message du milieu de la file d'abord) ;
+      - un second gel de 1,5 s juste après la file ;
+      - le serveur lent 30 s (une image toutes les 1,5 s) ;
+      - deux images lentes de 700 ms ;
+      - la file lue en plusieurs images, 4 commandes du mod par image, comme un serveur dédié : la copie à jour au plus
+        0,5 s après la fin de la file du cavalier (0,1 s mesuré ; 1 s de plus sans `RATE_QUIET_MS`) ;
+      - le réseau du cavalier coupé 1,5 s, serveur normal ;
+      - des bonds forgés, de 60 cases après la file et de 350 cases sur un serveur lent, placés les premiers de
+        l'image : refusés.
+  - `tests/mp/net.lua` : `proc.dueMax` (commandes du mod lues par image) et `holdFrom`/`holdUntil` (réseau d'un
+    joueur coupé, ses paquets arrivent ensuite ensemble, dans l'ordre). `dueMax` comptait d'abord tous les paquets :
+    seul, le cas passait ; dans la série complète, les états de zombies du banc (un paquet par zombie toutes les
+    200 ms, bien plus que le jeu : 805 sur 1181 dans la file) saturaient le serveur, et la file du cavalier ne se
+    vidait jamais. En jeu, la lecture en plusieurs images visait les commandes du mod (17 messages de vol à la
+    reprise).
+  - L'autotest du banc multijoueur (`lua tests/sim_mp.lua --selftest`) était cassé depuis la 0.10.5 : le scénario d
+    lisait des données du vrai mod (`DragonBloodline.Ride`, la marque `DBL_passenger`) que le mod de référence n'a
+    pas, et les scénarios tc, pt et eau (radio, toit plat, lac) n'étaient pas marqués comme propres au vrai mod. Ces
+    passages sont sautés pour le mod de référence : il passe tous les scénarios, et ses 20 mutations sont attrapées.
+    Il fait maintenant partie de la série des bancs lancée avant chaque version.
+  - `tests/mutations_04.py` : 32 mutations de la 0.10.21, toutes attrapées. Quatre tests passaient d'abord pour une
+    mauvaise raison et ont été refaits :
+    - une mutation attrapée par une erreur de syntaxe ;
+    - un bond forgé jeté par le seau de jetons, pas par la règle visée (il est maintenant lu le premier de l'image) ;
+    - un bond forgé de 200 cases sur un serveur lent, permis par la vraie règle (350 cases maintenant) ;
+    - le réseau coupé, avec des paquets mélangés : le plus récent passait souvent le premier (dans l'ordre maintenant,
+      comme dans le jeu).
+    Le seuil de 400 ms n'a plus de mutation : depuis le rattrapage, 400 ms ou 1 s ne changent presque rien (2,1 cases
+    d'écart 0,5 s après une image de 700 ms, au lieu de 1,9).
+
+### Tests en jeu
+
+Jeu 42.23.0, banc de pz-modkit 0.5.129, avec les mods Knox et Deadhide. Films `chasse_130` à `chasse_157` dans
+`Films/DragonBloodline/`.
+
+- ❌ puis ✅ Solo, tour de 29 étages :
+  - avant (`chasse_130`, `chasse_131`) : dragonnier passé dans la tour, puis assis dans le vide au-dessus de
+    l'étage 31 ;
+  - après (`chasse_133`, `chasse_134`) : par-dessus, plafond à 31 en selle ;
+  - dragon posé sur le toit de l'étage 28 et descente de selle (`chasse_136`, `chasse_136b`) ;
+  - sauvage passé par-dessus (`chasse_135`).
+- ❌ puis ✅ Serveur dédié :
+  - avant (`chasse_132`) : la copie du serveur figée dans la tour ;
+  - après (`chasse_137`) : le serveur suit jusqu'à 30,81 ; un sauvage forcé à passer reste au-dessus des toits (79
+    tics au-dessus d'un bâtiment, aucun dedans).
+- ✅ Partie hébergée, par-dessus la tour du sud au nord (`chasse_138`) : jusqu'à 30,81, la copie du serveur suit.
+- ❌ puis ✅ Partie hébergée, façade nord :
+  - avant (`chasse_139`) : dragon noir puis invisible ;
+  - après (`chasse_140`) : visible pendant toute la montée.
+- ❌ puis ✅ Partie hébergée, vu par alice :
+  - le dragon de l'hôte le long de la façade nord (`chasse_143`) : rien ne se voit autour d'alice, tout le quartier
+    est fait de cases qu'elle n'a jamais vues (lumière 0 dans son jeu, 1,00 dans celui de l'hôte) ;
+  - un sauvage figé au-dessus du socle de la tour, toute sa colonne jamais vue : avant (`chasse_144`), silhouette
+    noire ;
+    après (`chasse_145`, code du mod rechargé), éclairé et entier, alice au niveau 2, plus bas que le toit.
+- ❌ puis ✅ Serveur figé ou lent en plein vol (boucle Lua sur le serveur), les deux cavaliers à toute vitesse :
+  - partie hébergée, gel de 9,5 s, avant : les deux sièges gardés grâce au premier correctif (le silence compté
+    depuis la reprise), mais la vraie position refusée (« jump of 131.0 tiles », 49 refus) et la copie du serveur
+    restée en arrière ;
+  - avec le « crédit », remplacé ensuite (`chasse_146` en partie hébergée, `chasse_147` en dédié) : sièges gardés,
+    aucun refus dans ces deux films, mais le banc mélangeait la file et le crédit tombait trop tôt ;
+  - serveur dédié, une image de 700 ms, avant (`chasse_151`) : 23 et 10 refus, copies du serveur figées au moins 4 s ;
+  - serveur dédié, file lue en plusieurs images, avant (`chasse_152`) : 5 refus (« 26.4 from the stall point ») ;
+  - serveur dédié chargé (les bancs tournaient à côté), avant (`chasse_153`) : images lentes de 0,5 à 1,3 s, puis 51 et
+    46 bonds refusés de suite ; les deux cavaliers posés au sol au bout de 12 s (sains et saufs), dragons repartis ;
+  - après, serveur dédié (`chasse_154`) : images lentes de 0,4 à 1,3 s, image de 700 ms, gel de 9,7 s : aucun bond
+    refusé, aucun siège perdu ;
+  - après, partie hébergée (`chasse_156`) : images de 0,7 à 1,5 s et gel de 9,7 s : de même ;
+  - après, solo (`chasse_157`) : image de 700 ms et jeu figé 9,6 s en vol : siège gardé.
+  
+  Pendant un gel, le sol devient noir dans le jeu d'alice : le serveur figé n'envoie plus la carte. L'anti-triche
+  « Speed » du jeu se déclenche pour alice à la reprise : c'est le jeu, comme pour tout joueur.
+- ✅ Copie du serveur reculée de 25 cases pendant le vol (sonde sur le serveur, comme après une coupure du réseau), en
+  dédié (`chasse_155`) et en partie hébergée (`chasse_156`) : « jump of 27.6 tiles (allowed 8.0): kept 8.0 tiles
+  toward it », copie à moins de 2 cases du cavalier en 3 s, sièges gardés.
+- ✅ Solo, sauvage au-dessus du socle (`chasse_148`) : éclairé, par la case d'air de son étage (lumière 0,50). Le
+  secours par la case du joueur n'a pas servi dans ce cadre.
+- ✅ Erreurs Lua du mod : 0 dans les trois modes. Les seules erreurs relevées venaient des sondes. Sur le serveur
+  dédié, 8 traductions manquantes : un serveur dédié ne lit pas ces fichiers (le jeu).
+- ⏳ Le dragon noir vu une fois dans `chasse_135` ne s'est pas reproduit (sans doute le défaut des cases jamais vues,
+  corrigé ici).
+- ⏳ Le secours par la case du joueur n'a pas été filmé en solo ni sur serveur dédié. C'est le même code dans le jeu
+  de chaque joueur.
+
 ## 0.10.20 — 2026-12-22 « Le haut des tours »
 
 Le tour 16 de la chasse aux bugs : deux défauts vus pendant les essais en jeu de la 0.10.19, et trois autres trouvés
