@@ -381,7 +381,10 @@ Avec le mod Knox Parachute du même auteur et un parachute plié sur le dos, la 
 **Sauter (parachute)**, à la place de *Descendre du dragon*) vous fait sauter, à 3 étages au moins au-dessus du sol
 (« Trop bas pour sauter : monte encore »). « Tu sautes ! » : la voile s'ouvre comme pour toute chute avec Knox
 Parachute, et votre dragon rentre à son nid (s'il porte un passager, il se pose d'abord doucement). Sans parachute,
-ou sans le mod, rien ne change : « Pose-toi d'abord (descends jusqu'au sol) ».
+ou sans le mod, rien ne change : « Pose-toi d'abord (descends jusqu'au sol) ». Posé sur l'eau (Knox Parachute ne
+cherche la terre qu'à 8 cases sous la voile), vous êtes mené à la rive la plus proche par bonds de 10 cases, comme
+après une descente de selle sur l'eau ; de même si la partie s'est coupée pendant la descente (0.10.17 : vous restiez
+sur l'eau, sans pouvoir bouger).
 
 ### Les reposoirs des sauvages
 

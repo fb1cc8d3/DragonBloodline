@@ -394,7 +394,29 @@ Pas envoyés : `ev wing` (chaque jeu joue le son des ailes depuis l'animation, c
   `{x, y}` ; le jeu la suit si le joueur est toujours sur l'eau à l'étage 0, à 102 cases au plus. Journaux :
   `no bank within 45 tiles here: asking the server` (jeu), `shore for …` / `no dry ground within 100 tiles` (serveur).
 - Un dragon resté posé sur l'eau (son Dragonnier descendu et mené à la rive) répond à l'appel même à moins de 60
-  cases (`Sim.call` : avant, « déjà posé », appel refusé). Un cavalier coupé en vol au-dessus de l'eau revient à l'étage 0, déjà sur l'eau (vu en jeu :
+  cases (`Sim.call` : avant, « déjà posé », appel refusé).
+- Saut en parachute (0.10.17, `Ride.finishJump`, `Ride.jumpStep`) : Knox Parachute ne cherche la terre qu'à 8 cases sous
+  la voile (`KP_Client.lua`, `landAway`) ; au milieu de l'Ohio, le personnage se posait sur l'eau (vu en jeu le
+  2026-12-22). Au saut, le jeu du joueur pose `DBL_ashore` (envoyé au serveur avec les autres marques par `release`) et
+  guette l'atterrissage 160 s au plus (`JUMP_WATCH_MS`, la plus longue descente prévue par Knox Parachute) ; posé depuis
+  1 s (`JUMP_SETTLE_MS`, la voile retombe) sur l'eau à l'étage 0 : `setDown` (bonds vers la rive), nouvel essai toutes
+  les 2 s s'il n'a ni rive ni endroit sec où aller ; ailleurs, la marque est retirée (sol cherché jusqu'à l'étage 31 :
+  `DBL.floorZ(x, y, z, true)`, le toit d'une tour compte). Guet fini sur l'eau : la marque reste. Coupé pendant la
+  descente, il revient avec la marque (copie du serveur) et `Ride.rejoinStep` le repose et le mène à la rive. Journal :
+  `landed by parachute on water at …`.
+- Horloge des guets (0.10.17, `Ride.now`) : le guet du saut et la fenêtre du retour en jeu (`REJOIN_MS`) comptent le
+  temps des images du jeu, pas celui du système. En solo, `OnTick` ne tourne pas pendant la pause (mesuré en jeu le
+  2026-12-22 : 1 `OnTick` et 8 729 `OnTickEvenPaused` en 73 s de pause) : une pause de plus d'une minute finissait le
+  guet. Une image de plus de 250 ms (`TICK_GAP_MS`) compte pour 250 ms, et rien quand `isGamePaused()`.
+- Loin de toute rive (0.10.17) : l'Ohio fait près de 300 cases de large au nord de West Point (eau de y 6309 à 6600 en
+  x 11505) ; au milieu, la rive est à près de 150 cases, plus loin que ce que voient le jeu (`Sim.SHORE_RADIUS`, 45) et le
+  serveur (`Sim.SHORE_FAR`, 100 ; journal « no dry ground within 100 tiles »). En selle (cavalier ou passager), le jeu
+  note toutes les 0,5 s l'endroit sec sous lui (`Ride.noteDry` : `Sim.nearestDry` à 2 cases) ; en quittant la terre, il
+  le garde dans `DBL_dryX`, `DBL_dryY` et l'envoie au serveur avec les marques (`flags` : `dx`, `dy` ; une fois par
+  traversée, s'il est à plus de 30 cases du dernier envoyé). `setDown` sans rive : marche (`far`) vers cet endroit ;
+  après chaque bond, `Sim.offWater` cherche une rive (la carte se charge en chemin) et la prend si elle est plus près ;
+  la réponse du serveur (`Ride.onShore`) remplace aussi une marche `far` plus longue. Revenu dans la partie, l'endroit
+  vient de la copie du serveur. Ni la marche ni le retour ne tirent un personnage assis dans un véhicule. Un cavalier coupé en vol au-dessus de l'eau revient à l'étage 0, déjà sur l'eau (vu en jeu :
   sa copie du serveur tombe pendant les 8 s où le serveur attend ses messages de vol) : `Ride.rejoinStep` le mène
   aussi à la rive, pas seulement un personnage revenu en l'air. Journal du jeu : `put down on water at …: led ashore
   to … (n tiles)`, `ashore at …`, `rejoined on water at … (was on dragon #…): led ashore`.

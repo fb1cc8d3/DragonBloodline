@@ -2,6 +2,102 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.10.17 — 2026-12-22 « Pas dans le fleuve »
+
+Le tour 13 de la chasse aux bugs : un saut en parachute au-dessus de l'Ohio, puis une relecture de cette correction.
+Un défaut vu en jeu et trois trouvés à la relecture, corrigés et essayés en jeu. Rien ne change dans le monde ni dans
+une partie en cours.
+
+### Ce qui change pour les joueurs
+
+- **Saut en parachute au-dessus de l'eau** (avec Knox Parachute) : la voile ne cherche la terre qu'à 8 cases ; au
+  milieu d'un fleuve ou d'un lac, le personnage se posait sur l'eau et n'en bougeait plus (un personnage sur l'eau ne
+  peut pas faire un pas). Une fois posé, il est mené à la rive la plus proche, par bonds de 10 cases toutes les 1,5 s,
+  comme après une descente de selle sur l'eau. De même s'il quitte la partie (ou si la partie solo est sauvegardée)
+  pendant la descente : il est mené à la rive à son retour.
+- **Au milieu d'un grand fleuve** (relecture) : l'Ohio fait près de 300 cases de large au nord de West Point ; au
+  milieu, la rive est à près de 150 cases, plus loin que ce que voient le jeu du joueur (45) et le serveur (100). Un
+  personnage posé là (saut, dragon perdu, coupé en vol, partie rechargée) restait sur l'eau, depuis la 0.10.16 pour
+  les autres cas. Il part maintenant, par les mêmes bonds, vers le dernier endroit sec survolé, et vers une rive dès
+  qu'il en voit une.
+- **Pause pendant la descente** (solo, relecture) : une pause de plus d'une minute finissait le guet de l'atterrissage
+  (le jeu ne compte pas le temps de la pause) ; le personnage se posait alors sur l'eau, bloqué. Le guet, et le retour
+  dans la partie, ne comptent plus le temps de la pause.
+- **Toit d'une tour** (relecture) : posé en parachute sur un toit au-dessus de l'étage 7, le personnage était vu « en
+  l'air » ; coupé dans la minute, il revenait reposé dans la tour. Le toit compte maintenant comme le sol.
+- Un personnage assis dans un véhicule (le bateau d'un autre mod) n'est plus tiré hors de lui vers la rive.
+
+### Technique
+
+- `DBL_Ride.lua` :
+  - `Ride.finishJump` pose la marque `DBL_ashore` (partie au serveur avec les autres marques, par `release`) et guette
+    l'atterrissage (`Ride.jumpWatch`, 160 s au plus, `JUMP_WATCH_MS`). `Ride.jumpStep` (à chaque image) : posé depuis
+    1 s (`JUMP_SETTLE_MS`), sur l'eau à l'étage 0, `setDown` ; sans rive ni endroit sec où aller, nouvel essai toutes
+    les 2 s (`JUMP_RETRY_MS`) ; ailleurs, la marque est retirée ; mené à la rive, remonté, mort, dans un véhicule ou
+    guet trop long : fin du guet (sur l'eau, la marque reste). Journal : `landed by parachute on water at …`.
+  - Horloge des guets `Ride.now` (`tickClock`, au début de `onTick`) : avance avec les images, 250 ms au plus par image
+    (`TICK_GAP_MS`), rien quand `isGamePaused()`. Le guet du saut et la fenêtre du retour (`Ride.rejoinUntil`,
+    `Ride.rejoinTryAt`) la suivent ; les bonds vers la rive gardent l'horloge du système (l'anti-triche compte celle-là).
+  - `Ride.noteDry` (en selle, cavalier ou passager, toutes les 0,5 s) : `Ride.lastDry`, une case sèche à 2 cases sous
+    lui ; au-dessus de l'eau, gardée dans `DBL_dryX`, `DBL_dryY` et envoyée au serveur (`keepFlags` : `dx`, `dy`), une
+    fois par traversée (à plus de 30 cases de la dernière envoyée). Aussi au saut. `Ride.resume` l'oublie.
+  - `setDown` sans rive à 45 cases : marche `far` vers cet endroit (celui du jeu, sinon celui des données du
+    personnage, revenues du serveur) ; `Ride.ashoreStep` cherche une rive après chaque bond (`Sim.offWater`) et la
+    prend si elle est plus près ; `Ride.onShore` (réponse du serveur) remplace une marche `far` plus longue.
+  - `Ride.ashoreStep`, `Ride.jumpStep`, `Ride.rejoinStep` : rien pour un personnage dans un véhicule.
+- `DBL_Core.lua` : `DBL.floorZ(x, y, z, high)` cherche jusqu'à l'étage 31 (`DBL.TOP_LEVEL`) quand `high` ; le guet du
+  saut s'en sert.
+- `DBL_Server.lua` : `H.flags` garde `dx`, `dy` (deux nombres, sinon ignorés) dans la copie du serveur ; un message
+  sans eux ne les efface pas.
+- Bancs :
+  - `tests/sim_dbl.lua` :
+    - saut par `Ride.jump` au-dessus du lac, Knox Parachute simulé ; pas déplacé sous la voile, mené à la rive une fois
+      posé ; posé sur la terre ferme : pas déplacé, marque retirée ;
+    - grand lac de 120 cases : endroit sec noté et gardé ; pause de 375 s pendant la descente (sans images, puis images
+      en pause), guet gardé ; mené à la rive par bonds ;
+    - endroit sec au coin du lac : la rive vue en chemin est prise ;
+    - sans endroit sec connu : nouvel essai, puis mené ; guet fini sur l'eau : marque gardée ;
+    - toit d'une tour à l'étage 9 ;
+    - véhicule.
+  - Scénario eau de `tests/sim_mp.lua` :
+    - cas 11 : marque envoyée au serveur dès le saut ; posé sur le lac puis mené à la rive ; coupé pendant la descente,
+      revenu avec la copie du serveur : mené à la rive ;
+    - cas 12 : endroit sec envoyé une fois en 6 s au-dessus du grand lac ; revenu au milieu sans rive vue par le
+      serveur (`SHORE_FAR` ramené à 50) : mené à la rive, bonds de 10 cases à 1,5 s au moins ; endroit sec au coin :
+      la rive du serveur est suivie.
+
+### Tests en jeu
+
+Jeu 42.23.0, banc de pz-modkit 0.5.124, avec les mods Knox et Deadhide. Films `chasse_101` à `chasse_111` dans
+`Films/DragonBloodline/`. Lieu : l'Ohio au nord de West Point.
+
+- ❌ Témoin sur la 0.10.16, solo (`chasse_101`) : saut à 3,85 étages au-dessus du fleuve (11506,6569, à 40 cases de la
+  rive) ; la voile s'ouvre, le personnage se pose sur l'eau (11506,6567) ; la marche du jeu vers la rive ne part pas.
+- Près de la rive (40 cases) :
+  - ✅ Solo (`chasse_102`) : posé sur l'eau, mené à la rive (11474,6602) par bonds de 10 cases, marque retirée.
+  - ✅ Serveur dédié (`chasse_103`, bob) : saut à 6 étages, posé sur l'eau, mené à la rive (45 cases) ; aucune ligne
+    d'anti-triche ; marque retirée de la copie du serveur.
+  - ✅ Dédié, coupé pendant la descente (`chasse_104`, `chasse_105`) : la copie du serveur garde la marque (bob à
+    l'étage 3 au-dessus de l'eau) ; revenu sur l'eau, mené à la rive.
+  - ✅ Partie hébergée (`chasse_106`, alice invitée) : posée sur l'eau, menée à la rive, marque retirée chez l'hôte.
+- Au milieu du fleuve (vers 11506,6450 : rive à près de 150 cases) :
+  - ✅ Solo (`chasse_107`) : saut, puis pause de 73 s pendant la descente (1 `OnTick`, 8 729 `OnTickEvenPaused`,
+    horloge du mod arrêtée) ; guet toujours en cours après la pause ; mené à terre sur 152 cases, la rive prise dès
+    qu'elle est en vue (11505,6603).
+  - ✅ Dédié (`chasse_108`) : saut à l'étage 6 ; le serveur ne voit pas de rive (« no dry ground within 100 tiles ») ;
+    mené vers l'endroit sec survolé, puis la rive (11505,6603) ; aucune ligne d'anti-triche.
+  - ✅ Dédié, coupé en plein vol au-dessus du milieu (`chasse_109`, `chasse_110`) : la copie du serveur garde bob en
+    selle et l'endroit sec ; revenu (son jeu neuf n'a rien noté), il est mené vers l'endroit de la copie du serveur,
+    puis la rive ; aucune ligne d'anti-triche.
+  - ✅ Partie hébergée (`chasse_111`, alice) : saut à l'étage 6, menée à terre (11503,6603), endroit sec gardé chez
+    l'hôte, marque retirée.
+- Aucune erreur Lua dans les trois modes.
+- Pas vu en jeu ⏳ : partie solo sauvegardée pendant la descente ; toit d'une tour au-dessus de l'étage 7 ; véhicule
+  (hors jeu seulement).
+
+**Hors jeu** ✅ : `tests/sim_dbl.lua` (42.23 et 42.22), `tests/sim_lore.lua`, `tests/sim_mp.lua` (42.23 et 42.22) ;
+mutations : 484 sur 484 (`tests/mutations_04.py`, dont 27 pour la 0.10.17 ; 10 cibles mises à jour, puis rejouées).
+
 ## 0.10.16 — 2026-12-21 « Pas sur l'eau »
 
 Le tour 12 de la chasse aux bugs : un Dragonnier coupé en plein vol au-dessus de l'Ohio, avec une passagère. Trois

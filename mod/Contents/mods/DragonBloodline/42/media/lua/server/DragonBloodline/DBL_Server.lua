@@ -307,12 +307,15 @@ end
 -- (transmitModData), qui remplaçait celle du serveur : une clé écrite par le serveur seul (par ce mod : DBL_letter,
 -- DBL_whistle ; par un autre mod) disparaissait à chaque montée et à chaque descente (vu en jeu 42.23.0 sur le banc
 -- de pz-modkit).
-local function setFlags(player, m, p, a)
+local function setFlags(player, m, p, a, dx, dy)
     if DBL.mode() ~= "server" or not player then return end
     local md = player:getModData()
     if md.DBL_mounted ~= m then md.DBL_mounted = m end
     if md.DBL_passenger ~= p then md.DBL_passenger = p end
     if md.DBL_ashore ~= a then md.DBL_ashore = a end         -- 0.10.16 : mené à la rive (DBL_Ride.lua, markAshore)
+    -- 0.10.17 : le dernier endroit sec survolé (DBL_Ride.lua, Ride.noteDry) ; un message sans lui ne l'efface pas
+    if dx ~= nil and md.DBL_dryX ~= dx then md.DBL_dryX = dx end
+    if dy ~= nil and md.DBL_dryY ~= dy then md.DBL_dryY = dy end
 end
 
 -- Un siège a changé : numéro de siège + 1 (les joueurs ignorent un message de siège plus ancien), et tout le
@@ -645,6 +648,13 @@ function H.flags(player, args)
     if m ~= nil and type(m) ~= "number" then return end
     if p ~= nil and type(p) ~= "number" then return end
     local a = args.a == true or nil
+    -- 0.10.17 : un endroit de la carte (nombres, ou rien)
+    local dx, dy = args.dx, args.dy
+    if dx ~= nil or dy ~= nil then
+        if type(dx) ~= "number" or type(dy) ~= "number" or dx ~= dx or dy ~= dy or math.abs(dx) > 1e6 or math.abs(dy) > 1e6 then
+            dx, dy = nil, nil
+        end
+    end
     -- 0.10.16 : un message plus ancien que le dernier reçu de la même session du jeu est ignoré (voir keepFlags,
     -- DBL_Ride.lua) ; un jeu d'avant (sans s ni q) est suivi comme avant
     local s, q = args.s, args.q
@@ -653,7 +663,7 @@ function H.flags(player, args)
         if P.flagsS == s and q <= (P.flagsQ or 0) then return end
         P.flagsS, P.flagsQ = s, q
     end
-    setFlags(player, m, p, a)
+    setFlags(player, m, p, a, dx, dy)
     if args.h == true and DBL.mode() == "server" then player:getModData().DBL_hinted = true end
 end
 

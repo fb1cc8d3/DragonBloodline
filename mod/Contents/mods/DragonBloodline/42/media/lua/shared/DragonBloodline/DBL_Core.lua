@@ -21,7 +21,7 @@ require "DragonBloodline/DBL_SpriteData"
 DragonBloodline = DragonBloodline or {}
 local DBL = DragonBloodline
 
-DBL.VERSION = "0.10.16"          -- version du mod, envoyée au serveur dans « hello »
+DBL.VERSION = "0.10.17"          -- version du mod, envoyée au serveur dans « hello »
 DBL.TRAIT_ID = "dragonbloodline:dragonrider"
 DBL.MODDATA = "DragonBloodline"
 DBL.NET = "DragonBloodline"     -- nom de « module » de nos messages réseau (le jeu les mélange avec ceux des autres mods)
@@ -180,11 +180,13 @@ function DBL.approach(v, target, step)
 end
 
 -- Le plus haut étage, au plus maxZ, qui a un sol (ou un toit) sous (x, y). 0 par défaut.
-function DBL.floorZ(x, y, maxZ)
+-- high (0.10.17) : jusqu'à DBL.TOP_LEVEL, pas DBL.MAX_ALT (un personnage posé sur le toit d'une tour).
+DBL.TOP_LEVEL = 31              -- étage le plus haut d'une carte du jeu 42
+function DBL.floorZ(x, y, maxZ, high)
     local cell = getCell()
     if not cell then return 0 end
     local fx, fy = math.floor(x), math.floor(y)
-    for z = math.min(DBL.MAX_ALT, math.floor(maxZ)), 1, -1 do
+    for z = math.min(high and DBL.TOP_LEVEL or DBL.MAX_ALT, math.floor(maxZ)), 1, -1 do
         local sq = cell:getGridSquare(fx, fy, z)
         if sq and (sq:TreatAsSolidFloor() or sq:getFloor() ~= nil) then
             return z

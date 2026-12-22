@@ -88,6 +88,20 @@ local SHORE_STEP = 10
 local SHORE_MS = 1500
 local SHORE_ASK_MS = 3000     -- 0.10.16 : sans rive vue ici, le serveur est interrogé au plus toutes les 3 s
 local MOVED_TILES = 2         -- 0.10.16 : déplacé de plus que cela entre deux bonds : par un autre, la marche s'arrête
+-- 0.10.17 : après un saut en parachute, l'atterrissage est guetté (JUMP_WATCH_MS au plus, comme la plus longue descente
+-- prévue par Knox Parachute) ; posé depuis JUMP_SETTLE_MS (la voile retombe), un personnage sur l'eau est mené à la rive ;
+-- sans rive ni endroit sec connu, nouvel essai toutes les JUMP_RETRY_MS
+local JUMP_WATCH_MS = 160000
+local JUMP_SETTLE_MS = 1000
+local JUMP_RETRY_MS = 2000
+-- 0.10.17 : le guet du saut et le retour en jeu comptent le temps des images du jeu (Ride.now) : pendant une pause en
+-- solo, la descente sous la voile s'arrête, pas l'horloge du système (relecture du 2026-12-22 : une pause d'une minute
+-- pendant la descente finissait le guet). Une image de plus de TICK_GAP_MS (pause, chargement) compte pour TICK_GAP_MS.
+local TICK_GAP_MS = 250
+-- 0.10.17 : l'endroit sec survolé, noté toutes les DRY_NOTE_MS en selle ; envoyé au serveur en quittant la terre (une fois
+-- par traversée, s'il est à plus de DRY_RESEND cases du dernier envoyé)
+local DRY_NOTE_MS = 500
+local DRY_RESEND = 30
 
 Ride.dragonId = nil         -- dragon dont ce joueur est le cavalier
 Ride.passengerOf = nil      -- dragon dont ce joueur est le passager
@@ -142,10 +156,22 @@ local function keepFlags(player, h)
     -- vers la rive) arrivent dans n'importe quel ordre (commandes fiables mais non ordonnées) : le serveur garde le dernier
     Ride.flagsS = Ride.flagsS or getTimestampMs()
     Ride.flagsQ = (Ride.flagsQ or 0) + 1
+    -- 0.10.17 : dx, dy = le dernier endroit sec survolé (Ride.noteDry), pour le retour sur l'eau loin de toute rive
     DBL.toServer("flags", { m = md.DBL_mounted, p = md.DBL_passenger, a = md.DBL_ashore == true or nil,
-        h = h or nil, s = Ride.flagsS, q = Ride.flagsQ })
+        h = h or nil, s = Ride.flagsS, q = Ride.flagsQ, dx = md.DBL_dryX, dy = md.DBL_dryY })
 end
 Ride.keepFlags = keepFlags
+
+-- 0.10.17 : horloge des guets (voir TICK_GAP_MS) ; avance à chaque image (onTick), pas pendant la pause.
+local tickMs, tickReal = 0, nil
+function Ride.now() return tickMs end
+local function tickClock()
+    local real = getTimestampMs()
+    if tickReal and real > tickReal and not isGamePaused() then
+        tickMs = tickMs + math.min(real - tickReal, TICK_GAP_MS)
+    end
+    tickReal = real
+end
 
 -- Texte de refus au-dessus du personnage, au plus toutes les 2,5 s pour une même clé (touche gardée enfoncée).
 local hintAt = {}
@@ -184,14 +210,15 @@ end
 -- à SHORE_STEP cases au plus, il y est alors posé tout de suite. Sinon (lâché en plein vol), le premier bond attend
 -- SHORE_MS : dans la même seconde que le vol (jusqu'à 15 cases/s), un bond de 10 cases ferait plus de 20 cases en une
 -- seconde pour l'anti-triche du serveur (relecture du 2026-12-21).
-local function leadAshore(player, x, y, gz, tx, ty, tz, still)
+-- far (0.10.17) : (tx, ty) n'est pas la rive mais le dernier endroit sec survolé ; la rive est cherchée à chaque bond.
+local function leadAshore(player, x, y, gz, tx, ty, tz, still, far)
     local dist = DBL.dist2(x, y, tx, ty)
     if still and dist <= SHORE_STEP then
         hold(player, tx, ty, tz)
         ashoreDone(player)
     else
         hold(player, x, y, gz)
-        Ride.ashore = { x = tx, y = ty, z = tz, at = getTimestampMs() + SHORE_MS, lx = x, ly = y }
+        Ride.ashore = { x = tx, y = ty, z = tz, at = getTimestampMs() + SHORE_MS, lx = x, ly = y, far = far or nil }
         markAshore(player, true)
     end
     DBL.log(string.format("put down on water at %.1f,%.1f: led ashore to %.1f,%.1f (%.1f tiles)", x, y, tx, ty, dist))
@@ -209,21 +236,44 @@ function Ride.askShore(player)
 end
 
 -- Réponse du serveur : la rive (x, y) pour ce joueur, s'il est encore sur l'eau, à pied et pas déjà en chemin.
+-- 0.10.17 : elle remplace une marche vers le dernier endroit sec survolé (far), si la rive est plus près.
 function Ride.onShore(player, tx, ty)
-    if not player or player:isDead() or Ride.dragonId or Ride.passengerOf or Ride.ashore then return end
+    if not player or player:isDead() or Ride.dragonId or Ride.passengerOf then return end
+    local a = Ride.ashore
+    if a and not a.far then return end
     local x, y, z = player:getX(), player:getY(), player:getZ()
     if z > 0.3 or not DBL.Sim.isWater(x, y) or DBL.dist2(x, y, tx, ty) > DBL.Sim.SHORE_FAR + 2 then return end
+    if a and DBL.dist2(x, y, tx, ty) >= DBL.dist2(x, y, a.x, a.y) then return end
     leadAshore(player, x, y, 0, tx, ty, 0, true)
 end
 
 -- 0.10.16 : pose le personnage descendu de son dragon (ou libéré sans lui) en (x, y, gz), son sol. Sur l'eau, il ne
 -- pourrait plus bouger (DBL_Sim.lua, Sim.offWater) : posé à la verticale, puis mené à la rive la plus proche
 -- (leadAshore, Ride.ashoreStep). still : voir leadAshore. Rend l'endroit où il finira.
+-- 0.10.17 : le dernier endroit sec survolé (Ride.noteDry) : celui de ce jeu, sinon celui de la copie du serveur (revenu
+-- dans la partie), ou nil.
+local function lastDry(player)
+    local d = Ride.lastDry
+    if d then return d.x, d.y end
+    local md = player:getModData()
+    if type(md.DBL_dryX) == "number" and type(md.DBL_dryY) == "number" then return md.DBL_dryX, md.DBL_dryY end
+    return nil
+end
 local function setDown(player, x, y, gz, still)
     local tx, ty, tz = DBL.Sim.offWater(x, y, gz)
     if tx == x and ty == y then
         hold(player, x, y, gz)
-        if (gz or 0) <= 0 and DBL.Sim.isWater(x, y) then Ride.askShore(player) end
+        if (gz or 0) <= 0 and DBL.Sim.isWater(x, y) then
+            Ride.askShore(player)
+            -- 0.10.17 : aucune rive à SHORE_RADIUS cases (l'Ohio fait près de 300 cases de large au nord de West Point :
+            -- rive à 145 cases du milieu, plus loin que ce que voient ce jeu et le serveur) : en route vers le dernier
+            -- endroit sec survolé ; la rive est cherchée à chaque bond (Ride.ashoreStep), la carte se charge en chemin
+            local fx, fy = lastDry(player)
+            if fx then
+                leadAshore(player, x, y, gz, fx, fy, 0, still, true)
+                return fx, fy, 0
+            end
+        end
         return x, y, gz
     end
     leadAshore(player, x, y, gz, tx, ty, tz, still)
@@ -242,7 +292,8 @@ end
 function Ride.ashoreStep(player)
     local a = Ride.ashore
     if not a then return end
-    if player:isDead() then
+    -- 0.10.17 : ni mort, ni assis dans un véhicule (le bateau d'un autre mod : il ne serait pas tiré hors de lui)
+    if player:isDead() or player:getVehicle() then
         ashoreDone(player)
         return
     end
@@ -271,7 +322,42 @@ function Ride.ashoreStep(player)
     if dryAt(nx, ny) then
         ashoreDone(player)
         DBL.log(string.format("ashore early at %.1f,%.1f (dry ground before the bank)", nx, ny))
+        return
     end
+    -- 0.10.17 : en route vers le dernier endroit sec survolé : une rive en vue (la carte s'est chargée autour) et plus
+    -- près, on y va
+    if a.far then
+        local sx, sy = DBL.Sim.offWater(nx, ny, 0)
+        if (sx ~= nx or sy ~= ny) and DBL.dist2(nx, ny, sx, sy) < DBL.dist2(nx, ny, a.x, a.y) then
+            a.x, a.y, a.z, a.far = sx, sy, 0, nil
+            DBL.log(string.format("walk ashore: bank in view at %.1f,%.1f", sx, sy))
+        end
+    end
+end
+
+-- 0.10.17 : en selle (cavalier ou passager), l'endroit sec survolé, toutes les DRY_NOTE_MS : une case dehors, sèche et
+-- libre à 2 cases au plus sous lui (Sim.nearestDry). Au-dessus de l'eau, le dernier noté est gardé dans les données du
+-- personnage et part au serveur (keepFlags) : coupé, sauvegardé ou lâché au milieu d'un grand fleuve, il est mené de là
+-- vers la terre (setDown).
+function Ride.noteDry(player)
+    local now = getTimestampMs()
+    if Ride.dryNoteAt and now < Ride.dryNoteAt then return end
+    Ride.dryNoteAt = now + DRY_NOTE_MS
+    local x, y = player:getX(), player:getY()
+    local cell = getCell()
+    if not (cell and cell:getGridSquare(math.floor(x), math.floor(y), 0)) then return end
+    if DBL.Sim.isWater(x, y) then
+        local d = Ride.lastDry
+        if not d then return end
+        local md = player:getModData()
+        if type(md.DBL_dryX) == "number" and type(md.DBL_dryY) == "number"
+            and DBL.dist2(d.x, d.y, md.DBL_dryX, md.DBL_dryY) <= DRY_RESEND then return end
+        md.DBL_dryX, md.DBL_dryY = d.x, d.y
+        keepFlags(player)
+        return
+    end
+    local tx, ty = DBL.Sim.nearestDry(x, y, 2)
+    if tx then Ride.lastDry = { x = tx, y = ty } end
 end
 
 -- Collisions du jeu coupées pour le personnage en selle (cavalier ou passager), 0.6. Le no-clip forcé
@@ -572,10 +658,57 @@ end
 -- Le serveur a libéré la selle : le cavalier lâche tout et tombe. Knox Parachute ouvre la voile comme pour toute chute
 -- (ouverture automatique à 2 étages de vide, ou sa touche) ; ce mod ne touche plus au personnage.
 function Ride.finishJump(player, d)
+    -- 0.10.17 : Knox Parachute ne cherche la terre qu'à 8 cases sous la voile : au milieu de l'Ohio, le personnage se
+    -- posait sur l'eau et n'en bougeait plus (vu en jeu le 2026-12-22, solo). L'atterrissage est guetté
+    -- (Ride.jumpStep) ; la marque part au serveur avec les autres (release) : coupé ou sauvegardé pendant la descente,
+    -- il est reposé, et mené à la rive s'il revient sur l'eau (Ride.resume, Ride.rejoinStep).
+    local md = player:getModData()
+    md.DBL_ashore = true
+    local dry = Ride.lastDry
+    if dry then md.DBL_dryX, md.DBL_dryY = dry.x, dry.y end
+    Ride.jumpWatch = { untilMs = Ride.now() + JUMP_WATCH_MS }
     release(player)
     settleCopy(d)
     DBL.log(string.format("jumped from dragon #%d at %.1f,%.1f z=%.2f (ground %d)", d.id, player:getX(), player:getY(),
         player:getZ(), DBL.floorZ(player:getX(), player:getY(), player:getZ())))
+end
+
+-- 0.10.17 : après un saut, une fois posé (JUMP_SETTLE_MS au sol) : sur l'eau à l'étage 0, mené à la rive (sans rive ni
+-- endroit sec connu : nouvel essai toutes les JUMP_RETRY_MS) ; ailleurs, la marque est retirée. Mené à la rive, remonté,
+-- mort, dans un véhicule ou guet trop long : fin du guet (la marque reste à un personnage encore sur l'eau : son retour
+-- dans la partie le mènera à la rive).
+function Ride.jumpStep(player)
+    local w = Ride.jumpWatch
+    local now = Ride.now()
+    local x, y, z = player:getX(), player:getY(), player:getZ()
+    if player:isDead() or Ride.ashore or Ride.dragonId or Ride.passengerOf or player:getVehicle() or now > w.untilMs then
+        Ride.jumpWatch = nil
+        if not player:isDead() and not Ride.ashore and not DBL.Sim.isWater(x, y) then markAshore(player, false) end
+        return
+    end
+    -- le sol au-dessus de l'étage 7 aussi (toit d'une tour de Louisville : le dragon vole au-dessus des toits)
+    local gz = DBL.floorZ(x, y, z, true)
+    if z > gz + 0.05 then
+        w.groundAt = nil
+        return
+    end
+    if not w.groundAt then
+        w.groundAt = now
+        return
+    end
+    if now - w.groundAt < JUMP_SETTLE_MS then return end
+    if gz <= 0 and DBL.Sim.isWater(x, y) then
+        if now < (w.tryAt or 0) then return end
+        w.tryAt = now + JUMP_RETRY_MS
+        if not w.wet then
+            w.wet = true
+            DBL.log(string.format("landed by parachute on water at %.1f,%.1f", x, y))
+        end
+        setDown(player, x, y, gz)
+        return
+    end
+    Ride.jumpWatch = nil
+    markAshore(player, false)
 end
 
 -- Demande à descendre (dragon posé). Le serveur répond « seat » : Ride.finishDismount. (0.9.0 : en vol, avec un
@@ -1356,7 +1489,7 @@ end
 function Ride.resume(player)
     -- un nouveau personnage (multijoueur : réapparu après une mort, dans la même partie Lua) : la marche vers la rive
     -- du précédent n'est pas la sienne (relecture du 2026-12-21 : il aurait été tiré vers l'ancienne rive)
-    Ride.ashore, Ride.rejoinUntil, Ride.rejoinTryAt = nil, nil, nil
+    Ride.ashore, Ride.rejoinUntil, Ride.rejoinTryAt, Ride.jumpWatch, Ride.lastDry = nil, nil, nil, nil, nil
     local md = player:getModData()
     local wasAshore = md.DBL_ashore == true
     md.DBL_ashore = nil
@@ -1369,12 +1502,12 @@ function Ride.resume(player)
         Ride.keepLater = true
         -- seulement pour un personnage sauvegardé sur un dragon : les autres gardent leurs chutes normales
         -- (escaliers, cordes, saut d'une fenêtre juste après la connexion)
-        if Ride.rejoinFrom ~= nil or wasAshore then Ride.rejoinUntil = getTimestampMs() + REJOIN_MS end
+        if Ride.rejoinFrom ~= nil or wasAshore then Ride.rejoinUntil = Ride.now() + REJOIN_MS end
         return
     end
     local id = md.DBL_mounted
     if not id then
-        if wasAshore then Ride.rejoinUntil = getTimestampMs() + REJOIN_MS end
+        if wasAshore then Ride.rejoinUntil = Ride.now() + REJOIN_MS end
         return
     end
     local d = DBL.getDragon(id)
@@ -1399,7 +1532,8 @@ end
 -- au sol (dès que la carte sous lui est chargée) ; en attendant, sa chute est remise à zéro. 0.10.16 : sur l'eau, mené
 -- à la rive (solo compris, après une partie sauvegardée en chemin).
 function Ride.rejoinStep(player)
-    if getTimestampMs() > Ride.rejoinUntil or Ride.dragonId or Ride.passengerOf or player:isDead() then
+    -- 0.10.17 : temps des images du jeu (Ride.now : pas pendant la pause), et pas dans un véhicule
+    if Ride.now() > Ride.rejoinUntil or Ride.dragonId or Ride.passengerOf or player:isDead() or player:getVehicle() then
         Ride.rejoinUntil, Ride.rejoinTryAt = nil, nil
         return
     end
@@ -1413,7 +1547,7 @@ function Ride.rejoinStep(player)
         -- au-dessus de l'Ohio, revenu à z 0 sur l'eau ; jusque-là, seul un personnage revenu en l'air était reposé).
         -- La rive n'est peut-être pas encore chargée : nouvel essai toutes les REJOIN_TRY_MS, pendant REJOIN_MS.
         if gz <= 0 and DBL.Sim.isWater(x, y) and not Ride.ashore then
-            local now = getTimestampMs()
+            local now = Ride.now()
             if now < (Ride.rejoinTryAt or 0) then return end
             Ride.rejoinTryAt = now + REJOIN_TRY_MS
             local tx, ty = setDown(player, x, y, gz, true)
@@ -1464,6 +1598,7 @@ end
 
 -- Après la mise à jour de tous les personnages, juste avant l'affichage : vol, puis position finale.
 local function onTick()
+    tickClock()                                                   -- 0.10.17
     if Ride.predicted then Ride.checkPrediction() end
     if Ride.pending and getTimestampMs() - Ride.pending.at > PENDING_MS then
         DBL.log("no answer from the server to " .. Ride.pending.c)
@@ -1475,9 +1610,11 @@ local function onTick()
     if Ride.dragonId then
         Ride.update(player)
         Ride.keepVisible(player)
+        if Ride.dragonId and player then Ride.noteDry(player) end           -- 0.10.17
     elseif Ride.passengerOf then
         Ride.updatePassenger(player)
         Ride.keepVisible(player)
+        if Ride.passengerOf and player then Ride.noteDry(player) end        -- 0.10.17
     elseif Ride.poseClearAt and getTimestampMs() >= Ride.poseClearAt then
         Ride.poseClearAt = nil
         if player then setRidingPose(player, false) end
@@ -1492,6 +1629,7 @@ local function onTick()
     end
     -- 0.10.16 : en solo aussi (partie sauvegardée pendant que le personnage était mené à la rive)
     if Ride.rejoinUntil and player then Ride.rejoinStep(player) end
+    if Ride.jumpWatch and player then Ride.jumpStep(player) end      -- 0.10.17 : atterrissage d'un saut en parachute
 end
 
 -- ---------------------------------------------------------------- texte du dragon monté (0.4)
@@ -1599,6 +1737,7 @@ end)
 Events.OnPlayerDeath.Add(function(player)
     if player ~= getSpecificPlayer(0) then return end   -- 0.10.13 : comme pin
     Ride.ashore = nil                                   -- 0.10.16 : plus de marche vers la rive pour un mort
+    Ride.jumpWatch = nil                                -- 0.10.17 : ni d'atterrissage guetté
     if Ride.dragonId then
         Ride.abort(nil, "rider died")
         player:clearVariable("DBL_Riding")

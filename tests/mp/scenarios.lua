@@ -1206,6 +1206,108 @@ return function(opts)
         local okH2 = H:runUntil(function() return Hh.env.DragonBloodline.Ride.ashore == nil and not onLake(Hh) end, 12, 0.1)
         H:check(okH2, string.format("Dragonnier mené à la rive pendant l'aide : laissé sur l'eau (en %.1f,%.1f)", lp(Hh)._x, lp(Hh)._y))
         H:disconnect(Hh)
+        -- 11. 0.10.17 : saut en parachute au-dessus du lac (Knox Parachute ne cherche la terre qu'à 8 cases : vu en jeu le
+        -- 2026-12-22, personnage posé sur l'eau, bloqué). La réponse au saut est appelée directement (Ride.finishJump),
+        -- la descente sous la voile est faite à la main.
+        local function inAir(P, x, y, z)
+            local q = lp(P)
+            q:setX(x); q:setY(y); q:setZ(z); q:setLastX(x); q:setLastY(y); q:setLastZ(z)
+        end
+        local J = H:connect("J2", { id = 72, user = "joueurJ2", x = 590.5, y = 650.5, z = 0, trait = false, level = 0 })
+        local JR = J.env.DragonBloodline.Ride
+        H:run(2)
+        inAir(J, 630.5, 645.5, 3)
+        JR.finishJump(lp(J), { id = 996, x = 630.5, y = 645.5, z = 3, hx = 1, hy = 0 })
+        for _ = 1, 15 do lp(J):setZ(3); H:run(0.1) end      -- sous la voile (le banc n'a pas Knox Parachute : retenu)
+        H:check((H:serverPlayerModData(72) or {}).DBL_ashore == true, "saut au-dessus du lac : marque pas envoyée au serveur")
+        H:check(JR.ashore == nil and math.abs(lp(J)._x - 630.5) < 0.01 and math.abs(lp(J)._y - 645.5) < 0.01,
+            string.format("saut : déplacé pendant la descente (en %.1f,%.1f)", lp(J)._x, lp(J)._y))
+        lp(J):setZ(0); lp(J):setLastZ(0)                    -- posé sur l'eau
+        local okJ = H:runUntil(function() return JR.ashore == nil and JR.jumpWatch == nil and not onLake(J) end, 15, 0.1)
+        H:check(okJ, string.format("saut en parachute posé sur le lac : laissé sur l'eau (en %.1f,%.1f)", lp(J)._x, lp(J)._y))
+        H:run(1.5)
+        H:check((H:serverPlayerModData(72) or {}).DBL_ashore == nil, "saut posé sur la rive : marque restée sur le serveur")
+        -- coupé pendant la descente : revenu sur l'eau, mené à la rive
+        inAir(J, 630.5, 645.5, 3)
+        JR.finishJump(lp(J), { id = 996, x = 630.5, y = 645.5, z = 3, hx = 1, hy = 0 })
+        for _ = 1, 15 do lp(J):setZ(3); H:run(0.1) end
+        local smj = U.deepcopy(H:serverPlayerModData(72) or {})
+        H:disconnect(J)
+        H:run(1)
+        local J3 = H:connect("J3", { id = 73, user = "joueurJ2", x = 630.5, y = 645.5, z = 0, trait = false, level = 0, md = smj })
+        local okJ3 = H:runUntil(function() return J3.env.DragonBloodline.Ride.ashore == nil and lp(J3)._z < 0.05
+            and not onLake(J3) end, 20, 0.1)
+        H:check(okJ3, string.format("coupé pendant la descente en parachute, revenu sur l'eau : laissé là (en %.1f,%.1f)",
+            lp(J3)._x, lp(J3)._y))
+        H:disconnect(J3)
+        -- 12. 0.10.17 (relecture du 2026-12-22) : loin de toute rive (l'Ohio fait près de 300 cases au nord de West Point :
+        -- rive à 145 cases du milieu, plus loin que ce que cherchent le jeu et le serveur). L'endroit sec survolé
+        -- (Ride.noteDry) part au serveur une fois en quittant la terre ; revenu au milieu du grand lac, sans rive vue par le
+        -- serveur (Sim.SHORE_FAR ramené à 50 pour ce cas : rive à 60), il est mené de là, la rive cherchée à chaque bond.
+        local P = H:connect("P2", { id = 74, user = "joueurP2", x = 810.5, y = 879.5, z = 0, trait = false, level = 0 })
+        local PR = P.env.DragonBloodline.Ride
+        H:run(2)
+        PR.noteDry(lp(P))                                   -- au-dessus de la terre, à l'ouest du grand lac
+        H:check(PR.lastDry ~= nil and not W:isLake(math.floor(PR.lastDry.x), math.floor(PR.lastDry.y)),
+            "endroit sec survolé pas noté")
+        inAir(P, 879.5, 879.5, 3)                           -- au-dessus du milieu du lac
+        local tP = H.now
+        for _ = 1, 12 do PR.noteDry(lp(P)); H:run(0.5) end
+        local flagsP = 0
+        for _, m in ipairs(H.net:find({ dir = "C>S", cmd = "flags", from = "P2", since = tP })) do
+            if type(m.args) == "table" and m.args.dx ~= nil then flagsP = flagsP + 1 end
+        end
+        local smP = U.deepcopy(H:serverPlayerModData(74) or {})
+        H:check(type(smP.DBL_dryX) == "number" and not W:isLake(math.floor(smP.DBL_dryX), math.floor(smP.DBL_dryY)),
+            "au-dessus du lac : dernier endroit sec pas gardé dans la copie du serveur")
+        H:check(flagsP == 1, string.format("6 s au-dessus du lac : %d envois de l'endroit sec (1 attendu)", flagsP))
+        H:disconnect(P)
+        H:run(1)
+        local farS = Sim.SHORE_FAR
+        Sim.SHORE_FAR = 50
+        smP.DBL_mounted = 995                               -- sauvegardé en selle, revenu au niveau de l'eau
+        local P3 = H:connect("P3", { id = 75, user = "joueurP2", x = 879.5, y = 879.5, z = 0, trait = false, level = 0, md = smP })
+        local P3R = P3.env.DragonBloodline.Ride
+        local jP, mP, gP, lastP, lxP, lyP = 0, 0, 99, nil, 879.5, 879.5
+        local prP = H:onFrame(function(c)
+            if c ~= P3 then return end
+            local j = U.dist2(lxP, lyP, lp(P3)._x, lp(P3)._y)
+            if j > 1 then
+                jP = jP + 1
+                mP = math.max(mP, j)
+                if lastP then gP = math.min(gP, (H.now - lastP) / 1000) end
+                lastP = H.now
+            end
+            lxP, lyP = lp(P3)._x, lp(P3)._y
+        end)
+        local okP = H:runUntil(function() return P3R.ashore == nil and P3R.rejoinUntil == nil and lp(P3)._z < 0.05
+            and not onLake(P3) end, 40, 0.1)
+        H:removeProbe(prP)
+        Sim.SHORE_FAR = farS
+        say("grand lac, rive hors de vue du serveur : %d bonds (au plus %.1f cases, %.1f s au moins entre deux), sur la rive en %.1f,%.1f",
+            jP, mP, gP, lp(P3)._x, lp(P3)._y)
+        H:check(okP, string.format("revenu au milieu du grand lac, sans rive vue par le serveur : laissé sur l'eau (en %.1f,%.1f)",
+            lp(P3)._x, lp(P3)._y))
+        H:check(mP <= 10.01 and gP >= 1.4, string.format("bonds de %.1f cases à %.1f s d'écart", mP, gP))
+        H:run(1.5)
+        H:check((H:serverPlayerModData(75) or {}).DBL_ashore == nil, "grand lac : marque restée sur le serveur une fois sur la rive")
+        H:disconnect(P3)
+        H:run(1)
+        -- la rive trouvée par le serveur (à 60 cases) remplace la marche vers un endroit sec plus loin (coin du lac)
+        local smQ = U.deepcopy(H:serverPlayerModData(75) or {})
+        smQ.DBL_mounted, smQ.DBL_dryX, smQ.DBL_dryY = 995, 810.5, 810.5
+        local tQ = H.now
+        local P4 = H:connect("P4", { id = 76, user = "joueurP2", x = 879.5, y = 879.5, z = 0, trait = false, level = 0, md = smQ })
+        local P4R = P4.env.DragonBloodline.Ride
+        local okQ = H:runUntil(function() return P4R.ashore == nil and P4R.rejoinUntil == nil and lp(P4)._z < 0.05
+            and not onLake(P4) end, 40, 0.1)
+        local ans = H.net:find({ dir = "S>C", cmd = "shore", to = "P4", since = tQ, delivered = true })
+        local a1 = ans[1] and ans[1].args or {}
+        H:check(okQ, string.format("grand lac, endroit sec au coin : laissé sur l'eau (en %.1f,%.1f)", lp(P4)._x, lp(P4)._y))
+        H:check(#ans >= 1 and type(a1.x) == "number" and U.dist2(lp(P4)._x, lp(P4)._y, a1.x, a1.y) < 0.1,
+            string.format("rive du serveur (%s,%s) pas suivie : sur la rive en %.1f,%.1f", tostring(a1.x), tostring(a1.y),
+            lp(P4)._x, lp(P4)._y))
+        H:disconnect(P4)
         return string.format("au-dessus du lac : dragon posé sur la rive en %.1f,%.1f ; passager mené à la rive en %d bonds", d.lx, d.ly, jumps)
     end }
 

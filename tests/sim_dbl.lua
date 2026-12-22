@@ -4215,6 +4215,168 @@ assert(not lake(player.x, player.y), "remonté sur le lac")
 landDismount()
 assert(not lake(player.x, player.y) and player.z < 0.05, "descendu du dragon appelé sur la rive : sur l'eau")
 print(string.format("dragon resté sur le lac : appelé de la rive, il vient (%.1f,%.1f) ; dragonnier remonté puis descendu", dc.x, dc.y))
+-- 0.10.17 : saut en parachute au-dessus du lac. Knox Parachute ne cherche la terre qu'à 8 cases sous la voile : au milieu
+-- de l'Ohio, le personnage se posait sur l'eau et n'en bougeait plus (vu en jeu le 2026-12-22, solo). Ici la réponse du
+-- serveur au saut est appelée directement (Ride.finishJump), et la descente sous la voile est faite à la main.
+local function remount()
+    if DBL.Ride.nearestLanded(player, 6) then press(Keyboard.KEY_LEFT) else callMount() end
+    assert(DBL.Ride.isMounted(), "pas remonté : " .. dragonsState())
+end
+remount()
+local dj = place(720.5, 720.5, 5)
+local chuteJ = newFood("KnoxParachute.Parachute", nil, 0, { class = "InventoryItem" })   -- sur le dos
+getActivatedMods = function() return { size = function() return 1 end, get = function() return "KnoxParachute" end } end
+function player:getWornItems()
+    return { size = function() return 1 end, get = function() return { getItem = function() return chuteJ end } end }
+end
+assert(DBL.Ride.jump(player), "saut refusé : " .. tostring(DBL.Ride.jumpBlock(player, dj)))
+player.getWornItems, getActivatedMods = nil, nil
+assert(not DBL.Ride.isMounted() and DBL.Ride.jumpWatch ~= nil and player:getModData().DBL_ashore == true,
+    "saut : atterrissage pas guetté, ou marque pas posée")
+player.x, player.y = 718.5, 721.5
+for _ = 1, 20 do player.z = 2; run(0.1) end                 -- sous la voile (le banc n'a pas Knox Parachute : retenu)
+assert(player.x == 718.5 and player.y == 721.5 and DBL.Ride.ashore == nil, string.format("saut : déplacé pendant la "
+    .. "descente (%.1f,%.1f)", player.x, player.y))
+player.z = 0                                                -- posé sur l'eau
+local tj = 0
+while tj < 20 and (DBL.Ride.ashore ~= nil or lake(player.x, player.y)) do run(0.1); tj = tj + 0.1 end
+assert(not lake(player.x, player.y) and player.z < 0.05, string.format("saut en parachute posé sur le lac : laissé sur "
+    .. "l'eau (%.1f,%.1f, étage %.2f)", player.x, player.y, player.z))
+assert(player:getModData().DBL_ashore == nil and DBL.Ride.jumpWatch == nil, "saut posé sur le lac : marque ou guet restés")
+print(string.format("saut en parachute posé sur le lac : mené à la rive en %.1f,%.1f après %.1f s", player.x, player.y, tj))
+assert(dj.r == nil and dj.state ~= "mounted", "saut : dragon pas libéré (" .. tostring(dj.state) .. ")")
+-- sur la terre ferme : pas déplacé, marque retirée (réponse du serveur seule, d'un dragon du banc)
+DBL.Ride.finishJump(player, { id = 999, x = 690.5, y = 725.5, z = 5, hx = 1, hy = 0 })
+player.x, player.y, player.z = 689.5, 726.5, 0
+run(2)
+assert(player.x == 689.5 and player.y == 726.5 and player:getModData().DBL_ashore == nil and DBL.Ride.jumpWatch == nil,
+    string.format("saut posé sur la terre ferme : déplacé (%.1f,%.1f) ou marque restée", player.x, player.y))
+-- 0.10.17 (relecture du 2026-12-22) : grand lac de 120 cases (rive à 60 du milieu, plus loin que ce que ce jeu voit,
+-- Sim.SHORE_RADIUS ; l'Ohio fait près de 300 cases au nord de West Point). Pause pendant la descente (l'horloge du
+-- système avance, pas les images du jeu), puis posé sur l'eau : mené vers le dernier endroit sec survolé, la rive
+-- cherchée à chaque bond.
+local function bigLake(x, y) return x >= 1200 and x < 1320 and y >= 1200 and y < 1320 end
+for x = 1200, 1319 do
+    for y = 1200, 1319 do
+        local sq = square(x, y, 0)
+        sq.flags.water = true
+        sq.isFree = function() return false end
+    end
+end
+local cx0, cy0 = DBL.Sim.offWater(1260.5, 1260.5, 0)
+assert(cx0 == 1260.5 and cy0 == 1260.5, "grand lac du banc : une rive à moins de 45 cases du milieu")
+local function kpJump(label)
+    local chute = newFood("KnoxParachute.Parachute", nil, 0, { class = "InventoryItem" })
+    getActivatedMods = function() return { size = function() return 1 end, get = function() return "KnoxParachute" end } end
+    function player:getWornItems()
+        return { size = function() return 1 end, get = function() return { getItem = function() return chute end } end }
+    end
+    local d = DBL.Ride.getDragon()
+    assert(DBL.Ride.jump(player), label .. " : saut refusé : " .. tostring(DBL.Ride.jumpBlock(player, d)))
+    player.getWornItems, getActivatedMods = nil, nil
+end
+-- mené à la rive depuis (x, y) : nombre de bonds, le plus long, le plus court écart, temps
+local function walkAshore(maxT)
+    local n, maxJ, minG, lastT, t = 0, 0, 99, nil, 0
+    local lx, ly = player.x, player.y
+    while t < maxT do
+        run(0.1); t = t + 0.1
+        local j = DBL.dist2(lx, ly, player.x, player.y)
+        if j > 1 then
+            n, maxJ = n + 1, math.max(maxJ, j)
+            if lastT then minG = math.min(minG, t - lastT) end
+            lastT = t
+        end
+        lx, ly = player.x, player.y
+        if DBL.Ride.ashore == nil and DBL.Ride.jumpWatch == nil and not bigLake(player.x, player.y) then break end
+    end
+    return n, maxJ, minG, t
+end
+remount()
+place(1190.5, 1262.5, 5)                    -- au-dessus de la terre, à l'ouest du grand lac
+run(0.6)
+assert(DBL.Ride.lastDry ~= nil and not bigLake(DBL.Ride.lastDry.x, DBL.Ride.lastDry.y), "endroit sec survolé pas noté")
+local mdk = player:getModData()
+mdk.DBL_dryX, mdk.DBL_dryY = nil, nil       -- (celui du saut d'avant)
+place(1260.5, 1260.5, 5)                    -- au milieu du lac
+run(0.6)
+assert(type(mdk.DBL_dryX) == "number" and not bigLake(mdk.DBL_dryX, mdk.DBL_dryY),
+    "au-dessus du lac : dernier endroit sec pas gardé dans le personnage")
+kpJump("grand lac")
+player.x, player.y = 1259.5, 1261.5
+for _ = 1, 5 do player.z = 2; run(0.1) end
+clockMs = clockMs + 200000                  -- 200 s de pause sans image (le jeu ne lance pas OnTick pendant la pause)
+for _ = 1, 5 do player.z = 2; run(0.1) end
+isGamePaused = function() return true end   -- ... ou des images pendant la pause : 175 s
+for _ = 1, 700 do player.z = 2.3; step(0.25) end
+isGamePaused = function() return false end
+assert(DBL.Ride.jumpWatch ~= nil and mdk.DBL_ashore == true, "pause pendant la descente : guet fini ou marque retirée")
+assert(player.x == 1259.5 and player.y == 1261.5, "pause : déplacé pendant la descente")
+player.z = 0                                -- posé au milieu du grand lac
+local nB, maxB, minB, tB = walkAshore(60)
+assert(not bigLake(player.x, player.y) and player.z < 0.05, string.format("grand lac : laissé sur l'eau (%.1f,%.1f)",
+    player.x, player.y))
+assert(maxB <= 10.01 and minB >= 1.4, string.format("grand lac : bonds de %.1f cases à %.1f s d'écart", maxB, minB))
+assert(mdk.DBL_ashore == nil and DBL.Ride.jumpWatch == nil, "grand lac : marque ou guet restés")
+print(string.format("saut au milieu d'un grand lac, pause de 375 s pendant la descente : mené à la rive en %.1f,%.1f "
+    .. "(%d bonds en %.1f s)", player.x, player.y, nB, tB))
+-- l'endroit sec est au coin du lac : la rive vue en chemin (plus près) est prise, pas le coin
+DBL.Ride.lastDry = { x = 1190.5, y = 1190.5 }
+DBL.Ride.finishJump(player, { id = 997, x = 1260.5, y = 1260.5, z = 5, hx = 1, hy = 0 })
+player.x, player.y, player.z = 1259.5, 1259.5, 0
+walkAshore(60)
+assert(not bigLake(player.x, player.y), string.format("grand lac, endroit sec au coin : laissé sur l'eau (%.1f,%.1f)",
+    player.x, player.y))
+assert(DBL.dist2(player.x, player.y, 1199.5, 1199.5) > 15, string.format("grand lac : mené jusqu'au coin (%.1f,%.1f), "
+    .. "rive vue en chemin pas prise", player.x, player.y))
+print(string.format("grand lac, endroit sec au coin : rive vue en chemin, en %.1f,%.1f", player.x, player.y))
+-- aucun endroit sec connu, aucune rive en vue : le guet réessaie toutes les 2 s ; puis un endroit sec connu : mené
+DBL.Ride.lastDry, mdk.DBL_dryX, mdk.DBL_dryY = nil, nil, nil
+DBL.Ride.finishJump(player, { id = 997, x = 1260.5, y = 1260.5, z = 5, hx = 1, hy = 0 })
+player.x, player.y, player.z = 1260.5, 1260.5, 0
+run(3)
+assert(DBL.Ride.jumpWatch ~= nil and DBL.Ride.ashore == nil and mdk.DBL_ashore == true,
+    "posé sur l'eau sans endroit sec connu : guet fini ou marque retirée")
+DBL.Ride.lastDry = { x = 1190.5, y = 1262.5 }
+run(2.5)
+assert(DBL.Ride.ashore ~= nil, "posé sur l'eau : endroit sec connu ensuite, pas de nouvel essai")
+walkAshore(60)
+assert(not bigLake(player.x, player.y), "grand lac, nouvel essai : laissé sur l'eau")
+-- ... et rien du tout pendant tout le guet : il finit, la marque reste (son retour dans la partie le mènera à la rive)
+DBL.Ride.lastDry, mdk.DBL_dryX, mdk.DBL_dryY = nil, nil, nil
+DBL.Ride.finishJump(player, { id = 997, x = 1260.5, y = 1260.5, z = 5, hx = 1, hy = 0 })
+player.x, player.y, player.z = 1260.5, 1260.5, 0
+run(165, 0.25)
+assert(DBL.Ride.jumpWatch == nil and mdk.DBL_ashore == true, "guet fini sur l'eau : marque retirée")
+mdk.DBL_ashore = nil
+player.x, player.y, player.z = 1190.5, 1262.5, 0
+-- toit d'une tour au-dessus de l'étage 7 (le dragon vole au-dessus des toits ; DBL.floorZ s'arrêtait à DBL.MAX_ALT) :
+-- posé dessus, la marque est retirée (avant : vu « en l'air » jusqu'à la fin du guet, puis reposé dans la tour à son
+-- retour dans la partie)
+for x = 1500, 1502 do
+    for y = 1500, 1502 do
+        local t = {}
+        for k, v in pairs(square(x, y, 0)) do t[k] = v end
+        t.getZ = function() return 9 end
+        squares[sqKey(x, y, 9)] = t
+    end
+end
+DBL.Ride.finishJump(player, { id = 996, x = 1501.5, y = 1501.5, z = 11, hx = 1, hy = 0 })
+player.x, player.y = 1501.5, 1501.5
+for _ = 1, 60 do player.z = 9.3; step(0.033) end   -- (le banc fait tomber de 0,3 par image : 9 à OnTick)
+assert(DBL.Ride.jumpWatch == nil and mdk.DBL_ashore == nil, "posé sur le toit d'une tour à l'étage 9 : guet ou marque restés")
+player.x, player.y, player.z = 1190.5, 1262.5, 0
+-- dans un véhicule pendant la marche vers la rive (le bateau d'un autre mod) : pas tiré hors de lui
+player.x, player.y, player.z = 720.5, 720.5, 0
+DBL.Ride.onShore(player, 699.5, 720.5)
+assert(DBL.Ride.ashore ~= nil, "banc : marche vers la rive pas lancée")
+local getVehicle0 = player.getVehicle
+player.getVehicle = function() return {} end
+run(3)
+player.getVehicle = getVehicle0
+assert(DBL.Ride.ashore == nil and player.x == 720.5 and player.y == 720.5 and mdk.DBL_ashore == nil,
+    string.format("dans un véhicule : tiré vers la rive (%.1f,%.1f) ou marque restée", player.x, player.y))
+player.x, player.y, player.z = 689.5, 726.5, 0
 end)()
 
 local s = {}; for k, v in pairs(sounds) do table.insert(s, k .. "=" .. v) end

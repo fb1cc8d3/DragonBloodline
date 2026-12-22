@@ -5,6 +5,25 @@ Le détail de chaque version (ce qui a changé, ce qui a été vu, ✅ / ❌ / �
 [essais_0.7.md](essais_0.7.md) (le nouveau dragon) et [essais_0.6.md](essais_0.6.md). Ce document résume l'état des essais et reprend la partie « Tests en jeu » de
 l'ancien README.
 
+## État de la version 0.10.17
+
+- **0.10.17 en jeu** (2026-12-22, 42.23.0, banc de pz-modkit 0.5.124, Ohio au nord de West Point ; films
+  `Films/DragonBloodline/chasse_101` à `chasse_106`) : témoin sur la 0.10.16 ❌ (solo : saut en parachute au-dessus du
+  milieu du fleuve, personnage posé sur l'eau, la marche du jeu vers la rive ne part pas). Sur la 0.10.17 :
+  - saut au-dessus du milieu du fleuve, posé sur l'eau, mené à la rive ✅ en solo, en dédié (45 cases, aucune ligne
+    d'anti-triche) et en partie hébergée (alice invitée) ;
+  - coupé pendant la descente sous la voile (dédié) : marque dans la copie du serveur, revenu sur l'eau, mené à la rive ✅.
+- **Relecture du 2026-12-22, en jeu** (films `chasse_107` à `chasse_111`) : au milieu de l'Ohio (rive à près de
+  150 cases) :
+  - solo : saut, pause de 73 s pendant la descente (1 `OnTick`, 8 729 `OnTickEvenPaused`, horloge du mod arrêtée), guet
+    gardé, puis mené à terre sur 152 cases ✅ ;
+  - dédié : saut à l'étage 6, le serveur ne voit pas de rive (« no dry ground within 100 tiles »), mené à terre ✅, aucune
+    ligne d'anti-triche ; coupé en plein vol au-dessus du milieu, revenu : l'endroit sec de la copie du serveur, mené à
+    terre ✅ ;
+  - partie hébergée (alice invitée) : saut à l'étage 6, menée à terre ✅.
+- **Pas vu** ⏳ : partie solo sauvegardée pendant la descente (hors jeu : le retour avec la marque) ; toit d'une tour
+  au-dessus de l'étage 7 et véhicule (hors jeu seulement).
+
 ## État de la version 0.10.16
 
 - **0.10.16 en jeu** (2026-12-21, 42.23.0, banc de pz-modkit 0.5.122, rive de l'Ohio au nord de West Point ; films
