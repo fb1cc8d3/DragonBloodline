@@ -5,6 +5,21 @@ Le détail de chaque version (ce qui a changé, ce qui a été vu, ✅ / ❌ / �
 [essais_0.7.md](essais_0.7.md) (le nouveau dragon) et [essais_0.6.md](essais_0.6.md). Ce document résume l'état des essais et reprend la partie « Tests en jeu » de
 l'ancien README.
 
+## État de la version 0.10.19
+
+- **0.10.19 en jeu** (2026-12-22, 42.23.0, banc de pz-modkit 0.5.127 ; films `Films/DragonBloodline/chasse_117` à
+  `chasse_122`) :
+  - ombre du dragon sur le toit du parking de Louisville (étage 9) et non à l'étage 7 ✅ (solo) ;
+  - robes décochées : dragon tiré Noir de gouffre montré Rouille, écaille de mue Rouille, `API.dragonOf` Rouille ✅ en
+    solo et en partie hébergée (alice invitée, copie du serveur comprise) ;
+  - Earl au jour 3 à 6 h : « Je vais lire les noms » ✅ en solo, en dédié et en partie hébergée ;
+  - ligne de l'AEBS juste après l'intro du bulletin ✅ en dédié (bulletin entendu à la radio) et en partie hébergée ;
+  - onglet « VHS du Creux » de la fenêtre Littérature ✅ dans les trois modes ;
+  - option « Radio du Creux » décochée sur le serveur dédié : pas de fréquence des familles ✅ ;
+  - moodles : 0,0105 ms par image au lieu de 0,12 ms ✅ (solo).
+- **Pas vu** ⏳ : une partie solo rechargée avec l'option « Radio du Creux » décochée (le banc ne reprend pas une partie
+  solo) ; le cadre des moodles sous la souris.
+
 ## État de la version 0.10.18
 
 - **0.10.18 en jeu** (2026-12-22, 42.23.0, banc de pz-modkit 0.5.126 ; films `Films/DragonBloodline/chasse_112` à

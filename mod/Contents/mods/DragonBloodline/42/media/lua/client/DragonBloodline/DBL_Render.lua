@@ -309,7 +309,8 @@ local function lightSquare(d)
     local cell = getCell()
     if not cell then return nil end
     local fx, fy = math.floor(d.x), math.floor(d.y)
-    local z = DBL.floorZ(d.x, d.y, d.z)
+    -- 0.10.19 : jusqu'au toit d'une tour (au-dessus de l'étage 7, le dragon était éclairé par une pièce de l'étage 7)
+    local z = DBL.floorZ(d.x, d.y, d.z, true)
     return cell:getGridSquare(fx, fy, z) or (z ~= 0 and cell:getGridSquare(fx, fy, 0)) or nil
 end
 
@@ -459,7 +460,8 @@ function Render.draw()
     local shadow = tex("DBL_Shadow")
     if shadow then
         for _, d in ipairs(list) do
-            local g = DBL.floorZ(d.x, d.y, d.z)
+            -- 0.10.19 : sur le toit d'une tour (au-dessus de l'étage 7, l'ombre tombait à l'étage 7, sur la façade)
+            local g = DBL.floorZ(d.x, d.y, d.z, true)
             local h = d.z - DBL.saddleLevels(d) - g
             local span = wingspan(d)
             local fade = math.max(0, math.min(1, h - 1.0))

@@ -376,6 +376,7 @@ for _, k in ipairs({ "UI_prof_DBL_DragonRider", "UI_profdesc_DBL_DragonRider", "
                      "UI_quick_tip_DBL_4", "UI_quick_tip_DBL_5", "UI_quick_tip_joke_DBL_1" }) do need("UI.json", k) end
 need("IG_UI.json", "IGUI_DBL_DefaultDragonName")
 need("IG_UI.json", "IGUI_DBL_NewDragon")
+need("IG_UI.json", "IGUI_LiteratureUI_RecordedMedia_DBL-VHS")   -- 0.10.19 : onglet de la cassette (fenêtre Littérature du jeu)
 need("Sandbox.json", "Sandbox_DragonBloodline_LoreLoot")
 need("Sandbox.json", "Sandbox_DragonBloodline_LoreLoot_tooltip")
 -- six conseils de l'écran de chargement (le jeu prend toutes les clés UI_quick_tip…, GameLoadingState ; 0.8 : deux de plus)

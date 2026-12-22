@@ -101,6 +101,10 @@ function Radio.bulletin(day, hour)
     local ph = Radio.phase(day)
     if ph == nil or not Radio.HOURS[ph][hour] then return nil end
     local list = Radio.PROGRAM[ph]
+    -- 0.10.19 : l'appel des familles commence le jour 3 par « Je vais lire les noms » et reprend les jours suivants par
+    -- « Comme hier. Les noms. » (docs/histoire.md) ; la rotation d'une heure à l'autre faisait dire « Comme hier » dès
+    -- 6 h le jour 3, puis une heure sur deux (relecture du 2026-12-22).
+    if ph == "names" then return list[day <= 3 and 1 or 2], ph end
     local slot = math.floor((day * 24 + hour) / 2)
     local i = slot - math.floor(slot / #list) * #list + 1
     return list[i], ph

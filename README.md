@@ -12,7 +12,7 @@ profession and they spare you: you get **your own dragon**, which you whistle fo
 breathe fire on the dead. Feed it, pet it and fly together: your bond and your **Dragon Handling** skill unlock what
 it can do.
 
-Version **0.10.18** · Build 42.22+ · single player · multiplayer in testing · 6 languages · Mod ID `DragonBloodline` · Workshop: coming soon
+Version **0.10.19** · Build 42.22+ · single player · multiplayer in testing · 6 languages · Mod ID `DragonBloodline` · Workshop: coming soon
 
 More from the author: [the Knox series](https://steamcommunity.com/sharedfiles/filedetails/?id=3851413692), five mods about the night of 4 July 1993 in Knox County; with
 [Knox Parachute](https://steamcommunity.com/sharedfiles/filedetails/?id=3851407334), jump off your dragon in flight.
@@ -100,7 +100,7 @@ a temper. It never changes.
 | **Limestone Pied** | 5 % | *Old Ram*: curled horns, frill | 4 breaths in reserve instead of 3 | *Hardy*: health regained × 2 |
 
 The temper only affects your own dragon: wild dragons have no needs. With the sandbox option *Dragon coats* unchecked,
-every dragon is a Hill Rust of the usual build, with no coat effect.
+every dragon is a Hill Rust of the usual build, with no coat effect, and so are its molt scales (0.10.19).
 
 <details><summary>The four builds, in flight and landed (renders)</summary>
 
@@ -401,9 +401,10 @@ French): [docs/histoire.md](docs/histoire.md).
   Hollow families talks there every two hours, from 6 AM to 10 PM, then every three hours; what he says changes with
   the days. After that, the frequency goes silent.
 - **The emergency broadcast** (the game's AEBS, on its usual FM frequency): when a wild dragon really flew by in the
-  last two game hours, the next hourly bulletin has one more line, with the side of the map: "Large airborne contact,
-  North-East sector. Non-mechanical. No transponder." Once per flyby.
-- **The tape** *Family films 1958-1966*: in a VCR hooked up to a TV, like the game's tapes.
+  last two game hours, the next hourly bulletin has one more line, right after its opening (0.10.19), with the side of
+  the map: "Large airborne contact, North-East sector. Non-mechanical. No transponder." Once per flyby.
+- **The tape** *Family films 1958-1966*: in a VCR hooked up to a TV, like the game's tapes. Once seen, it is listed
+  under the *Hollow VHS* tab of the Literature window (0.10.19).
 - Sandbox option *Hollow radio* (on). In multiplayer, the radio speaks the server's language to everyone (English if
   the mod lacks that language); the tape plays in each player's own language.
 
@@ -482,8 +483,8 @@ Every place, the odds of each container and coordinates (in French): [docs/ou-tr
   10 tiles every 1.5 s. In the middle of a wide river (the Ohio is about 300 tiles wide), where no bank is in sight, the
   walk heads for the last dry ground you flew over, and turns to a bank as soon as one comes in sight (0.10.17).
   Mounting a dragon ends the walk (0.10.18). A dragon left landed on the water answers its rider's call from the bank.
-- **Status (0.10.18)**: tried on a dedicated server since 0.7.1, and in a hosted game too since 0.8.0 (details below).
-  0.10.5 to 0.10.18 were tried with game 42.23.0 in all three modes.
+- **Status (0.10.19)**: tried on a dedicated server since 0.7.1, and in a hosted game too since 0.8.0 (details below).
+  0.10.5 to 0.10.19 were tried with game 42.23.0 in all three modes.
 
 <details><summary>Test results, version by version</summary>
 

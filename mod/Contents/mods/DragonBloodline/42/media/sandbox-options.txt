@@ -90,9 +90,10 @@ option DragonBloodline.BreathMaxZombies {
     type = integer, min = 0, max = 50, default = 6,
 }
 
-/* Multiplie la chance de trouver les objets de l'histoire dans le butin (lua/server/DragonBloodline/DBL_LoreLoot.lua) :
-   Page de Bible de famille, Carnet du nid, Note du dossier BRAISE, Manuel du dragonnier. 0 = jamais, 1 = rare
-   (normal). La Lettre de Mémé n'est pas du butin : elle est donnée au Dragonnier à sa création. */
+/* Multiplie la chance de trouver les objets de l'histoire dans le butin (lua/server/DragonBloodline/DBL_LoreLoot.lua,
+   Lore.LOOT) : papiers de l'histoire, courtepointe de Présentation, Sifflet du Creux, cassette Films de famille
+   1958-1966, Manuel du dragonnier. 0 = jamais, 1 = rare (normal). La Lettre de Mémé n'est pas du butin : elle est
+   donnée au Dragonnier à sa création. */
 option DragonBloodline.LoreLoot {
     page = DragonBloodline, translation = DragonBloodline_LoreLoot,
     type = double, min = 0.0, max = 10.0, default = 1.0,

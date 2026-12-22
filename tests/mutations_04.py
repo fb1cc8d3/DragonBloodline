@@ -278,6 +278,23 @@ M = [
  ("0.10.18 relecture : réponse « shore » suivie dans un véhicule", R, (" or Ride.passengerOf or player:getVehicle() then return end\n    local a = Ride.ashore", " or Ride.passengerOf then return end\n    local a = Ride.ashore"), SOLO, None),
  ("0.10.18 relecture : serveur redemandé à chaque bond d'une marche lointaine (MP)", R, ("        elseif (sx == nx and sy == ny) and DBL.dist2(nx, ny, a.ax or nx, a.ay or ny) >= FAR_ASK_TILES\n            and Ride.askShore(player) then", "        elseif (sx == nx and sy == ny) and Ride.askShore(player) then"), MP, "eau"),
  ("0.10.18 relecture : endroit de la dernière demande jamais noté (MP)", R, ("            a.ax, a.ay = nx, ny     -- 0.10.18", "            -- 0.10.18"), MP, "eau"),
+ # 0.10.19 : relecture du tour 15 (dessin, robes décochées, moodles, radio, onglet Littérature ; 2026-12-22)
+ ("0.10.19 relecture : lumière du dragon prise à l'étage 7 au-dessus d'une tour", RE, ("    local z = DBL.floorZ(d.x, d.y, d.z, true)", "    local z = DBL.floorZ(d.x, d.y, d.z)"), SOLO, None),
+ ("0.10.19 relecture : ombre du dragon dessinée à l'étage 7 au-dessus d'une tour", RE, ("            local g = DBL.floorZ(d.x, d.y, d.z, true)", "            local g = DBL.floorZ(d.x, d.y, d.z)"), SOLO, None),
+ ("0.10.19 relecture : signal d'un souffle avec la robe tirée, robes décochées", SV, ("kind = \"breath\", dragon = d.id, owner = d.owner, robe = Robes.of(d),", "kind = \"breath\", dragon = d.id, owner = d.owner, robe = d.robe,"), SOLO, None),
+ ("0.10.19 relecture : écaille de mue de la robe tirée, robes décochées", SV, ("API.giveItem(player, API.scaleType(Robes.of(d)), 1)[1]", "API.giveItem(player, API.scaleType(d.robe), 1)[1]"), SOLO, None),
+ ("0.10.19 relecture : écaille de mue de la robe tirée, robes décochées (MP)", SV, ("API.giveItem(player, API.scaleType(Robes.of(d)), 1)[1]", "API.giveItem(player, API.scaleType(d.robe), 1)[1]"), MP, "v"),
+ ("0.10.19 relecture : API.dragonOf donne la robe tirée, robes décochées", SV, ("robe = Robes.of(d), state = d.state,", "robe = d.robe, state = d.state,"), SOLO, None),
+ ("0.10.19 relecture : souffle d'un autre mod avec la robe tirée, robes décochées", SV, ("kind = why, dragon = d.id, owner = d.owner, robe = Robes.of(d),", "kind = why, dragon = d.id, owner = d.owner, robe = d.robe,"), SOLO, None),
+ ("0.10.19 relecture : écaille d'un reposoir de la robe tirée, robes décochées", SV, ("        local tp = API.scaleType(Robes.of(d))", "        local tp = API.scaleType(d.robe)"), SOLO, None),
+ ("0.10.19 relecture : cueillette d'écailles des trois robes, robes décochées", "lua/shared/DragonBloodline/DBL_Forage.lua", ("    if DBL.Robes.on() then return Forage.ROBES end\n    return { \"R\" }\n", "    return Forage.ROBES\n"), SOLO, None),
+ ("0.10.19 relecture : fiche du dragon refaite à chaque image (moodles)", MO, ("if c and c.id == d.id and now >= c.at and now - c.at < M.CACHE_MS then", "if false then"), SOLO, None),
+ ("0.10.19 relecture : cadre des moodles sur la colonne du jeu", MO, ("M.PAD_LEFT, M.PAD_RIGHT = 16, 12", "M.PAD_LEFT, M.PAD_RIGHT = 16, 44"), SOLO, None),
+ ("0.10.19 relecture : étiquette du dragon refaite à chaque image", R, ("    if not lc or lc.id ~= d.id or now < lc.at or now - lc.at >= LABEL_MS then", "    if true then"), SOLO, None),
+ ("0.10.19 relecture : Earl dit « Comme hier » le jour 3", "lua/shared/DragonBloodline/DBL_Radio.lua", ("    if ph == \"names\" then return list[day <= 3 and 1 or 2], ph end\n", ""), SOLO, None),
+ ("0.10.19 relecture : ligne de l'AEBS à la fin du bulletin", "lua/server/DragonBloodline/DBL_RadioServer.lua", ("    local inserted = pcall(function() bc:getLines():add(1, line) end)", "    local inserted = false"), SOLO, None),
+ ("0.10.19 relecture : ligne de l'AEBS perdue sans la liste des lignes", "lua/server/DragonBloodline/DBL_RadioServer.lua", ("        end\n        bc:AddRadioLine(line)\n    end\n    seen.told = true", "        end\n    end\n    seen.told = true"), SOLO, None),
+ ("0.10.19 relecture : onglet Littérature sans le nom des cassettes du Creux", "lua/shared/Translate/EN/IG_UI.json", ("\"IGUI_LiteratureUI_RecordedMedia_DBL-VHS\": \"Hollow VHS\"", "\"IGUI_LiteratureUI_RecordedMedia_DBL_VHS\": \"Hollow VHS\""), LORE, None),
  ("0.10.16 eau : retour en jeu suivi en multijoueur seulement", R, ("    if Ride.rejoinUntil and player then Ride.rejoinStep(player) end\n", "    if Ride.rejoinUntil and player and DBL.mode() == \"client\" then Ride.rejoinStep(player) end\n"), SOLO, None),
  ("santé : zombies collés sans effet", SV, ("        if #close > 0 then Needs.hurt(d, Needs.ZOMBIE_HIT_S * #close * dt) end\n", ""), SOLO, None),
  ("santé : feux sous lui sans effet", SV, ("        if burningUnder(d) then", "        if false then"), SOLO, None),
@@ -475,7 +492,7 @@ M090 = [
  ("0.9 cueillette : la Pie aussi", FO, ('Forage.ROBES = { "R", "N", "G" }', 'Forage.ROBES = { "R", "N", "G", "P" }'), SOLO, None),
  ("0.9 cueillette sans dragon sauvage", FO, ('    return DBL.Crafts.moltOn() and (tonumber(DBL.sandbox("WildDragons", 1)) or 1) > 0', "    return DBL.Crafts.moltOn()"), SOLO, None),
  ("0.9 onguent : UseDelta 0.33 (le joueur voit un usage de moins)", CT, ("        UseDelta = 0.33333334,", "        UseDelta = 0.33,"), LORE, None),
- ("0.9 DBL.VERSION pas changé avec mod.info", CO, ('DBL.VERSION = "0.10.18"', 'DBL.VERSION = "0.10.17"'), LORE, None),
+ ("0.9 DBL.VERSION pas changé avec mod.info", CO, ('DBL.VERSION = "0.10.19"', 'DBL.VERSION = "0.10.18"'), LORE, None),
 ]
 M += M090
 # ---------------------------------------------------------------- 0.10.0 « La radio du Creux »

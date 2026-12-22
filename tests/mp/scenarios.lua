@@ -2567,13 +2567,24 @@ return function(opts)
         -- ---------------------------------------------------------------- mue (tirage forcé sur le serveur)
         local zr = S.env.ZombRand
         S.env.ZombRand = function(a, b) if b == nil and a == 100 then return 0 end return zr(a, b) end
+        sandbox("Robes", true)                         -- (le banc tourne sans les robes : ici, une robe Noir de gouffre)
         d.robe, d.bond.joueurV, d.petAt, d.moltAt = "N", 45, nil, nil
         local t3 = H.now
         V.env.sendClientCommand(lp(V), NET, "pet", { i = id })
         H:run(0.8)
-        S.env.ZombRand = zr
         H:check(invS:getCountType("DragonBloodline.DBL_MoltScaleN") == 1 and invV:getCountType("DragonBloodline.DBL_MoltScaleN") == 1
             and haloSince(V, t3, "IGUI_DBL_PettedMolt"), "mue : écaille pas créée par le serveur (ou pas reçue par V)")
+        -- 0.10.19 (relecture du 2026-12-22) : option des robes décochée, le dragon est montré Rouille : son écaille aussi
+        -- (avant : celle de la robe tirée au sort, ici Noir de gouffre)
+        sandbox("Robes", false)
+        local rS0, rV0 = invS:getCountType("DragonBloodline.DBL_MoltScaleR"), invV:getCountType("DragonBloodline.DBL_MoltScaleR")
+        d.petAt, d.moltAt = nil, nil
+        V.env.sendClientCommand(lp(V), NET, "pet", { i = id })
+        H:run(0.8)
+        S.env.ZombRand = zr
+        H:check(invS:getCountType("DragonBloodline.DBL_MoltScaleR") == rS0 + 1 and invV:getCountType("DragonBloodline.DBL_MoltScaleR") == rV0 + 1
+            and invS:getCountType("DragonBloodline.DBL_MoltScaleN") == 1,
+            "robes décochées : écaille de la robe tirée au sort, pas de la Rouille montrée")
         -- ---------------------------------------------------------------- onguents
         local pV, pS, pU = Stubs.giveItem(H, V, { ft = "DragonBloodline.DBL_ClayPoultice", class = "InventoryItem" })
         d.health = 0.5
@@ -2621,7 +2632,9 @@ return function(opts)
         w.state, w.x, w.y, w.ground, w.robe = "landed", 160.5, 160.5, 0, "G"
         S.env.ZombRand = function(a, b) if b == nil then return 0 end return zr(a, b) end
         local n0 = #(H.worldItems or {})
+        sandbox("Robes", true)                         -- (le banc tourne sans les robes : ici, un Gris d'orage)
         local okT = SD.Server.leaveTrace(w)
+        sandbox("Robes", false)
         H.zones = { { 150, 100, 170, 120, "TownZone" } }
         w.x, w.y = 160.5, 110.5
         H:check(S.cell:getGridSquare(160, 110, 0) ~= nil, "banc : case du reposoir en ville pas chargée")

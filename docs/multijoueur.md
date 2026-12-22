@@ -436,6 +436,11 @@ Pas envoyés : `ev wing` (chaque jeu joue le son des ailes depuis l'animation, c
   (`Ride.forcedOff`), le passager (`Sim.passengerGround`, `Sim.landWithPassenger`) et le tombeau (`Server.noteGrave`)
   cherchent jusqu'en haut. Le saut se compte depuis `DBL.jumpGround` (le toit, ou le faîte d'un toit en pente), dans
   le jeu et sur le serveur (`groundAt(…, jump)`) ; un serveur sans la case croit le sol annoncé jusqu'à l'étage 31.
+  0.10.19 : l'ombre et la lumière du dragon (`DBL_Render.lua`, dessinées par chaque jeu) cherchent aussi jusqu'en haut.
+- Robes décochées (0.10.19) : ce que le serveur donne ou annonce suit la robe montrée (`Robes.of`), pas la robe tirée
+  au sort : écaille de mue (`H.pet`), écaille d'un reposoir, `API.dragonOf` et signaux « après un souffle ». La
+  cueillette (définitions faites par chaque machine) n'a alors que la Rouille. Vu en jeu en partie hébergée : le
+  dragon d'alice (Noir de gouffre) montré Rouille, écaille Rouille dans la copie du serveur et dans son jeu.
 - Pour un dragon, le « joueur » qu'il regarde : la victime choisie pendant un piqué, le dragonnier qui l'a
   appelé pour un dragon appelé, sinon le plus proche vivant (banc privé : sans cela, un dragon appelé allait
   se poser près d'un autre joueur plus proche que l'appelant).
@@ -629,8 +634,12 @@ Aucun message nouveau du mod : la radio passe par celle du jeu.
   `-Duser.language=es -Duser.country=ES` sur la ligne de commande (« translator: language is ES » au journal).
 - **Passages de sauvages** : notés par le serveur (`Sim.listener.changed`, données de la partie), jamais chez un
   joueur. Un passage n'est dit qu'une fois (0.10.1) : le même sauvage garde « déjà dit » jusqu'à son départ au loin.
+  0.10.19 : la ligne est insérée juste après l'intro du bulletin (`bc:getLines():add(1, line)`, la liste du bulletin,
+  un `java.util.ArrayList`), pas à la fin : le serveur remplace le bulletin à chaque heure de jeu, et une ligne en
+  dernier pouvait être coupée. Vu en jeu en dédié (bob à la radio) et en partie hébergée.
 - **La cassette** : chaque machine enregistre la cassette (`OnInitRecordedMedia`) et lit ses lignes dans sa propre
-  langue ; l'objet est créé là où naît le butin (le serveur) et son `OnCreate` y pose la cassette ; le numéro de la
+  langue (0.10.19 : le nom de son onglet dans la fenêtre Littérature, `IGUI_LiteratureUI_RecordedMedia_DBL-VHS`,
+  aussi) ; l'objet est créé là où naît le butin (le serveur) et son `OnCreate` y pose la cassette ; le numéro de la
   cassette suit l'objet, et le serveur envoie la liste des cassettes aux joueurs (`RecordedMedia.sendRequestData`).
 - **Administrateur** : option *La radio du Creux* ; la chaîne est créée au chargement du monde : un changement de
   l'option compte pour la chaîne au prochain démarrage du serveur, tout de suite pour l'AEBS.

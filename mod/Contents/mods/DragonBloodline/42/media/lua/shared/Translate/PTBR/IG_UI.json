@@ -231,5 +231,6 @@
     "IGUI_DBL_Earl_Came": "Ela veio. Vou alimentá-la.",
     "IGUI_DBL_AEBS_Contact": "Contato aéreo de grande porte, setor %1. Não mecânico. Sem transponder.",
     "IGUI_DBL_AEBS_Livestock": "Perdas de gado relatadas, setor %1. Evitem terreno aberto.",
-    "IGUI_DBL_AEBS_LowAir": "Atividade aérea em baixa altitude, setor %1. Não é uma aeronave."
+    "IGUI_DBL_AEBS_LowAir": "Atividade aérea em baixa altitude, setor %1. Não é uma aeronave.",
+    "IGUI_LiteratureUI_RecordedMedia_DBL-VHS": "VHS da Grota"
 }

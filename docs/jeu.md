@@ -171,7 +171,8 @@ dragon).
   selle de chaque forme (dragon posé, plafond, descente, passage des toits) ; un Gris reste sous le plafond de
   15 cases/s du multijoueur (au niveau 10 en course : 15 au lieu de 15,9).
 - Option de partie **« Robes des dragons »** (cochée par défaut) ; décochée : tous les dragons ont la robe Rouille
-  et la forme habituelle, **sans aucun effet de robe**, comme en 0.4.1.
+  et la forme habituelle, **sans aucun effet de robe**, comme en 0.4.1. Leurs écailles de mue (caresse, reposoirs,
+  cueillette) sont alors aussi de la Rouille (0.10.19 : elles suivaient avant la robe tirée au sort).
 - Partie d'avant la 0.4.2 : votre dragon et les dragons sauvages déjà là deviennent des Rouilles (votre dragon ne
   change pas de couleur).
 - Sans l'option du jeu « Affichage des objets 3D » (images 2D de secours), chaque dragon a les images 2D de sa robe
@@ -411,20 +412,23 @@ les joueurs entendent la même chose, dans la langue du serveur (en anglais s'il
   de l'Armée américaine, artisanal). Pas les postes FM ni les talkie-walkies Toys-R-Mine, ValuTech et artisanal.
   Allumez la radio, réglez 27,2 MHz : un vieil homme des familles du Creux y parle pendant les dix premiers jours de
   la partie. Les trois premiers jours, il donne des nouvelles toutes les deux heures, de 6 h à 22 h ; les quatre
-  suivants, il lit le nom des familles ; ensuite on n'entend plus que son sifflet, toutes les trois heures (7 h, 10 h,
+  suivants, il lit le nom des familles (le premier de ces jours, il commence par « Je vais lire les noms », les
+  autres par « Comme hier » ; 0.10.19 : il disait « Comme hier » dès le premier jour) ; ensuite on n'entend plus que son sifflet, toutes les trois heures (7 h, 10 h,
   13 h, 16 h, 19 h, 22 h) ; à partir du jour 10, plus rien. Une émission dure une demi-minute environ ; s'il parle
   déjà, l'heure suivante attend la fin. La fréquence est créée au chargement de la partie : décocher l'option en
   cours de partie la retire au chargement suivant.
 - **Le bulletin d'urgence.** La radio d'urgence du jeu (AEBS, sur une fréquence FM tirée au début de la partie)
   donne un bulletin chaque heure. Quand un dragon sauvage est vraiment passé près de vous dans les deux dernières
-  heures de jeu, le bulletin suivant finit par une ligne de plus, avec le côté de la carte où il est passé (« secteur
+  heures de jeu, le bulletin suivant a une ligne de plus, juste après son début (0.10.19 : à la fin avant, où le
+  bulletin de l'heure suivante pouvait la couper), avec le côté de la carte où il est passé (« secteur
   du nord-est », « du centre »…) : « Contact aérien de grande taille… », « Pertes de bétail signalées… » ou
   « Activité aérienne à basse altitude… ». Une seule fois par passage (0.10.1) : un sauvage qui se pose puis redécolle
   n'est pas redit ; il le sera à son prochain passage, après être reparti au loin. Sans dragon sauvage (option à 0), jamais.
 - **La cassette** *VHS faite maison : Films de famille 1958-1966* : du butin rare (vieilles maisons de Coalfield,
   parcs de mobile homes, prêteurs sur gages, souvenirs de famille : [ou-trouver.md](ou-trouver.md)). Mettez-la dans un
   magnétoscope branché sur une télé, comme les cassettes du jeu : dix images d'un film muet de famille. Comme toutes
-  les cassettes, la regarder fait passer l'ennui.
+  les cassettes, la regarder fait passer l'ennui. Une fois vue, elle est rangée sous l'onglet « VHS du Creux » de la
+  fenêtre Littérature (0.10.19 : l'onglet montrait le nom de sa clé).
 
 Ce qu'Earl dit, jour par jour, et la cassette image par image : [histoire.md](histoire.md#la-radio-du-creux-010).
 

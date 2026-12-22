@@ -231,5 +231,6 @@
     "IGUI_DBL_Earl_Came": "Elle est venue. Je vais la nourrir.",
     "IGUI_DBL_AEBS_Contact": "Contact aérien de grande taille, secteur %1. Non mécanique. Aucun transpondeur.",
     "IGUI_DBL_AEBS_Livestock": "Pertes de bétail signalées, secteur %1. Évitez les terrains découverts.",
-    "IGUI_DBL_AEBS_LowAir": "Activité aérienne à basse altitude, secteur %1. Pas un aéronef."
+    "IGUI_DBL_AEBS_LowAir": "Activité aérienne à basse altitude, secteur %1. Pas un aéronef.",
+    "IGUI_LiteratureUI_RecordedMedia_DBL-VHS": "VHS du Creux"
 }

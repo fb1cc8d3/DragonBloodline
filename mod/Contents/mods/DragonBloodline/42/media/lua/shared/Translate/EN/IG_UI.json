@@ -231,5 +231,6 @@
     "IGUI_DBL_Earl_Came": "She came. I'm going to feed her.",
     "IGUI_DBL_AEBS_Contact": "Large airborne contact, %1 sector. Non-mechanical. No transponder.",
     "IGUI_DBL_AEBS_Livestock": "Livestock losses reported, %1 sector. Avoid open ground.",
-    "IGUI_DBL_AEBS_LowAir": "Low-altitude air activity, %1 sector. Not an aircraft."
+    "IGUI_DBL_AEBS_LowAir": "Low-altitude air activity, %1 sector. Not an aircraft.",
+    "IGUI_LiteratureUI_RecordedMedia_DBL-VHS": "Hollow VHS"
 }

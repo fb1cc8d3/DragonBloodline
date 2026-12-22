@@ -755,7 +755,8 @@ Render3DItem = function(...)
     assert(type(x) == "number" and type(y) == "number" and type(z) == "number", "Render3DItem : position")
     assert(type(rot) == "number" and rot >= 0 and rot < 360, "Render3DItem : angle " .. tostring(rot))
     stats.calls3D = stats.calls3D + 1
-    table.insert(frameCalls, { key = item.fullType, model = model, x = x, y = y, z = z, rot = rot })
+    table.insert(frameCalls, { key = item.fullType, model = model, x = x, y = y, z = z, rot = rot,
+                               sqz = sq.getZ and sq:getZ() or nil })       -- (0.10.19 : étage de la case qui l'éclaire)
     warmModels[model] = (warmModels[model] or 0) + 1
 end
 
@@ -2939,7 +2940,8 @@ freshRider(60.5, 140.5, 8)
 mine = mineD()
 local e = Mo.elements[0]
 assert(e and e.shown and e.javaObject.consume == false, "moodles : élément pas créé à OnCreatePlayer (ou il prend les clics)")
-local function frame() e.frame = { tex = {}, rects = {}, texts = {} }; e:draw(); return e.frame end
+-- (0.10.19 : la fiche est gardée 250 ms ; ici, une image dessinée avec une fiche neuve)
+local function frame() e.cache = nil; e.frame = { tex = {}, rects = {}, texts = {} }; e:draw(); return e.frame end
 local function texOf(fr, part) for _, t in ipairs(fr.tex) do if t.path:find(part, 1, true) then return t end end end
 moodleSizeOpt = 2                                  -- option du jeu : moodles de 48 px
 -- le cadre de l'élément ne couvre que la colonne (en 0.5.0 il couvrait l'écran et prenait les clics gauches du monde)
@@ -2963,6 +2965,20 @@ for _, t in ipairs(fr.tex) do if t.path:find("DBL_MoodleFond", 1, true) then tab
 assert(hungerTex and texOf(fr, "/48/DBL_Moodle_tete_R.png") and #fonds == 2 and hungerTex.w == 48 and hungerTex.x == 1860 - 12 - 48,
     "moodles : en selle, tête et faim (48 px, à gauche de la colonne du cavalier)")
 smallBox("en selle, tête et faim")
+-- 0.10.19 : le cadre s'arrête au bord de la colonne des moodles du cavalier (1860 ici) : il en couvrait 32 px
+assert(e.x + e.width <= 1860, string.format("moodles : le cadre couvre la colonne du cavalier (%d à %d)", e.x, e.x + e.width))
+-- 0.10.19 : la fiche du dragon (Dragon.sheetData) refaite au plus toutes les 250 ms, pas à chaque image
+do
+    local realSheet, nSheet = Dragon.sheetData, 0
+    Dragon.sheetData = function(...) nSheet = nSheet + 1; return realSheet(...) end
+    e.cache = nil
+    for _ = 1, 5 do e.frame = { tex = {}, rects = {}, texts = {} }; e:draw() end
+    local n5 = nSheet
+    run(1.0)                                          -- une seconde de vol : la colonne et le texte du cavalier (ligne A)
+    Dragon.sheetData = realSheet
+    assert(n5 == 1 and nSheet - n5 >= 4 and nSheet - n5 <= 10, string.format(
+        "moodles : fiche refaite %d fois en 5 images, %d fois en une seconde (colonne et ligne A : 4 à 10)", n5, nSheet - n5))
+end
 local bad4 = Mo.TONES.bad4
 assert(near(fonds[2].r, bad4[1]) and near(fonds[2].g, bad4[2]) and near(fonds[1].r, Mo.HEAD.R[1]),
     "moodles : fond teinté (rouge foncé pour affamé, couleur de la robe pour la tête)")
@@ -2974,7 +2990,7 @@ for k = labels0 + 1, #labels do if labels[k] == Dragon.displayName(mine) then na
 assert(nameSeen or Dragon.displayName(mine) == nil, "moodles : nom du dragon au-dessus de la colonne")
 -- ligne A : morceaux en rouge orangé pour ce qui est grave (endurance basse, pas de feu, affamé)
 mine.stamina = 0.18
-run(0.1)
+run(0.3)                                              -- (0.10.19 : le texte est refait toutes les 250 ms)
 local alerts, plain = {}, {}
 for _, pc in ipairs(labelPieces) do
     local k = pc.text:match("^[%w_]+")                -- (les séparateurs « - » n'ont pas de clé)
@@ -2983,7 +2999,7 @@ end
 assert(alerts.IGUI_DBL_LabelStamina and alerts.IGUI_DBL_LabelNoFire and alerts.IGUI_DBL_LabelStarving and not plain.IGUI_DBL_LabelCharges,
     "ligne A : endurance, pas de feu, affamé en rouge orangé")
 mine.stamina, mine.hunger = 1, 0.6
-run(0.1)
+run(0.3)
 alerts, plain = {}, {}
 for _, pc in ipairs(labelPieces) do
     local k = pc.text:match("^[%w_]+")                -- (les séparateurs « - » n'ont pas de clé)
@@ -3338,6 +3354,18 @@ freshRider(60.5, 140.5, 8)
 local d = mineD()
 callMount()
 keepLanded(d)
+-- 0.10.19 (relecture du 2026-12-22) : signal d'un vrai souffle, robes décochées : Rouille, comme le dragon montré
+do
+    local robe0, n0 = d.robe, #heard
+    d.robe = "N"
+    wait(3000)
+    Server.handle("breath", player, { i = d.id, x = d.x + 5, y = d.y, z = 0, a = 1, b = 0, r = 8 })
+    d.robe = robe0
+    local hb = heard[#heard]
+    assert(#heard == n0 + 1 and hb.kind == "breath" and hb.robe == "R",
+        "API : signal d'un souffle, robes décochées (robe " .. tostring(hb and hb.robe) .. ")")
+    errs = 0
+end
 landDismount()
 keepLanded(d)
 player.x, player.y = d.x + 1.5, d.y
@@ -3347,6 +3375,15 @@ assert(copy and copy ~= d and copy.id == d.id and type(copy.bond) == "number" an
     and copy.chargesMax >= 3, "API.dragonOf : pas une copie de son dragon")
 copy.health, copy.bond = 0, 0
 assert(d.health == 1 and Needs.bondOf(d) > 0, "API.dragonOf : la copie change le vrai dragon")
+-- 0.10.19 (relecture du 2026-12-22) : option des robes décochée (le banc tourne ainsi), le dragon est montré Rouille :
+-- l'API le dit Rouille aussi (avant : la robe tirée au sort)
+local robe0 = d.robe
+d.robe = "N"
+assert(API.dragonOf(player).robe == "R", "API.dragonOf, robes décochées : " .. tostring(API.dragonOf(player).robe))
+SV.Robes = true
+assert(API.dragonOf(player).robe == "N", "API.dragonOf, robes cochées : " .. tostring(API.dragonOf(player).robe))
+SV.Robes = false
+d.robe = robe0
 
 -- ---------------------------------------------------------------- souffle de cokerie
 for _ = 1, 7 do player.inv:AddItem(thing("Base.Charcoal")) end
@@ -3401,8 +3438,12 @@ Server.handle("coke", player, { i = d.id })
 assert(count("Base.Coke") == 4 and hasHalo(h0, "IGUI_DBL_CokeOff"), "option Cokerie décochée : acceptée par le serveur")
 SV.CokeBreath = nil
 -- API.useBreath : un autre mod fait souffler le dragon posé
+local robeB = d.robe
+d.robe = "N"                                          -- (0.10.19 : robes décochées, le signal dit Rouille)
 local okB = API.useBreath(player, "forge")
-assert(okB and heard[#heard].kind == "forge", "API.useBreath : souffle pour un autre mod")
+d.robe = robeB
+assert(okB and heard[#heard].kind == "forge" and heard[#heard].robe == "R", "API.useBreath : souffle pour un autre mod (robe "
+    .. tostring(heard[#heard] and heard[#heard].robe) .. ")")
 d.state = "called"
 local okC, whyC = API.useBreath(player, "forge")
 assert(not okC and whyC == "IGUI_DBL_NotLanded", "API.useBreath : dragon en vol (" .. tostring(whyC) .. ")")
@@ -3417,6 +3458,7 @@ assert(not Crafts.moltDue(fake, 79, 23.9, 0) and Crafts.moltDue(fake, 79, 24, 0)
     and not Crafts.moltDue(fake, 80, 11.9, 0), "mue : une par jour de jeu, deux avec un lien de 80")
 fake.health = 0.4
 assert(not Crafts.moltDue(fake, 90, 100, 0), "mue : dragon blessé")
+SV.Robes = true                                        -- (le banc tourne sans les robes : ici, un Gris d'orage)
 d.robe, d.bond.sp, d.petAt, d.moltAt = "G", 45, nil, nil
 rollsZero()
 h0 = #halos
@@ -3424,12 +3466,25 @@ Server.handle("pet", player, { i = d.id })
 ZombRand = realZR
 assert(count("DragonBloodline.DBL_MoltScaleG") == 1 and hasHalo(h0, "IGUI_DBL_PettedMolt") and near(d.moltAt, worldHours),
     "mue à la caresse : une écaille de sa robe")
+-- 0.10.19 (relecture du 2026-12-22) : option des robes décochée, le dragon est montré Rouille : son écaille aussi
+SV.Robes = false
+local nR0 = count("DragonBloodline.DBL_MoltScaleR")
+d.petAt, d.moltAt = nil, nil
+rollsZero()
+Server.handle("pet", player, { i = d.id })
+ZombRand = realZR
+assert(count("DragonBloodline.DBL_MoltScaleR") == nR0 + 1 and count("DragonBloodline.DBL_MoltScaleG") == 1,
+    "mue, robes décochées : écaille de la robe tirée au sort, pas de la Rouille montrée")
+-- (toutes les écailles comptées : robes décochées, une mue de trop donnerait une Rouille, pas une Grise)
+local function scales() return count("DragonBloodline.DBL_MoltScaleG") + count("DragonBloodline.DBL_MoltScaleR") end
+local sc0 = scales()
+d.moltAt = worldHours
 advance(1.01)
 keepLanded(d)
 rollsZero()
 Server.handle("pet", player, { i = d.id })
 ZombRand = realZR
-assert(count("DragonBloodline.DBL_MoltScaleG") == 1, "mue : deux écailles dans la même journée")
+assert(scales() == sc0, "mue : deux écailles dans la même journée")
 SV.MoltScales = false
 d.moltAt = nil
 advance(1.01)
@@ -3437,7 +3492,7 @@ keepLanded(d)
 rollsZero()
 Server.handle("pet", player, { i = d.id })
 ZombRand = realZR
-assert(count("DragonBloodline.DBL_MoltScaleG") == 1, "option Écailles de mue décochée : écaille donnée")
+assert(scales() == sc0, "option Écailles de mue décochée : écaille donnée")
 SV.MoltScales = nil
 print("mue : une écaille Gris de rivière à la caresse, pas deux le même jour, rien avec l'option décochée")
 
@@ -3628,8 +3683,20 @@ local wt = DBL.newDragon(true)
 wt.x, wt.y, wt.ground, wt.robe = 200.5, 200.5, 0, "N"
 rollsZero()
 local tsq = getCell():getGridSquare(200, 200, 0)
+SV.Robes = true                                        -- (le banc tourne sans les robes : ici, un Noir de gouffre)
 assert(Server.leaveTrace(wt) and #tsq.items == 2 and tsq.items[1] == Crafts.TRACE_BONES[1]
     and tsq.items[2] == "DragonBloodline.DBL_MoltScaleN", "reposoir : des os et une écaille de sa robe")
+SV.Robes = false
+-- 0.10.19 (relecture du 2026-12-22) : robes décochées, le sauvage est montré Rouille : son écaille aussi
+do
+    local w2 = DBL.newDragon(true)
+    w2.x, w2.y, w2.ground, w2.robe = 300.5, 300.5, 0, "N"
+    rollsZero()
+    local sq2 = getCell():getGridSquare(300, 300, 0)
+    assert(Server.leaveTrace(w2) and sq2.items[2] == "DragonBloodline.DBL_MoltScaleR",
+        "reposoir, robes décochées : écaille " .. tostring(sq2.items[2]))
+    DBL.removeDragon(w2)
+end
 wt.x = 230.5                                             -- 30 cases plus loin, le même jour : rien
 assert(not Server.leaveTrace(wt) and #getCell():getGridSquare(230, 200, 0).items == 0, "reposoir : deux traces à moins de 40 cases")
 wt.x, zoneType = 260.5, "TownZone"
@@ -3701,11 +3768,18 @@ local function empty(t) for _ in pairs(t) do return false end return true end   
 local added = {}
 local fs = { addForageDef = function(name, def) added[name] = def end, doGenericItemSpawn = function() end }
 SV.WildDragons = 1
+SV.Robes = true                                        -- (le banc tourne sans les robes)
 fire("preAddItemDefs", fs)
 local R = added.DBL_MoltScaleR
 assert(R and added.DBL_MoltScaleN and added.DBL_MoltScaleG and not added.DBL_MoltScaleP and R.type == "DragonBloodline.DBL_MoltScaleR"
     and R.zones.Forest == 1 and R.zones.FarmLand == 1 and R.zones.TownZone == nil and R.categories[1] == "Artifacts"
     and R.spawnFuncs[1] == fs.doGenericItemSpawn, "cueillette : 3 écailles (pas la Pie), bois et champs, chance 1")
+-- 0.10.19 (relecture du 2026-12-22) : option des robes décochée, tous les dragons sont Rouille : l'écaille de Rouille seule
+added = {}
+SV.Robes = false
+fire("preAddItemDefs", fs)
+assert(added.DBL_MoltScaleR and not added.DBL_MoltScaleN and not added.DBL_MoltScaleG,
+    "cueillette, robes décochées : écailles Noir de gouffre ou Gris d'orage (aucun dragon n'a ces robes)")
 added = {}
 SV.WildDragons = 0
 fire("preAddItemDefs", fs)
@@ -3761,6 +3835,15 @@ RadioLine = { new = function(text, r, g, b) return setmetatable({ text = text, r
 local BC = {}
 BC.__index = BC
 function BC:AddRadioLine(l) table.insert(self.lines, l) end
+-- 0.10.19 : la liste des lignes (une ArrayList du jeu : add(index, ligne), erreur hors des bornes)
+function BC:getLines()
+    local lines = self.lines
+    return { add = function(_, i, l)
+                 if i < 0 or i > #lines then error("IndexOutOfBoundsException: " .. tostring(i)) end
+                 table.insert(lines, i + 1, l)
+             end,
+             size = function() return #lines end }
+end
 RadioBroadCast = { new = function(id, a, b) return setmetatable({ id = id, lines = {} }, BC) end }
 ChannelCategory = { Amateur = "Amateur", Radio = "Radio" }
 local CH = {}
@@ -3812,6 +3895,16 @@ for ph, list in pairs(Radio.PROGRAM) do
 end
 assert(perDay[0] == 9 and perDay[3] == 9 and perDay[7] == 6 and perDay[9] == 6 and perDay[10] == 0 and perDay[12] == 0,
     "nombre d'émissions par jour : " .. perDay[0] .. " " .. perDay[3] .. " " .. perDay[7] .. " " .. perDay[9] .. " " .. perDay[10])
+-- 0.10.19 : le jour 3, « Je vais lire les noms » à chaque émission ; « Comme hier. Les noms. » seulement les jours 4 à 6
+for dd = 3, 6 do
+    for hh = 0, 23 do
+        local keys = Radio.bulletin(dd, hh)
+        if keys then
+            local want1 = dd == 3 and "IGUI_DBL_Earl_Names" or "IGUI_DBL_Earl_Names2"
+            assert(keys[1] == want1, string.format("appel des familles, jour %d à %d h : %s", dd, hh, keys[1]))
+        end
+    end
+end
 for _, keys in ipairs(Radio.PROGRAM.names) do      -- Earl Pruitt lit son propre nom en dernier
     local iP, iA = 0, 0
     for i, k in ipairs(keys) do
@@ -3957,9 +4050,10 @@ assert(s and s.x == 2900.5 and s.told == false and s.h == worldHours, "passage d
 ZombRand = function(a, b) if b == nil then return 0 end return realZR(a, b) end
 b = bulletin()
 ZombRand = realZR
-assert(#b.lines == 3 and b.lines[1].text == "weather" and b.lines[2].text == "<fzzt>"
-    and b.lines[3].text == "Large airborne contact, North-East sector. Non-mechanical. No transponder."
-    and b.lines[3].r == 1 and weatherFills == 2, "AEBS après un passage au nord-est : " .. texts(b))
+-- 0.10.19 : juste après l'intro du jeu (ici « weather »), pas en dernier
+assert(#b.lines == 2 and b.lines[1].text == "weather"
+    and b.lines[2].text == "Large airborne contact, North-East sector. Non-mechanical. No transponder."
+    and b.lines[2].r == 1 and weatherFills == 2, "AEBS après un passage au nord-est : " .. texts(b))
 b = bulletin()
 assert(#b.lines == 1, "AEBS : le même passage dit deux fois")
 -- passage trop vieux (plus de 2 h de jeu)
@@ -3973,8 +4067,14 @@ SV.RadioCreux = false
 b = bulletin()
 assert(#b.lines == 1, "option décochée : ligne de l'AEBS")
 SV.RadioCreux = nil
+local realGetLines = BC.getLines
+BC.getLines = nil                                     -- sans la liste des lignes : à la fin, après un grésillement
+ZombRand = function(a, b) if b == nil then return 0 end return realZR(a, b) end
 b = bulletin()
-assert(#b.lines == 3 and b.lines[3].text:find("South-West sector", 1, true), "AEBS au sud-ouest : " .. texts(b))
+ZombRand = realZR
+BC.getLines = realGetLines
+assert(#b.lines == 3 and b.lines[2].text == "<fzzt>" and b.lines[3].text:find("South-West sector", 1, true),
+    "AEBS au sud-ouest, sans getLines : " .. texts(b))
 -- côtés de la carte
 local Z = function(x, y) return Radio.zoneKey(x, y, 0, 0, 3000, 3000) end
 assert(Z(10, 10) == "AEBS_zone_name_nw" and Z(1500, 10) == "AEBS_zone_name_n" and Z(2990, 1500) == "AEBS_zone_name_e"
@@ -3986,7 +4086,7 @@ getCellMinX = nil
 RS.onChanged({ wild = true, state = "takeoff", x = 10, y = 10 })
 b = bulletin()
 getCellMinX = realMin
-assert(b.lines[3] and b.lines[3].text:find("Central sector", 1, true), "sans bornes de carte : " .. texts(b))
+assert(b.lines[2] and b.lines[2].text:find("Central sector", 1, true), "sans bornes de carte : " .. texts(b))
 -- erreur dans notre ligne : le bulletin du jeu passe quand même
 local realLE, errs = DBL.logError, 0
 DBL.logError = function(key) if key == "radio" then errs = errs + 1 end end
@@ -4000,18 +4100,18 @@ DBL.store().radioSeen = nil
 local function wildEv(id, state) RS.onChanged({ id = id, wild = true, state = state, x = 2900, y = 100 }) end
 wildEv(77, "pass")
 b = bulletin()
-assert(#b.lines == 3, "0.10.1 : premier bulletin d'un passage : " .. texts(b))
+assert(#b.lines == 2, "0.10.1 : premier bulletin d'un passage : " .. texts(b))
 wildEv(77, "landing"); wildEv(77, "landed"); wildEv(77, "takeoff"); wildEv(77, "climb"); wildEv(77, "pass")
 b = bulletin()
 assert(#b.lines == 1, "0.10.1 : le même passage redit après un repos : " .. texts(b))
 wildEv(78, "dive")
 b = bulletin()
-assert(#b.lines == 3, "0.10.1 : un autre sauvage pendant le passage pas dit : " .. texts(b))
+assert(#b.lines == 2, "0.10.1 : un autre sauvage pendant le passage pas dit : " .. texts(b))
 wildEv(78, "away")
 assert(DBL.store().radioSeen.ended == true, "0.10.1 : fin du passage pas notée")
 wildEv(78, "pass")
 b = bulletin()
-assert(#b.lines == 3, "0.10.1 : passage suivant du même sauvage pas dit : " .. texts(b))
+assert(#b.lines == 2, "0.10.1 : passage suivant du même sauvage pas dit : " .. texts(b))
 wildEv(79, "landed")
 assert(DBL.store().radioSeen.id == 78, "0.10.1 : un sauvage posé efface le passage noté")
 DBL.store().radioSeen = nil
@@ -4024,10 +4124,10 @@ local function wildAt(id, state, x) RS.onChanged({ id = ids[id], wild = true, st
 DBL.store().radioTold = nil
 wildAt(81, "pass", 2900)
 b = bulletin()
-assert(#b.lines == 3 and b.lines[3].text:find("North-East", 1, true), "0.10.6 : passage de A pas dit : " .. texts(b))
+assert(#b.lines == 2 and b.lines[2].text:find("North-East", 1, true), "0.10.6 : passage de A pas dit : " .. texts(b))
 wildAt(82, "pass", 10)
 b = bulletin()
-assert(#b.lines == 3 and b.lines[3].text:find("North-West", 1, true), "0.10.6 : passage de B pas dit : " .. texts(b))
+assert(#b.lines == 2 and b.lines[2].text:find("North-West", 1, true), "0.10.6 : passage de B pas dit : " .. texts(b))
 wildAt(81, "climb", 2900)
 wildAt(82, "dive", 10)
 wildAt(81, "landing", 2900)
@@ -4038,13 +4138,13 @@ wildAt(82, "away", 10)
 wildAt(82, "pass", 10)
 wildAt(81, "takeoff", 2900)
 b = bulletin()
-assert(#b.lines == 3 and b.lines[3].text:find("North-West", 1, true),
+assert(#b.lines == 2 and b.lines[2].text:find("North-West", 1, true),
     "0.10.6 : le passage de B, pas encore dit, remplacé par celui de A, déjà dit : " .. texts(b))
 -- A repart au loin puis revient : son passage suivant est dit
 wildAt(81, "away", 2900)
 wildAt(81, "pass", 2900)
 b = bulletin()
-assert(#b.lines == 3 and b.lines[3].text:find("North-East", 1, true), "0.10.6 : passage suivant de A pas dit : " .. texts(b))
+assert(#b.lines == 2 and b.lines[2].text:find("North-East", 1, true), "0.10.6 : passage suivant de A pas dit : " .. texts(b))
 -- un sauvage retiré (recensement) est oublié de « déjà dit » au passage dit suivant
 DBL.removeDragon(wB)
 wildAt(81, "away", 2900)
@@ -4065,10 +4165,10 @@ DBL.store().radioSeen, DBL.store().radioTold = nil, nil
 wildAt(81, "pass", 2900)
 wildAt(81, "away", 2900)
 b = bulletin()
-assert(#b.lines == 3, "0.10.7 : passage dit après le départ au loin : " .. texts(b))
+assert(#b.lines == 2, "0.10.7 : passage dit après le départ au loin : " .. texts(b))
 wildAt(81, "pass", 2900)
 b = bulletin()
-assert(#b.lines == 3 and b.lines[3].text:find("North-East", 1, true),
+assert(#b.lines == 2 and b.lines[2].text:find("North-East", 1, true),
     "0.10.7 : passage suivant pas dit, le bulletin d'avant étant tombé après le départ au loin : " .. texts(b))
 -- 0.10.7 : partie sauvegardée par la 0.10.5 avec A dit et encore en vol, puis B passe et est dit, puis A change d'état :
 -- A n'est pas redit (son « déjà dit » est repris du dernier passage noté)
@@ -4076,7 +4176,7 @@ DBL.store().radioTold = nil
 DBL.store().radioSeen = { id = ids[81], x = 2900, y = 100, h = worldHours, told = true }
 wildAt(82, "pass", 10)
 b = bulletin()
-assert(#b.lines == 3 and b.lines[3].text:find("North-West", 1, true), "0.10.7 : partie de la 0.10.5 : B pas dit : " .. texts(b))
+assert(#b.lines == 2 and b.lines[2].text:find("North-West", 1, true), "0.10.7 : partie de la 0.10.5 : B pas dit : " .. texts(b))
 wildAt(81, "climb", 2900)
 b = bulletin()
 assert(#b.lines == 1, "0.10.7 : partie de la 0.10.5 : A redit après le passage de B : " .. texts(b))
@@ -4424,6 +4524,28 @@ player.x, player.y, player.z = 1190.5, 1262.5, 0
 remount()
 local dT = place(1501.5, 1501.5, 11.2)
 dT.z = 11.2
+-- 0.10.19 (relecture du 2026-12-22) : au-dessus du toit, le dragon est éclairé par la case du toit (pas une pièce de
+-- l'étage 7, dans la tour) et son ombre tombe sur le toit (pas 2 étages plus bas, sur la façade)
+do
+    local shadows, realRender = {}, renderer.render
+    renderer.render = function(self, t, x, y, w, h, ...)
+        if t and (t.path or ""):find("DBL_Shadow", 1, true) then shadows[#shadows + 1] = { y = y, h = h } end
+        return realRender(self, t, x, y, w, h, ...)
+    end
+    local o3 = opt3D
+    opt3D = true
+    step(0.033)
+    opt3D = o3
+    renderer.render = realRender
+    local sqz
+    for _, c in ipairs(frameCalls) do if c.sqz ~= nil then sqz = c.sqz end end
+    assert(sqz == 9, "au-dessus du toit d'une tour : dragon éclairé par la case de l'étage " .. tostring(sqz))
+    local sh, want = shadows[#shadows], isoToScreenY(0, dT.x, dT.y, 9)
+    assert(sh and math.abs(sh.y + sh.h / 2 - want) < 48, string.format("au-dessus du toit d'une tour : ombre en y %s "
+        .. "(toit : %.0f ; étage 7 : %.0f)", sh and string.format("%.0f", sh.y + sh.h / 2) or "aucune", want,
+        isoToScreenY(0, dT.x, dT.y, 7)))
+    dT.x, dT.y, dT.z = 1501.5, 1501.5, 11.2
+end
 local chuteT = newFood("KnoxParachute.Parachute", nil, 0, { class = "InventoryItem" })
 getActivatedMods = function() return { size = function() return 1 end, get = function() return "KnoxParachute" end } end
 function player:getWornItems()

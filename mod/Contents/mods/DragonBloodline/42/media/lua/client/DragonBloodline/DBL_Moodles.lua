@@ -38,7 +38,12 @@ M.TEX = { head = "tete", stamina = "endurance", hunger = "faim", hurt = "blesse"
           too_nervous = "trop_nerveux", fled = "nid", bond = "lien" }
 M.SHAKE_MS, M.ARROW_MS, M.BUBBLE_MS = 1000, 3000, 4000
 M.TIP_CHARS = 28                            -- bulle : lignes de 28 caractères environ
-M.PAD_LEFT, M.PAD_RIGHT = 16, 44            -- cadre de l'élément : flèche à gauche, onglet des charges à droite
+-- Cadre de l'élément : flèche à gauche, onglet des charges à droite (il dépasse de 10 px). 0.10.19 : 12 à droite, pas
+-- 44 : le cadre couvrait 32 px de la colonne des moodles du personnage (relecture du 2026-12-22).
+M.PAD_LEFT, M.PAD_RIGHT = 16, 12
+-- 0.10.19 : la fiche du dragon (Dragon.sheetData : 0,14 ms mesurées en jeu le 2026-12-22) refaite au plus toutes les
+-- 250 ms, pas à chaque image (même colonne cachée, toute la partie).
+M.CACHE_MS = 250
 M.HIDDEN_X, M.HIDDEN_Y = -10, -10           -- cadre rangé hors de l'écran quand la colonne est cachée
 
 -- ---------------------------------------------------------------- logique (testée par les bancs)
@@ -143,7 +148,8 @@ local function elementClass()
         if self.javaObject and self.javaObject.setConsumeMouseEvents then self.javaObject:setConsumeMouseEvents(false) end
     end
 
-    -- Ce que la colonne montre maintenant (données, liste, cavalier), ou nil.
+    -- Ce que la colonne montre maintenant (données, liste, cavalier), ou nil. La fiche du dragon est gardée M.CACHE_MS
+    -- (0.10.19) ; le reste (joueur, métier, montée) est relu à chaque image.
     function E:current()
         local p = getSpecificPlayer(self.pn)
         if not p or p:isDead() then return nil end
@@ -156,7 +162,15 @@ local function elementClass()
         if type(d) ~= "table" then return nil end
         local view = DBL.viewDragon(d.id)
         local info = view and Dragon.info(view) or d
-        local data = Dragon.sheetData(info, Skill.tier(p))
+        local now = getTimestampMs()
+        local c = self.cache
+        local data
+        if c and c.id == d.id and now >= c.at and now - c.at < M.CACHE_MS then
+            data = c.data
+        else
+            data = Dragon.sheetData(info, Skill.tier(p))
+            self.cache = { id = d.id, at = now, data = data }
+        end
         local mounted = Ride and Ride.dragonId ~= nil and Ride.dragonId == d.id and self.pn == 0
         return data, M.visible(data, mounted, passenger), info, p
     end

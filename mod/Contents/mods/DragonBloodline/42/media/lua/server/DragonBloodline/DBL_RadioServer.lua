@@ -142,10 +142,17 @@ function RS.aebsLine(bc)
     local zoneKey = minX and Radio.zoneKey(seen.x, seen.y, minX, minY, maxX, maxY) or "AEBS_zone_name_c"
     local key = Radio.AEBS_KEYS[ZombRand(#Radio.AEBS_KEYS) + 1]
     local c = Radio.COLOR_AEBS
-    if type(WeatherChannel) == "table" and type(WeatherChannel.AddFuzz) == "function" then
-        pcall(WeatherChannel.AddFuzz, { r = c[1], g = c[2], b = c[3] }, bc)
+    local line = RadioLine.new(Radio.text(key, zoneKey), c[1], c[2], c[3])
+    -- 0.10.19 : juste après l'intro du bulletin, pas à la fin : le jeu remplace le bulletin à chaque heure de jeu (37,5 s
+    -- réelles avec des journées de 15 min) et le sien fait 7 à 9 lignes de 1,5 à 5 s (mesuré le 2026-12-22) ; en
+    -- dernier, la ligne pouvait être coupée, et le passage était pourtant noté dit. Sans la liste des lignes : à la fin.
+    local inserted = pcall(function() bc:getLines():add(1, line) end)
+    if not inserted then
+        if type(WeatherChannel) == "table" and type(WeatherChannel.AddFuzz) == "function" then
+            pcall(WeatherChannel.AddFuzz, { r = c[1], g = c[2], b = c[3] }, bc)
+        end
+        bc:AddRadioLine(line)
     end
-    bc:AddRadioLine(RadioLine.new(Radio.text(key, zoneKey), c[1], c[2], c[3]))
     seen.told = true
     -- 0.10.7 : pas pour un sauvage déjà reparti au loin. Le bulletin (une fois par heure de jeu, 150 s) tombe le plus
     -- souvent après la fin du passage (30 s) : la 0.10.6 le notait alors « déjà dit » au loin, et son passage suivant

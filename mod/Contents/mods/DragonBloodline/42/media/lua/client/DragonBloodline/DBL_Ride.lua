@@ -1681,12 +1681,22 @@ end
 -- endurance basse ou épuisé, « pas de feu », affamé, blessé, très nerveux), avec une ombre noire. Pour chaque joueur
 -- local en selle (aujourd'hui le joueur 0 : un seul cavalier par ordinateur).
 Ride.LABEL_SEP = "  -  "
+-- 0.10.19 : le texte refait au plus toutes les 250 ms (Dragon.sheetData : 0,14 ms mesurées en jeu le 2026-12-22), pas à
+-- chaque image du vol.
+local LABEL_MS = 250
 function Ride.drawLabel()
     if not Ride.dragonId then return end
     local player = getSpecificPlayer(0)
     local d = Ride.getDragon()
     if not player or not d or player:isDead() then return end
-    local text, info, alert, pieces = Ride.label(d)
+    local now = getTimestampMs()
+    local lc = Ride.labelCache
+    if not lc or lc.id ~= d.id or now < lc.at or now - lc.at >= LABEL_MS then
+        local text, _, _, pieces = Ride.label(d)
+        lc = { id = d.id, at = now, text = text, pieces = pieces }
+        Ride.labelCache = lc
+    end
+    local text, pieces = lc.text, lc.pieces
     if not text then return end
     local x, y, z = player:getX(), player:getY(), player:getZ()
     local sx = isoToScreenX(0, x, y, z)

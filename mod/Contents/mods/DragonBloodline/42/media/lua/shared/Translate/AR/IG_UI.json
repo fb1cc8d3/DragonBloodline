@@ -231,5 +231,6 @@
     "IGUI_DBL_Earl_Came": "Vino. Voy a darle de comer.",
     "IGUI_DBL_AEBS_Contact": "Contacto aéreo de gran tamaño, sector %1. No mecánico. Sin transpondedor.",
     "IGUI_DBL_AEBS_Livestock": "Pérdidas de ganado reportadas, sector %1. Eviten el terreno abierto.",
-    "IGUI_DBL_AEBS_LowAir": "Actividad aérea a baja altitud, sector %1. No es una aeronave."
+    "IGUI_DBL_AEBS_LowAir": "Actividad aérea a baja altitud, sector %1. No es una aeronave.",
+    "IGUI_LiteratureUI_RecordedMedia_DBL-VHS": "VHS de la Hondonada"
 }

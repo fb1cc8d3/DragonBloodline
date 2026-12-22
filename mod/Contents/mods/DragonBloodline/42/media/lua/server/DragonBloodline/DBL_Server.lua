@@ -1140,7 +1140,8 @@ function H.breath(player, args)
     Server.staminaEvents(d, before, player)
     Server.sendStats(d, true)
     -- (0.9.0) le signal public « après un souffle », pour les autres mods (DBL_API.lua)
-    API.emitBreath({ kind = "breath", dragon = d.id, owner = d.owner, robe = d.robe or "R", player = player,
+    -- 0.10.19 : la robe qui s'applique (Robes.of : « R » quand l'option des robes est décochée), pas celle tirée
+    API.emitBreath({ kind = "breath", dragon = d.id, owner = d.owner, robe = Robes.of(d), player = player,
                      x = x, y = y, z = math.floor(z), ox = ox, oy = oy, hx = hx, hy = hy, reach = reach,
                      zombies = #zs, burns = burns })
     DBL.log(string.format("breath #%d from %s: %d zombie(s), relayed to %d player(s), %d real fire(s) queued, "
@@ -1209,7 +1210,8 @@ function H.pet(player, args)
     local molted = Crafts.moltDue(d, Needs.bondOf(d), nowH, ZombRand(100))
     if molted then
         d.moltAt = nowH
-        local it = API.giveItem(player, API.scaleType(d.robe), 1)[1]
+        -- 0.10.19 : l'écaille de la robe montrée (option des robes décochée : Rouille, pas la robe tirée au sort)
+        local it = API.giveItem(player, API.scaleType(Robes.of(d)), 1)[1]
         DBL.log(string.format("dragon #%d molted: %s given to %s", d.id, it and it:getFullType() or "nothing", who(player)))
     end
     Server.sendStats(d, true)
@@ -1305,7 +1307,7 @@ end
 function API.dragonOf(player)
     local d = player and Dragon.ofAccount(DBL.account(player)) or nil
     if not d then return nil end
-    return { id = d.id, name = d.name, nameId = d.nameId, robe = d.robe or "R", state = d.state,
+    return { id = d.id, name = d.name, nameId = d.nameId, robe = Robes.of(d), state = d.state,   -- 0.10.19 : Robes.of
              x = d.x, y = d.y, z = d.z, ground = d.ground or 0, bond = Needs.bondOf(d), hunger = d.hunger or 0,
              health = d.health or 1, stress = d.stress or 0, charges = d.charges or 0, chargesMax = Dragon.chargesMax(d),
              stamina = d.stamina or 1, fled = d.fled == true }
@@ -1339,7 +1341,7 @@ local function toolBreath(player, d, why)
     DBL.toNear("breathFx", { i = d.id, x = tx, y = ty, z = gz, a = hx, b = hy, r = 2, zs = {}, ck = true },
         d.x, d.y, Net.NEAR, nil)
     Server.sendStats(d, true)
-    API.emitBreath({ kind = why, dragon = d.id, owner = d.owner, robe = d.robe or "R", player = player,
+    API.emitBreath({ kind = why, dragon = d.id, owner = d.owner, robe = Robes.of(d), player = player,   -- 0.10.19
                      x = tx, y = ty, z = gz, ox = d.x, oy = d.y, hx = hx, hy = hy, reach = 2, zombies = 0, burns = {} })
     return true, nil
 end
@@ -1533,7 +1535,7 @@ function Server.leaveTrace(d)
         if sq:AddWorldInventoryItem(tp, ZombRandFloat(0.15, 0.85), ZombRandFloat(0.15, 0.85), 0) then table.insert(put, tp) end
     end
     if Crafts.moltOn() and ZombRand(100) < Crafts.TRACE_SCALE then
-        local tp = API.scaleType(d.robe)
+        local tp = API.scaleType(Robes.of(d))      -- 0.10.19 : la robe montrée (option décochée : Rouille)
         if sq:AddWorldInventoryItem(tp, ZombRandFloat(0.15, 0.85), ZombRandFloat(0.15, 0.85), 0) then table.insert(put, tp) end
     end
     table.insert(st.traces, { x = x, y = y, at = nowH })

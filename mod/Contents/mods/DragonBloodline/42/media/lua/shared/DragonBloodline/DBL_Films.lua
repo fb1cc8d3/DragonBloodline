@@ -24,6 +24,8 @@ DBL.Films = DBL.Films or {}
 local Films = DBL.Films
 
 Films.ID = "dbl-family-films-1958-1966"
+-- 0.10.19 : la fenêtre Littérature du jeu fait un onglet par catégorie, titré par getText("IGUI_LiteratureUI_RecordedMedia_"
+-- .. catégorie) (ISLiteratureUI.lua) : la clé est dans IG_UI.json (avant, la clé brute s'affichait, vu en jeu le 2026-12-22).
 Films.CATEGORY = "DBL-VHS"
 Films.ITEM = "DragonBloodline.DBL_FamilyFilms"
 Films.LINES = 10

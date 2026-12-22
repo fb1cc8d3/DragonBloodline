@@ -23,6 +23,7 @@
 require "DragonBloodline/DBL_Core"
 require "DragonBloodline/DBL_API"
 require "DragonBloodline/DBL_Crafts"
+require "DragonBloodline/DBL_Robes"
 
 local DBL = DragonBloodline
 
@@ -38,10 +39,17 @@ function Forage.enabled()
     return DBL.Crafts.moltOn() and (tonumber(DBL.sandbox("WildDragons", 1)) or 1) > 0
 end
 
+-- 0.10.19 : les robes des sauvages, donc des écailles trouvées : la Rouille seule quand l'option des robes est décochée
+-- (tous les dragons sont alors Rouille ; la cueillette donnait encore des écailles Noir de gouffre et Gris d'orage).
+function Forage.robes()
+    if DBL.Robes.on() then return Forage.ROBES end
+    return { "R" }
+end
+
 -- Les définitions (une par robe), pour forageSystem.addForageDef.
 function Forage.defs()
     local out = {}
-    for _, r in ipairs(Forage.ROBES) do
+    for _, r in ipairs(Forage.robes()) do
         local zones = {}
         for _, z in ipairs(Forage.ZONES) do zones[z] = Forage.CHANCE end
         out["DBL_MoltScale" .. r] = {

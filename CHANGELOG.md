@@ -2,6 +2,92 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.10.19 — 2026-12-22 « Ce qui se voit »
+
+Le tour 15 de la chasse aux bugs : une relecture des fichiers pas encore relus (dessin du dragon, robes, moodles, radio
+du Creux, cassette, options). Les défauts trouvés sont corrigés et essayés en jeu ou sur les bancs hors jeu. Rien ne
+change dans le monde ni dans une partie en cours.
+
+### Ce qui change pour les joueurs
+
+- **Option « Robes » décochée** : tous les dragons sont alors montrés en Rouille des collines. Mais l'écaille de mue
+  donnée à la caresse, celle d'un reposoir de sauvage et celles de la cueillette suivaient encore la robe tirée au
+  sort (Noir de gouffre, Gris d'orage). Elles sont maintenant de la Rouille, comme le dragon montré. Pour les autres
+  mods, `API.dragonOf` et le signal « après un souffle » donnent aussi la robe montrée.
+- **Ombre et lumière au-dessus d'une tour** : au-dessus d'un toit plus haut que l'étage 7 (le parking de Louisville,
+  toit à l'étage 9), l'ombre du dragon tombait à l'étage 7, deux étages plus bas à l'écran, et le dragon était éclairé
+  par une case de l'étage 7. L'ombre est maintenant sur le toit, et la lumière celle du toit.
+- **Earl, le jour 3** : l'appel des familles commence ce jour-là par « Je vais lire les noms. » ; Earl disait « Comme
+  hier. Les noms. » dès 6 h, puis une heure sur deux. Le jour 3 dit maintenant toujours la première, les jours 4 à 6
+  la seconde.
+- **Ligne de l'AEBS** (passage d'un sauvage) : elle est dite juste après l'intro du bulletin, et non à la fin. Le jeu
+  remplace le bulletin à chaque heure de jeu (37,5 s avec des journées de 15 min) et le sien fait 7 à 9 lignes de 1,5
+  à 5 s : en dernier, la ligne pouvait être coupée, alors que le passage était noté dit.
+- **Fenêtre Littérature** : l'onglet de la cassette « Films de famille 1958-1966 » montrait le nom de sa clé
+  (`IGUI_LiteratureUI_RecordedMedia_DBL-VHS`). Il dit maintenant « VHS du Creux », dans les 9 langues du mod.
+- **Option « Objets de l'histoire »** : son infobulle nomme aussi le Sifflet du Creux et la cassette.
+- **Moodles du dragon** : leur cadre couvrait 32 px de la colonne des moodles du personnage (marge de droite de 44 px
+  au lieu de 12). Et la fiche du dragon n'est plus refaite à chaque image, mais toutes les 250 ms au plus (0,0105 ms
+  par image au lieu de 0,12 ms, mesurés en jeu). L'étiquette au-dessus du cavalier suit la même règle.
+
+### Technique
+
+- `DBL_Render.lua` : `lightSquare` et l'ombre de `Render.drawWorld` : `DBL.floorZ(…, true)` (jusqu'à l'étage 31).
+- `DBL_Server.lua` : `Robes.of(d)` au lieu de `d.robe` pour l'écaille de mue (`H.pet`), l'écaille du reposoir
+  (`Server.leaveTrace`), `API.dragonOf` et les signaux « après un souffle » (`H.breath`, `toolBreath`).
+- `DBL_Forage.lua` : `Forage.robes()`, les robes des écailles de cueillette : `Forage.ROBES` si `DBL.Robes.on()`,
+  sinon la Rouille seule ; `Forage.defs()` l'utilise.
+- `DBL_Moodles.lua` : `M.PAD_RIGHT` 12 (44 avant) ; `M.CACHE_MS = 250` : `E:current()` garde `Dragon.sheetData`
+  (par dragon) ; joueur, métier, mort et montée sont relus à chaque image.
+- `DBL_Ride.lua` : `Ride.drawLabel` garde l'étiquette (`Ride.labelCache`) 250 ms (`LABEL_MS`), par dragon.
+- `DBL_Radio.lua` : `Radio.bulletin`, partie `names` : la première émission le jour 3, la seconde ensuite.
+- `DBL_RadioServer.lua` : `RS.aebsLine` insère la ligne à l'index 1 de `bc:getLines()` (la liste du bulletin, un
+  `java.util.ArrayList`, vérifiée en jeu) ; sans elle, à la fin comme avant.
+- Traductions : `IGUI_LiteratureUI_RecordedMedia_DBL-VHS` (`IG_UI.json`, 9 langues) ; infobulle de `LoreLoot`
+  (`Sandbox.json`, 9 langues) ; commentaire de `sandbox-options.txt`.
+- Bancs :
+  - `tests/sim_dbl.lua` :
+    - robes décochées : écaille de mue, écaille du reposoir, cueillette (Rouille seule), `API.dragonOf`, signaux
+      d'un souffle et de `API.useBreath` ; robes cochées pour les essais d'une robe tirée ;
+    - au-dessus d'une tour à l'étage 9 : case de lumière à l'étage 9, ombre à moins de 48 px du toit à l'écran ;
+    - moodles : cadre hors de la colonne du jeu ; fiche refaite une fois en 5 images, 4 à 10 fois par seconde ;
+    - Earl : jour 3, toujours la première émission ; jours 4 à 6, la seconde ;
+    - AEBS : la ligne après l'intro ; sans `getLines`, à la fin avec son grésillement ;
+    - mue : toutes les écailles comptées pour « deux dans la journée » et « option décochée » (robes décochées, une
+      mue de trop donnerait une Rouille, pas une Grise : la mutation 393 n'était plus attrapée).
+  - `tests/sim_lore.lua` : la clé de l'onglet des cassettes dans les 9 langues.
+  - `tests/mp/scenarios.lua`, scénario v : écaille de mue d'un dragon tiré Noir de gouffre : Noir avec les robes,
+    Rouille sans elles ; reposoir avec les robes.
+
+### Tests en jeu
+
+Jeu 42.23.0, banc de pz-modkit 0.5.127, avec les mods Knox et Deadhide. Films `chasse_117` à `chasse_122` dans
+`Films/DragonBloodline/`.
+
+- ✅ Solo, parking de Louisville (`chasse_117`) : dragon à l'étage 11,6, toit à l'étage 9 : ombre sur le toit
+  (sol 9 au lieu de 7, 192 px plus haut à l'écran en zoom 2).
+- ✅ Solo, robes décochées (`chasse_118`, `chasse_118b`) : dragon tiré Noir de gouffre, montré Rouille ;
+  `API.dragonOf` : R ; caresse : « Une écaille de mue tombe », « Écaille de mue (Rouille des collines) » dans
+  l'inventaire, aucune Noir.
+- ✅ Solo, Earl (`chasse_119`) : jour 3 à 6 h, au talkie-walkie sur 27,2 MHz (« Fréquence des familles ») : « Ici
+  Earl. Je vais lire les noms. »
+- ✅ Serveur dédié, Earl (`chasse_120`, bob) : jour 3 à 6 h, même début ; « Earl on air (names, day 3, 6 h) ».
+- ✅ Dédié, AEBS (`chasse_121`, bob sur 96,2 MHz) : bulletin de l'heure suivante, la ligne du mod juste après l'intro
+  (vrai `WeatherChannel.FillBroadcast` lu sur le serveur : ligne 2 sur 9 à 11).
+- ✅ Partie hébergée, robes décochées (`chasse_122`, alice, invitée) : son dragon (Noir de gouffre) montré Rouille,
+  écaille Rouille dans la copie du serveur et dans son jeu ; AEBS et Earl : comme sur le dédié.
+- ✅ Fenêtre Littérature : « VHS du Creux » en solo, chez bob et alice (dédié), chez l'hôte et alice (hébergée).
+- ✅ Dédié, option « Radio du Creux » décochée dans le fichier du serveur : « option off: no families' frequency » ;
+  la ligne de l'AEBS relit l'option à chaque bulletin.
+- ✅ Solo, coût : `E:current()` des moodles 0,0105 ms par appel (0,12 ms avant) ; `Dragon.sheetData` 0,116 ms.
+- Aucune erreur Lua du mod dans les trois modes.
+- Pas vu en jeu ⏳ : une partie solo rechargée avec l'option « Radio du Creux » décochée (le banc ne reprend pas une
+  partie solo) ; le cadre des moodles sous la souris (le banc ne bouge pas la souris).
+
+**Hors jeu** ✅ : `tests/sim_dbl.lua` (42.23 et 42.22), `tests/sim_lore.lua`, `tests/sim_mp.lua` (42.23 et 42.22) ;
+mutations : 521 sur 521 (`tests/mutations_04.py`, dont 16 pour la 0.10.19 ; la version mise à jour ; la 393, plus
+attrapée après le changement de l'essai de la mue, l'est de nouveau, et les 10 mutations de la mue ont été rejouées).
+
 ## 0.10.18 — 2026-12-22 « Du haut des tours »
 
 Le tour 14 de la chasse aux bugs : une relecture de la 0.10.17. Les défauts trouvés touchent les toits des tours

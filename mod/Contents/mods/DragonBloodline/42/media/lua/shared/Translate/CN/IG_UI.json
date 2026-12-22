@@ -231,5 +231,6 @@
     "IGUI_DBL_Earl_Came": "它来了. 我去喂它.",
     "IGUI_DBL_AEBS_Contact": "大型空中目标, %1区域. 非机械. 无应答器.",
     "IGUI_DBL_AEBS_Livestock": "收到牲畜损失报告, %1区域. 避开开阔地.",
-    "IGUI_DBL_AEBS_LowAir": "低空空中活动, %1区域. 不是飞行器."
+    "IGUI_DBL_AEBS_LowAir": "低空空中活动, %1区域. 不是飞行器.",
+    "IGUI_LiteratureUI_RecordedMedia_DBL-VHS": "山坳录像带"
 }
