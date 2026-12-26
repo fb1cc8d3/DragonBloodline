@@ -444,6 +444,19 @@ local STALL_RATE = 12        -- 0.10.23 : messages de vol par seconde au plus de
 local STALL_SLACK = 15       -- ... plus ceux-ci
 local RATE_QUIET_MS = 500    -- ... et tant que le seau de jetons en jette (sur un serveur dédié, la file est lue en
                              -- plusieurs images : ~200 messages après un gel de 10,5 s, le 2026-12-22)
+-- 0.10.24 : posé dans l'abri (safehouse) d'un autre joueur, quand le serveur l'interdit (option « SafehouseAllowTrepass »
+-- à faux). À pied, le jeu en expulse un joueur au bout de quelques secondes (2 à 16 vues) ; en selle, il y restait
+-- (essai du 2026-12-26, 42.23.0, serveur dédié). Le cavalier est mis à pied au bout de TRESPASS_S secondes, et le jeu
+-- fait le reste. Le survol reste permis.
+local TRESPASS_S = 3
+local function trespassing(d, rider)
+    if rider == nil or not Sim.isGrounded(d, 0.05) then return false end
+    local sq = getCell() and getCell():getGridSquare(math.floor(d.x), math.floor(d.y), 0)
+    if sq == nil or SafeHouse == nil then return false end
+    local ok, allowed = pcall(function() return SafeHouse.isSafehouseAllowTrepass(sq, rider) end)
+    return ok and allowed == false
+end
+
 function Server.checkSeats()
     local now = getTimestampMs()
     for _, d in ipairs(DBL.dragons()) do
@@ -456,6 +469,15 @@ function Server.checkSeats()
             elseif d.state == "mounted" and quiet > RIDE_TIMEOUT_MS
                 and Server.ticks - (r.rideTick or Server.ticks) >= RIDE_TIMEOUT_TICKS then
                 Server.riderLost(d, string.format("no ride message for %.0f s", quiet / 1000))
+            elseif d.state == "mounted" and trespassing(d, riderOf(d)) then
+                r.trespass = (r.trespass or 0) + 1
+                if r.trespass >= TRESPASS_S then
+                    r.trespass = 0
+                    reply(riderOf(d), "seat", false, "IGUI_DBL_NotYourSafehouse")
+                    Server.riderLost(d, "landed in the safehouse of another player")
+                end
+            else
+                r.trespass = 0
             end
         elseif d.state == "mounted" then
             Server.riderLost(d, "no rider")
@@ -772,7 +794,8 @@ function H.call(player, args)
         DBL.log(string.format("call by %s: dragon #%d does not come (bond %.0f)", who(player), d.id, Needs.bondOf(d)))
         return
     end
-    if Sim.call(player, d) then
+    local ok, why = Sim.call(player, d)
+    if ok then
         if d.replaced then
             -- 0.8 : le premier appel après la mort de son dragon d'avant
             d.replaced = nil
@@ -789,7 +812,7 @@ function H.call(player, args)
             Skill.addXp(player, Skill.XP_CALL, "call")
         end
     else
-        reply(player, "call", false, "IGUI_DBL_AlreadyHere", true)
+        reply(player, "call", false, why or "IGUI_DBL_AlreadyHere", true)
     end
 end
 
@@ -1771,7 +1794,11 @@ function Server.mountedStep(d, dt)
     local hs = DBL.dist2(r.mx, r.my, d.x, d.y) / dt
     local vs = (d.z - r.mz) / dt
     r.mx, r.my, r.mz = d.x, d.y, d.z
-    if hs > 40 then hs, vs = 0, 0 end               -- saut (reprise après un chargement)
+    local base = DBL.FLIGHT_SPEED * DBL.sandbox("FlightSpeed", 1.0) * Skill.speedMult(t) * Robes.stats(d).speed
+        * Needs.speedMult(d)
+    -- saut (reprise après un chargement). 0.10.24 : la limite suit la vitesse de vol ; à 40 cases/s fixes, la course avec
+    -- l'option « vitesse de vol » à 3 (41,5 cases/s) passait pour un saut, et ne coûtait plus que le vol normal
+    if hs > math.max(40, base * 3) then hs, vs = 0, 0 end
     local k = math.min(1, dt * 2)
     r.hs = r.hs + (hs - r.hs) * k
     r.vs = r.vs + (vs - r.vs) * k
@@ -1789,8 +1816,6 @@ function Server.mountedStep(d, dt)
     else
         if not r.air then r.air, r.airT = true, 0 end
         r.airT = r.airT + dt
-        local base = DBL.FLIGHT_SPEED * DBL.sandbox("FlightSpeed", 1.0) * Skill.speedMult(t) * Robes.stats(d).speed
-            * Needs.speedMult(d)
         local hard = r.vs > 0.6 or r.hs > base * 1.15
         Dragon.drain(d, dt, t, hard)
         -- besoins (0.5) : le vol donne faim (+0,02 par minute) ; 1 point de lien par 2 minutes de vol ensemble

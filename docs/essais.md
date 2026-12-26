@@ -5,6 +5,23 @@ Le détail de chaque version (ce qui a changé, ce qui a été vu, ✅ / ❌ / �
 [essais_0.7.md](essais_0.7.md) (le nouveau dragon) et [essais_0.6.md](essais_0.6.md). Ce document résume l'état des essais et reprend la partie « Tests en jeu » de
 l'ancien README.
 
+## État de la version 0.10.24
+
+- **0.10.24 en jeu** (2026-12-26, 42.23.0, banc de pz-modkit 0.5.135 ; films `Films/DragonBloodline/chasse_180` à
+  `chasse_193`) :
+  - appelé dehors, dragonnier monté à l'étage 3 s plus tard : posé dehors, au sol, montable dès la sortie ✅ en solo, en
+    dédié et en partie hébergée ; avant (0.10.23, solo, `chasse_180`), posé dans la chambre, ni montable ni rappelable ;
+  - posé sur le toit juste au-dessus de son dragonnier : rappelé par la touche, posé à côté ✅ dans les trois modes ;
+  - cavalier parti, dragon qui dépose son passager : appel refusé avec un message, passager déposé, rappel accepté ✅ en
+    dédié et en partie hébergée ;
+  - abri d'un autre joueur, `SafehouseAllowTrepass` à faux : survol permis, posé 3 s puis mis à pied, sorti par le jeu
+    comme à pied ✅ en dédié et en partie hébergée ;
+  - appelé en parachute (z 5,9) : posé au sol ✅ ; reprises après un plantage (état recréé) ✅ ; endormi de force en
+    selle : reste en selle ✅ (solo) ;
+  - erreurs Lua du mod : 0 dans les trois modes.
+- **À surveiller** ⏳ : un vrai plantage du jeu en plein vol (seul l'état d'après a été recréé) ; les petits feux du
+  souffle éteints à 35 cases (banc hors jeu seulement) ; la vitesse de vol à 3 (banc hors jeu seulement).
+
 ## État de la version 0.10.23
 
 - **0.10.23 en jeu** (2026-12-22, 42.23.0, banc de pz-modkit 0.5.132 et 0.5.133 ; films

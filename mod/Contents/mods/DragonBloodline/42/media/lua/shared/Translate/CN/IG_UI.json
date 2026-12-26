@@ -9,6 +9,8 @@
     "IGUI_DBL_GoOutside": "到户外才能召龙",
     "IGUI_DBL_Calling": "你吹响了口哨: 一条龙正飞向你",
     "IGUI_DBL_AlreadyHere": "龙已经到了",
+    "IGUI_DBL_DropsPassenger": "它要先放下乘客",
+    "IGUI_DBL_NotYourSafehouse": "这是其他玩家的安全屋：龙把你放下了",
     "IGUI_DBL_Clawed": "被龙爪抓了!",
     "IGUI_DBL_Burned": "被龙火燎到了!",
     "IGUI_DBL_DragonDives": "一条龙朝你俯冲而下!",

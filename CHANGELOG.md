@@ -2,6 +2,93 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.10.24 — 2026-12-26 « Il se pose dehors »
+
+Reprise de la chasse aux bugs après la pause du 22/12, par une relecture avec des yeux neufs qui déroule des situations
+de jeu entières (sauvegarde, options, mort, plusieurs joueurs, objets) au lieu de lire fichier par fichier. Le défaut le
+plus facile à rencontrer : un dragon appelé qui se posait dans la chambre, ou en plein ciel. Rien ne change dans le
+monde ni dans une partie en cours ; un dragon resté coincé sur un toit ou en l'air peut être rappelé.
+
+### Ce qui change pour les joueurs
+
+- **Le dragon appelé se pose dehors, au sol** : appelé dehors, puis son dragonnier monté à l'étage d'une maison pendant
+  le trajet (une dizaine de secondes), il se posait à cet étage, dans la chambre. Une fois ressorti, on ne pouvait ni
+  le monter (« Approche-toi du dragon ») ni le rappeler (« Un dragon est déjà là »), pendant 2 heures de jeu. Même
+  chose au sous-sol, et en plein ciel quand on l'appelait pendant une descente en parachute. Il garde maintenant
+  l'endroit choisi dehors, au niveau du sol.
+- **Un dragon posé à un autre étage que vous se rappelle** : resté sur un toit alors que vous êtes dans la rue (ou
+  l'inverse), il décolle et vient se poser près de vous, même juste au-dessus de votre tête (la touche d'action voulait
+  alors le monter, et le menu n'avait pas « Appeler un dragon »).
+- **Il pose d'abord son passager** : son dragonnier coupé en vol, puis revenu et qui l'appelle pendant qu'il descend
+  poser son passager, l'emportait avec lui. L'appel attend, avec un message.
+- **Solo, après un plantage du jeu** : le jeu n'écrit pas le personnage et le monde au même moment. Le dragon pouvait
+  rester monté par personne, figé en l'air pour toujours ; le personnage, être emmené à l'ancienne place du dragon ou
+  tomber du ciel. Le dragon repart, et le personnage est reposé au sol, là où il est.
+- **Petits feux du souffle** (solo) : éteints avant que l'endroit ne se décharge derrière vous ; après un plantage, l'un
+  d'eux pouvait brûler pour toujours.
+- **Vitesse de vol à 3** (option) : la course coûte de nouveau le double d'endurance au palier 10.
+- **Serveurs qui interdisent les abris aux intrus** (`SafehouseAllowTrepass` désactivé) : posé dans l'abri d'un autre
+  joueur, un cavalier y restait tant qu'il gardait la selle, alors qu'à pied le jeu l'en fait sortir. Il est mis à pied
+  au bout de 3 secondes, avec un message, et le jeu l'en fait sortir comme les autres. Le survol reste permis. Par
+  défaut, les abris sont ouverts : rien ne change.
+- **Sifflet resté dans une caisse ou au sol** : l'option « Siffler » est grisée, au lieu de jouer le son, d'être refusée
+  et de bloquer l'appel 10 s.
+
+### Technique
+
+- `DBL_Sim.lua` :
+  - `Sim.callSpot(player, d)` : où poser un dragon appelé. L'étage est celui du sol sous le dragonnier (`DBL.floorZ`),
+    plus l'étage où il est ; à l'abri, l'endroit déjà choisi est gardé (`Sim.CALL_KEEP`, 30 cases), sinon un endroit
+    du rez-de-chaussée dehors (`Sim.CALL_WIDE`, 16 cases) ; rien de dégagé, à ses pieds ; sur l'eau, la rive. Plus de
+    repli à 3 cases devant lui sans regarder la case ;
+  - état `called` : endroit recalculé aussi quand le sol sous le dragonnier change d'étage ; sans endroit, il vient
+    au-dessus de lui et cherche encore, une fois par seconde ;
+  - `Sim.otherLevel(player, d)` : dragon posé à un autre étage que le sol sous le dragonnier ; `Sim.call` accepte
+    alors le rappel, et la touche d'action et le menu (`DBL_Client.lua`, `ownLanded`) le proposent ;
+  - `Sim.call` refuse tant qu'un passager est à bord, avec la clé du message en deuxième résultat
+    (`IGUI_DBL_DropsPassenger`, 6 langues).
+- `DBL_Ride.lua` :
+  - `Ride.resume`, solo : la selle n'est reprise que sur un dragon `mounted` à 8 cases au plus (`SEAT_MAX_DIST`) ; tout
+    autre dragon encore monté est libéré (comme `Server.startCleanup`) ; un personnage sauvé en selle sans ce dragon
+    passe par `Ride.rejoinStep` ;
+  - `Ride.update` : un cavalier endormi ne pilote pas. Le menu du jeu ne propose pas de dormir en selle (vu en jeu à
+    90 % de fatigue), un autre mod pourrait.
+- `DBL_Server.lua` : dans `Server.mountedStep`, un « saut » se compte au-delà de 3 fois la vitesse de vol (40 cases/s au
+  moins), plus à 40 cases/s fixes ; dans `Server.checkSeats`, `trespassing(d, rider)` : dragon posé sur une case où
+  `SafeHouse.isSafehouseAllowTrepass` rend faux pour son cavalier, trois contrôles de suite (un par seconde) :
+  `Server.riderLost`, qui pose aussi un passager (`IGUI_DBL_NotYourSafehouse`, 6 langues).
+- `DBL_Fire.lua` : `FAR_FIRE`, 35 cases. `DBL_Client.lua` : `onFillInventoryMenu` cherche le sifflet dans l'inventaire et
+  les sacs du joueur.
+- Bancs : section « situations » de `tests/sim_dbl.lua` (9 situations) ; 16 mutations de plus (604 en tout), toutes
+  attrapées ; quatre anciennes ne trouvaient plus leur texte et visent le nouveau code.
+
+### Tests en jeu
+
+Jeu 42.23.0, banc de pz-modkit 0.5.135, films `Films/DragonBloodline/chasse_180` à `chasse_193`. 0 erreur Lua du mod
+dans les trois modes.
+
+- ❌ Témoin, 0.10.23 en solo (`chasse_180`) : appelé dehors, dragonnier monté à l'étage 3 s plus tard : posé dans la
+  chambre (étage 1, dans le bâtiment) ; ressorti, ni montable ni rappelable.
+- ✅ Même essai en 0.10.24, en solo (`chasse_181`), en dédié (`chasse_185`) et en partie hébergée (alice, invitée,
+  `chasse_190`) : posé dehors, au sol, à deux cases de l'endroit de l'appel ; montable dès la sortie.
+- ✅ Dragon posé sur le toit, juste au-dessus de son dragonnier (1 case, étage 4) : « Appeler un dragon » dans le menu,
+  la touche l'appelle, il se pose à côté, montable, 3 à 5 s plus tard, en solo (`chasse_189`), en dédié (`chasse_187`)
+  et en partie hébergée (`chasse_191`).
+- ✅ Dragonnier parti, dragon qui descend de z 14 avec un passager : appel refusé, « Il pose d'abord son passager »,
+  passager déposé, puis rappel accepté. En dédié (`chasse_186`, alice vraiment en selle, déposée à la même case) et en
+  partie hébergée (`chasse_192`, message vu à l'écran d'alice).
+- ✅ Abri d'un autre joueur, intrus interdits : survol (4 s sur place) permis ; posé, mis à pied au bout de 3 s avec le
+  message, puis sorti par le jeu en 6394,7499, comme un intrus à pied (témoin). En dédié (`chasse_188`) et en partie
+  hébergée (`chasse_193`). Avant la correction, en dédié : posé en selle plus de 12 s, jamais sorti.
+- ✅ Saut du dragon en parachute à z 7,8, rappelé 1,5 s plus tard à z 5,9 (solo, `chasse_182`) : il se pose au sol, à côté
+  du dragonnier qui se pose.
+- ✅ Reprises après un plantage (solo, `chasse_183`) : dragon monté par personne, libéré, puis rappelé ; personnage sauvé
+  en selle à z 7,7 avec un dragon au nid, puis inconnu : posé au sol en moins de 0,6 s, santé intacte. L'état a été
+  recréé dans le jeu, puis la fonction de reprise appelée : pas de vrai plantage.
+- ✅ Dormir en selle (solo, `chasse_184`) : l'option n'est pas dans le menu à 90 % de fatigue (le même menu à pied ne la
+  montrait pas non plus : témoin non concluant) ; endormi de force à z 4, il reste en selle, à la même hauteur. Le jeu
+  l'a parfois réveillé aussitôt.
+
 ## 0.10.23 — 2026-12-22 « Cloué au sol »
 
 Le tour 19 de la chasse aux bugs, tiré d'une relecture de la 0.10.21 par un agent avec des yeux neufs, puis d'une

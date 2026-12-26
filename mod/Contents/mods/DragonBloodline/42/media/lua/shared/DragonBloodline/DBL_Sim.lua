@@ -433,16 +433,27 @@ end
 -- Le dragonnier appelle SON dragon (d, celui de son compte, DBL_Server.lua le crée au besoin). Renvoie true si
 -- le dragon arrive, false s'il est déjà là (posé, appelé, en train de se poser à moins de 60 cases) ou monté.
 -- Au nid ou très loin, il part au plus de 100 cases du dragonnier (Dragon.CALL_MAX : le trajet dure ≈ 11 s).
+-- 0.10.24 : un deuxième résultat, la clé du message quand ce n'est pas « déjà là ».
+-- 0.10.24 : posé à un autre étage que le sol sous le dragonnier (sur un toit, lui dans la rue) : il ne pouvait ni le monter
+-- (« Approche-toi du dragon ») ni le rappeler (« Un dragon est déjà là »), pendant 2 h de jeu.
+function Sim.otherLevel(player, d)
+    return d.state == "landed" and (d.ground or 0) ~= DBL.floorZ(player:getX(), player:getY(), player:getZ(), true)
+end
+
 function Sim.call(player, d)
     if not d then return false end
     local px, py = player:getX(), player:getY()
     if d.state == "mounted" then return false end
+    -- 0.10.24 : son cavalier parti ou mort, il pose d'abord son passager (Sim.landWithPassenger). Rappelé pendant cette
+    -- descente par le cavalier revenu, il l'emportait (relecture du 2026-12-26, banc : 1 031 cases d'un coup).
+    if d.p ~= nil then return false, "IGUI_DBL_DropsPassenger" end
     if d.state == "landed" or d.state == "called" or d.state == "landing" then
         local dist = DBL.dist2(px, py, d.x, d.y)
         -- 0.10.16 : sauf un dragon posé sur l'eau, que son dragonnier, mené à la rive, ne peut plus rejoindre à pied
         -- (relecture du 2026-12-21 : il attendait là 2 h de jeu, appel refusé)
         local onWater = d.state == "landed" and (d.ground or 0) <= 0 and Sim.isWater(d.x, d.y)
-        if dist < 60 and not onWater then
+        local otherLevel = Sim.otherLevel(player, d)
+        if dist < 60 and not onWater and not otherLevel then
             DBL.log("call: dragon #" .. d.id .. " already " .. d.state)
             return false
         end
@@ -473,6 +484,38 @@ function Sim.call(player, d)
     setState(d, "called")
     DBL.log(string.format("call: dragon #%d comes from %.0f tiles", d.id, DBL.dist2(px, py, d.x, d.y)))
     return true
+end
+
+-- 0.10.24 : où poser un dragon appelé. Près du dragonnier, à l'étage du sol sous lui (DBL.floorZ), pas à l'étage où il
+-- est : appelé pendant une descente en parachute, le dragon se « posait » en plein ciel à cet étage (banc : z 7,76, le
+-- sol à 0). Le dragonnier entré dans un bâtiment entre-temps : le dragon garde l'endroit déjà choisi dehors, ou un
+-- endroit du rez-de-chaussée dehors plus près s'il est loin ; il se posait à l'étage de la maison, dans la chambre, et
+-- ne pouvait plus être monté ni rappelé (vu en jeu le 2026-12-26, 42.23.0, solo). Rend x, y, étage, ou nil : rien où
+-- se poser pour l'instant (Sim.update cherche encore, une fois par seconde).
+Sim.CALL_RADII = { 3, 4, 2, 5 }
+Sim.CALL_WIDE = { 3, 4, 2, 5, 8, 12, 16 }
+Sim.CALL_KEEP = 30              -- cases ; dragonnier à l'abri plus loin que cela de l'endroit choisi : on en cherche un autre
+function Sim.callSpot(player, d)
+    local px, py, pz = player:getX(), player:getY(), player:getZ()
+    local fx, fy = player:getForwardDirection():getX(), player:getForwardDirection():getY()
+    local sq = player:getCurrentSquare()
+    -- en voiture aussi (DBL.isExposed dit non) : le dragon suit la voiture, comme avant
+    local outside = sq ~= nil and sq:isOutside() and sq:getBuilding() == nil
+    if not outside then
+        if d.lx and DBL.dist2(px, py, d.lx, d.ly) <= Sim.CALL_KEEP then return d.lx, d.ly, d.ground end
+        return Sim.findLandingSpot(px, py, 0, fx, fy, Sim.CALL_WIDE)
+    end
+    local g = DBL.floorZ(px, py, pz, true)
+    local tx, ty = Sim.findLandingSpot(px, py, g, fx, fy, Sim.CALL_RADII)
+    if tx then return tx, ty, g end
+    if pz <= g + 0.3 then
+        -- rien de dégagé autour (forêt dense, toit étroit) : à ses pieds, là où il tient debout
+        if not (g <= 0 and Sim.isWater(px, py)) then return px, py, g end
+    end
+    tx, ty = Sim.findLandingSpot(px, py, 0, fx, fy, Sim.CALL_WIDE)
+    if not tx and Sim.isWater(px, py) then tx, ty = Sim.nearestDry(px, py, Sim.SHORE_RADIUS) end
+    if tx then return tx, ty, 0 end
+    return nil
 end
 
 -- 0.10.15 : où poser un passager, qui n'a pas forcément de dragon à appeler pour redescendre. Le sol trouvé par
@@ -676,13 +719,19 @@ move = function(d, dt, player, now)
 
     if d.state == "called" then
         -- vise un endroit libre près du dragonnier (recalculé tant qu'il est loin, le joueur bouge)
-        if not d.lx or (d.t > 1 and hdist > 15) then
+        -- 0.10.24 : et tant que le sol sous lui change d'étage (parachute au-dessus des toits) : Sim.callSpot
+        if not d.lx or d.t > 1 then
             d.t = 0
-            local fx, fy = player:getForwardDirection():getX(), player:getForwardDirection():getY()
-            local tz = math.floor(pz)
-            local tx, ty = Sim.findLandingSpot(px, py, tz, fx, fy)
-            if not tx then tx, ty = px + fx * 3, py + fy * 3 end
-            d.lx, d.ly, d.ground = tx, ty, tz
+            if not d.lx or hdist > 15 or DBL.floorZ(px, py, pz, true) ~= d.ground then
+                local tx, ty, tz = Sim.callSpot(player, d)
+                if tx then d.lx, d.ly, d.ground = tx, ty, tz end
+            end
+        end
+        if not d.lx then
+            -- rien où se poser pour l'instant (en parachute au-dessus d'un toit en pente…) : il vient au-dessus de lui
+            steer(d, px, py, Sim.callSpeed(d), 2.0, dt)
+            d.z = DBL.approach(d.z, d.cruise or 5, 1.0 * dt)
+            return
         end
         local rest = steer(d, d.lx, d.ly, Sim.callSpeed(d), 2.0, dt)
         if rest < 20 then

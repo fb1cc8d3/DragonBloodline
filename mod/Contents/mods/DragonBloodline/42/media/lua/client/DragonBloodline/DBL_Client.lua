@@ -61,7 +61,10 @@ end
 
 -- Son propre dragon posé tout près (à moins de maxDist cases), ou nil.
 local function ownLanded(player, maxDist)
-    return Ride.nearestLanded(player, maxDist, function(d) return DBL.Sim.isOwner(player, d) end)
+    -- 0.10.24 : au même étage ; posé sur le toit juste au-dessus, la touche et le menu proposent de l'appeler
+    return Ride.nearestLanded(player, maxDist, function(d)
+        return DBL.Sim.isOwner(player, d) and not DBL.Sim.otherLevel(player, d)
+    end)
 end
 
 -- Son propre dragon affiché à moins de maxDist cases, posé ou en vol (pas au nid), ou nil.
@@ -276,7 +279,11 @@ local function onFillInventoryMenu(playerNum, context, items)
         if type(v) == "table" and v.items then it = v.items[1] end
         if it and it.getFullType and it:getFullType() == DBL.Crafts.WHISTLE then
             local opt = context:addOption(getText("ContextMenu_DBL_Whistle"), player, onWhistle, it)
-            if DBL.isRider(player) and not DBL.isExposed(player) then
+            -- 0.10.24 : un sifflet resté dans une caisse ou au sol : le serveur le refuse, après le son et 10 s d'attente
+            if not player:getInventory():getItemWithIDRecursiv(it:getID()) then
+                opt.notAvailable = true
+                tooltip(opt, "IGUI_DBL_NoWhistle")
+            elseif DBL.isRider(player) and not DBL.isExposed(player) then
                 opt.notAvailable = true
                 tooltip(opt, "IGUI_DBL_GoOutside")
             end

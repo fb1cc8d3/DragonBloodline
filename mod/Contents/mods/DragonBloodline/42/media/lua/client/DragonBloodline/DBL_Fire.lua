@@ -288,13 +288,19 @@ local function fireStillThere(g)
     return false
 end
 
+-- 0.10.24 : éteints avant que leur case ne se décharge (le jeu garde la carte sur 46 cases environ autour du joueur).
+-- Déchargée avec son feu, la case était écrite sur le disque, le feu noté seulement dans les données de la partie : un
+-- plantage avant la sauvegarde suivante perdait la note, et ce feu brûlait pour toujours (relecture du 2026-12-26).
+local FAR_FIRE = 35             -- cases
+
 local function updateGroundFires(dt)
     local list = Fire.groundFires
+    local me = #list > 0 and getSpecificPlayer(0) or nil
     for i = #list, 1, -1 do
         local g = list[i]
         g.t = g.t + dt
         local k = g.t / g.life
-        if k >= 1 then
+        if k >= 1 or (me ~= nil and DBL.dist2(me:getX(), me:getY(), g.x, g.y) > FAR_FIRE) then
             -- case déchargée : le feu reste noté dans les données de la partie, retiré plus tard
             if clearSquare(g.x, g.y, g.z, g.obj) then forget(g.x, g.y, g.z) end
             table.remove(list, i)

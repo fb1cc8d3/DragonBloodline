@@ -9,6 +9,8 @@
     "IGUI_DBL_GoOutside": "Go outside to call a dragon",
     "IGUI_DBL_Calling": "You whistle: a dragon is coming",
     "IGUI_DBL_AlreadyHere": "A dragon is already here",
+    "IGUI_DBL_DropsPassenger": "It is setting its passenger down first",
+    "IGUI_DBL_NotYourSafehouse": "This is another player's safehouse: your dragon sets you down",
     "IGUI_DBL_Clawed": "Clawed by a dragon!",
     "IGUI_DBL_Burned": "Burned by a dragon!",
     "IGUI_DBL_DragonDives": "A dragon is diving at you!",

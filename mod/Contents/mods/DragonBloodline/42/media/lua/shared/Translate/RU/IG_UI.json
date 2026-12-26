@@ -9,6 +9,8 @@
     "IGUI_DBL_GoOutside": "Выйдите наружу, чтобы позвать дракона",
     "IGUI_DBL_Calling": "Вы свистите: дракон летит",
     "IGUI_DBL_AlreadyHere": "Дракон уже здесь",
+    "IGUI_DBL_DropsPassenger": "Сначала он высадит своего пассажира",
+    "IGUI_DBL_NotYourSafehouse": "Это убежище другого игрока: дракон ссаживает вас",
     "IGUI_DBL_Clawed": "Дракон полоснул вас когтями!",
     "IGUI_DBL_Burned": "Дракон обжёг вас!",
     "IGUI_DBL_DragonDives": "Дракон пикирует на вас!",

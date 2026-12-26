@@ -5100,6 +5100,184 @@ landDismount()
 player.x, player.y, player.z = 689.5, 726.5, 0
 end)()
 
+-- ---------------------------------------------------------------- situations (0.10.24)
+-- Relecture du 2026-12-26 : ce qu'aucun essai ne déroulait. Bâtiment du banc : x 120 à 126, y 100 à 106, étage 1.
+;(function()
+local Sim, Ride, Fire = DBL.Sim, DBL.Ride, DBL.Fire
+local function mine() for _, d in ipairs(DBL.dragons()) do if Sim.isOwner(player, d) then return d end end end
+local function at(x, y, z) player.x, player.y, player.z = x, y, z end
+local function nest(d) d.state = "away"; d.r, d.rn, d.p, d.pn, d.lx, d.ly = nil, nil, nil, nil, nil, nil; d.x, d.y = d.homeX, d.homeY end
+local function hush(z, sec)      -- le banc fait tomber de 0,3 par image : on tient le joueur à cet étage
+    for _ = 1, math.floor(sec / 0.034) do
+        if z > 0 then player.z = z + 0.3 end
+        step(0.034)
+        player.z = z
+    end
+end
+local d = mine()
+d.hunger, d.stress, d.fled, d.tired, d.stamina = 0, 0, nil, false, 1
+-- 1) appelé dehors, le dragonnier entre à l'étage, au rez-de-chaussée ou au sous-sol : le dragon se pose dehors, au sol
+for _, z in ipairs({ 1, 0, -1 }) do
+    nest(d)
+    at(117.5, 102.5, 0); run(0.5)
+    assert(Sim.call(player, d), "situations : appel refusé dehors")
+    run(1.5)
+    at(121.5, 102.5, z)
+    local t = 0
+    while d.state ~= "landed" and t < 40 do hush(z, 0.2); t = t + 0.2 end
+    local inside = d.x >= 120 and d.x < 126 and d.y >= 100 and d.y < 106
+    assert(d.state == "landed" and d.ground == 0 and not inside, string.format("dragonnier entré à l'étage %d : dragon %s "
+        .. "en %.1f,%.1f, étage %s, dans le bâtiment : %s", z, d.state, d.x, d.y, tostring(d.ground), tostring(inside)))
+    at(d.x + 1, d.y, 0)
+    assert(Sim.canMount(player, d), "ressorti au pied du dragon : pas montable (étage " .. z .. ")")
+end
+-- parti loin sous un toit : un autre endroit dehors, plus près
+at(160.5, 160.5, 0)
+local near = { lx = 100.5, ly = 100.5, ground = 0 }
+at(121.5, 102.5, 1)
+local kx, ky, kz = Sim.callSpot(player, near)
+assert(kx == 100.5 and ky == 100.5 and kz == 0, "à l'abri, tout près : l'endroit choisi dehors n'est pas gardé")
+near.lx, near.ly = 400.5, 400.5
+kx, ky, kz = Sim.callSpot(player, near)
+assert(kx and kz == 0 and DBL.dist2(kx, ky, 121.5, 102.5) < 20 and not (kx >= 120 and kx < 126 and ky >= 100 and ky < 106),
+    "à l'abri, à 400 cases de l'endroit choisi : pas de nouvel endroit dehors")
+-- 2) appelé pendant une descente en parachute (z 7,1), dragon encore tout près : il se pose au sol, pas en plein ciel
+nest(d)
+at(103.5, 100.5, 7.1)
+d.state, d.x, d.y, d.z = "pass", 98, 97, 6.8
+assert(Sim.call(player, d), "situations : appel refusé en l'air")
+hush(7.1, 0.3)
+local t = 0
+while d.state ~= "landed" and t < 40 do hush(math.max(0, 7.1 - t * 0.6), 0.2); t = t + 0.2 end
+assert(d.state == "landed" and d.ground == 0 and d.z < 1.5, string.format("appelé en parachute : dragon posé à z %.2f, "
+    .. "étage %s (le sol est à 0)", d.z, tostring(d.ground)))
+-- 3) posé à un autre étage que le sol sous le dragonnier : il peut le rappeler ; au même étage, « déjà là »
+at(110.5, 90.5, 0)
+d.state, d.x, d.y, d.ground, d.z = "landed", 112.5, 90.5, 7, 7.76
+assert(Sim.call(player, d), "dragon posé 7 étages au-dessus : rappel refusé")
+d.state, d.x, d.y, d.ground, d.z = "landed", 112.5, 90.5, 0, 0.76
+assert(not Sim.call(player, d), "dragon posé à côté, au même étage : rappelé")
+-- ... et par la touche d'action et le menu, même juste au-dessus (la touche voulait le monter : « Approche-toi »)
+local function offers(name)
+    local ctx, seen = ISContextMenu.getNew(ISContextMenu), false
+    fire("OnFillWorldObjectContextMenu", 0, ctx, {}, false)
+    for _, o in ipairs(ctx.opts) do if o.text == getText(name) and not o.notAvailable then seen = true end end
+    return seen
+end
+run(11)                          -- le délai entre deux appels
+at(110.5, 90.5, 0)
+nest(d)
+d.state, d.x, d.y, d.ground, d.z = "landed", 111.5, 90.5, 0, 0.76
+run(0.1)
+assert(not offers("ContextMenu_DBL_Call") and offers("ContextMenu_DBL_Mount"), "dragon posé à côté : le menu propose de l'appeler")
+d.ground, d.z = 2, 2.76
+run(0.1)
+assert(offers("ContextMenu_DBL_Call"), "dragon posé deux étages au-dessus : pas d'appel dans le menu")
+press(Keyboard.KEY_LEFT)
+run(0.1)
+assert(d.state ~= "landed", "dragon posé deux étages au-dessus : la touche ne l'appelle pas")
+local t = 0
+while d.state ~= "landed" and t < 40 do run(0.2); t = t + 0.2 end
+assert(d.state == "landed" and d.ground == 0 and Sim.canMount(player, d), "rappelé du toit : pas posé à côté du dragonnier")
+-- 4) cavalier parti, le dragon pose son passager : le cavalier revenu ne l'emporte pas
+d.state, d.x, d.y, d.z, d.ground, d.hx, d.hy, d.p, d.pn, d.r = "mounted", 900.5, 900.5, 14, 0, 1, 0, 7, "Bob", nil
+Sim.landWithPassenger(d)
+at(110.5, 90.5, 0)
+local ok, why = Sim.call(player, d)
+assert(not ok and why == "IGUI_DBL_DropsPassenger" and d.x == 900.5, "dragon qui pose un passager : rappelé avec lui à bord")
+-- 5) solo, après un plantage : personnage et monde sauvés à des moments différents
+local mdp = player:getModData()
+local function reload(x, y, z, mounted)
+    Ride.dragonId, player.vars, player.sit, player.ign, player.block, player.noclip = nil, {}, false, false, false, false
+    at(x, y, z)
+    mdp.DBL_mounted = mounted
+    fire("OnCreatePlayer", 0, player)
+end
+nest(d)
+d.state, d.r, d.rn, d.x, d.y, d.z = "mounted", DBL.netId(player), "x", 103.5, 100.5, 7.76
+reload(140.5, 130.5, 0, nil)
+assert(d.state == "takeoff" and d.r == nil and not Ride.isMounted(), "monde : dragon monté par personne après un "
+    .. "plantage, jamais libéré (" .. d.state .. ")")
+for _, c in ipairs({ { "away", 2100.5 }, { "landed", 301.5 }, { "mounted", 400.5 } }) do
+    nest(d)
+    d.state, d.x, d.y, d.z = c[1], c[2], 300.5, c[1] == "mounted" and 7.76 or 0
+    reload(300.5, 300.5, 7.7, d.id)
+    run(0.5)
+    assert(not Ride.isMounted() and player.x == 300.5 and player.z == 0 and mdp.DBL_mounted == nil, string.format(
+        "personnage sauvé en selle, dragon %s à %.0f cases : en selle %s, en %.1f, z %.2f", c[1], c[2] - 300.5,
+        tostring(Ride.isMounted()), player.x, player.z))
+    assert(d.state ~= "mounted", "dragon monté trop loin du personnage : resté monté par personne")
+end
+reload(300.5, 300.5, 7.7, 99999)
+step(0.034)
+assert(player.z == 0 and mdp.DBL_mounted == nil, string.format("dragon inconnu du monde : chute depuis z %.2f", player.z))
+-- la reprise normale : toujours en selle
+nest(d)
+d.state, d.r, d.x, d.y, d.z = "mounted", DBL.netId(player), 300.5, 300.5, 7.76
+reload(300.5, 300.5, 7.7, d.id)
+assert(Ride.isMounted() and d.state == "mounted", "partie sauvée en vol : plus en selle au chargement")
+-- 6) endormi en selle : les touches ne pilotent plus
+local asleep = player.isAsleep
+player.isAsleep = function() return true end
+local x0, y0, z0 = d.x, d.y, d.z
+keys[17], keys[200] = true, true; run(2); keys[17], keys[200] = nil, nil
+player.isAsleep = asleep
+-- (au-dessus du plafond de son palier, il descend tout seul : seule une montée compte)
+assert(DBL.dist2(x0, y0, d.x, d.y) < 0.5 and d.z < z0 + 0.2, string.format("endormi, touches tenues : %.1f "
+    .. "cases, %.1f étages", DBL.dist2(x0, y0, d.x, d.y), d.z - z0))
+-- 7) option « vitesse de vol » à 3 : la course coûte toujours le double
+local fs, xp = SandboxVars.DragonBloodline.FlightSpeed, player.xp
+SandboxVars.DragonBloodline.FlightSpeed = 3
+setLevel(player, 10)                 -- palier 10, en course : 41,5 cases/s
+local cost = {}
+for i, sprint in ipairs({ false, true }) do
+    keys[17] = true; keys[42] = sprint or nil; run(2)
+    d.stamina = 1; run(2); cost[i] = 1 - d.stamina
+    keys[17], keys[42] = nil, nil
+end
+SandboxVars.DragonBloodline.FlightSpeed, player.xp = fs, xp
+assert(cost[2] > cost[1] * 1.6, string.format("vitesse de vol 3 : course %.4f, vol normal %.4f", cost[2], cost[1]))
+-- 8) petit feu du souffle : éteint avant que sa case ne se décharge (35 cases), pas avant
+Ride.dragonId, player.sit, player.ign, player.block, player.noclip, mdp.DBL_mounted = nil, false, false, false, false, nil
+nest(d)
+at(140.5, 145.5, 0)
+local sq = square(140, 140, 0)
+local f = IsoFire.new(getCell(), sq)
+f:getModData().DBL_fire = true; sq:AddTileObject(f)
+local st = DBL.store()
+st.groundFires = { { x = 140, y = 140, z = 0 } }
+Fire.groundFires = { { x = 140, y = 140, z = 0, obj = f, t = 0, life = 60, stage = 2 } }
+local fires = firesInWorld()
+at(140.5, 172.5, 0); run(0.3)
+assert(firesInWorld() == fires, "petit feu éteint à 32 cases")
+at(140.5, 177.5, 0); run(0.3)
+assert(firesInWorld() == fires - 1 and #st.groundFires == 0, "petit feu resté allumé à 37 cases : sa case va se décharger")
+-- 9) serveur : posé dans l'abri d'un autre joueur, option « intrus interdits » : mis à pied au bout de 3 contrôles (un par
+-- seconde), pas avant ; ni en vol au-dessus, ni quand il y est admis
+local S, allowed = DBL.Server, false
+SafeHouse = { isSafehouseAllowTrepass = function() return allowed end }
+local function seated(z)
+    if d.r ~= nil then S.riderLost(d, "banc") end
+    nest(d)
+    at(300.5, 300.5, z)
+    d.state, d.r, d.rn, d.x, d.y, d.z, d.ground = "mounted", DBL.netId(player), DBL.userName(player), 300.5, 300.5, z, 0
+    S.seatChanged(d)          -- un cavalier tout neuf : le délai sans message de vol repart
+end
+local function checks(n) for _ = 1, n do S.checkSeats() end return d.r ~= nil end
+seated(DBL.saddleLevels(d))
+assert(checks(2), "abri d'un autre : mis à pied avant 3 s")
+assert(not checks(1) and d.state == "takeoff", "posé dans l'abri d'un autre : resté en selle (" .. d.state .. ")")
+seated(5)
+assert(checks(5), "survol de l'abri d'un autre : mis à pied")
+allowed = true
+seated(DBL.saddleLevels(d))
+assert(checks(5), "abri où il est admis : mis à pied")
+SafeHouse = nil
+S.riderLost(d, "banc")
+nest(d)
+print("situations : dragon appelé (étage, sous-sol, parachute, toit, passager), plantage en solo, sommeil, feu au loin, abri : OK")
+end)()
+
 do
     local s = {}; for k, v in pairs(sounds) do table.insert(s, k .. "=" .. v) end
     print("dessins 2D : " .. draws .. " ; appels 3D : " .. stats.calls3D .. " ; textures : " .. n .. " ; sons : "

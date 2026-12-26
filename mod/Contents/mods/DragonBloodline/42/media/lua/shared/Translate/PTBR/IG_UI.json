@@ -9,6 +9,8 @@
     "IGUI_DBL_GoOutside": "Saia ao ar livre para chamar um dragão",
     "IGUI_DBL_Calling": "Você assobia: um dragão está vindo",
     "IGUI_DBL_AlreadyHere": "Já tem um dragão aqui",
+    "IGUI_DBL_DropsPassenger": "Primeiro ele deixa o passageiro no chão",
+    "IGUI_DBL_NotYourSafehouse": "Esta é a base de outro jogador: seu dragão deixa você a pé",
     "IGUI_DBL_Clawed": "Arranhado por um dragão!",
     "IGUI_DBL_Burned": "Queimado por um dragão!",
     "IGUI_DBL_DragonDives": "Um dragão está mergulhando em cima de você!",

@@ -13,7 +13,7 @@ métier **Dragonnier** et ils vous épargnent : vous avez **votre propre dragon*
 des toits et faites cracher du feu sur les morts. Nourrissez-le, caressez-le, volez ensemble : votre lien et votre
 compétence **Dressage de dragon** débloquent ce qu'il sait faire.
 
-Version **0.10.23** · Build 42.22+ · solo · multijoueur en test · 6 langues · Mod ID `DragonBloodline` · Workshop : bientôt
+Version **0.10.24** · Build 42.22+ · solo · multijoueur en test · 6 langues · Mod ID `DragonBloodline` · Workshop : bientôt
 
 Du même auteur : [la série Knox](https://steamcommunity.com/sharedfiles/filedetails/?id=3851413692), cinq mods sur la nuit du 4 juillet 1993 dans le comté de Knox ; avec
 [Knox Parachute](https://steamcommunity.com/sharedfiles/filedetails/?id=3851407334), sautez de votre dragon en vol.
@@ -127,7 +127,9 @@ captures en jeu.*
 ## Dans le jeu
 
 1. **Créez un Dragonnier** et lisez la Lettre de Mémé : clic droit > *Inspecter*.
-2. **Appelez** (dehors) : flèche gauche, ou clic droit > *Appeler un dragon*.
+2. **Appelez** (dehors) : flèche gauche, ou clic droit > *Appeler un dragon*. Il se pose dehors, au sol, même si vous
+   entrez dans une maison entre-temps (0.10.24 ; avant, il pouvait se poser dans la chambre). Resté sur un toit, il se
+   rappelle.
 3. **Montez** (à 4,5 cases au plus, au même étage) : flèche gauche, ou clic droit > *Monter sur le dragon*.
 4. **Volez** : les touches de déplacement dirigent (au sol, avancer fait décoller) ; les flèches haut et bas changent
    l'altitude, de 2 à 7 étages au-dessus du sol selon votre niveau (ou du toit d'une tour, où le dragon peut aussi se
@@ -511,8 +513,8 @@ Tous les lieux, la chance de chaque meuble et les coordonnées : [docs/ou-trouve
   le jeu retire du monde puis remet, un autre joueur monté (Dragonnier ou passager) était vu debout sur son dragon,
   et il « marchait » en l'air pendant le vol, avec des bruits de pas, jusqu'à sa descente. Il garde maintenant la pose
   du cavalier dans votre jeu, et se rassoit dès que son dragon s'arrête (0.10.22).
-- **État (0.10.23)** : essayé sur serveur dédié depuis la 0.7.1, et aussi en partie hébergée depuis la 0.8.0 (détail
-  ci-dessous). Les 0.10.5 à 0.10.23 ont été essayées avec le jeu 42.23.0 dans les trois modes.
+- **État (0.10.24)** : essayé sur serveur dédié depuis la 0.7.1, et aussi en partie hébergée depuis la 0.8.0 (détail
+  ci-dessous). Les 0.10.5 à 0.10.24 ont été essayées avec le jeu 42.23.0 dans les trois modes.
 
 <details><summary>Résultats des essais, version par version</summary>
 
@@ -529,6 +531,8 @@ Vérifié hors jeu par un banc d'essai, puis essayé le 2026-12-05 avec un serve
   chaque message de vol (10 par seconde et par Dragonnier).
 - La vitesse de vol est plafonnée à 15 cases/s, sous l'anti-triche de vitesse du jeu (20) ; le souffle suit les règles
   de feu du serveur (`NoFire`, `SafehouseAllowFire`).
+- Avec `SafehouseAllowTrepass` désactivé, un cavalier qui se pose dans l'abri d'un autre joueur est mis à pied au bout
+  de 3 s, et le jeu l'en fait sortir comme à pied (0.10.24). Le survol reste permis.
 - Si *Utiliser le multiplicateur global* est décochée, réglez aussi *Multiplicateur d'XP : Dressage de dragon*.
 
 </details>

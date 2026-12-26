@@ -1205,16 +1205,18 @@ function Ride.update(player)
     -- touches de déplacement du jeu : avant = haut de l'écran (nord-ouest), etc.
     local core = getCore()
     local ix, iy = 0, 0
-    if isKeyDown(core:getKey("Forward")) then ix, iy = ix - 1, iy - 1 end
-    if isKeyDown(core:getKey("Backward")) then ix, iy = ix + 1, iy + 1 end
-    if isKeyDown(core:getKey("Left")) then ix, iy = ix - 1, iy + 1 end
-    if isKeyDown(core:getKey("Right")) then ix, iy = ix + 1, iy - 1 end
+    -- 0.10.24 : un cavalier endormi ne pilote pas (les touches du dragon l'étaient déjà, DBL_Client.lua)
+    local awake = not player:isAsleep()
+    if awake and isKeyDown(core:getKey("Forward")) then ix, iy = ix - 1, iy - 1 end
+    if awake and isKeyDown(core:getKey("Backward")) then ix, iy = ix + 1, iy + 1 end
+    if awake and isKeyDown(core:getKey("Left")) then ix, iy = ix - 1, iy + 1 end
+    if awake and isKeyDown(core:getKey("Right")) then ix, iy = ix + 1, iy - 1 end
     local il = math.sqrt(ix * ix + iy * iy)
     local moving = il > 0.01
     if moving then ix, iy = ix / il, iy / il end
 
     local saddle = DBL.saddleLevels(d)
-    local up, down = keyDown(Ride.keyUp), keyDown(Ride.keyDown)
+    local up, down = awake and keyDown(Ride.keyUp), awake and keyDown(Ride.keyDown)
     -- descente demandée au serveur (multijoueur) : le dragon reste posé en attendant la réponse
     if pendingIs("dismount") then moving, up, down = false, false, false end
     -- 0.10.20 : jusqu'en haut des tours (floorZ high), pas seulement l'étage 7. Relecture du 2026-12-22, vu en jeu
@@ -1647,14 +1649,33 @@ function Ride.resume(player)
         if Ride.rejoinFrom ~= nil or wasAshore then Ride.rejoinUntil = Ride.now() + REJOIN_MS end
         return
     end
+    -- 0.10.24, solo : le jeu écrit le personnage (players.db) et les données du monde à des moments différents. Après un
+    -- plantage, l'un peut dater de plusieurs minutes avant l'autre (relecture du 2026-12-26) :
+    --   le monde garde un dragon monté que ce personnage ne monte plus : personne ne le libérait (il restait en l'air,
+    --     « Un dragon est déjà là », pour toujours) : il repart, comme au démarrage d'un serveur (Server.startCleanup) ;
+    --   le personnage était en selle, mais son dragon est au nid, posé, plus loin que SEAT_MAX_DIST, ou inconnu : il était
+    --     emmené à l'ancienne place du dragon, ou tombait du ciel ; il est reposé au sol, là où il est (Ride.rejoinStep).
     local id = md.DBL_mounted
-    if not id then
-        if wasAshore then Ride.rejoinUntil = Ride.now() + REJOIN_MS end
-        return
+    local d = id and DBL.getDragon(id) or nil
+    local back = d ~= nil and d.state == "mounted"
+        and DBL.dist2(player:getX(), player:getY(), d.x, d.y) <= SEAT_MAX_DIST
+    for _, o in ipairs(DBL.dragons()) do
+        if (o.state == "mounted" or o.r ~= nil or o.p ~= nil) and not (back and o == d) then
+            o.r, o.rn, o.p, o.pn, o.soft = nil, nil, nil, nil, nil
+            if o.state == "mounted" then
+                o.called = false
+                DBL.Sim.setState(o, "takeoff")
+            end
+            DBL.log(string.format("resume: dragon #%s was still ridden in the saved world: released", tostring(o.id)))
+        end
     end
-    local d = DBL.getDragon(id)
-    if not d then
-        player:getModData().DBL_mounted = nil
+    if not back then
+        if id ~= nil or wasAshore then Ride.rejoinUntil = Ride.now() + REJOIN_MS end
+        if id ~= nil then
+            DBL.log(string.format("resume: saved on dragon #%s, which is %s: set down on foot", tostring(id),
+                d and (tostring(d.state) .. string.format(" at %.0f,%.0f", d.x, d.y)) or "unknown"))
+        end
+        md.DBL_mounted = nil
         return
     end
     Ride.dragonId = d.id

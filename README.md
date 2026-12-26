@@ -12,7 +12,7 @@ profession and they spare you: you get **your own dragon**, which you whistle fo
 breathe fire on the dead. Feed it, pet it and fly together: your bond and your **Dragon Handling** skill unlock what
 it can do.
 
-Version **0.10.23** · Build 42.22+ · single player · multiplayer in testing · 6 languages · Mod ID `DragonBloodline` · Workshop: coming soon
+Version **0.10.24** · Build 42.22+ · single player · multiplayer in testing · 6 languages · Mod ID `DragonBloodline` · Workshop: coming soon
 
 More from the author: [the Knox series](https://steamcommunity.com/sharedfiles/filedetails/?id=3851413692), five mods about the night of 4 July 1993 in Knox County; with
 [Knox Parachute](https://steamcommunity.com/sharedfiles/filedetails/?id=3851407334), jump off your dragon in flight.
@@ -122,7 +122,8 @@ captures.*
 ## In game
 
 1. **Create a Hollow Rider** and read Mamaw's Letter: right-click > *Inspect*.
-2. **Call** (outdoors): left arrow, or right-click > *Call a dragon*.
+2. **Call** (outdoors): left arrow, or right-click > *Call a dragon*. It lands outside, on the ground, even if you walk
+   into a house meanwhile (0.10.24; before, it could land in the bedroom). Left on a roof, it can be called down.
 3. **Mount** (within 4.5 tiles, same floor): left arrow, or right-click > *Ride the dragon*.
 4. **Fly**: movement keys steer (on the ground, forward takes off); up and down arrows change altitude, 2 to 7
    floors above the ground (or above the roof of a tower, where the dragon can also land: 0.10.20; over the tallest,
@@ -496,8 +497,8 @@ Every place, the odds of each container and coordinates (in French): [docs/ou-tr
   the world and puts back, another mounted player (rider or passenger) was seen standing on their dragon, and
   "walking" in the air during the flight, with footstep sounds, until they dismounted. They now keep the rider's pose
   in your game, and sit down again as soon as their dragon stops (0.10.22).
-- **Status (0.10.23)**: tried on a dedicated server since 0.7.1, and in a hosted game too since 0.8.0 (details below).
-  0.10.5 to 0.10.23 were tried with game 42.23.0 in all three modes.
+- **Status (0.10.24)**: tried on a dedicated server since 0.7.1, and in a hosted game too since 0.8.0 (details below).
+  0.10.5 to 0.10.24 were tried with game 42.23.0 in all three modes.
 
 <details><summary>Test results, version by version</summary>
 
@@ -513,6 +514,8 @@ Checked by an off-game test bench, then tried on 2026-12-05 with a local dedicat
   message (10 per second per rider).
 - Flight speed is capped at 15 tiles/s, under the game's speed anti-cheat (20); the breath follows the server's fire
   rules (`NoFire`, `SafehouseAllowFire`).
+- With `SafehouseAllowTrepass` off, a rider who lands in another player's safehouse is put on foot after 3 s, and the
+  game sends them out as it does on foot (0.10.24). Flying over it is allowed.
 - If *Use Global Multiplier* is unchecked, also set *XP multiplier: Dragon Handling*.
 
 </details>

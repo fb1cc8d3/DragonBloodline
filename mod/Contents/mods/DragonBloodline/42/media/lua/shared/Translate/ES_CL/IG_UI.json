@@ -9,6 +9,8 @@
     "IGUI_DBL_GoOutside": "Sal al exterior para llamar a un dragón",
     "IGUI_DBL_Calling": "Silbas: viene un dragón",
     "IGUI_DBL_AlreadyHere": "Ya hay un dragón aquí",
+    "IGUI_DBL_DropsPassenger": "Primero deja a su pasajero en tierra",
+    "IGUI_DBL_NotYourSafehouse": "Es el refugio de otro jugador: tu dragón te deja a pie",
     "IGUI_DBL_Clawed": "¡Zarpazo de dragón!",
     "IGUI_DBL_Burned": "¡Un dragón te ha quemado!",
     "IGUI_DBL_DragonDives": "¡Un dragón se lanza en picado sobre ti!",

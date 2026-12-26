@@ -378,6 +378,14 @@ Pas envoyés : `ev wing` (chaque jeu joue le son des ailes depuis l'animation, c
 - `mount`, `board` : 1 case de marge sur la distance en multijoueur (la copie du joueur sur le serveur a
   jusqu'à 200 ms de retard). En solo, 4,5 cases exactement.
 - `call` : au plus un appel toutes les 5 s par joueur sur le serveur (le jeu du joueur en impose déjà 10).
+- Passager à bord (0.10.24) : l'appel est refusé tant que le dragon n'a pas posé son passager (`Sim.call` rend la clé
+  `IGUI_DBL_DropsPassenger`) ; avant, un cavalier coupé puis revenu l'appelait pendant cette descente, et le passager
+  était emporté (1 031 cases au banc).
+- Abri d'un autre joueur (0.10.24) : quand l'option serveur `SafehouseAllowTrepass` est à faux, `Server.checkSeats`
+  (une fois par seconde) compte les contrôles où le dragon monté est posé sur une case interdite à son cavalier
+  (`SafeHouse.isSafehouseAllowTrepass(case, joueur)`). Au troisième, le siège est libéré (`Server.riderLost`) et le jeu
+  sort le joueur vers le coin nord-ouest de l'abri, comme à pied (2 à 16 s, vu en jeu). En selle, le jeu ne le sortait
+  pas (posé plus de 12 s dans l'abri d'alice, 2026-12-26). En vol, rien.
 - `hello` : le serveur libère tout siège encore au nom de ce compte (un joueur qui arrive n'est sur aucun
   dragon ; sinon, après une reconnexion rapide, il serait encore « cavalier » d'un dragon qu'il ne pilote plus).
 - Au démarrage du serveur : tous les sièges sauvegardés sont effacés (les numéros en ligne changent à chaque
