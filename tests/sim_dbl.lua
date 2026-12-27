@@ -5179,6 +5179,28 @@ assert(d.state ~= "landed", "dragon posé deux étages au-dessus : la touche ne 
 local t = 0
 while d.state ~= "landed" and t < 40 do run(0.2); t = t + 0.2 end
 assert(d.state == "landed" and d.ground == 0 and Sim.canMount(player, d), "rappelé du toit : pas posé à côté du dragonnier")
+-- 3 bis) 0.10.25 : sous une voile encore ouverte, pas de montée (selle ni passager) avant d'avoir touché le sol
+;(function()
+    local open = true
+    KnoxParachute = { wearsOpen = function() return open end }
+    local ok, why = Sim.canMount(player, d)
+    assert(not ok and why == "IGUI_DBL_TooFar", "voile ouverte : monté en selle")
+    local st, r, z = d.state, d.r, d.z
+    d.state, d.r, d.p, d.z = "mounted", "autre", nil, d.ground + DBL.saddleLevels(d)
+    local allowed = Sim.passengerAllowed
+    Sim.passengerAllowed = function() return true end
+    ok, why = Sim.canBoard(player, d)
+    assert(not ok and why == "IGUI_DBL_TooFar", "voile ouverte : monté derrière (" .. tostring(why) .. ")")
+    open = false
+    ok, why = Sim.canBoard(player, d)
+    assert(ok, "voile fermée : place du passager refusée (" .. tostring(why) .. ")")
+    Sim.passengerAllowed = allowed
+    d.state, d.r, d.z = st, r, z
+    assert(Sim.canMount(player, d), "voile fermée : selle refusée")
+    KnoxParachute = {}          -- une version sans cette fonction : comme sans le mod
+    assert(Sim.canMount(player, d), "Knox Parachute sans wearsOpen : selle refusée")
+    KnoxParachute = nil
+end)()
 -- 4) cavalier parti, le dragon pose son passager : le cavalier revenu ne l'emporte pas
 d.state, d.x, d.y, d.z, d.ground, d.hx, d.hy, d.p, d.pn, d.r = "mounted", 900.5, 900.5, 14, 0, 1, 0, 7, "Bob", nil
 Sim.landWithPassenger(d)

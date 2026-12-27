@@ -317,6 +317,12 @@ function Sim.callSpeed(d)
     return CALL_SPEED * Needs.callSpeedMult(d)
 end
 
+-- 0.10.25 : sous une voile de Knox Parachute encore ouverte ? Monter en selle avant de toucher le sol la gardait
+-- ouverte pendant tout le vol : ce mod ne la ferme qu'au ras du sol.
+local function underCanopy(player)
+    return KnoxParachute ~= nil and KnoxParachute.wearsOpen ~= nil and KnoxParachute.wearsOpen(player) == true
+end
+
 -- Peut-on monter ce dragon (siège du dragonnier) ? Renvoie ok, clé du message d'erreur.
 -- slack : marge de distance en cases (sur le serveur en multijoueur, la position du joueur a un peu de retard).
 function Sim.canMount(player, d, slack)
@@ -327,7 +333,9 @@ function Sim.canMount(player, d, slack)
     end
     if player:getVehicle() then return false, "IGUI_DBL_InVehicle" end
     if DBL.dist2(player:getX(), player:getY(), d.x, d.y) > MOUNT_DIST + (slack or 0) then return false, "IGUI_DBL_TooFar" end
-    if math.abs(math.floor(player:getZ()) - (d.ground or 0)) > 0 then return false, "IGUI_DBL_TooFar" end
+    if math.abs(math.floor(player:getZ()) - (d.ground or 0)) > 0 or underCanopy(player) then
+        return false, "IGUI_DBL_TooFar"
+    end
     -- 0.5 : trop nerveux (stress > 80), il ne se laisse pas monter pendant 10 minutes de jeu
     if Needs.isNervous(Dragon.info(d) or d) then return false, "IGUI_DBL_TooNervous" end
     return true, nil
@@ -343,7 +351,9 @@ function Sim.canBoard(player, d, slack)
     if not Sim.isGrounded(d, 0.05) then return false, "IGUI_DBL_NotLanded" end
     if player:getVehicle() then return false, "IGUI_DBL_InVehicle" end
     if DBL.dist2(player:getX(), player:getY(), d.x, d.y) > MOUNT_DIST + (slack or 0) then return false, "IGUI_DBL_TooFar" end
-    if math.abs(math.floor(player:getZ()) - (d.ground or 0)) > 0 then return false, "IGUI_DBL_TooFar" end
+    if math.abs(math.floor(player:getZ()) - (d.ground or 0)) > 0 or underCanopy(player) then
+        return false, "IGUI_DBL_TooFar"
+    end
     return true, nil
 end
 

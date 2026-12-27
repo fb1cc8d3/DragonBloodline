@@ -600,7 +600,7 @@ M090 = [
  ("0.9 cueillette : la Pie aussi", FO, ('Forage.ROBES = { "R", "N", "G" }', 'Forage.ROBES = { "R", "N", "G", "P" }'), SOLO, None),
  ("0.9 cueillette sans dragon sauvage", FO, ('    return DBL.Crafts.moltOn() and (tonumber(DBL.sandbox("WildDragons", 1)) or 1) > 0', "    return DBL.Crafts.moltOn()"), SOLO, None),
  ("0.9 onguent : UseDelta 0.33 (le joueur voit un usage de moins)", CT, ("        UseDelta = 0.33333334,", "        UseDelta = 0.33,"), LORE, None),
- ("0.9 DBL.VERSION pas changé avec mod.info", CO, ('DBL.VERSION = "0.10.24"', 'DBL.VERSION = "0.10.23"'), LORE, None),
+ ("0.9 DBL.VERSION pas changé avec mod.info", CO, ('DBL.VERSION = "0.10.25"', 'DBL.VERSION = "0.10.24"'), LORE, None),
 ]
 M += M090
 # ---------------------------------------------------------------- 0.10.0 « La radio du Creux »
@@ -791,6 +791,11 @@ M0100 = [
  ("0.10.14 refus arrivé après l'attente : demande gardée en retard (selle reprise prise pour le saut)", R,
   ("    if Ride.late ~= nil and Ride.late.c == c then\n        Ride.late = nil\n    elseif pendingIs(c) then",
    "    if pendingIs(c) then"), MP, "v"),
+ # 0.10.25 : montée sous une voile de Knox Parachute encore ouverte
+ ("0.10.25 voile ouverte : monté en selle", SIM,
+  ('or underCanopy(player) then\n        return false, "IGUI_DBL_TooFar"\n    end\n    -- 0.5', 'then\n        return false, "IGUI_DBL_TooFar"\n    end\n    -- 0.5'), SOLO, None),
+ ("0.10.25 voile ouverte : monté derrière", SIM,
+  ('or underCanopy(player) then\n        return false, "IGUI_DBL_TooFar"\n    end\n    return true, nil', 'then\n        return false, "IGUI_DBL_TooFar"\n    end\n    return true, nil'), SOLO, None),
 ]
 M += M0100
 os.makedirs(OUT, exist_ok=True)

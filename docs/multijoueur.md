@@ -39,6 +39,8 @@ Qui fait quoi (détail plus bas, § 2, § 11 pour la 0.4, § 12 pour la 0.5, § 
 
 - Ajoutez `Mods=DragonBloodline` dans `Zomboid/Server/<serveur>.ini` (et `WorkshopItems=` une fois le mod publié) ;
   le mod doit être installé chez tous les joueurs et sur le serveur.
+- Après un plantage du serveur, chacun retrouve son dragon (0.10.25). Pour perdre le moins possible du reste du monde :
+  `SaveWorldEveryMinutes` au-dessus de 0 (0 par défaut : rien n'est écrit avant l'arrêt).
 - Rien d'autre à régler pour jouer. Les options de partie (depuis la 0.4) sont sur la même page « Lignée du dragon ». Si vous
   décochez « Utiliser le multiplicateur global », réglez aussi « Multiplicateur d'XP : Dressage de dragon ».
 - En multijoueur, la vitesse de vol est plafonnée à 15 cases/s, sous la limite de l'anti-triche « Speed » du jeu
@@ -311,6 +313,11 @@ ajouter `-DragonBloodline.ride` à `ClientCommandFilter` pour ne pas remplir le 
 Le serveur vérifie tout : module en premier, `args` non nil, types des champs, joueur qui envoie = cavalier (ou
 passager) du dragon, distances, délais, nombre de cibles, options (`BreathBurns`, `NoFire` du jeu). Il ne fait
 jamais confiance à un nom de dragon ou de joueur venu du client sans le retrouver lui-même.
+
+Une exception depuis la 0.10.25 : la copie de secours du dragon est dans les données du personnage, qu'un jeu modifié
+peut remplacer (`transmitModData`). Le serveur ne la lit qu'une fois par compte et par démarrage, seulement si son
+numéro dépasse celui de la partie, et vérifie chaque valeur (nom nettoyé, robe connue, nombres bornés). Un tricheur
+pourrait donc, au redémarrage suivant du serveur, se donner un dragon au lien 100 ; rien d'autre.
 
 ## 8. Tests
 

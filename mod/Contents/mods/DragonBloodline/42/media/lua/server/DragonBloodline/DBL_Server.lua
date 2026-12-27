@@ -37,6 +37,7 @@ require "DragonBloodline/DBL_Robes"
 require "DragonBloodline/DBL_Needs"
 require "DragonBloodline/DBL_API"
 require "DragonBloodline/DBL_Crafts"
+require "DragonBloodline/DBL_Backup"
 
 local DBL = DragonBloodline
 DBL.Server = DBL.Server or {}
@@ -49,6 +50,7 @@ local Robes = DBL.Robes
 local Needs = DBL.Needs
 local API = DBL.API
 local Crafts = DBL.Crafts
+local Backup = DBL.Backup
 
 local ST_PERIOD = 0.25          -- état des dragons envoyé 4 fois par seconde
 local RIDE_MIN_MS = 80          -- en moyenne, au plus un message « ride » toutes les 80 ms par joueur...
@@ -243,6 +245,8 @@ function Server.ensureDragon(player)
     if not player or not DBL.isRider(player) then return nil end
     local account = DBL.account(player)
     if not account then return nil end
+    -- 0.10.25 : après un plantage du serveur, son dragon revient de la copie gardée dans son personnage (DBL_Backup.lua)
+    Backup.restore(player, account)
     local d = Dragon.ofAccount(account)
     if d then
         Dragon.defaults(d)
@@ -296,6 +300,7 @@ function Server.ensureDragon(player)
             DBL.log(string.format("dragon #%d starts at bond %d (cairn of the previous one)", d.id, d.bond[account]))
         end
     end
+    Backup.write(player, account, d)
     rt(d).dirty = true
     Server.sendStats(d, true)
     return d
@@ -1958,6 +1963,7 @@ function Server.flee(d, nowH)
             -- (0.9.0) son tombeau : un tertre dressé là fera commencer le suivant au lien 40 (Server.checkGraves)
             Server.noteGrave(d)
             if owner then reply(owner, "needs", true, "IGUI_DBL_GraveHint", true) end
+            Backup.forget(d.owner)
         end
         Sim.removeDragon(d)
         return
@@ -2161,6 +2167,7 @@ local function step(dt, realDt)
     end
     Server.releaseLanded()
     Server.careStep(dt, realDt)
+    Backup.step(getTimestampMs(), players)
     xpAcc = xpAcc + dt
     if xpAcc >= 1 then
         xpAcc = 0

@@ -2,6 +2,56 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.10.25 — 2026-12-27 « Il se souvient de vous »
+
+Suite de la chasse aux bugs, cette fois en tuant pour de vrai un jeu et un serveur, puis en relançant le même monde.
+Rien ne change dans une partie en cours, ni après un arrêt normal.
+
+### Ce qui change pour les joueurs
+
+- **Après un plantage, votre dragon revient** : le jeu écrit le personnage souvent, mais les données où vivent les
+  dragons seulement à l'arrêt normal (serveur, partie hébergée) ou à la sauvegarde (solo). Après un plantage, une coupure
+  de courant ou un jeu fermé de force, le personnage gardait tout et trouvait un dragon tout neuf : autre nom, autre
+  robe, lien 30. Il retrouve maintenant le sien : nom, robe, nid, lien, faim, santé, humeur, endurance et souffles, à
+  quelques minutes près sur un serveur, quelques secondes en solo. Il attend à son nid : appelez-le.
+- Une partie déjà commencée est protégée dès la première minute de jeu avec cette version.
+- **Knox Parachute** : remonter sur le dragon rappelé sous la voile, au dernier étage avant le sol, laissait la voile
+  ouverte (dessin, vent, pose) pendant tout le vol. On ne monte plus qu'une fois les pieds au sol et la voile fermée,
+  comme cavalier ou comme passager.
+
+### Technique
+
+- `DBL_Backup.lua` (nouveau, serveur et solo) : copie du dragon dans `player:getModData().DBL_backup`, toutes les 10 s
+  réelles et à sa création ; numéro gardé aussi dans `DBL.store().backups[compte]`. `Backup.restore`, au premier
+  `Server.ensureDragon` d'un compte depuis le démarrage : la copie gagne seulement si son numéro est plus grand ; ses
+  heures sont décalées de l'écart avec l'heure du monde ; valeurs bornées (`player:transmitModData()`, que la barre
+  d'accès rapide du jeu appelle, remplace la table du serveur par celle du joueur). `Backup.forget` à la mort du dragon
+  (`Server.flee`).
+- `DBL_Sim.lua` (`Sim.canMount`, `Sim.canBoard`, partagées avec le serveur) : refus « Approche-toi » tant que
+  `KnoxParachute.wearsOpen(joueur)` est vrai.
+- `tests/sim_secours.lua` (nouveau) : 8 situations, 15 mutations, toutes attrapées. `tests/sim_dbl.lua` : voile ouverte,
+  2 mutations.
+- `docs/technique.md`, `docs/multijoueur.md` (§ 7), README anglais et français. « Retirer le mod » : essayé en jeu, le
+  personnage qui a le trait n'est plus relu ; l'avertissement le dit.
+
+### Tests en jeu
+
+Jeu 42.23.0, banc de pz-modkit 0.5.139 puis 0.5.140, films `Films/DragonBloodline/chasse_194` à `chasse_200`.
+0 erreur Lua du mod.
+
+- ❌ Témoin, 0.10.24, serveur dédié tué : dragon marqué remplacé par un neuf ; personnage, objets et lignée revenus.
+- ✅ **Serveur dédié** tué, bob en vol à z 4 (`chasse_194`) : dragon noir « Braise », lien 71, revenu à son nid ; bob
+  au sol, santé intacte ; appelé, monté, envolé (`chasse_195`).
+- ✅ **Partie hébergée**, jeu de l'hôte fermé sans sauvegarde : dragon revenu et appelé (`chasse_196`).
+- ✅ **Solo**, jeu tué en vol à z 6,5 : dragon revenu, personnage posé sur le toit sous lui ; appelé (`chasse_197`).
+
+Knox Parachute, saut du dragon à 8 étages, dragon rappelé sous la voile, touche d'action appuyée sans arrêt :
+
+- ❌ Témoin, sans la correction, serveur dédié (`chasse_198_voile_en_selle_avant`) : remonté avant le sol, voile
+  ouverte pendant tout le vol qui suit.
+- ✅ **Serveur dédié** (12 appuis, `chasse_198_rappel_sous_voile`), **partie hébergée** (18 appuis, `chasse_199`) et
+  **solo** (13 appuis, `chasse_200`) : en selle une fois posé, voile fermée.
+
 ## 0.10.24 — 2026-12-26 « Il se pose dehors »
 
 Reprise de la chasse aux bugs après la pause du 22/12, par une relecture avec des yeux neufs qui déroule des situations

@@ -5,6 +5,17 @@ Le détail de chaque version (ce qui a changé, ce qui a été vu, ✅ / ❌ / �
 [essais_0.7.md](essais_0.7.md) (le nouveau dragon) et [essais_0.6.md](essais_0.6.md). Ce document résume l'état des essais et reprend la partie « Tests en jeu » de
 l'ancien README.
 
+## État de la version 0.10.25
+
+- **0.10.25 en jeu** (2026-12-27, 42.23.0, banc de pz-modkit 0.5.139 ; films `Films/DragonBloodline/chasse_194` à
+  `chasse_197`) : jeu ou serveur tué pour de vrai, puis le même monde relancé :
+  - avant (0.10.24, dédié) : le personnage, ses objets et sa lignée reviennent, avec un dragon tout neuf ❌ ;
+  - serveur dédié tué, bob en plein vol (z 4) : dragon revenu (nom, robe, lien 71, faim), bob au sol, santé intacte ;
+    appelé, monté, envolé ✅ ;
+  - partie hébergée, jeu de l'hôte fermé sans sauvegarde : dragon revenu, appelé ✅ ;
+  - solo, jeu tué en plein vol (z 6,5) : dragon revenu, personnage posé sur le toit sous lui, santé intacte ✅ ;
+  - erreurs Lua du mod : 0 dans les trois modes.
+
 ## État de la version 0.10.24
 
 - **0.10.24 en jeu** (2026-12-26, 42.23.0, banc de pz-modkit 0.5.135 ; films `Films/DragonBloodline/chasse_180` à
@@ -19,7 +30,7 @@ l'ancien README.
   - appelé en parachute (z 5,9) : posé au sol ✅ ; reprises après un plantage (état recréé) ✅ ; endormi de force en
     selle : reste en selle ✅ (solo) ;
   - erreurs Lua du mod : 0 dans les trois modes.
-- **À surveiller** ⏳ : un vrai plantage du jeu en plein vol (seul l'état d'après a été recréé) ; les petits feux du
+- **À surveiller** ⏳ : les petits feux du
   souffle éteints à 35 cases (banc hors jeu seulement) ; la vitesse de vol à 3 (banc hors jeu seulement).
 
 ## État de la version 0.10.23

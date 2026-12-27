@@ -12,7 +12,7 @@ profession and they spare you: you get **your own dragon**, which you whistle fo
 breathe fire on the dead. Feed it, pet it and fly together: your bond and your **Dragon Handling** skill unlock what
 it can do.
 
-Version **0.10.24** · Build 42.22+ · single player · multiplayer in testing · 6 languages · Mod ID `DragonBloodline` · Workshop: coming soon
+Version **0.10.25** · Build 42.22+ · single player · multiplayer in testing · 6 languages · Mod ID `DragonBloodline` · Workshop: coming soon
 
 More from the author: [the Knox series](https://steamcommunity.com/sharedfiles/filedetails/?id=3851413692), five mods about the night of 4 July 1993 in Knox County; with
 [Knox Parachute](https://steamcommunity.com/sharedfiles/filedetails/?id=3851407334), jump off your dragon in flight.
@@ -497,8 +497,8 @@ Every place, the odds of each container and coordinates (in French): [docs/ou-tr
   the world and puts back, another mounted player (rider or passenger) was seen standing on their dragon, and
   "walking" in the air during the flight, with footstep sounds, until they dismounted. They now keep the rider's pose
   in your game, and sit down again as soon as their dragon stops (0.10.22).
-- **Status (0.10.24)**: tried on a dedicated server since 0.7.1, and in a hosted game too since 0.8.0 (details below).
-  0.10.5 to 0.10.24 were tried with game 42.23.0 in all three modes.
+- **Status (0.10.25)**: tried on a dedicated server since 0.7.1, and in a hosted game too since 0.8.0 (details below).
+  0.10.5 to 0.10.25 were tried with game 42.23.0 in all three modes.
 
 <details><summary>Test results, version by version</summary>
 
@@ -526,8 +526,10 @@ Who runs what, log lines, how to test with several players (in French): [docs/mu
 
 - **Game**: Build 42.22 or later (checked on 42.22.2 and 42.23.0).
 - **Existing save**: add it anytime; to become a Hollow Rider, create a new character.
-- **Removing the mod**: ⚠️ don't remove it from a save where a character has the trait: the game would probably fail
-  to load that character (read in the game code, not tried). Back up your save first.
+- **After a crash** of the game or the server: your dragon comes back with your character (name, coat, bond, needs), at
+  its nest; call it (0.10.25; before, a brand-new dragon could take its place).
+- **Removing the mod**: ⚠️ don't remove it from a save where a character has the trait: the game can no longer read
+  that character (seen in game, single player, 42.23.0). Make a copy of the save first.
 - **Game files**: none replaced. The mod adds a profession, a trait, a skill, 22 items (papers, Manuals, whistle,
   scales, salves, tape), 3 recipes, 59 hidden technical items (the frames of the 3D dragon), 6 sounds and loading
   tips. It wraps two game functions: showing a paper you read (for its own papers only) and the AEBS hourly bulletin.

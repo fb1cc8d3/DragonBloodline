@@ -62,8 +62,9 @@ compétence `DBL_DragonHandling` · Workshop ID : pas encore publié. Objets de 
 | `sources/dragon_retravaille/` | le dragon retravaillé (0.7, CC BY 4.0 comme l'original) : `maillage.json` (sommets, faces, poids, rôle des faces) et les cartes cuites de sa texture (`cuisson_ombre.png`, `cuisson_relief.png`, `cuisson.json`), faits par `docs/outils/beau/fabriquer.py` |
 | `tests/sim_dbl.lua` | banc d'essai hors jeu (solo) : simule le jeu et déroule les scénarios |
 | `tests/sim_mp.lua` (+ `tests/mp/`) | banc d'essai hors jeu multijoueur : un serveur et plusieurs joueurs, chacun dans son propre Lua, reliés par un faux réseau qui suit les règles du jeu (voir `tests/mp/LISEZMOI.md`) |
+| `tests/sim_secours.lua` | banc d'essai de la copie de secours (0.10.25) : deux parties de suite sur le faux serveur du banc multijoueur, la seconde avec les données de la partie perdues, plus vieilles ou à jour ; `--mutations` casse ses règles une à une |
 | `tests/sim_lore.lua` | banc d'essai de l'histoire (0.4) : scripts des objets, traductions des 9 dossiers de langue (0.6 : mêmes clés, `Mod.json`, pas de papiers en chinois, hauteur des papiers mesurée avec les polices du jeu), « % » de Kahlua sur des nombres positifs, listes de butin vraiment tirées, lettre donnée une fois par le serveur, livres |
-| `tests/mutations_04.py` | casse une à une les règles des 0.4 à 0.10.24 (dont les corrections des relectures, les robes, les formes, les besoins, l'interface du dragon, le « hello » du multijoueur, l'histoire de la 0.8, le souffle qui cuit de la 0.9 et la radio du Creux de la 0.10) dans une copie du Lua et des scripts, et vérifie que le banc échoue sur une vérification (les formes avec les données du mod : bancs `solo-real` et `mp-real`) |
+| `tests/mutations_04.py` | casse une à une les règles des 0.4 à 0.10.25 (dont les corrections des relectures, les robes, les formes, les besoins, l'interface du dragon, le « hello » du multijoueur, l'histoire de la 0.8, le souffle qui cuit de la 0.9 et la radio du Creux de la 0.10) dans une copie du Lua et des scripts, et vérifie que le banc échoue sur une vérification (les formes avec les données du mod : bancs `solo-real` et `mp-real`) |
 | `docs/` | cette documentation (sommaire : [README.md](README.md)) : plans ([plan_0.4.md](plan_0.4.md), [plan_0.5.md](plan_0.5.md)), recherches ([recherche/](recherche/README.md)), conventions du modèle 3D ([modele3d.md](modele3d.md)), images du README et des docs (`docs/images/`) et leurs outils (`docs/outils/`) |
 
 ## Installation et tests
@@ -85,6 +86,7 @@ lua tests/sim_dbl.lua $L real 42.22         # (0.10.5) le jeu d'avant la 42.23 :
 lua tests/sim_mp.lua $L --real
 lua tests/sim_mp.lua $L --real --game 42.22 # (0.10.5) idem en multijoueur ; sans l'option : 42.23
 lua tests/sim_lore.lua $L
+lua tests/sim_secours.lua $L                # (0.10.25) serveur tué : ce que devient le dragon ; et --mutations
 lua tests/sim_mp.lua --selftest             # (0.10.21) le banc lui-même : mod de référence et ses mutations
 python3 -I tests/mutations_04.py "$PWD" <dossier de sortie hors du dépôt>   # chemin absolu du dépôt
 ```

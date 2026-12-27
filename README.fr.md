@@ -13,7 +13,7 @@ métier **Dragonnier** et ils vous épargnent : vous avez **votre propre dragon*
 des toits et faites cracher du feu sur les morts. Nourrissez-le, caressez-le, volez ensemble : votre lien et votre
 compétence **Dressage de dragon** débloquent ce qu'il sait faire.
 
-Version **0.10.24** · Build 42.22+ · solo · multijoueur en test · 6 langues · Mod ID `DragonBloodline` · Workshop : bientôt
+Version **0.10.25** · Build 42.22+ · solo · multijoueur en test · 6 langues · Mod ID `DragonBloodline` · Workshop : bientôt
 
 Du même auteur : [la série Knox](https://steamcommunity.com/sharedfiles/filedetails/?id=3851413692), cinq mods sur la nuit du 4 juillet 1993 dans le comté de Knox ; avec
 [Knox Parachute](https://steamcommunity.com/sharedfiles/filedetails/?id=3851407334), sautez de votre dragon en vol.
@@ -513,8 +513,8 @@ Tous les lieux, la chance de chaque meuble et les coordonnées : [docs/ou-trouve
   le jeu retire du monde puis remet, un autre joueur monté (Dragonnier ou passager) était vu debout sur son dragon,
   et il « marchait » en l'air pendant le vol, avec des bruits de pas, jusqu'à sa descente. Il garde maintenant la pose
   du cavalier dans votre jeu, et se rassoit dès que son dragon s'arrête (0.10.22).
-- **État (0.10.24)** : essayé sur serveur dédié depuis la 0.7.1, et aussi en partie hébergée depuis la 0.8.0 (détail
-  ci-dessous). Les 0.10.5 à 0.10.24 ont été essayées avec le jeu 42.23.0 dans les trois modes.
+- **État (0.10.25)** : essayé sur serveur dédié depuis la 0.7.1, et aussi en partie hébergée depuis la 0.8.0 (détail
+  ci-dessous). Les 0.10.5 à 0.10.25 ont été essayées avec le jeu 42.23.0 dans les trois modes.
 
 <details><summary>Résultats des essais, version par version</summary>
 
@@ -543,8 +543,10 @@ Qui exécute quoi, lignes du journal, comment tester à plusieurs : [docs/multij
 
 - **Jeu** : Build 42.22 ou plus récent (vérifié en 42.22.2 et en 42.23.0).
 - **Partie existante** : ajoutez-le quand vous voulez ; pour devenir Dragonnier, créez un nouveau personnage.
-- **Retirer le mod** : ⚠️ ne le retirez pas d'une partie où un personnage a le trait : le jeu ne chargerait
-  probablement plus ce personnage (lu dans le code du jeu, pas essayé). Faites d'abord une copie de la sauvegarde.
+- **Après un plantage** du jeu ou du serveur : votre dragon revient avec votre personnage (nom, robe, lien, besoins), à
+  son nid ; appelez-le (0.10.25 ; avant, un dragon tout neuf pouvait le remplacer).
+- **Retirer le mod** : ⚠️ ne le retirez pas d'une partie où un personnage a le trait : le jeu ne sait
+  plus relire ce personnage (vu en jeu, solo, 42.23.0). Faites d'abord une copie de la sauvegarde.
 - **Fichiers du jeu** : aucun n'est remplacé. Le mod ajoute un métier, un trait, une compétence, 22 objets
   (papiers, Manuels, sifflet, écailles, onguents, cassette), 3 recettes, 59 objets techniques cachés (les images du
   dragon 3D), 6 sons et des conseils de chargement. Il enveloppe deux fonctions du jeu : l'affichage d'un papier lu

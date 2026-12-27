@@ -435,6 +435,17 @@ sa langue).
   (`ModData.getOrCreate("DragonBloodline")`, sauvegardées avec elle). Il vole en temps réel (`OnTick`,
   arrêté en pause) ; les attentes (retour, repos, attente d'un dragon appelé) comptent en heures de jeu,
   donc accélérer le temps les raccourcit.
+- **La copie de secours (0.10.25, `server/DragonBloodline/DBL_Backup.lua`)** : le jeu n'écrit pas ces données souvent.
+  Mesuré le 2026-12-27 en tuant un vrai jeu (42.23.0) : sur un serveur dédié ou dans une partie hébergée,
+  `global_mod_data.bin` n'est écrit qu'à l'arrêt normal ; en solo, au début de la partie puis à la sauvegarde. Le
+  personnage, lui, l'est toutes les 3 minutes sur un serveur, toutes les 10 secondes en solo (`players.db`). Le mod
+  recopie donc ce qui fait un dragon (nom, robe, nid, lien, besoins, endurance, souffles, minuteurs) dans les données
+  du personnage (`DBL_backup`), toutes les 10 secondes, avec un numéro qui monte, gardé aussi dans les données de la
+  partie. Au premier « bonjour » d'un compte depuis le démarrage, une copie au numéro plus grand veut dire que la
+  partie a perdu du temps : le dragon reprend la copie et attend à son nid. Les heures sont décalées de l'écart entre la
+  copie et maintenant (l'heure du monde recule elle aussi). Après un arrêt normal, les numéros sont les mêmes : la partie
+  garde le dernier mot. Un dragon mort efface sa copie. Restent perdus après un plantage : les dragons sauvages (il en
+  revient d'autres) et l'emplacement d'un tertre à dresser.
 - **L'aspect du dragon (0.3.1)** : le modèle d'origine n'avait pas de vraie texture (chaque face lisait une
   couleur d'une petite palette), d'où un rouge saturé uni et des facettes dures qui juraient dans le décor.
   `dragon_peinture.py` lui donne un dépliage UV (435 îlots, le côté droit réutilise le gauche) et peint une
@@ -583,11 +594,11 @@ sa langue).
   les personnages qui ont le trait le gardent et reçoivent niveau 2, lettre et dragon (en multijoueur, le dragon de
   la famille qu'ils montaient à l'arrêt du serveur, sinon un dragon neuf ; voir
   [jeu.md](jeu.md#devenir-dragonnier)) ⏳ à vérifier en jeu sur une sauvegarde 0.3.
-- **Retirer le mod** : ⚠️ ne pas le retirer d'une partie où un personnage a le trait. Au chargement, le jeu
-  ne retrouverait pas le trait et planterait probablement en chargeant ce personnage (lu dans le code du
-  jeu, `CharacterTraits.load` ⏳ non essayé ; même question pour le métier ⏳). L'XP de Dressage de dragon, elle,
-  serait simplement ignorée (`IsoGameCharacter$XP.load` saute une compétence inconnue). Ne pas sauvegarder en plein
-  vol avant de le retirer (le personnage retomberait ⏳ non essayé). Faire une copie de la sauvegarde avant.
+- **Retirer le mod** : ⚠️ ne pas le retirer d'une partie où un personnage a le trait. Au chargement, le jeu ne retrouve
+  pas le trait et abandonne la lecture du personnage (`PlayerDB.loadPlayer` : `NullPointerException` dans
+  `CharacterTraits.get`, vu en jeu en solo le 2026-12-27, 42.23.0 ; même question pour le métier ⏳). L'XP de Dressage
+  de dragon, elle, serait simplement ignorée (`IsoGameCharacter$XP.load` saute une compétence inconnue). Faire une copie
+  de la sauvegarde avant.
 - **Ce que le mod change dans le jeu de base** : aucun fichier du jeu remplacé. Il ajoute 3 nœuds d'animation
   (actifs seulement en selle), 6 sons, 80 objets (59 techniques, cachés, + 21 : papiers, Manuels, sifflet, écailles,
   onguents), 3 recettes, 413 scripts de modèle (59 images × 4 robes, plus 59 par forme), un métier, un trait,
@@ -609,8 +620,7 @@ sa langue).
 Les problèmes qu'un joueur peut rencontrer sont résumés dans la section « Limites connues » du
 [README](../README.fr.md). Voici la liste complète.
 
-- ⚠️ **Retirer le mod** d'une partie où un personnage a le trait : le jeu ne chargerait probablement plus ce
-  personnage (voir [Compatibilité](#compatibilité)). Faites d'abord une copie de la sauvegarde.
+- ⚠️ **Retirer le mod** d'une partie où un personnage a le trait : le jeu ne sait plus relire ce personnage (voir [Compatibilité](#compatibilité)). Faites d'abord une copie de la sauvegarde.
 - **Pas encore vu en jeu** ⏳ (liste à cocher : [essais_0.6.md](essais_0.6.md) ; ce qui a été vu : [essais.md](essais.md)) :
   une partie entière sans mode debug (la 0.6.0 a été essayée sans debug : souffle, endurance, dragon nerveux près des
   zombies) ; le vol haut depuis la correction des cases noires (0.6.1) ; la fiche à la manette ; les Manuels II et
