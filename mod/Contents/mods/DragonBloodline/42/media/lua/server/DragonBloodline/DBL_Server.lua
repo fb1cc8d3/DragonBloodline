@@ -346,6 +346,8 @@ local function seatChanged(d, passengerOnly)
     -- un passager qui monte ou descend ne la ferme pas au cavalier, qui reste le même (relecture de la 0.10.23 : après
     -- une image lente de 3 s, sa copie avait 20,8 cases de retard 0,5 s plus tard, au lieu de rattraper d'un coup).
     if not passengerOnly then r.stallUntil = 0 end
+    if d.r == nil then r.riderIs = nil end          -- (0.10.35) sièges vides : ne pas retenir un joueur parti (H.hello)
+    if d.p == nil then r.passengerIs = nil end
     r.dirty = true
     DBL.toClients("seat", { i = d.id, r = d.r, p = d.p, n = r.n }, nil)
 end
@@ -789,9 +791,16 @@ function H.hello(player, args)
     local list = {}
     if DBL.mode() == "server" then
         local id, name = DBL.netId(player), DBL.userName(player)
+        -- 0.10.35 : un joueur qui revient est un nouvel objet du jeu. Le même objet qu'à la montée : son « hello », renvoyé toutes
+        -- les 3 s, a attendu que le serveur ait fini de ramer ; il est bien en selle (le dragon partait sans lui).
         for _, d in ipairs(DBL.dragons()) do
-            if d.r ~= nil and (d.r == id or (name and d.rn == name)) then Server.riderLost(d, "player rejoined") end
-            if d.p ~= nil and (d.p == id or (name and d.pn == name)) then Server.releasePassenger(d, "player rejoined") end
+            local r = rt(d)
+            if d.r ~= nil and r.riderIs ~= player and (d.r == id or (name and d.rn == name)) then
+                Server.riderLost(d, "player rejoined")
+            end
+            if d.p ~= nil and r.passengerIs ~= player and (d.p == id or (name and d.pn == name)) then
+                Server.releasePassenger(d, "player rejoined")
+            end
         end
         for _, d in ipairs(DBL.dragons()) do
             if d.state ~= "away" then table.insert(list, Server.encode(d)) end
@@ -886,6 +895,7 @@ function H.mount(player, args)
         return
     end
     d.r, d.rn = DBL.netId(player), DBL.userName(player)
+    rt(d).riderIs = player
     d.p, d.pn = nil, nil
     d.called = true
     d.motion, d.flap = "ground", 0
@@ -1175,6 +1185,7 @@ function H.board(player, args)
         return
     end
     d.p, d.pn = DBL.netId(player), DBL.userName(player)
+    rt(d).passengerIs = player
     seatChanged(d, true)
     DBL.log(string.format("board by %s on dragon #%d accepted (rider %s)", who(player), d.id, tostring(d.rn or d.r)))
 end

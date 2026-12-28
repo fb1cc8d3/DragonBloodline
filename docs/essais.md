@@ -5,6 +5,13 @@ Le détail de chaque version (ce qui a changé, ce qui a été vu, ✅ / ❌ / �
 [essais_0.7.md](essais_0.7.md) (le nouveau dragon) et [essais_0.6.md](essais_0.6.md). Ce document résume l'état des essais et reprend la partie « Tests en jeu » de
 l'ancien README.
 
+## État de la version 0.10.35
+
+- **0.10.35 en jeu** (2026-12-28, 42.23.0, banc de pz-modkit, trois modes, filmé) : seize viandes, quatre lignes dans *Nourrir* ; bruit du
+  repas chez les deux joueurs ; serveur figé 3,7 s au retour en jeu, puis montée : en selle (dédié et hébergé). La place du passager dans
+  ce cas n'a été vérifiée que hors jeu. Aucune erreur Lua du mod.
+- **Hors jeu** : `sh tests/tout.sh`, les 14 bancs passent, avec le nouveau scénario `bj`.
+
 ## État de la version 0.10.34
 
 - **0.10.34 en jeu** (2026-12-28, 42.23.0, banc de pz-modkit, trois modes, filmé) : dragon posé au milieu de 30 zombies (jusqu'à 160 sur le

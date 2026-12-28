@@ -2,6 +2,30 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.10.35 — 2026-12-28 « À table »
+
+### Ce qui change pour les joueurs
+- **Monter juste après une reconnexion, sur un serveur qui rame : le dragon s'en allait sans vous.** L'écran vous disait en selle, vous
+  restiez à pied et il fallait le rappeler. Vous montez maintenant, et votre passager garde sa place aussi.
+- **Le menu *Nourrir* n'a plus qu'une ligne par sorte de viande.** Avec vingt steaks sur vous, il montrait vingt lignes « Steak ». Il
+  dit aussi l'état de la viande (cru, cuit, congelé) : un steak cuit nourrit plus. Les favoris passent en dernier.
+- **Nourrir votre dragon s'entend**, comme pour les animaux du jeu.
+
+### Technique
+- « hello » (`DBL_Server.lua`) : renvoyé toutes les 3 s jusqu'à la réponse, il était lu après « mount » quand le serveur ramait plus de 3 s, et pris
+  pour un retour en jeu. Le serveur garde maintenant l'objet joueur monté (`riderIs`, `passengerIs`) : le même ne rend pas son siège.
+- `Care.addMeats` : `Food.getName(joueur)`, le nom de l'inventaire ; `getDisplayName` ne dit pas l'état. Son : `GiveFoodAnimal`.
+- Bancs : scénario `bj` (multijoueur), menus et son du repas (solo).
+- `tests/tout.sh` lance ses bancs côte à côte, et compte comme un échec un banc qui ne rend pas de code.
+
+### Tests en jeu
+- ✅ Solo, serveur dédié et partie hébergée (2026-12-28, 42.23.0), filmés, sans erreur Lua du mod.
+- ✅ Seize viandes sur soi : quatre lignes (lapin, steak cru, congelé, cuit), pour son dragon et pour celui d'un autre.
+- ✅ Le bruit du repas s'entend une fois chez chaque joueur.
+- ✅ Serveur figé 3,7 s au retour en jeu, puis montée : le dragon s'en allait avec l'ancien code, le joueur est en selle avec le nouveau
+  (dédié et hébergé). Le gel et le message renvoyé sont provoqués par le banc.
+- ⏳ La place du passager gardée dans le même cas : vérifiée hors jeu seulement.
+
 ## 0.10.34 — 2026-12-28 « Serveur plein »
 
 ### Ce qui change pour les joueurs

@@ -464,6 +464,11 @@ local function newFood(ft, foodType, hunger, opts)
     function it:getFullType() return self.ft end
     function it:isFavorite() return self.favorite == true end
     function it:getDisplayName() return "DisplayName_" .. self.ft end
+    -- Food.getName(joueur) : le nom de l'inventaire, avec l'état (mesuré sur les vraies classes : getDisplayName ne le dit pas)
+    function it:getName(who)
+        assert(type(who) == "table" and who.getInventory, "getName : le joueur attendu")
+        return "Name_" .. self.ft .. (self.cooked and "_Cooked" or "")
+    end
     function it:getContainer() return self.container end
     return it
 end
@@ -799,6 +804,13 @@ end
 local function newPlayer(rider)
     local p = { x = 100.5, y = 100.5, z = 0, md = {}, dir = 0, sit = false, noclip = false, ign = false,
                 dead = false, fallTime = 0, wounds = {}, rider = rider, square = true, vars = {}, inv = newInventory() }
+    -- (0.10.35) IsoPlayer.playSound et son émetteur : le numéro du son, joué jusqu'à stopOrTriggerSound
+    p.heard, p.soundsOn = {}, 0
+    function p:playSound(name) self.heard[#self.heard + 1] = name; self.soundsOn = self.soundsOn + 1; return #self.heard end
+    function p:getEmitter()
+        return { isPlaying = function(_, k) return self.heard[k] ~= nil end,
+            stopOrTriggerSound = function(_, k) assert(self.heard[k], "son inconnu"); self.soundsOn = self.soundsOn - 1 end }
+    end
     function p:getInventory() return self.inv end
     function p:removeFromHands(it) end
     function p:isHandItem(it) return false end
@@ -2504,19 +2516,59 @@ local menu = newMenu()
 fire("OnFillWorldObjectContextMenu", 0, menu, {}, false)
 local feedOpt = findOpt(menu, "^ContextMenu_DBL_Feed")
 assert(feedOpt and not feedOpt.notAvailable and feedOpt.sub and #feedOpt.sub.opts == 1
-    and feedOpt.sub.opts[1].text == "DisplayName_Base.Steak", "menu Nourrir : seulement la viande mangeable (pas pourrie, pas en boîte, pas de pomme)")
+    and feedOpt.sub.opts[1].text == "Name_Base.Steak", "menu Nourrir : seulement la viande mangeable (pas pourrie, pas en boîte, pas de pomme)")
 assert(findOpt(menu, "^ContextMenu_DBL_Info") and findOpt(menu, "^ContextMenu_DBL_Pet") and findOpt(menu, "^ContextMenu_DBL_RenameRobe"),
     "sous-menu du dragon : Info, Caresser, Nourrir, Renommer")
 local x0, b0, h1 = #xpCalls, bond(), #halos
 local o = feedOpt.sub.opts[1]
 o.f(o.a, o.b, o.c)
+-- (0.10.35) nourrir s'entend, comme pour les bêtes du jeu ; le son s'arrête à la fin du geste, et si le geste est coupé
+local nHeard = #player.heard
 assert(doActions() == 1, "action Nourrir pas faite")
+assert(#player.heard == nHeard + 1 and player.heard[nHeard + 1] == "GiveFoodAnimal" and player.soundsOn == 0, "nourrir : geste muet, ou son laissé après le geste")
+local cut = DBL.Care.Action:new(player, mine, "feed", steak)
+cut:start(); cut:stop()
+assert(#player.heard == nHeard + 2 and player.soundsOn == 0 and cut.stopped, "nourrir : son laissé après un geste coupé")
+cut = DBL.Care.Action:new(player, mine, "pet", nil)
+cut:start(); cut:stop()
+assert(#player.heard == nHeard + 2, "caresser : le bruit du repas")
 print(string.format("nourri d'un steak (numéro %d) : faim %.3f, lien %.2f, inventaire %d objets", steak:getID(), mine.hunger,
     bond(), #player.inv.items))
 -- un steak retire 0,04 : lien, humeur et XP au prorata (0,1 de faim = le gain plein : × 0,4 ; relecture 0.5, point 3)
 local _, xpN = xpSince(x0, "addXp")
 assert(steak:getID() > 1e7 and near(mine.hunger, 0.46, 1e-6) and near(bond(), b0 + 1.2) and not player.inv:contains(steak)
     and hasHalo(h1, "IGUI_DBL_Fed") and xpSince(x0, "addXp") == 1, "nourrir : faim -0,04, lien +1,2, viande retirée par le serveur, XP")
+-- (0.10.35) vingt steaks, dont un favori et trois cuits : une ligne par sorte, la même dans les trois menus, le favori en dernier
+do
+    local keep, herd = player.inv.items, {}
+    player.inv.items = herd
+    for k = 1, 20 do
+        local it = player.inv:AddItem(newFood("Base.Steak", "Beef", -0.4))
+        it.favorite = k == 1; it.cooked = k > 17
+    end
+    player.inv:AddItem(newFood("Base.Rabbitmeat", "Game", -0.3)).favorite = true
+    local function lines(sub, what)
+        local seen, n = {}, 0
+        for _, l in ipairs(sub.opts) do
+            assert(not seen[l.text], what .. " : deux lignes « " .. l.text .. " »")
+            seen[l.text] = l.c or (l.args and l.args[3]); n = n + 1
+        end
+        assert(n == 3 and seen["Name_Base.Steak"] and seen["Name_Base.Steak_Cooked"] and seen["Name_Base.Rabbitmeat"],
+            what .. " : " .. n .. " lignes au lieu de 3 (steak, steak cuit, lapin)")
+        assert(not seen["Name_Base.Steak"]:isFavorite(), what .. " : le steak favori avant les autres")
+        assert(sub.opts[3].text == "Name_Base.Rabbitmeat", what .. " : le lapin, seul et favori, pas en dernier")
+    end
+    local own, other = newMenu(), newMenu()
+    DBL.Care.fillMenu(player, own, mine, function() end)
+    lines(findOpt(own, "^ContextMenu_DBL_Feed").sub, "menu de son dragon")
+    DBL.Care.fillOthersMenu(player, other, mine)
+    lines(findOpt(other, "^ContextMenu_DBL_Feed").sub, "menu du dragon d'un autre")
+    local sheet = DBL.Care.openSheet(player, mine.id)
+    sheet:onFeed()
+    lines(popupMenus[#popupMenus], "bouton de la fiche")
+    sheet:close()
+    player.inv.items = keep
+end
 -- messages forgés : la même viande (déjà mangée), une pomme, de la viande pourrie, une boîte, rien à manger
 local function forgedFeed(it, key, id)
     run(2.6)                                        -- (au plus un repas toutes les 2,5 s)

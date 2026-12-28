@@ -64,13 +64,23 @@ local function actionClass()
     function A:start()
         self:setActionAnim("Loot")
         if self.item then self:setOverrideHandModels(self.item, nil) end
+        -- (0.10.35) le bruit du jeu quand on nourrit une bête à la main (ISFeedAnimalFromHand), entendu aussi autour
+        if self.kind == "feed" then self.sound = self.character:playSound("GiveFoodAnimal") end
+    end
+
+    function A:stopSound()
+        local s = self.sound
+        self.sound = nil
+        if s and self.character:getEmitter():isPlaying(s) then self.character:getEmitter():stopOrTriggerSound(s) end
     end
 
     function A:stop()
+        self:stopSound()
         ISBaseTimedAction.stop(self)
     end
 
     function A:perform()
+        self:stopSound()
         if self.kind == "pet" then
             DBL.toServer("pet", { i = self.dragonId })
         elseif self.kind == "feed" and self.item then
@@ -203,15 +213,13 @@ local function sheetClass()
         if Care.onRename then Care.onRename(self.player, self.dragonId) end
     end
 
-    -- Nourrir : un petit menu sous le bouton, une entrée par viande
+    -- Nourrir : un petit menu sous le bouton, une entrée par sorte de viande
     function S:onFeed()
         local d = DBL.viewDragon(self.dragonId)
         if not d then return end
         local pn = self.player:getPlayerNum()
         local menu = ISContextMenu.get(pn, self.feedBtn:getAbsoluteX(), self.feedBtn:getAbsoluteY() + self.feedBtn:getHeight())
-        for _, it in ipairs(Needs.meatsOf(self.player)) do
-            menu:addOption(it:getDisplayName(), self.player, Care.feed, d.id, it)
-        end
+        Care.addMeats(self.player, menu, d.id, Needs.meatsOf(self.player))
         -- (0.10.26) manette : le menu la reçoit, et la rend à la fiche (comme ISButcherHookUI du jeu)
         if getJoypadData and getJoypadData(pn) then
             menu.mouseOver = 1
@@ -431,6 +439,20 @@ local function gray(option, key)
     tooltip(option, key)
 end
 
+-- (0.10.35) Une ligne par sorte de viande, favoris en dernier. Le nom est celui de l'inventaire (getName), qui dit frais, cuit ou
+-- congelé : getDisplayName rend « Steak » pour tous, alors qu'un steak cuit nourrit plus.
+function Care.addMeats(player, menu, id, meats)
+    table.sort(meats, function(a, b) return not a:isFavorite() and b:isFavorite() end)
+    local seen = {}
+    for _, it in ipairs(meats) do
+        local name = it:getName(player)
+        if not seen[name] then
+            seen[name] = true
+            menu:addOption(name, player, Care.feed, id, it)
+        end
+    end
+end
+
 -- Sous-menu « Soigner » : les onguents de l'inventaire, grisés avec la raison (pas blessé, trop tôt, déjà calme). info :
 -- ce que ce jeu sait du dragon (nil pour le dragon d'un autre : le serveur répond).
 function Care.addHealMenu(player, sub, d, info, block)
@@ -505,9 +527,7 @@ function Care.fillMenu(player, context, own, onRename)
     else
         local fsub = ISContextMenu:getNew(sub)
         sub:addSubMenu(feed, fsub)
-        for _, it in ipairs(meats) do
-            fsub:addOption(it:getDisplayName(), player, Care.feed, own.id, it)
-        end
+        Care.addMeats(player, fsub, own.id, meats)
     end
     -- (0.9.0) soigner, faire cuire du coke
     Care.addHealMenu(player, sub, own, info, block)
@@ -534,7 +554,7 @@ function Care.fillOthersMenu(player, context, d)
     else
         local fsub = ISContextMenu:getNew(sub)
         sub:addSubMenu(feed, fsub)
-        for _, it in ipairs(meats) do fsub:addOption(it:getDisplayName(), player, Care.feed, d.id, it) end
+        Care.addMeats(player, fsub, d.id, meats)
     end
     Care.addHealMenu(player, sub, d, nil, block)       -- (0.9.0) l'option « Nourrir le dragon d'un autre » vaut aussi pour les soins
     return sub

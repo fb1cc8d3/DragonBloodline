@@ -3909,6 +3909,45 @@ return function(opts)
         return string.format("santé %.3f -> %.3f, joueurs relus %.1f fois par tic", h0, d.health, n / ticks)
     end }
 
+    -- (0.10.35) reconnecté pendant que le serveur rame : le « hello » renvoyé après 3 s était lu après « mount »
+    SC[#SC + 1] = { id = "bj", v04 = true, title = "0.10.35 — « hello » en retard : monté juste après une reconnexion, serveur lent ; cavalier et passager gardent leur siège", fn = function()
+        sandbox("Progression", true); sandbox("WildDragons", 0); sandbox("AttackChance", 0)
+        local spec = { id = 97, user = "joueurBJ", x = 60.5, y = 240.5, z = 0, trait = true, level = 8 }
+        local R = H:connect("R", spec)
+        H:run(3)
+        callAndMount(R); landNow(R); H:press(R, KEY.action); H:run(2)
+        local d = ownDragon("joueurBJ")
+        H:check(not seated(R) and d.state == "landed", "cas pas atteint : dragon " .. tostring(d.state))
+        d.restUntil = 1e9
+        d.stamina = 0.5                 -- il vient de voler : le serveur redit son endurance, l'arrivant le voit avant la réponse au « hello »
+        H:disconnect(R); H:run(3)
+        spec.x, spec.y = d.x + 1.5, d.y + 0.5
+        local t0 = H.now
+        R = H:connect("R", spec)
+        H:runUntil(function() return #H.net:find({ dir = "C>S", cmd = "hello", since = t0 }) > 0 end, 30, 0.01)
+        S.nextAt = H.now + 3700
+        H:run(1.5)
+        H:press(R, KEY.action)
+        H:run(5)
+        local n = #H.net:find({ dir = "C>S", cmd = "hello", since = t0 })
+        H:check(n >= 2 and #H.net:find({ dir = "C>S", cmd = "mount", since = t0 }) == 1, "cas pas atteint : " .. n .. " « hello »")
+        H:check(seated(R) and d.state == "mounted" and d.rn == "joueurBJ", "« hello » en retard : dragon " .. d.state .. ", cavalier " .. tostring(d.rn))
+        -- le passager, de même
+        d.bond["joueurBJ"] = 95
+        local P = H:connect("P", { id = 98, user = "passagerBJ", x = d.x - 2.5, y = d.y, z = 0, trait = false })
+        H:run(3)
+        P.env.sendClientCommand(lp(P), NET, "board", { i = d.id }); H:run(1.5)
+        H:check(seated(P), "cas pas atteint : P pas derrière")
+        P.env.sendClientCommand(lp(P), NET, "hello", { v = "x" }); H:run(1.5)
+        H:check(seated(P) and seated(R) and d.pn == "passagerBJ", "« hello » en retard du passager : descendu")
+        -- une vraie reconnexion en selle, elle, rend le siège (nouvel objet du jeu, même numéro, même compte)
+        spec.x, spec.y = lp(R)._x, lp(R)._y
+        H:disconnect(R); R = H:connect("R", spec); H:run(4)
+        H:check(d.rn == nil and d.state ~= "mounted" and not seated(R), "reconnecté en selle : siège gardé, dragon " .. d.state)
+        H:disconnect(P); H:disconnect(R)
+        return n .. " « hello », toujours en selle"
+    end }
+
     -- (0.10.27) l'horloge d'un ordinateur recule (remise à la main, double démarrage) : DBL.ms ne recule jamais
     SC[#SC + 1] = { id = "hr", v04 = true, title = "0.10.27 — l'horloge du joueur, puis celle du serveur, reculées en plein vol ; l'appel ensuite", fn = function()
         sandbox("Progression", true); sandbox("WildDragons", 0); sandbox("AttackChance", 0)
