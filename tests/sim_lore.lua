@@ -1201,7 +1201,7 @@ check(s and s.title == "Lettre de Mémé", "titre de la fenêtre : « Lettre de 
 check(s and s.text:find("Vieille-Rouille viendra", 1, true), "sans DBL.familyDragonName : nom par défaut « Vieille-Rouille »")
 check(s and not s.text:find("{dragon}", 1, true) and not s.data:find("{texte}", 1, true), "repères remplis")
 check(s and s.text:find("\n", 1, true) and not s.text:find("\\n", 1, true), "retours à la ligne du texte (\\n → ligne)")
-check(s and s.data:find("font:SdfCaveat>Mon petit,^^", 1, true), "mise en page : le texte écrit sur la feuille, ^ pour les lignes")
+check(s and s.data:find("font:SdfCaveat>Mon trésor,^^", 1, true), "mise en page : le texte écrit sur la feuille, ^ pour les lignes")
 check(env.getText == realGetText, "getText remis tel quel après l'affichage")
 -- le serveur connaît le nom du dragon (fonction de l'autre partie de la 0.4) : il est noté sur la lettre
 env.DragonBloodline.familyDragonName = function(p) return "Biscuit" end

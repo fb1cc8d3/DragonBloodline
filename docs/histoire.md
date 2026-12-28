@@ -80,7 +80,7 @@ sur la selle. » (0.8) et « En 1882, la distillerie de Coalfield a « explosé 
 
 <details><summary>Le texte de la lettre (dévoile un peu l'histoire)</summary>
 
-> Mon petit,
+> Mon trésor,
 >
 > Si tu lis ça, c'est que le téléphone ne marche plus et que je ne suis pas rentrée de Muldraugh.
 >

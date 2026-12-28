@@ -49,7 +49,7 @@
     "Sandbox_DragonBloodline_MoltScales": "Molted scales",
     "Sandbox_DragonBloodline_MoltScales_tooltip": "A well-kept dragon molts: petting it (bond 40, health half or more) sometimes gives a scale in the color of its coat, at most one per game day (two at bond 80). Also, very rarely, when foraging in woods and fields (if there are wild dragons) and where wild dragons rest.",
     "Sandbox_DragonBloodline_RestingTraces": "Wild dragon resting places",
-    "Sandbox_DragonBloodline_RestingTraces_tooltip": "A wild dragon that landed for a while sometimes leaves bones behind (deer skull, large bones), and more rarely a molted scale, where it landed. Never in town, never two within 40 squares in 3 game days.",
+    "Sandbox_DragonBloodline_RestingTraces_tooltip": "A wild dragon that landed for a while sometimes leaves bones behind (stag or cow skull, large bones), and more rarely a molted scale, where it landed. Never in town, never two within 40 squares in 3 game days.",
     "Sandbox_DragonBloodline_WhistleLure": "The whistle draws wild dragons",
     "Sandbox_DragonBloodline_WhistleLure_tooltip": "A survivor who was never Shown and blows a Hollow whistle outdoors draws a wild dragon, which dives on them. At most once per game day, never if the attack chance is 0. A Hollow Rider calls their own dragon with it instead.",
     "Sandbox_DragonBloodline_WhistleLure_option1": "Never",
@@ -58,5 +58,5 @@
     "Sandbox_DragonBloodline_ParachuteJump": "Parachute jump (Knox Parachute)",
     "Sandbox_DragonBloodline_ParachuteJump_tooltip": "With the Knox Parachute mod: a rider wearing a packed parachute can jump off their dragon in flight (at least 3 floors above the ground, action key or right click, Jump). The canopy opens as in any fall; the dragon flies back to its nest.",
     "Sandbox_DragonBloodline_RadioCreux": "Hollow radio",
-    "Sandbox_DragonBloodline_RadioCreux_tooltip": "Earl Pruitt talks on the families' frequency, 27.2 MHz (walkie-talkies, military and ham radios; not FM sets), during the first ten days of the game, then falls silent. And the hourly AEBS bulletin mentions a wild dragon, with the side of the map, when one really flew by in the last two hours. Unchecked: neither. The frequency is set up when the world loads."
+    "Sandbox_DragonBloodline_RadioCreux_tooltip": "Earl Pruitt talks on the families' frequency, 27.2 MHz (Premium Tech., Tactical or US Army walkie-talkie, Army manpack radio, ham radios; not the other walkie-talkies, nor FM sets), during the first ten days of the game, then falls silent. And the hourly AEBS bulletin mentions a wild dragon, with the side of the map, when one really flew by in the last two hours. Unchecked: neither. The frequency is set up when the world loads."
 }

@@ -2,6 +2,25 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.10.33 — 2026-12-28 « Bien dit »
+
+### Ce qui change pour les joueurs
+- **L'option de la radio du Creux disait que tous les talkies-walkies captent Earl.** Ceux de Toys-R-Mine, de ValuTech et
+  l'artisanal ne descendent pas à 27,2 MHz : elle nomme maintenant les postes qui marchent.
+- **En chinois, des phrases disaient le contraire** : « Le dragon n'est pas blessé » se lisait « Le dragon est blessé », car la
+  police chinoise du jeu n'a pas le caractère « 没 » (« pas ») et ne dessine rien à sa place.
+- **Les écailles de mue parlaient de « pelage »** en espagnol, en portugais et en chinois ; l'option du sifflet citait une autre option
+  sous un mauvais nom en russe et en chinois.
+- **En français, les textes ne vous accordent plus au masculin** (métier, trait, touches, alertes, lettre de Mémé). Le nom du
+  trait « Présenté au Creux » reste tel quel.
+
+### Technique
+- Deux clés que plus rien n'utilisait sont retirées : `ContextMenu_DBL_Rename`, `IGUI_DBL_SheetTitle`.
+- Limite notée : le défi « Un véritable cataclysme : CDDA » vide l'inventaire au départ, la lettre et le sifflet du métier avec.
+
+### Tests en jeu
+- 42.23.0, solo, serveur dédié à deux (un joueur en chinois) et partie hébergée, sans erreur Lua du mod : [docs/essais.md](docs/essais.md).
+
 ## 0.10.32 — 2026-12-28 « À votre goût »
 
 ### Ce qui change pour les joueurs

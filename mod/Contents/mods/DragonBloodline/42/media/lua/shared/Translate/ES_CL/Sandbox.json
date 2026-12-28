@@ -47,9 +47,9 @@
     "Sandbox_DragonBloodline_CokeBreath": "Aliento de coquería",
     "Sandbox_DragonBloodline_CokeBreath_tooltip": "Tu dragón posado cuece 8 carbones vegetales en 4 de coque (el rendimiento del horno de cúpula del juego) por una carga de aliento: su menú, Cocer coque. Requiere el nivel 2 de Doma de dragones (el aliento).",
     "Sandbox_DragonBloodline_MoltScales": "Escamas de muda",
-    "Sandbox_DragonBloodline_MoltScales_tooltip": "Un dragón bien cuidado muda: acariciarlo (vínculo 40, salud a la mitad o más) a veces da una escama del color de su pelaje, como mucho una por día de juego (dos con vínculo 80). También, muy raramente, al buscar en bosques y campos (si hay dragones salvajes) y donde descansan los salvajes.",
+    "Sandbox_DragonBloodline_MoltScales_tooltip": "Un dragón bien cuidado muda: acariciarlo (vínculo 40, salud a la mitad o más) a veces da una escama del color de las suyas, como mucho una por día de juego (dos con vínculo 80). También, muy raramente, al buscar en bosques y campos (si hay dragones salvajes) y donde descansan los salvajes.",
     "Sandbox_DragonBloodline_RestingTraces": "Reposaderos de los salvajes",
-    "Sandbox_DragonBloodline_RestingTraces_tooltip": "Un dragón salvaje que se posó un rato a veces deja huesos (cráneo de ciervo, huesos grandes) y, más raramente, una escama de muda donde se posó. Nunca en un pueblo, nunca dos a menos de 40 casillas en 3 días de juego.",
+    "Sandbox_DragonBloodline_RestingTraces_tooltip": "Un dragón salvaje que se posó un rato a veces deja huesos (cráneo de ciervo o de vaca, huesos grandes) y, más raramente, una escama de muda donde se posó. Nunca en un pueblo, nunca dos a menos de 40 casillas en 3 días de juego.",
     "Sandbox_DragonBloodline_WhistleLure": "El silbato atrae a los salvajes",
     "Sandbox_DragonBloodline_WhistleLure_tooltip": "Un superviviente que nunca fue presentado y sopla al aire libre un silbato de la Hondonada atrae a un dragón salvaje, que se lanza en picado sobre él. Como mucho una vez por día de juego, nunca si la probabilidad de ataque es 0. El jinete de dragón, en cambio, llama a su propio dragón.",
     "Sandbox_DragonBloodline_WhistleLure_option1": "Nunca",
@@ -58,5 +58,5 @@
     "Sandbox_DragonBloodline_ParachuteJump": "Salto en paracaídas (Knox Parachute)",
     "Sandbox_DragonBloodline_ParachuteJump_tooltip": "Con el mod Knox Parachute: un jinete que lleva un paracaídas plegado puede saltar de su dragón en vuelo (al menos 3 pisos sobre el suelo, tecla de acción o clic derecho, Saltar). El paracaídas se abre como en cualquier caída; el dragón vuelve a su nido.",
     "Sandbox_DragonBloodline_RadioCreux": "La radio de la Hondonada",
-    "Sandbox_DragonBloodline_RadioCreux_tooltip": "Earl Pruitt habla en la frecuencia de las familias, 27,2 MHz (walkie-talkies, radios militares y de radioaficionado; no los receptores FM), durante los diez primeros días de la partida, y luego calla. Y el boletín horario del AEBS menciona un dragón salvaje, con el lado del mapa, cuando uno ha pasado de verdad en las dos últimas horas. Desmarcada: ni lo uno ni lo otro. La frecuencia se crea al cargar el mundo."
+    "Sandbox_DragonBloodline_RadioCreux_tooltip": "Earl Pruitt habla en la frecuencia de las familias, 27.2 MHz (walkie-talkie Premium Tech, táctico o del ejército, radio militar portátil y radios de radioaficionado; no los demás walkie-talkies ni los receptores FM), durante los diez primeros días de la partida, y luego calla. Y el boletín horario del AEBS menciona un dragón salvaje, con el lado del mapa, cuando uno ha pasado de verdad en las dos últimas horas. Desactivado: ni lo uno ni lo otro. La frecuencia se crea al cargar el mundo."
 }

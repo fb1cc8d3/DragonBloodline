@@ -5,6 +5,13 @@ Le détail de chaque version (ce qui a changé, ce qui a été vu, ✅ / ❌ / �
 [essais_0.7.md](essais_0.7.md) (le nouveau dragon) et [essais_0.6.md](essais_0.6.md). Ce document résume l'état des essais et reprend la partie « Tests en jeu » de
 l'ancien README.
 
+## État de la version 0.10.33
+
+- **0.10.33 en jeu** (2026-12-28, 42.23.0, banc de pz-modkit, trois modes) : textes corrigés lus à l'écran en chinois et en français sur
+  serveur dédié ; parties hébergée et solo sans erreur Lua du mod. Les autres langues n'ont pas été relues par une personne dont
+  c'est la langue.
+- **Hors jeu** : `sh tests/tout.sh`, tous les bancs passent.
+
 ## État de la version 0.10.32
 
 - **0.10.32 en jeu** (2026-12-28, 42.23.0, banc de pz-modkit, trois modes, filmé) : en vol droit, 7 cases par seconde ; sprint en

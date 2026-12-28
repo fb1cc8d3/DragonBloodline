@@ -49,7 +49,7 @@
     "Sandbox_DragonBloodline_MoltScales": "Écailles de mue",
     "Sandbox_DragonBloodline_MoltScales_tooltip": "Un dragon bien soigné mue : le caresser (lien 40, santé à moitié au moins) donne parfois une écaille de la couleur de sa robe, une par jour de jeu au plus (deux avec un lien de 80). Aussi, très rarement, à la cueillette dans les bois et les champs (s'il y a des dragons sauvages) et là où les sauvages se reposent.",
     "Sandbox_DragonBloodline_RestingTraces": "Reposoirs des sauvages",
-    "Sandbox_DragonBloodline_RestingTraces_tooltip": "Un dragon sauvage qui s'est posé un moment laisse parfois des os (crâne de cerf, gros os) et, plus rarement, une écaille de mue, là où il s'est posé. Jamais en ville, jamais deux à moins de 40 cases en 3 jours de jeu.",
+    "Sandbox_DragonBloodline_RestingTraces_tooltip": "Un dragon sauvage qui s'est posé un moment laisse parfois des os (crâne de cerf ou de vache, gros os) et, plus rarement, une écaille de mue, là où il s'est posé. Jamais en ville, jamais deux à moins de 40 cases en 3 jours de jeu.",
     "Sandbox_DragonBloodline_WhistleLure": "Le sifflet attire les sauvages",
     "Sandbox_DragonBloodline_WhistleLure_tooltip": "Un survivant qui n'a jamais été présenté et souffle dehors dans un sifflet du Creux attire un dragon sauvage, qui pique sur lui. Une fois par jour de jeu au plus, jamais si la chance d'attaque est 0. Le Dragonnier, lui, appelle son propre dragon.",
     "Sandbox_DragonBloodline_WhistleLure_option1": "Jamais",
@@ -58,5 +58,5 @@
     "Sandbox_DragonBloodline_ParachuteJump": "Saut en parachute (Knox Parachute)",
     "Sandbox_DragonBloodline_ParachuteJump_tooltip": "Avec le mod Knox Parachute : un cavalier qui porte un parachute plié peut sauter de son dragon en vol (3 étages au moins au-dessus du sol, touche d'action ou clic droit, Sauter). La voile s'ouvre comme pour toute chute ; le dragon rentre à son nid.",
     "Sandbox_DragonBloodline_RadioCreux": "La radio du Creux",
-    "Sandbox_DragonBloodline_RadioCreux_tooltip": "Earl Pruitt parle sur la fréquence des familles, 27,2 MHz (talkie-walkies, radios militaires et amateurs ; pas les postes FM), les dix premiers jours de la partie, puis se tait. Et le bulletin horaire de l'AEBS signale un dragon sauvage, avec le côté de la carte, quand l'un d'eux est vraiment passé dans les deux dernières heures. Décochée : ni l'un ni l'autre. La fréquence se met en place au chargement du monde."
+    "Sandbox_DragonBloodline_RadioCreux_tooltip": "Earl Pruitt parle sur la fréquence des familles, 27,2 MHz (talkie-walkie Premium Technologies, tactique ou de l'Armée américaine, poste radio nomade de l'armée, radioamateurs ; pas les autres talkie-walkies ni les postes FM), les dix premiers jours de la partie, puis se tait. Et le bulletin horaire de l'AEBS signale un dragon sauvage, avec le côté de la carte, quand l'un d'eux est vraiment passé dans les deux dernières heures. Décochée : ni l'un ni l'autre. La fréquence se met en place au chargement du monde."
 }

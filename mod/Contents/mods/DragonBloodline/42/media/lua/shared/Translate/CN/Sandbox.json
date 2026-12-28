@@ -47,16 +47,16 @@
     "Sandbox_DragonBloodline_CokeBreath": "炼焦吐息",
     "Sandbox_DragonBloodline_CokeBreath_tooltip": "落地的龙用一次吐火把 8 块木炭烧成 4 块焦炭 (与游戏里圆顶窑的产量相同): 它的菜单, 烧焦炭. 需要御龙 2 级 (吐火).",
     "Sandbox_DragonBloodline_MoltScales": "蜕鱗",
-    "Sandbox_DragonBloodline_MoltScales_tooltip": "照顾得好的龙会蜕鱗: 摸摸它 (感情 40, 健康至少一半) 有时会掉下一片与毛色相同的鱗, 每个游戏日最多一片 (感情 80 时两片). 在树林和田野里采集时也极少能找到 (如果有野龙), 野龙歇脚的地方也有.",
+    "Sandbox_DragonBloodline_MoltScales_tooltip": "照顾得好的龙会蜕鱗: 摸摸它 (感情 40, 健康至少一半) 有时会掉下一片与体色相同的鱗, 每个游戏日最多一片 (感情 80 时两片). 在树林和田野里采集时也极少能找到 (如果有野龙), 野龙歇脚的地方也有.",
     "Sandbox_DragonBloodline_RestingTraces": "野龙歇脚处",
-    "Sandbox_DragonBloodline_RestingTraces_tooltip": "落地歇过的野龙有时会在原地留下骨头 (鹿头骨, 大骨头), 更少见的是一片蜕鱗. 不会出现在城镇里, 3 个游戏日内 40 格内不会有两处.",
+    "Sandbox_DragonBloodline_RestingTraces_tooltip": "落地歇过的野龙有时会在原地留下骨头 (鹿或母牛的头骨, 大骨头), 更少见的是一片蜕鱗. 不会出现在城镇里, 3 个游戏日内 40 格内不会有两处.",
     "Sandbox_DragonBloodline_WhistleLure": "骨哨引来野龙",
-    "Sandbox_DragonBloodline_WhistleLure_tooltip": "从未被引见过的幸存者在户外吹响山坳骨哨, 会引来一条野龙向他俯冲. 每个游戏日最多一次, 攻击几率为 0 时不会发生. 御龙人吹它则是召唤自己的龙.",
+    "Sandbox_DragonBloodline_WhistleLure_tooltip": "从未被引见过的幸存者在户外吹响山坳骨哨, 会引来一条野龙向他俯冲. 每个游戏日最多一次, 俯冲几率为 0 时不会发生. 御龙人吹它则是召唤自己的龙.",
     "Sandbox_DragonBloodline_WhistleLure_option1": "从不",
     "Sandbox_DragonBloodline_WhistleLure_option2": "仅单人游戏",
     "Sandbox_DragonBloodline_WhistleLure_option3": "总是",
     "Sandbox_DragonBloodline_ParachuteJump": "跳伞 (Knox Parachute)",
     "Sandbox_DragonBloodline_ParachuteJump_tooltip": "装有 Knox Parachute 模组时: 背着叠好降落伞的御龙人可以在飞行中从龙背上跳下 (离地至少 3 层, 动作键或右键, 跳下). 伞会像任何坠落时一样打开; 龙飞回自己的巢.",
     "Sandbox_DragonBloodline_RadioCreux": "山坳电台",
-    "Sandbox_DragonBloodline_RadioCreux_tooltip": "Earl Pruitt 在家族频道 27.2 MHz 上说话 (对讲机, 军用和业余电台; 不是FM收音机), 持续游戏的头十天, 然后沉默. 当有野生龙在最近两小时内真的飞过时, AEBS 每小时的广播会提到它, 以及它在地图的哪一边. 关闭: 两者都没有. 频道在加载世界时建立."
+    "Sandbox_DragonBloodline_RadioCreux_tooltip": "Earl Pruitt 在家族频道 27.2 MHz 上说话 (昂科牌, 战术或军用对讲机, 军用背包无线电和无线电台; 其他对讲机和FM收音机收不到), 持续游戏的头十天, 然后沉默. 当有野生龙在最近两小时内真的飞过时, AEBS 每小时的广播会提到它, 以及它在地图的哪一边. 停用时: 两者皆无. 频道在加载世界时建立."
 }

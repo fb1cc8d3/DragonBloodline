@@ -641,6 +641,8 @@ Les problèmes qu'un joueur peut rencontrer sont résumés dans la section « Li
   le Manuel I, la nuit, la robe Pie, les images 2D, les quatre nouvelles langues, tout le programme d'Earl, l'API. Le
   brouillard et l'attaque d'un dragon sauvage ont été vus avec la 0.5.3 (voir le CHANGELOG). Le rythme de la faim
   (≈ 1,5 à 2,5 kg de viande par jour de jeu) est à ajuster avec l'option « Faim » si c'est trop.
+- Défi *Un véritable cataclysme : CDDA* : il vide l'inventaire au départ (`client/Challenge/AReallyCDDAy.lua`), la lettre de Mémé et le
+  sifflet du métier avec. Une trouvaille ou le serveur ne les rendent pas.
 - En russe, la police manuscrite des papiers (celle du jeu, `handwritten_cyrillic.fnt`) laisse un petit blanc après
   la lettre « з » : la lettre y avance de 14 points pour 11 de large. Les papiers russes du jeu ont le même défaut.
 - Pas d'option pour couper l'endurance ou les charges : la « Progression du dragonnier » décochée ne les retire

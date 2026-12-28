@@ -13,7 +13,7 @@ métier **Dragonnier** et ils vous épargnent : vous avez **votre propre dragon*
 des toits et faites cracher du feu sur les morts. Nourrissez-le, caressez-le, volez ensemble : votre lien et votre
 compétence **Dressage de dragon** débloquent ce qu'il sait faire.
 
-Version **0.10.32** · Build 42.22+ · solo · multijoueur en test · 6 langues · Mod ID `DragonBloodline` · Workshop :
+Version **0.10.33** · Build 42.22+ · solo · multijoueur en test · 6 langues · Mod ID `DragonBloodline` · Workshop :
 bientôt
 
 Du même auteur : [la série Knox](https://steamcommunity.com/sharedfiles/filedetails/?id=3851413692), cinq mods sur la
@@ -386,7 +386,7 @@ quand il apparaît. Avec le mod Knox Visitor du même auteur, un carnet du nid s
 
 <details><summary>Spoiler : la Lettre de Mémé</summary>
 
-> Mon petit,
+> Mon trésor,
 >
 > Si tu lis ça, c'est que le téléphone ne marche plus et que je ne suis pas rentrée de Muldraugh.
 >
@@ -499,8 +499,8 @@ Tous les lieux, la chance de chaque meuble et les coordonnées : [docs/ou-trouve
   passager, il rentre au nid. Un dragon appelé par un Dragonnier parti avant son arrivée rentre au nid.
 - **Cas difficiles** (serveur figé un instant, connexion coupée, dragon posé sur un fleuve) : les cavaliers gardent leur
   siège, et personne n'est laissé sur l'eau. Détail : [docs/multijoueur.md](docs/multijoueur.md#les-cas-difficiles).
-- **État (0.10.32)** : essayé en jeu en solo, sur serveur dédié et en partie hébergée, version par version, sur un seul
-  ordinateur (la 0.10.32 le 28 décembre 2026). Détail : [docs/essais.md](docs/essais.md).
+- **État (0.10.33)** : essayé en jeu en solo, sur serveur dédié et en partie hébergée, version par version, sur un seul
+  ordinateur (la 0.10.33 le 28 décembre 2026). Détail : [docs/essais.md](docs/essais.md).
 
 <details><summary>Pour l'administrateur du serveur</summary>
 
@@ -553,6 +553,7 @@ Le détail, avec le code du jeu vérifié pour chaque point : [docs/technique.md
 | *Affichage des objets 3D* décochée | le dragon en 2D cache son cavalier en vol |
 | Écran partagé | seul le premier joueur de chaque ordinateur est géré |
 | Manette | le vol se pilote au clavier ; la fiche du dragon et les menus marchent à la manette |
+| Défi *Un véritable cataclysme : CDDA* | ce défi vide l'inventaire au départ : la lettre et le sifflet du métier partent avec |
 | ⚠️ Retirer le mod d'une partie avec le trait | voir [Compatibilité](#compatibilité) |
 | Contrôle de vitesse du serveur | il laisse encore une marge (un tricheur pourrait voler à environ 20 cases/s) ; il sera resserré après un essai à deux |
 | Poids du mod | environ 97 Mo : quatre formes de 59 images 3D détaillées chacune |
