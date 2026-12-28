@@ -3826,6 +3826,77 @@ return function(opts)
         return "zombies du voisin en feu, ailes qui battent, fiche retirée"
     end }
 
+    -- (0.10.27) le numéro des messages « st » et « snap » grandit tant que le serveur tourne ; au-delà de 10 millions, Net.num
+    -- le rendait nil chez les joueurs : tout message jeté, tous les dragons figés jusqu'au redémarrage du serveur
+    SC[#SC + 1] = { id = "nq", v04 = true, title = "0.10.27 — serveur allumé depuis des jours : numéros de message au-delà de 10 millions", fn = function()
+        sandbox("Progression", true); sandbox("WildDragons", 0); sandbox("AttackChance", 0)
+        local R = H:connect("R", { id = 93, user = "joueurNQ", x = 60.5, y = 240.5, z = 0, trait = true, level = 8 })
+        H:run(3)
+        callAndMount(R)
+        local d = ownDragon("joueurNQ")
+        local W = H:connect("W", { id = 94, user = "temoinNQ", x = d.x + 6, y = d.y + 12, z = 0, trait = false })
+        H:run(3)
+        local function up(f, name) for i = 1, 60 do local n, v = debug.getupvalue(f, i); if n == name then return v, i end; if not n then return end end end
+        local nextQ = up(S.env.DragonBloodline.Server.sendStates, "nextQ")
+        local _, i = up(nextQ, "stQ")
+        debug.setupvalue(nextQ, i, 9999990)
+        local rt = up(S.env.DragonBloodline.Server.sendStats, "rt")
+        rt(d).statsQ = 9999995
+        H:run(4)
+        H:check(up(nextQ, "stQ") > 1e7 + 5, "cas pas atteint : numéro " .. tostring(up(nextQ, "stQ")))
+        landNow(R); H:press(R, KEY.action); H:run(2)
+        H:check(not seated(R), "cas pas atteint : R pas descendu")
+        d = ownDragon("joueurNQ"); d.restUntil = 0        -- il repart tout de suite, sans cavalier : rien que des « st »
+        local worst, n = 0, 0
+        for _ = 1, 40 do
+            H:run(0.2)
+            d = ownDragon("joueurNQ")
+            local v = W.env.DragonBloodline.view["d" .. d.id]
+            if d.state ~= "away" then
+                n = n + 1
+                worst = math.max(worst, v and U.dist2(d.x, d.y, v.x, v.y) or 999)
+            end
+        end
+        H:check(n >= 10, "cas pas atteint : dragon jamais en vol (" .. n .. ")")
+        H:check(worst < 5, string.format("numéro au-delà de 10 millions : le voisin voit le dragon à %.0f cases de sa place", worst))
+        local mine = R.env.DragonBloodline.NetClient.mine
+        H:check(mine and mine.q and mine.q > 1e7 or rt(d).statsQ <= 1e7, "fiche du propriétaire jetée au-delà de 10 millions")
+        H:disconnect(W); H:disconnect(R)
+        return string.format("écart %.1f case(s) au plus, %d mesures", worst, n)
+    end }
+
+    -- (0.10.27) l'horloge d'un ordinateur recule (remise à la main, double démarrage) : DBL.ms ne recule jamais
+    SC[#SC + 1] = { id = "hr", v04 = true, title = "0.10.27 — l'horloge du joueur, puis celle du serveur, reculées en plein vol ; l'appel ensuite", fn = function()
+        sandbox("Progression", true); sandbox("WildDragons", 0); sandbox("AttackChance", 0)
+        local R = H:connect("R", { id = 95, user = "joueurHR", x = 60.5, y = 240.5, z = 0, trait = true, level = 5 })
+        H:run(3)
+        callAndMount(R)
+        for _, e in ipairs({ { R, "du joueur" }, { S, "du serveur" } }) do
+            H:pilot(R, { x = lp(R)._x + 60, y = lp(R)._y, z = 4 }); H:run(3)
+            H:check(seated(R), "cas pas atteint : pas en vol avant le recul de l'horloge " .. e[2])
+            e[1].clockOffset = e[1].clockOffset - 60 * 1000
+            local worst = 0
+            for _ = 1, 14 do
+                H:run(1)
+                local d = ownDragon("joueurHR")
+                H:check(seated(R) and d.state == "mounted", "horloge " .. e[2] .. " reculée de 60 s : cavalier posé, dragon " .. d.state)
+                worst = math.max(worst, U.dist2(d.x, d.y, lp(R)._x, lp(R)._y))
+            end
+            H:check(worst < 8, string.format("horloge %s reculée de 60 s : le serveur a le dragon à %.0f cases du cavalier", e[2], worst))
+            H:stopPilot(R)
+        end
+        landNow(R); H:press(R, KEY.action); H:run(3)
+        H:check(not seated(R), "cas pas atteint : R pas descendu")
+        H:teleport(R, 100, 300, 0); H:run(20)
+        R.clockOffset = R.clockOffset - 3600 * 1000
+        local t0, texts = H.now, #R.halos
+        for _ = 1, 3 do H:press(R, KEY.action); H:run(15) end
+        local asked = #H.net:find({ dir = "C>S", cmd = "call", since = t0 })
+        H:check(asked + #R.halos - texts > 0, "horloge du joueur reculée d'une heure : trois appels sans demande ni texte")
+        H:disconnect(R)
+        return "en selle après les deux reculs, appel entendu"
+    end }
+
     -- (0.10.26, essai du 2026-12-27, serveur dédié) mort en vol au-dessus de l'eau : une seconde après, le serveur renvoie
     -- à tous l'endroit de la mort, celui de SA copie ; le corps, que le jeu du mort avait posé sur la rive, revenait sur l'eau
     SC[#SC + 1] = { id = "mo", v04 = true, title = "0.10.26 — mort en vol au-dessus de l'eau : le corps sur la rive pour le serveur aussi", fn = function()

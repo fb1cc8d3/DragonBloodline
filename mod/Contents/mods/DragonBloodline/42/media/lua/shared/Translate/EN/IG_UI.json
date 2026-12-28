@@ -37,6 +37,7 @@
     "IGUI_DBL_NoPassengerYet": "This rider can't carry a passenger yet (Dragon Handling 4)",
     "IGUI_DBL_BreathLocked": "Your dragon won't breathe fire for you yet (Dragon Handling 2)",
     "IGUI_DBL_NoCharge": "Your dragon is out of fire: wait for it to build up again",
+    "IGUI_DBL_BreathTooSoon": "Let it catch its breath!",
     "IGUI_DBL_TooTired": "Your dragon is too tired to take off",
     "IGUI_DBL_StaminaLow": "Your dragon is tiring: land soon",
     "IGUI_DBL_StaminaOut": "Your dragon is exhausted: it is coming down to land",

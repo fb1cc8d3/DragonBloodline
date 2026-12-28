@@ -102,6 +102,14 @@ function Net.num(v)
     return v
 end
 
+-- Un numéro d'ordre de message, ou nil. Il grandit tant que le serveur tourne : 1 par joueur et par envoi. Avec la limite de
+-- Net.num, passé 10 millions (9 jours à 4 joueurs près d'un dragon, un peu plus d'un à 30), il valait 0 chez les joueurs : tous
+-- les messages jetés, tous les dragons figés jusqu'au redémarrage du serveur (0.10.27).
+function Net.seq(v)
+    if type(v) ~= "number" or v ~= v or v < 0 or v > 1e15 then return nil end
+    return v
+end
+
 -- Un numéro de dragon (entier >= 1), ou nil. Le réseau transporte les nombres en Double : 3 peut arriver 3.0.
 function Net.id(v)
     v = Net.num(v)

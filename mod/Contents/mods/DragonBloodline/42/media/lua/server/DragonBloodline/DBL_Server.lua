@@ -215,7 +215,7 @@ end
 function Server.sendStats(d, force)
     if DBL.mode() ~= "server" or not d or d.owner == nil then return end
     local r = rt(d)
-    local now = getTimestampMs()
+    local now = DBL.ms()
     -- (0.6 : les délais d'abord, puis la comparaison : avant, needsKey et playerByAccount tournaient à chaque tic ;
     -- un changement part dès que la dernière description a 1 s, après 0,25 s au plus)
     if not force then
@@ -340,7 +340,7 @@ local function seatChanged(d, passengerOnly)
     local r = rt(d)
     r.n = r.n + 1
     r.rideQ = -1                -- un nouveau cavalier recommence ses numéros
-    r.rideMs, r.rideTick = getTimestampMs(), Server.ticks
+    r.rideMs, r.rideTick = DBL.ms(), Server.ticks
     -- 0.10.23 : la position notée à une image lente (Server.stalled) ne sert pas au cavalier suivant (relecture du
     -- 2026-12-22 : remonté dans la fenêtre, un bond de 36 cases était pris d'un coup). Seulement quand la selle change :
     -- un passager qui monte ou descend ne la ferme pas au cavalier, qui reste le même (relecture de la 0.10.23 : après
@@ -407,10 +407,10 @@ local function layLater(id, name, why)
     if id == nil or DBL.mode() ~= "server" then return end
     why = tostring(why)
     if not (why:find("dead", 1, true) or why:find("died", 1, true)) then return end
-    Server.laying[id] = { n = name, untilMs = getTimestampMs() + LAY_MS }
+    Server.laying[id] = { n = name, untilMs = DBL.ms() + LAY_MS }
 end
 function Server.layBodies()
-    local now, over = getTimestampMs(), {}
+    local now, over = DBL.ms(), {}
     for id, b in pairs(Server.laying) do
         local p = DBL.playerByNetId(id)
         if p == nil or now > b.untilMs or (b.n and p:getUsername() ~= b.n) then
@@ -510,7 +510,7 @@ local function trespassing(d, rider)
 end
 
 function Server.checkSeats()
-    local now = getTimestampMs()
+    local now = DBL.ms()
     for _, d in ipairs(DBL.dragons()) do
         if d.r ~= nil then
             local ok, why = present(d.r, d.rn)
@@ -636,7 +636,7 @@ end
 -- Bilan des messages « ride » (journal -debug) : combien acceptés, ignorés (et pourquoi), relayés.
 local rideLogAt = 0
 function Server.logRides()
-    local now = getTimestampMs()
+    local now = DBL.ms()
     if now < rideLogAt then return end
     rideLogAt = now + LOG_RIDE_MS
     for _, d in ipairs(DBL.dragons()) do
@@ -659,7 +659,7 @@ end
 function Server.processBurns()
     local q = Server.burnQueue
     if #q == 0 then return end
-    local now = getTimestampMs() / 1000
+    local now = DBL.ms() / 1000
     local cell = getCell()
     local mp = DBL.mode() == "server"
     local lit = {}
@@ -684,7 +684,7 @@ end
 -- Après un souffle (multijoueur) : tout zombie en feu près de l'impact ne propage pas le feu, pendant 6 s.
 Server.guards = Server.guards or {}
 function Server.guardStep()
-    local now = getTimestampMs()
+    local now = DBL.ms()
     for i = #Server.guards, 1, -1 do
         if now > Server.guards[i].untilMs then table.remove(Server.guards, i) end
     end
@@ -770,7 +770,7 @@ local SHORE_ASK_MIN_MS = 2000
 function H.shore(player, args)
     if DBL.mode() ~= "server" then return end
     local P = pl(player)
-    local now = getTimestampMs()
+    local now = DBL.ms()
     if now - (P.shoreMs or 0) < SHORE_ASK_MIN_MS then return end
     P.shoreMs = now
     local x, y = player:getX(), player:getY()
@@ -827,7 +827,7 @@ function H.call(player, args)
         return
     end
     local P = pl(player)
-    local now = getTimestampMs()
+    local now = DBL.ms()
     if now - P.callMs < CALL_MIN_MS then return end
     P.callMs = now
     -- le sifflet s'entend chez les voisins (le dragonnier l'a déjà joué chez lui)
@@ -891,7 +891,7 @@ function H.mount(player, args)
     d.motion, d.flap = "ground", 0
     Sim.setState(d, "mounted")
     rt(d).vx, rt(d).vy, rt(d).vz = 0, 0, 0
-    rt(d).rideMs, rt(d).rideTick = getTimestampMs(), Server.ticks   -- départ du délai sans message de vol (checkSeats)
+    rt(d).rideMs, rt(d).rideTick = DBL.ms(), Server.ticks   -- départ du délai sans message de vol (checkSeats)
     seatChanged(d)
     -- le grognement du dragon s'entend chez les voisins (le cavalier le joue chez lui en montant)
     DBL.toNear("ev", { i = d.id, e = "growl", x = d.x, y = d.y, z = d.ground or 0 }, d.x, d.y, Net.NEAR, player)
@@ -917,12 +917,12 @@ end
 local LEFT_MS = 10000
 local function noteLeft(d, player)
     local r = rt(d)
-    r.leftBy, r.leftMs = DBL.userName(player), getTimestampMs()
+    r.leftBy, r.leftMs = DBL.userName(player), DBL.ms()
 end
 local function justLeft(d, player)
     if not d then return false end
     local r = rt(d)
-    return r.leftBy ~= nil and r.leftBy == DBL.userName(player) and getTimestampMs() - r.leftMs < LEFT_MS
+    return r.leftBy ~= nil and r.leftBy == DBL.userName(player) and DBL.ms() - r.leftMs < LEFT_MS
 end
 
 -- Le dragon d, au sol et sans personne sur le dos, reprend son repos.
@@ -1079,10 +1079,10 @@ function H.ride(player, args)
         return
     end
     local st = r.stat
-    local q, x, y, z = Net.num(args.q), Net.num(args.x), Net.num(args.y), Net.num(args.z)
+    local q, x, y, z = Net.seq(args.q), Net.num(args.x), Net.num(args.y), Net.num(args.z)
     if not (q and x and y and z) then st.bad = st.bad + 1; return end
     if q <= r.rideQ then st.stale = st.stale + 1; return end         -- arrivé après un plus récent
-    local now = getTimestampMs()
+    local now = DBL.ms()
     Server.frameCheck(now)          -- 0.10.21 : image lente vue avant OnTick (les messages passent parfois avant lui)
     -- 0.10.23 : un jeu modifié qui inonde le serveur (100 messages/s) gardait la fenêtre de rattrapage ouverte : chaque
     -- message jeté par le seau de jetons repoussait sa fermeture (RATE_QUIET_MS), jusqu'à 8 s, et des bonds de 196 cases
@@ -1224,7 +1224,7 @@ function H.breath(player, args)
         return
     end
     local r = rt(d)
-    local now = getTimestampMs()
+    local now = DBL.ms()
     local t = Skill.tier(player)
     Dragon.defaults(d)
     if not Skill.canBreathe(t) then
@@ -1463,7 +1463,7 @@ function H.feed(player, args)
     local d = dragonOf(args)
     local ok, why = careCheck(player, d, Needs.feedOthers())
     local P = pl(player)
-    local nowMs = getTimestampMs()
+    local nowMs = DBL.ms()
     if ok and tooSoon(P, "feedMs", Needs.FEED_EVERY_MS, nowMs) then ok, why = false, "IGUI_DBL_FeedTooSoon" end
     local item = ok and itemOf(player, Net.itemId(args.it)) or nil
     if ok and not item then ok, why = false, "IGUI_DBL_NoSuchMeat" end
@@ -1574,7 +1574,7 @@ end
 function H.coke(player, args)
     local d = dragonOf(args)
     local P = pl(player)
-    local nowMs = getTimestampMs()
+    local nowMs = DBL.ms()
     if tooSoon(P, "cokeMs", Crafts.COKE_EVERY_MS, nowMs) then return end
     local ok, why = true, nil
     if not Crafts.cokeOn() then ok, why = false, "IGUI_DBL_CokeOff" end
@@ -1621,7 +1621,7 @@ function H.heal(player, args)
     local d = dragonOf(args)
     local ok, why = careCheck(player, d, Needs.feedOthers())
     local P = pl(player)
-    local nowMs = getTimestampMs()
+    local nowMs = DBL.ms()
     if ok and tooSoon(P, "healMs", Crafts.HEAL_EVERY_MS, nowMs) then return end
     local item = ok and itemOf(player, Net.itemId(args.it)) or nil
     if ok and not item then ok, why = false, "IGUI_DBL_NotASalve" end
@@ -1672,7 +1672,7 @@ function H.whistle(player, args)
         return
     end
     local P = pl(player)
-    local now = getTimestampMs()
+    local now = DBL.ms()
     if now - P.whistleMs < CALL_MIN_MS then return end
     P.whistleMs = now
     local x, y, z = player:getX(), player:getY(), player:getZ()
@@ -1970,20 +1970,24 @@ function Server.careStep(dt, realDt)
     local minute = math.floor(nowH * 60)
     local newMinute = minute ~= needsMinuteAt
     needsMinuteAt = minute
-    local nowMs = getTimestampMs()
+    local nowMs = DBL.ms()
     for _, d in ipairs(DBL.dragons()) do
-        if d.owner ~= nil and DBL.getDragon(d.id) == d then
+        -- 0.10.27 : au nid, deux fois par seconde suffisent. Un dragon par compte y reste pour toujours : 500 comptes prenaient
+        -- 10 ms au serveur dix fois par seconde (mesuré hors jeu dans la machine Lua du jeu).
+        local rest = dt
+        if d.state == "away" then rest = tick and tickDt or 0 end
+        if d.owner ~= nil and (tick or newMinute) and DBL.getDragon(d.id) == d then
             if tick then Server.needsTick(d, tickDt, nowMs) end
             if newMinute and DBL.getDragon(d.id) == d then Server.needsMinute(d, nowH) end
         end
-        if d.owner ~= nil and DBL.getDragon(d.id) == d then
+        if d.owner ~= nil and rest > 0 and DBL.getDragon(d.id) == d then
             Dragon.defaults(d)
             local recharged = Dragon.recharge(d, nowH)
             if d.state == "mounted" then
                 Server.mountedStep(d, realDt or dt)
             elseif d.state == "landed" or d.state == "away" then
                 local before = d.stamina
-                Dragon.rest(d, dt)
+                Dragon.rest(d, rest)
                 Server.staminaEvents(d, before, nil)
                 rt(d).air = false
             end
@@ -2017,7 +2021,7 @@ local function zombiesNear(x, y, zi, dist)
     local out = {}
     local cell = getCell()
     if not cell then return out end
-    local nowMs = getTimestampMs()
+    local nowMs = DBL.ms()
     local zl = cell:getZombieList()
     for i = 0, zl:size() - 1 do
         local z = zl:get(i)
@@ -2079,7 +2083,7 @@ function Server.defend(d, who)
     if not z then return false end
     local zx, zy, zz = z:getX(), z:getY(), z:getZ()
     if DBL.mode() == "server" then
-        noteClawed(z, getTimestampMs())
+        noteClawed(z, DBL.ms())
         local n = DBL.toNear("claw", { i = d.id, z = z:getOnlineID() }, d.x, d.y, Net.NEAR, nil)
         DBL.log(string.format("claw: dragon #%d (bond %.0f) asks the player who controls zombie %s to kill it "
             .. "(next to %s at %.1f,%.1f ; sent to %d player(s))", d.id, Needs.bondOf(d), tostring(z:getOnlineID()),
@@ -2267,7 +2271,7 @@ local function step(dt, realDt)
     end
     Server.releaseLanded()
     Server.careStep(dt, realDt)
-    Backup.step(getTimestampMs(), players)
+    Backup.step(DBL.ms(), players)
     xpAcc = xpAcc + dt
     if xpAcc >= 1 then
         xpAcc = 0
@@ -2332,7 +2336,7 @@ end
 local SLOW_MS = 400
 local ANCHOR_MAX_MS = 20000
 function Server.stalled(stallMs)
-    local now = getTimestampMs()
+    local now = DBL.ms()
     Server.resumeMs = now
     for _, d in ipairs(DBL.dragons()) do
         local r = RT[d]
@@ -2360,7 +2364,7 @@ end
 
 -- Un tic : 10 par seconde sur un serveur (recherche 05 § 1.4), à chaque image en solo.
 function Server.onTick()
-    local ms = getTimestampMs()
+    local ms = DBL.ms()
     local dt = lastMs and (ms - lastMs) / 1000 or 0
     Server.frameCheck(ms)
     lastMs = ms

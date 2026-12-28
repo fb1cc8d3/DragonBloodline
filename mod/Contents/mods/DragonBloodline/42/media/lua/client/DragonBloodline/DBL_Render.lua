@@ -278,7 +278,7 @@ local function warmup(player, square)
                 end
             end
         end
-        warm.startMs = getTimestampMs()
+        warm.startMs = DBL.ms()
         DBL.log("3D: preloading " .. #warm.list .. " dragon model frames (all robes)")
     end
     local list = warm.list
@@ -286,7 +286,7 @@ local function warmup(player, square)
         warm.done = true
         return true
     end
-    local now = getTimestampMs()
+    local now = DBL.ms()
     warm.untilMs = warm.untilMs or (now + WARM_MS)
     local sq = player:getCurrentSquare() or square
     if sq then
@@ -363,7 +363,7 @@ function Render.drawWorld(playerIndex, x, y, z, square)
     local ppm = screenScale(player)
     if not ppm then return end
     local sw, sh = core:getScreenWidth(), core:getScreenHeight()
-    local now = getTimestampMs()
+    local now = DBL.ms()
     for _, d in ipairs(DBL.viewDragons()) do
         local drawn = false
         if d.state ~= "away" then
@@ -509,7 +509,7 @@ function Render.draw()
     end
 
     -- dragons en 2D : option 3D décochée, modèle absent ou pas encore chargé, dragon pas dessiné en 3D
-    local now = getTimestampMs()
+    local now = DBL.ms()
     local use3D = core:isOption3DGroundItem()
     depthSort(list)
     for _, d in ipairs(list) do

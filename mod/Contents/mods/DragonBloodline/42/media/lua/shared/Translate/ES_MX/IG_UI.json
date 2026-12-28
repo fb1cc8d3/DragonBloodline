@@ -37,6 +37,7 @@
     "IGUI_DBL_NoPassengerYet": "Este jinete aún no sabe llevar a un pasajero (Doma de dragones 4)",
     "IGUI_DBL_BreathLocked": "Tu dragón aún no escupe fuego a tus órdenes (Doma de dragones 2)",
     "IGUI_DBL_NoCharge": "A tu dragón no le queda fuego: espera a que lo recupere",
+    "IGUI_DBL_BreathTooSoon": "¡Deja que recupere el aliento!",
     "IGUI_DBL_TooTired": "Tu dragón está demasiado cansado para despegar",
     "IGUI_DBL_StaminaLow": "Tu dragón se cansa: aterriza pronto",
     "IGUI_DBL_StaminaOut": "Tu dragón está agotado: baja a posarse",

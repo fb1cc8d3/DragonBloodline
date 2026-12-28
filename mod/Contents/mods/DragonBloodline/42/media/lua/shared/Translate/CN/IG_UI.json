@@ -37,6 +37,7 @@
     "IGUI_DBL_NoPassengerYet": "此御龙人身后尚不能坐人 (御龙 4)",
     "IGUI_DBL_BreathLocked": "你的龙尚不肯替你吐火 (御龙 2)",
     "IGUI_DBL_NoCharge": "你的龙无火了: 等它恢复",
+    "IGUI_DBL_BreathTooSoon": "太早了: 等它先恢复!",
     "IGUI_DBL_TooTired": "你的龙太累了, 飞不起",
     "IGUI_DBL_StaminaLow": "你的龙累了: 赶快落地",
     "IGUI_DBL_StaminaOut": "你的龙精疲力竭: 它要落地了",

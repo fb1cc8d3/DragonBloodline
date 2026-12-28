@@ -193,10 +193,10 @@ end
 function RS.findBounds()
     if DBL.mode() == "client" then return end
     Radio.bounds = nil
-    local t0 = getTimestampMs()
+    local t0 = DBL.ms()
     local ok, x0, y0, x1, y1 = pcall(Radio.mapBounds)
     log(string.format("map bounds %s,%s -> %s,%s (%s, %d ms)", tostring(ok and x0), tostring(y0), tostring(x1),
-        tostring(y1), Radio.bounds and "kept" or "not kept", getTimestampMs() - t0))
+        tostring(y1), Radio.bounds and "kept" or "not kept", DBL.ms() - t0))
 end
 
 Events.OnLoadRadioScripts.Add(RS.onLoadRadioScripts)

@@ -211,7 +211,7 @@ function World.onTick()
     if DBL.mode() == "sp" and DBL.Server and DBL.Server.onTick then
         DBL.Server.onTick()
     end
-    local ms = getTimestampMs()
+    local ms = DBL.ms()
     local dt = lastMs and (ms - lastMs) / 1000 or 0
     lastMs = ms
     if dt <= 0 or isGamePaused() then return end

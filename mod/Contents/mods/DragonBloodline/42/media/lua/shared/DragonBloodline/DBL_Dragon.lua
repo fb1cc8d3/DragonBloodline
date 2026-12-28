@@ -317,12 +317,12 @@ function Dragon.hush(z)
         h = { v = z:getFireSpreadProbability() }
         Dragon.hushed[z] = h
     end
-    h.ms = getTimestampMs()
+    h.ms = DBL.ms()
     z:setFireSpreadProbability(0)
 end
 -- Rend sa valeur à chaque zombie qui ne brûle plus (une fois par seconde : Server.step et Fire.update).
 function Dragon.unhush()
-    local now, done = getTimestampMs(), {}
+    local now, done = DBL.ms(), {}
     for z, h in pairs(Dragon.hushed) do
         if now - h.ms > Dragon.HUSH_MS and not z:isOnFire() then table.insert(done, z) end
     end
@@ -336,7 +336,7 @@ end
 function Dragon.ignite(z)
     z:SetOnFire()
     Dragon.hush(z)
-    local now = getTimestampMs()
+    local now = DBL.ms()
     Dragon.forgetIgnited(now)
     Dragon.ignited[z] = now
 end

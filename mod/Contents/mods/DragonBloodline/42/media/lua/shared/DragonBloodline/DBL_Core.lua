@@ -21,8 +21,22 @@ require "DragonBloodline/DBL_SpriteData"
 DragonBloodline = DragonBloodline or {}
 local DBL = DragonBloodline
 
-DBL.VERSION = "0.10.26"          -- version du mod, envoyée au serveur dans « hello »
+DBL.VERSION = "0.10.27"          -- version du mod, envoyée au serveur dans « hello »
 DBL.TRAIT_ID = "dragonbloodline:dragonrider"
+
+-- 0.10.27 : l'heure du mod, en millisecondes ; elle ne recule jamais. L'horloge de l'ordinateur peut reculer (heure remise à
+-- la main, ou par le système après un autre système d'exploitation) : tout ce qui attendait « dans 10 s » attendait alors
+-- le temps du recul. En vol sur un serveur, plus rien n'était envoyé : posé au sol 9 s plus tard, dragon parti ; à terre,
+-- l'appel et le souffle restaient muets. Une avance ne gêne pas. À prendre partout à la place de getTimestampMs, sauf pour un
+-- nombre qui doit différer d'un lancement à l'autre (Ride.flagsS).
+local lastMs, shift = nil, 0
+function DBL.ms()
+    local t = getTimestampMs()
+    if lastMs ~= nil and t < lastMs then shift = shift + lastMs - t end
+    lastMs = t
+    return t + shift
+end
+
 DBL.MODDATA = "DragonBloodline"
 DBL.NET = "DragonBloodline"     -- nom de « module » de nos messages réseau (le jeu les mélange avec ceux des autres mods)
 DBL.MAX_ALT = 7                 -- étage le plus haut où DBL.floorZ cherche un sol (le plafond de vol est le palier : DBL_Skill.lua)
@@ -63,7 +77,7 @@ end
 local logAt = {}
 function DBL.logEvery(key, ms, msg)
     if not DBL.logOn() then return end
-    local now = getTimestampMs()
+    local now = DBL.ms()
     if logAt[key] and now < logAt[key] then return end
     logAt[key] = now + ms
     DBL.log(msg)
@@ -73,7 +87,7 @@ end
 -- d'un joueur sans -debug ne laissait aucune trace), une fois au plus toutes les 10 s pour une même clé.
 local errAt = {}
 function DBL.logError(key, msg)
-    local now = getTimestampMs()
+    local now = DBL.ms()
     if errAt[key] and now < errAt[key] then return end
     errAt[key] = now + 10000
     print("[DragonBloodline] ERROR " .. tostring(msg))

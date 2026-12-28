@@ -173,7 +173,7 @@ M = [
  ("soins : de trop loin", SV, ("    if DBL.dist2(player:getX(), player:getY(), d.x, d.y) > Needs.CARE_DIST + slack() then return false, \"IGUI_DBL_TooFar\" end\n", ""), SOLO, None),
  ("soins : dragon en vol", SV, ("    if d.state ~= \"landed\" then return false, \"IGUI_DBL_NotLanded\" end\n    if Sim.seatedOn", "    if Sim.seatedOn"), SOLO, None),
  ("soins : le dragon d'un autre (MP)", SV, ("    if not Sim.isOwner(player, d) and not others then return false, \"IGUI_DBL_NotYourDragon\" end\n", ""), MP, "s"),
- ("option « nourrir le dragon d'un autre » ignorée (MP)", SV, ("local ok, why = careCheck(player, d, Needs.feedOthers())\n    local P = pl(player)\n    local nowMs = getTimestampMs()\n    if ok and tooSoon(P, \"feedMs\"", "local ok, why = careCheck(player, d, false)\n    local P = pl(player)\n    local nowMs = getTimestampMs()\n    if ok and tooSoon(P, \"feedMs\""), MP, "s"),
+ ("option « nourrir le dragon d'un autre » ignorée (MP)", SV, ("local ok, why = careCheck(player, d, Needs.feedOthers())\n    local P = pl(player)\n    local nowMs = DBL.ms()\n    if ok and tooSoon(P, \"feedMs\"", "local ok, why = careCheck(player, d, false)\n    local P = pl(player)\n    local nowMs = DBL.ms()\n    if ok and tooSoon(P, \"feedMs\""), MP, "s"),
  ("caresser : plusieurs fois par heure", SV, ("    if ok and not Needs.petReady(d, nowH) then ok, why = false, \"IGUI_DBL_PetTooSoon\" end\n", ""), SOLO, None),
  ("caresser : plusieurs fois par heure (MP)", SV, ("    if ok and not Needs.petReady(d, nowH) then ok, why = false, \"IGUI_DBL_PetTooSoon\" end\n", ""), MP, "s"),
  ("caresser : pas d'XP", SV, ("    Skill.addXp(player, Skill.XP_PET, \"pet\")\n", ""), SOLO, None),
@@ -192,7 +192,7 @@ M = [
  ("défense : le serveur tue le zombie lui-même (MP)", SV, ("        local n = DBL.toNear(\"claw\", { i = d.id, z = z:getOnlineID() }, d.x, d.y, Net.NEAR, nil)", "        local n = 0; pcall(function() z:Kill(nil) end)"), MP, "s"),
  ("griffe : zombie pas tué chez son propriétaire (MP)", NC, ("            local ok = pcall(function() z:Kill(nil) end)", "            local ok = true"), MP, "s"),
  ("griffe : retombe sur un zombie déjà tué que le serveur croit vivant (MP)", SV, ("            and not clawedLately(z, nowMs) then", "            then"), MP, "s"),
- ("griffe : zombie griffé pas noté par le serveur (MP)", SV, ("        noteClawed(z, getTimestampMs())\n", ""), MP, "s"),
+ ("griffe : zombie griffé pas noté par le serveur (MP)", SV, ("        noteClawed(z, DBL.ms())\n", ""), MP, "s"),
  ("0.10.15 F1 : lettre redonnée à qui l'a déjà (vieille partie)", LS, ("                if alreadyHas(p, Lore.LETTER) then", "                if false then"), LORE, None),
  ("0.10.15 F1 : sifflet redonné à qui l'a déjà (vieille partie)", LS, ("                if alreadyHas(p, Lore.WHISTLE) then", "                if false then"), LORE, None),
  ("0.10.15 F2 : en solo, la liste d'un mort refuse le sifflet", LS, ("    if DBL.mode() == \"sp\" then return false end\n", ""), LORE, None),
@@ -239,7 +239,7 @@ M = [
  ("0.10.17 relecture : la pause compte dans le guet du saut", R, ("    if tickReal and real > tickReal and not isGamePaused() then", "    if tickReal and real > tickReal then"), SOLO, None),
  ("0.10.17 relecture : une image après une longue pause compte en entier", R, ("        tickMs = tickMs + math.min(real - tickReal, TICK_GAP_MS)", "        tickMs = tickMs + (real - tickReal)"), SOLO, None),
  ("0.10.17 relecture : horloge des images jamais avancée", R, ("    tickClock()                                                   -- 0.10.17\n", ""), SOLO, None),
- ("0.10.17 relecture : retour en jeu compté à l'horloge du système", R, ("    if Ride.now() > Ride.rejoinUntil or", "    if getTimestampMs() > Ride.rejoinUntil or"), SOLO, None),
+ ("0.10.17 relecture : retour en jeu compté à l'horloge du système", R, ("    if Ride.now() > Ride.rejoinUntil or", "    if DBL.ms() > Ride.rejoinUntil or"), SOLO, None),
  ("0.10.17 relecture : loin de toute rive, pas mené vers l'endroit sec survolé", R, ("            local fx, fy = lastDry(player)\n", "            local fx, fy = nil, nil\n"), SOLO, None),
  ("0.10.17 relecture : loin de toute rive, pas mené vers l'endroit sec survolé (MP)", R, ("            local fx, fy = lastDry(player)\n", "            local fx, fy = nil, nil\n"), MP, "eau"),
  ("0.10.17 relecture : endroit sec du serveur pas lu au retour (MP)", R, ("    if type(md.DBL_dryX) == \"number\" and type(md.DBL_dryY) == \"number\" then return md.DBL_dryX, md.DBL_dryY end\n", ""), MP, "eau"),
@@ -311,7 +311,7 @@ M = [
  ("0.10.20 relecture : sans cellule de données, plus de bornes", "lua/shared/DragonBloodline/DBL_Radio.lua", ("    ok, x0, y0, x1, y1, size = pcall(function()\n        return getCellMinX()", "    ok, x0, y0, x1, y1, size = pcall(function()\n        error(\"x\")\n        return getCellMinX()"), SOLO, None),
  ("0.10.20 relecture : bornes de la carte pas cherchées au démarrage d'un serveur (il s'arrête au premier passage dit)", "lua/server/DragonBloodline/DBL_RadioServer.lua", ("Events.OnServerStarted.Add(RS.findBounds)\n", ""), SOLO, None),
  ("0.10.20 relecture : bornes de la carte pas cherchées au début d'une partie solo", "lua/server/DragonBloodline/DBL_RadioServer.lua", ("Events.OnGameStart.Add(RS.onGameStart)\n", ""), SOLO, None),
- ("0.10.20 relecture : bornes de la carte d'avant gardées au démarrage", "lua/server/DragonBloodline/DBL_RadioServer.lua", ("    Radio.bounds = nil\n    local t0 = getTimestampMs()", "    local t0 = getTimestampMs()"), SOLO, None),
+ ("0.10.20 relecture : bornes de la carte d'avant gardées au démarrage", "lua/server/DragonBloodline/DBL_RadioServer.lua", ("    Radio.bounds = nil\n    local t0 = DBL.ms()", "    local t0 = DBL.ms()"), SOLO, None),
  ("0.10.20 relecture : bornes de la carte cherchées et gardées pendant le chargement (grille incomplète)", "lua/server/DragonBloodline/DBL_RadioServer.lua", ("    if not ok then DBL.logError(\"radio\", \"AEBS hook error: \" .. tostring(err)) end\nend", "    if not ok then DBL.logError(\"radio\", \"AEBS hook error: \" .. tostring(err)) end\n    pcall(Radio.mapBounds)\nend"), SOLO, None),
  ("0.10.20 relecture : bornes gardées sans cellule de données", "lua/shared/DragonBloodline/DBL_Radio.lua", ("    if ok and x0 and size then", "    if ok and size then x0 = x0 or 0; y0 = y0 or 0; x1 = x1 or 0; y1 = y1 or 0"), SOLO, None),
  ("0.10.21 tour : recherche de toit arrêtée à l'étage 15", CO, ("DBL.SCAN_TOP = DBL.TOP_LEVEL    --", "DBL.SCAN_TOP = 15    --"), SOLO, None),
@@ -343,7 +343,7 @@ M = [
  ("0.10.21 file lue en plusieurs images : position du gel oubliée pendant que le seau de jetons jette encore (copie du serveur qui rampe après la file)", SV, ("    if from and now - Server.resumeMs > STALL_SETTLE_MS and now - (r.rateMs or 0) > RATE_QUIET_MS then", "    if from and now - Server.resumeMs > STALL_SETTLE_MS then"), MP, "sg"),
  ("0.10.21 file lue en plusieurs images : message jeté par le seau de jetons pas noté (position du gel oubliée trop tôt)", SV, ("    if P.rideBudget < 1 then st.rate, r.rateMs = st.rate + 1, now; return end", "    if P.rideBudget < 1 then st.rate = st.rate + 1; return end"), MP, "sg"),
  ("0.10.21 bond trop grand refusé, pas rattrapé (copie du serveur bloquée derrière le cavalier, siège perdu 8 s plus tard)", SV, ("        x, y = d.x + (x - d.x) * k, d.y + (y - d.y) * k\n        from = nil\n", "        do return end\n"), MP, "sg"),
- ("0.10.22 copies debout : copie remise à zéro jamais rassise (debout sur le dragon posé)", R, ("    keepSeated(p, id, getTimestampMs())     -- 0.10.22\n", ""), MPR, "g"),
+ ("0.10.22 copies debout : copie remise à zéro jamais rassise (debout sur le dragon posé)", R, ("    keepSeated(p, id, DBL.ms())     -- 0.10.22\n", ""), MPR, "g"),
  ("0.10.22 copies debout : pose de cavalier pas posée sur les copies (debout en vol après une remise à zéro)", R, ("    p:setVariable(\"DBL_RideCopy\", true)      -- 0.10.22 : la pose dans tous les états (voir keepSeated)\n", ""), MPR, "e"),
  ("0.10.22 copies debout : pose de cavalier pas retirée à la descente (copie debout assise dans le vide)", R, ("            p:setVariable(\"DBL_RideCopy\", false)\n", ""), MPR, "g"),
  ("0.10.22 relecture : copie rassise par nous pas relevée à la descente (« seat » en retard : laissée assise)", R, ("            if Ride.reseated[id] and p:isSitOnGround() then\n", "            if false then\n"), MPR, "rc"),
@@ -542,7 +542,7 @@ M = [
  ("0.6 dragon retiré : description gardée (moodles figés)", NC, ("        if NC.mine and NC.mine.id == id then NC.mine = nil end\n", ""), MP, "u"),
  ("0.6.1 cases d'air sans case en dessous (taches noires au sol)", R, ("            if sq and zi >= 2 and cell:getGridSquare(sx, sy, zi - 1) == nil then\n                made = made + fillBelow(cell, sx, sy, zi)\n            end\n", ""), SOLO, None),
  ("0.6.1 colonne arrêtée à la case juste en dessous", R, ("    for z = zi - 1, 1, -1 do\n", "    for z = zi - 1, zi - 1, -1 do\n"), SOLO, None),
- ("0.7.2 « hello » envoyé pendant OnCreatePlayer (perdu dans le vrai jeu)", NC, ("    NC.helloAt = getTimestampMs()   -- dû dès le premier tick", "    DBL.toServer(\"hello\", { v = DBL.VERSION }); NC.helloTries = 1\n    NC.helloAt = getTimestampMs() + HELLO_EVERY   -- dû dès le premier tick"), MPR, "0"),
+ ("0.7.2 « hello » envoyé pendant OnCreatePlayer (perdu dans le vrai jeu)", NC, ("    NC.helloAt = DBL.ms()   -- dû dès le premier tick", "    DBL.toServer(\"hello\", { v = DBL.VERSION }); NC.helloTries = 1\n    NC.helloAt = DBL.ms() + HELLO_EVERY   -- dû dès le premier tick"), MPR, "0"),
  ("0.7.2 « hello » arrêté par les états reçus pendant « Cliquez pour commencer »", NC, ("    -- (0.7.2) pas NC.heard : ces états", "    NC.heard = true -- (0.7.2) pas NC.heard : ces états"), MPR, "p"),
  ("0.8 C8 : mort du dragon pas notée", SV, ("            st.lost[d.owner] = true          -- le prochain", "            -- le prochain"), SOLO, None),
  ("0.8 C8 : dragon suivant pas marqué « remplacé »", SV, ("            st.lost[account] = nil\n            d.replaced = true\n", "            st.lost[account] = nil\n"), SOLO, None),
@@ -601,7 +601,7 @@ M090 = [
  ("0.9 cueillette : la Pie aussi", FO, ('Forage.ROBES = { "R", "N", "G" }', 'Forage.ROBES = { "R", "N", "G", "P" }'), SOLO, None),
  ("0.9 cueillette sans dragon sauvage", FO, ('    return DBL.Crafts.moltOn() and (tonumber(DBL.sandbox("WildDragons", 1)) or 1) > 0', "    return DBL.Crafts.moltOn()"), SOLO, None),
  ("0.9 onguent : UseDelta 0.33 (le joueur voit un usage de moins)", CT, ("        UseDelta = 0.33333334,", "        UseDelta = 0.33,"), LORE, None),
- ("0.9 DBL.VERSION pas changé avec mod.info", CO, ('DBL.VERSION = "0.10.26"', 'DBL.VERSION = "0.10.25"'), LORE, None),
+ ("0.9 DBL.VERSION pas changé avec mod.info", CO, ('DBL.VERSION = "0.10.27"', 'DBL.VERSION = "0.10.25"'), LORE, None),
 ]
 M += M090
 # ---------------------------------------------------------------- 0.10.0 « La radio du Creux »
@@ -874,7 +874,7 @@ M0100 = [
  ("0.10.26 feu : rendue à un zombie qui brûle encore", DR, ("Dragon.HUSH_MS and not z:isOnFire() then", "Dragon.HUSH_MS then"), SOLO, None),
  ("0.10.26 feu : rendue tout de suite", DR, ("if now - h.ms > Dragon.HUSH_MS and not", "if not"), SOLO, None),
  ("0.10.26 feu : second souffle, zéro pris pour la valeur du jeu", DR, ("    if h == nil then\n        h = { v = z:getFireSpreadProbability() }", "    if true then\n        h = { v = z:getFireSpreadProbability() }"), SOLO, None),
- ("0.10.26 feu : second souffle, délai pas repris", DR, ("    h.ms = getTimestampMs()\n", "    h.ms = h.ms or getTimestampMs()\n"), SOLO, None),
+ ("0.10.26 feu : second souffle, délai pas repris", DR, ("    h.ms = DBL.ms()\n", "    h.ms = h.ms or DBL.ms()\n"), SOLO, None),
  ("0.10.26 feu : jamais rendue en jeu", FI, ("ok, err = pcall(DBL.Dragon.unhush)", "ok, err = true, nil"), MP, "m"),
  ("0.10.26 feu : serveur, jamais rendue (MP)", SV, ("local ok, err = pcall(Dragon.unhush)", "local ok, err = true, nil"), MP, "m"),
  ("0.10.26 feu : serveur, valeur du cône pas notée (MP)", SV, ("                Dragon.hush(z)\n                n = n + 1", "                z:setFireSpreadProbability(0)\n                n = n + 1"), MP, "m"),
@@ -927,6 +927,13 @@ M0100 = [
  ("0.10.26 barre rapide, dragon posé : règle du jeu remplacée", R, ("chr:isHandItem(item) and overAir(chr) then", "chr:isHandItem(item) then"), SOLO, None),
  ("0.10.26 lâcher un objet lourd qui n'est pas en main", R, ("isForceDropHeavyItem(item) and chr:isHandItem(item) and", "isForceDropHeavyItem(item) and"), SOLO, None),
  ("0.10.26 feu : un animal allume un vrai incendie", FI, ("ipairs({ cell:getZombieList(), cell:getAnimals() })", "ipairs({ cell:getZombieList() })"), SOLO, None),
+ # 0.10.27, 17e tour
+ ("0.10.27 souffle trop tôt : refusé sans un mot", R, ('hint(player, "IGUI_DBL_BreathTooSoon")', "local _ = nil"), SOLO, None),
+ ("0.10.27 souffle : « trop tôt » pendant le jet même", R, ("if Ride.breathReady - now < Skill.breathCooldown(t) - 1.2 then hint", "if true then hint"), SOLO, None),
+ # 0.10.27, 18e tour : serveur allumé des jours, horloge qui recule, dragons des comptes absents
+ ("0.10.27 numéros d'état : jetés au-delà de 10 millions", NT, ("v < 0 or v > 1e15 then", "v < 0 or v > 1e7 then"), MP, "nq"),
+ ("0.10.27 heure du mod : elle recule avec l'horloge", CO, ("shift = shift + lastMs - t end", "shift = shift end"), MP, "hr"),
+ ("0.10.27 dragon au nid : repos compté dix fois trop court", SV, ("rest = tick and tickDt or 0", "rest = tick and dt / 5 or 0"), SOLO, None),
 ]
 M += M0100
 os.makedirs(OUT, exist_ok=True)

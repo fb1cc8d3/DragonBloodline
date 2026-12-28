@@ -1100,6 +1100,8 @@ function Stubs.install(proc)
 
     -- ---------------------------------------------------------- client seulement
     g.isKeyDown = function(k) return proc.keys[k] == true end
+    g.getFileReader = function() return nil end   -- ModOptions.ini : voir sim_reglages.lua
+    g.getFileWriter = function() return nil end
     g.PZAPI = { ModOptions = Strict.static("ModOptions", { create = function(self, id, name)
         return Strict.static("ModOptions.options", {
             addKeyBind = function(_, kid, kname, key) return Strict.static("ModOptions.keyBind", {

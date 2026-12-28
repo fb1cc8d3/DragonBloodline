@@ -372,7 +372,7 @@ function Fire.capGroundFires()
     -- pour ce souffle qui foule une petite flamme du souffle d'avant, déjà à sa limite, garderait sinon son feu
     -- éteint) ; les notes trop vieilles sont oubliées
     local chosen = (DBL.Dragon and DBL.Dragon.ignited) or {}
-    if DBL.Dragon and DBL.Dragon.forgetIgnited then DBL.Dragon.forgetIgnited(getTimestampMs()) end
+    if DBL.Dragon and DBL.Dragon.forgetIgnited then DBL.Dragon.forgetIgnited(DBL.ms()) end
     local zl = cell:getZombieList()
     local stopped, full = 0, {}
     for i = 0, zl:size() - 1 do
@@ -899,7 +899,7 @@ local pendingAt = 0
 local guardAt = 0
 
 function Fire.update()
-    local ms = getTimestampMs()
+    local ms = DBL.ms()
     local dt = lastMs and (ms - lastMs) / 1000 or 0
     lastMs = ms
     if dt <= 0 or isGamePaused() then return end

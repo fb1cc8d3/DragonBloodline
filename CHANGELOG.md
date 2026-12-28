@@ -2,6 +2,47 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.10.27 — 2026-12-28 « Des jours sans redémarrer »
+
+Relecture des parties et des serveurs qui durent, et de ce que le jeu garde d'une partie à l'autre.
+
+### Ce qui change pour les joueurs
+
+- **Serveur allumé plusieurs jours sans redémarrage : tous les dragons se figeaient**, chez tous les joueurs, jusqu'au
+  redémarrage suivant. Cela arrivait au bout de 9 jours environ avec quatre joueurs près d'un dragon, d'un peu plus d'un jour
+  à trente.
+- **La touche choisie pour monter, descendre, cracher ou agir ne se perd plus.** Il suffisait d'ouvrir les Options du jeu quand
+  le mod n'était pas actif (au menu principal, dans une partie ou sur un serveur sans lui) et de cliquer sur *Accepter* : elles
+  revenaient aux flèches. C'est un défaut du jeu, qui touche tous les mods ; le dragon garde maintenant sa propre copie.
+- L'horloge de l'ordinateur remise en arrière pendant la partie : en vol sur un serveur, le cavalier était posé au sol au
+  bout de 9 secondes et le dragon rentrait ; à terre, l'appel et le souffle restaient sans réponse le temps du recul. Plus rien ne
+  change.
+- Un souffle demandé trop tôt après le précédent était refusé sans un mot. Le dragon répond : « Laisse-le reprendre son
+  souffle ! » (dans les neuf dossiers de langue).
+- Serveur avec beaucoup de comptes : les dragons au nid des joueurs absents coûtent deux fois moins de calcul.
+
+### Technique
+
+- `DBL_Net.lua` (`Net.seq`) : les numéros d'ordre des messages passaient par `Net.num`, qui refuse tout ce qui dépasse 10
+  millions ; `DBL_NetClient.lua` et `Server` (« ride ») prennent maintenant `Net.seq`.
+- `DBL_Core.lua` (`DBL.ms`) : une heure qui ne recule pas, prise à la place de `getTimestampMs` partout, sauf pour le numéro de
+  session `Ride.flagsS`.
+- `DBL_Server.lua` (`Server.careStep`) : un dragon au nid est traité deux fois par seconde au lieu de dix ; 500 comptes :
+  5 ms au lieu de 10 (machine Lua du jeu, hors jeu).
+- Quand on accepte les Options sans le mod, le jeu (42.23) vide `ModOptions.ini` si aucun mod actif n'a de réglages
+  (`MainOptions` ne l'a alors pas lu) ; sinon il y recolle les lignes des mods inactifs sans fin de ligne, et ne sait plus les
+  relire. `DBL_Client.lua` (`readOptions`, `keepOptions`) garde sa propre copie, `DragonBloodline_options.ini`, et relit les deux avant le jeu.
+- Hors jeu : scénarios `nq` et `hr` de `sim_mp`, repos au nid dans `sim_dbl`, `tests/sim_reglages.lua` (nouveau) ; 695 mutations.
+
+### Tests en jeu
+
+- ✅ 28/12/2026, jeu 42.23.0, banc de pz-modkit, filmé. Serveur dédié et partie hébergée : numéros de message au-delà de 10 millions,
+  puis l'horloge du joueur reculée d'une heure en plein vol, puis celle du serveur : le cavalier reste en selle, l'autre joueur
+  voit le dragon à sa vraie place. « Laisse-le reprendre son souffle ! » : les trois modes.
+- ✅ Solo : touches choisies, Options acceptées dans une partie sans le mod (`ModOptions.ini` tombe à 0 octet), retour avec le
+  mod sans relancer le jeu : les quatre touches et la case sont là.
+- ⏳ Un serveur vraiment laissé allumé des jours ; la charge de centaines de comptes en jeu.
+
 ## 0.10.26 — 2026-12-28 « Ce qui est mort le reste »
 
 Relecture des deux versions précédentes.

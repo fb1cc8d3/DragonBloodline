@@ -113,6 +113,8 @@ local md = {}
 ModData = { getOrCreate = function(tag) md[tag] = md[tag] or {}; return md[tag] end }
 Keyboard = { KEY_UP = 200, KEY_DOWN = 208, KEY_LEFT = 203, KEY_RIGHT = 205 }
 testLogTick = false                 -- (global : limite des 200 locales) option du joueur « Journal de test » (0.6)
+getFileReader = function() return nil end   -- ModOptions.ini : voir sim_reglages.lua
+getFileWriter = function() return nil end
 PZAPI = { ModOptions = { create = function()
     return { addKeyBind = function(self, id, name, key) return { getValue = function() return key end } end,
              addTickBox = function(self, id, name, v, tip)
@@ -1633,13 +1635,16 @@ assert(z6 <= 3 + saddle6 + 0.01 and z6 >= 3 + saddle6 - 0.05, "niveau 1 : plafon
 setLevel(player, 2)
 place(96, 90, nil, 1, 0)
 local xpB = #xpCalls
-press(Keyboard.KEY_RIGHT); run(1.5)
+h0 = #halos
+press(Keyboard.KEY_RIGHT); run(0.3); press(Keyboard.KEY_RIGHT); run(1.2)
+assert(not hasHalo(h0, "IGUI_DBL_BreathTooSoon"), "0.10.27 : rien à dire d'une touche appuyée deux fois pendant le jet")
 print(string.format("niveau 2 : souffle, %d zombie(s) en feu, %d charge(s)", litCount(), mine.charges))
 assert(riderBreaths == rb + 1 and mine.charges == ch - 1, "niveau 2 : un souffle, une charge")
 assert(litCount() == 6, "niveau 2 : les 6 zombies du cône en feu")
 assert(xpSince(xpB, "addXp", 4) == 1, "XP du souffle : +4 au plus (6 zombies)")
 run(1); press(Keyboard.KEY_RIGHT); run(0.2)
 assert(riderBreaths == rb + 1, "niveau 2 : 6 s entre deux souffles chez le joueur")
+assert(hasHalo(h0, "IGUI_DBL_BreathTooSoon"), "0.10.27 : souffle demandé trop tôt : un texte le dit")
 DBL.Ride.breathReady = 0; press(Keyboard.KEY_RIGHT); run(0.2)       -- le jeu du joueur passe outre : le serveur refuse
 assert(riderBreaths == rb + 2 and mine.charges == ch - 1, "serveur : 6 s entre deux souffles au niveau 2")
 run(6.5)
@@ -3252,6 +3257,11 @@ advance(2)
 print(string.format("au nid, affamé (0,95) 2 h : faim %.3f, santé %.2f, lien %.1f -> %.1f", mine.hunger, mine.health, b0, Needs.bondOf(mine)))
 assert(mine.hunger < 0.95 and mine.health == 1 and near(Needs.bondOf(mine), b0, 0.01), "au nid : affamé, il perd santé ou lien")
 mine.hunger = 0
+-- (0.10.27) au nid, l'endurance n'est comptée que deux fois par seconde : elle doit revenir aussi vite qu'avant
+mine.stamina, b0 = 0.1, 0.1 + 60 / Dragon.REST_S
+run(60)
+assert(near(mine.stamina, b0, 1.5 / Dragon.REST_S), string.format("au nid : endurance %.3f après 60 s, attendu %.3f", mine.stamina, b0))
+mine.stamina = 1
 -- ---------------------------------------------------------------- états du serveur (relecture 0.5, point 7)
 -- chez le joueur en multijoueur, la description reçue porte les états calculés par le serveur : ils l'emportent
 local sv = fake({ hunger = 0, health = 1, stamina = 1, srv = { hungry = true, starving = true, hurt = false, restless = false,

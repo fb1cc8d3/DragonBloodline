@@ -30,6 +30,52 @@ local Care = DBL.Care
 
 local CALL_COOLDOWN = 10.0   -- secondes réelles entre deux appels
 
+-- 0.10.27 : le jeu (42.23) perd les réglages des mods qui ne sont pas actifs quand on accepte ses Options. ModOptions.ini est vidé
+-- si aucun mod actif n'a de réglages (MainOptions ne l'a alors pas lu) ; sinon leurs lignes sont collées en une seule, qu'il
+-- ne sait plus relire. Le mod garde donc sa copie. Il relit les deux avant le jeu ; une ligne saine, que le jeu lit ensuite,
+-- l'emporte.
+local OWN_FILE = "DragonBloodline_options.ini"
+
+local function optionHead(options, option)
+    return option.type .. "|" .. options.modOptionsID .. "|" .. option.id .. "|"
+end
+
+local function readOptions(options)
+    for _, name in ipairs({ "ModOptions.ini", OWN_FILE }) do
+        local file = getFileReader(name, false)
+        local line = file and file:readLine()
+        local found = {}
+        while line do
+            for _, option in ipairs(options.data or {}) do
+                local _, last = string.find(line, optionHead(options, option), 1, true)
+                local rest = last and not found[option.id] and string.sub(line, last + 1)
+                local digits = rest and string.match(rest, "^%d+")
+                if rest and option.type == "tickbox" then
+                    found[option.id] = true
+                    option.value = string.sub(rest, 1, 4) == "true"
+                elseif digits then
+                    found[option.id] = true
+                    option.key = tonumber(digits)
+                end
+            end
+            line = file:readLine()
+        end
+        if file then file:close() end
+    end
+end
+
+-- La copie : à chaque « Accepter », et au début d'une partie ou au menu, une fois ModOptions.ini lu par le jeu.
+local function keepOptions(options)
+    local file = getFileWriter(OWN_FILE, true, false)
+    if not file then return end
+    for _, option in ipairs(options.data or {}) do
+        local value = option.value
+        if option.type == "keybind" then value = option.element and option.element.keyCode or option.key end
+        file:write(optionHead(options, option) .. tostring(value) .. "\r\n")
+    end
+    file:close()
+end
+
 local options = PZAPI.ModOptions:create("DragonBloodline", getText("UI_DBL_ModOptions"))
 Ride.keyUp = options:addKeyBind("up", getText("UI_DBL_KeyUp"), Keyboard.KEY_UP, getText("UI_DBL_KeyUp_tooltip"))
 Ride.keyDown = options:addKeyBind("down", getText("UI_DBL_KeyDown"), Keyboard.KEY_DOWN, getText("UI_DBL_KeyDown_tooltip"))
@@ -38,6 +84,11 @@ Ride.keyAction = options:addKeyBind("action", getText("UI_DBL_KeyAction"), Keybo
 -- 0.6 : « Journal de test (console.txt) », décochée par défaut : les lignes [DragonBloodline] sont écrites même sans
 -- -debug (DBL.logOn, DBL_Core.lua). Un serveur n'a pas cette option : il n'écrit ses lignes qu'avec -debug.
 DBL.testLogOption = options:addTickBox("testlog", getText("UI_DBL_TestLog"), false, getText("UI_DBL_TestLog_tooltip"))
+readOptions(options)
+options.apply = keepOptions
+local function keepNow() keepOptions(options) end
+Events.OnMainMenuEnter.Add(keepNow)
+Events.OnGameStart.Add(keepNow)
 
 local lastCall = -1e9
 
@@ -52,7 +103,7 @@ local function callDragon(player)
         HaloTextHelper.addBadText(player, getText("IGUI_DBL_GoOutside"))
         return
     end
-    local now = getTimestampMs() / 1000
+    local now = DBL.ms() / 1000
     if now - lastCall < CALL_COOLDOWN then return end
     lastCall = now
     DBL.playAt("DBL_Call", player:getX(), player:getY(), player:getZ())
@@ -264,7 +315,7 @@ local lastWhistle = -1e9
 -- Siffler : le son part tout de suite chez ce joueur (deux notes, le sifflet du mod), le serveur fait le reste.
 local function onWhistle(player, item)
     if not player or not item then return end
-    local now = getTimestampMs() / 1000
+    local now = DBL.ms() / 1000
     if now - lastWhistle < 5 then return end
     if DBL.isRider(player) then
         if not DBL.isExposed(player) then
@@ -310,12 +361,12 @@ local function onCreatePlayer(playerIndex, player)
     DBL.NetClient.hello()        -- multijoueur seulement : le serveur envoie l'état des dragons
     DBL.log("player created: dragon rider = " .. tostring(DBL.isRider(player)))
     if DBL.isRider(player) and not player:getModData().DBL_hinted then
-        hintAt = getTimestampMs() + 4000
+        hintAt = DBL.ms() + 4000
     end
 end
 
 local function onTick()
-    if hintAt and getTimestampMs() >= hintAt then
+    if hintAt and DBL.ms() >= hintAt then
         hintAt = nil
         local player = getSpecificPlayer(0)
         if player and not player:isDead() then

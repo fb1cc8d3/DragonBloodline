@@ -141,7 +141,7 @@ local function applyRide(args, now)
     if isMine(rp) then return end
     -- pas de cavalier connu : message parti juste avant la descente (et arrivé après) ; on l'ignore
     if rp.r == nil then return end
-    local q = Net.num(args.q)
+    local q = Net.seq(args.q)
     if not q or q <= rp.rq then return end
     local x, y, z = Net.num(args.x), Net.num(args.y), Net.num(args.z)
     if not (x and y and z) then return end
@@ -229,8 +229,8 @@ end
 local H = {}
 
 function H.snap(args)
-    local now = getTimestampMs()
-    local q = Net.num(args.q) or 0
+    local now = DBL.ms()
+    local q = Net.seq(args.q) or 0
     local n = 0
     if type(args.d) == "table" then
         for _, e in ipairs(args.d) do
@@ -242,8 +242,8 @@ function H.snap(args)
 end
 
 function H.st(args)
-    local now = getTimestampMs()
-    local q = Net.num(args.q) or 0
+    local now = DBL.ms()
+    local q = Net.seq(args.q) or 0
     if type(args.d) == "table" then
         for _, e in ipairs(args.d) do
             if type(e) == "table" then applyState(e, q, now) end
@@ -254,7 +254,7 @@ function H.st(args)
 end
 
 function H.rs(args)
-    applyRide(args, getTimestampMs())
+    applyRide(args, DBL.ms())
 end
 
 -- Sièges. En solo, le serveur a déjà écrit d.r et d.p dans le vrai dragon (le même que celui affiché).
@@ -456,7 +456,7 @@ end
 function H.dst(args)
     local id = Net.id(args.i)
     if not id or NC.gone[id] then return end    -- parti avant « gone » et arrivé après : la fiche d'un dragon mort reviendrait
-    local q = Net.num(args.q) or 0
+    local q = Net.seq(args.q) or 0
     local m = NC.mine
     if m and m.id == id and q <= (m.q or -1) then return end
     if not m or m.id ~= id then
@@ -523,14 +523,14 @@ function NC.hello()
     if DBL.mode() ~= "client" then return end
     NC.heard = false
     NC.helloTries = 0
-    NC.helloAt = getTimestampMs()   -- dû dès le premier tick (l'horloge de chaque machine est la sienne)
+    NC.helloAt = DBL.ms()   -- dû dès le premier tick (l'horloge de chaque machine est la sienne)
 end
 
 -- ---------------------------------------------------------------- à chaque image (multijoueur)
 local lastMs = nil
 function NC.onTick()
     if DBL.mode() ~= "client" then return end
-    local now = getTimestampMs()
+    local now = DBL.ms()
     local dt = lastMs and (now - lastMs) / 1000 or 0
     lastMs = now
     -- bonjour au serveur, puis de nouveau tant qu'il n'a rien répondu (un message est fiable, mais le serveur

@@ -162,7 +162,7 @@ local function elementClass()
         if type(d) ~= "table" then return nil end
         local view = DBL.viewDragon(d.id)
         local info = view and Dragon.info(view) or d
-        local now = getTimestampMs()
+        local now = DBL.ms()
         local c = self.cache
         local data
         if c and c.id == d.id and now >= c.at and now - c.at < M.CACHE_MS then
@@ -194,7 +194,7 @@ local function elementClass()
 
     function E:draw()
         local data, list, info = self:current()
-        local now = getTimestampMs()
+        local now = DBL.ms()
         if not list then
             if self.state then self.state.prev = {} end
             self:hide()

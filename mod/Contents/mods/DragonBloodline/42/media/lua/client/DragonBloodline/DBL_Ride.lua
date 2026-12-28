@@ -176,7 +176,7 @@ Ride.keepFlags = keepFlags
 local tickMs, tickReal = 0, nil
 function Ride.now() return tickMs end
 local function tickClock()
-    local real = getTimestampMs()
+    local real = DBL.ms()
     if tickReal and real > tickReal and not isGamePaused() then
         tickMs = tickMs + math.min(real - tickReal, TICK_GAP_MS)
     end
@@ -186,7 +186,7 @@ end
 -- Texte de refus au-dessus du personnage, au plus toutes les 2,5 s pour une même clé (touche gardée enfoncée).
 local hintAt = {}
 local function hint(player, key)
-    local now = getTimestampMs()
+    local now = DBL.ms()
     if hintAt[key] and now < hintAt[key] then return end
     hintAt[key] = now + HINT_MS
     HaloTextHelper.addBadText(player, getText(key))
@@ -231,7 +231,7 @@ local function leadAshore(player, x, y, gz, tx, ty, tz, still, far)
         ashoreDone(player)
     else
         hold(player, x, y, gz)
-        Ride.ashore = { x = tx, y = ty, z = tz, at = getTimestampMs() + SHORE_MS, lx = x, ly = y, far = far or nil,
+        Ride.ashore = { x = tx, y = ty, z = tz, at = DBL.ms() + SHORE_MS, lx = x, ly = y, far = far or nil,
                         ax = x, ay = y }      -- 0.10.18 : (ax, ay) : où le serveur a été demandé (setDown) en dernier
         markAshore(player, true)
     end
@@ -242,7 +242,7 @@ end
 -- serveur, qui a les cases plus loin, cherche à Sim.SHORE_FAR cases et répond « shore » (Ride.onShore).
 function Ride.askShore(player)
     if DBL.mode() ~= "client" then return false end
-    local now = getTimestampMs()
+    local now = DBL.ms()
     if Ride.shoreAskAt and now < Ride.shoreAskAt then return false end
     Ride.shoreAskAt = now + SHORE_ASK_MS
     DBL.toServer("shore", {})
@@ -331,7 +331,7 @@ function Ride.ashoreStep(player)
         DBL.log(string.format("walk ashore stopped: moved to %.1f,%.1f by something else", x, y))
         return
     end
-    local now = getTimestampMs()
+    local now = DBL.ms()
     if now < a.at then return end
     local dist = DBL.dist2(x, y, a.x, a.y)
     if dist <= SHORE_STEP then
@@ -369,7 +369,7 @@ end
 -- personnage et part au serveur (keepFlags) : coupé, sauvegardé ou lâché au milieu d'un grand fleuve, il est mené de là
 -- vers la terre (setDown).
 function Ride.noteDry(player)
-    local now = getTimestampMs()
+    local now = DBL.ms()
     if Ride.dryNoteAt and now < Ride.dryNoteAt then return end
     Ride.dryNoteAt = now + DRY_NOTE_MS
     local x, y = player:getX(), player:getY()
@@ -611,7 +611,7 @@ function Ride.nearestBoardable(player, maxDist)
 end
 
 local function setPending(c)
-    Ride.pending = { c = c, at = getTimestampMs() }
+    Ride.pending = { c = c, at = DBL.ms() }
 end
 
 local function pendingIs(c)
@@ -623,7 +623,7 @@ end
 -- (Ride.forcedOff) : posé au sol à la verticale au lieu de sauter en parachute.
 local function lateIs(c)
     local l = Ride.late
-    return l ~= nil and l.c == c and getTimestampMs() - l.at <= LATE_MS
+    return l ~= nil and l.c == c and DBL.ms() - l.at <= LATE_MS
 end
 
 -- Demande à monter (le serveur répond « seat », et Ride.onSeat fait monter le personnage).
@@ -702,7 +702,7 @@ local function release(player)
     player:setVariable("forceGetUp", true)
     player:setFallTime(0)
     -- la pose de cavalier est retirée un peu plus tard, une fois le personnage en train de se relever
-    Ride.poseClearAt = getTimestampMs() + POSE_CLEAR_DELAY * 1000
+    Ride.poseClearAt = DBL.ms() + POSE_CLEAR_DELAY * 1000
 end
 
 -- Multijoueur : quand ce jeu cesse de piloter sa copie du dragon, elle repart de là où elle est (sans cela,
@@ -1027,8 +1027,12 @@ function Ride.breathe(player)
         hint(player, "IGUI_DBL_BreathLocked")
         return
     end
-    local now = getTimestampMs() / 1000
-    if now < Ride.breathReady then return end
+    local now = DBL.ms() / 1000
+    if now < Ride.breathReady then
+        -- 0.10.27 : trop tôt, rien ne le disait. Pas pendant le jet lui-même (une touche appuyée deux fois).
+        if Ride.breathReady - now < Skill.breathCooldown(t) - 1.2 then hint(player, "IGUI_DBL_BreathTooSoon") end
+        return
+    end
     local info = Dragon.info(d)
     if info and (info.charges or 1) < 1 then
         hint(player, "IGUI_DBL_NoCharge")
@@ -1044,7 +1048,7 @@ function Ride.breathe(player)
     -- « dst ») ; sans réponse (message perdu, souffle ignoré), elle est rendue après 2 s (Ride.checkPrediction)
     if info and DBL.mode() == "client" then
         info.charges = math.max(0, (info.charges or 1) - 1)
-        Ride.predicted = { id = d.id, at = getTimestampMs() }
+        Ride.predicted = { id = d.id, at = DBL.ms() }
     end
     local alt = d.z
     local reach = Dragon.breathReach(d, alt - (d.ground or 0))      -- (8 + 0,8 par étage) × robe (Noir + 15 %)
@@ -1079,7 +1083,7 @@ end
 -- message s'est perdu ; sinon le joueur se verrait refuser sa dernière vraie charge).
 function Ride.checkPrediction()
     local pr = Ride.predicted
-    if not pr or getTimestampMs() - pr.at < PREDICT_MS then return end
+    if not pr or DBL.ms() - pr.at < PREDICT_MS then return end
     Ride.predicted = nil
     local info = DBL.NetClient and DBL.NetClient.mine
     if info and info.id == pr.id then
@@ -1228,7 +1232,7 @@ end
 Ride.sent = { n = 0, since = 0 }
 function Ride.sendRide(d, grounded)
     if DBL.mode() ~= "client" then return end
-    local now = getTimestampMs()
+    local now = DBL.ms()
     local changed = Ride.sentGrounded ~= grounded
     if not changed and now < Ride.sendAt then return end
     Ride.sentGrounded = grounded
@@ -1276,7 +1280,7 @@ function Ride.update(player)
         Ride.dropLog, Ride.maxDrop = 0, 0
     end
 
-    local ms = getTimestampMs()
+    local ms = DBL.ms()
     local dt = Ride.lastMs and (ms - Ride.lastMs) / 1000 or 0
     Ride.lastMs = ms
     dt = math.min(math.max(dt, 0), 0.1)
@@ -1364,8 +1368,8 @@ function Ride.update(player)
     if autoClimb then
         alt = math.min(roofAlt, alt + AUTO_CLIMB * dt)
         Ride.roofLogAt = Ride.roofLogAt or 0
-        if getTimestampMs() >= Ride.roofLogAt then
-            Ride.roofLogAt = getTimestampMs() + 2000
+        if DBL.ms() >= Ride.roofLogAt then
+            Ride.roofLogAt = DBL.ms() + 2000
             DBL.log(string.format("roof ahead or below: feet must clear level %d, climbing from z=%.2f",
                 math.max(hardFeet or 0, aheadFeet or 0), d.z))
         end
@@ -1463,7 +1467,7 @@ function Ride.updatePassenger(player)
         return
     end
     Ride.laid = nil
-    local ms = getTimestampMs()
+    local ms = DBL.ms()
     local dt = Ride.lastMs and (ms - Ride.lastMs) / 1000 or 0
     Ride.lastMs = ms
     dt = math.min(math.max(dt, 0), 0.1)
@@ -1640,7 +1644,7 @@ local function pinRemote(id, d, role, seen)
         Ride.remote[id] = true
         DBL.log(string.format("remote %s #%d seen on dragon #%d", role, id, d.id))
     end
-    keepSeated(p, id, getTimestampMs())     -- 0.10.22
+    keepSeated(p, id, DBL.ms())     -- 0.10.22
     if DBL.logOn() then                       -- (0.6 : le texte n'est plus fabriqué à chaque image sans journal)
         DBL.logEvery("remotepin" .. tostring(id), 5000, string.format(
             "remote %s #%d pinned on dragon #%d at %.1f,%.1f z=%.2f (squares created so far: %d)",
@@ -1661,7 +1665,7 @@ function Ride.pinRemotes()
     for id in pairs(Ride.remote) do
         if not seen[id] then table.insert(gone, id) end
     end
-    local now = getTimestampMs()
+    local now = DBL.ms()
     endGetUps(now)
     for _, id in ipairs(gone) do
         Ride.remote[id] = nil
@@ -1891,7 +1895,7 @@ end
 local function onTick()
     tickClock()                                                   -- 0.10.17
     if Ride.predicted then Ride.checkPrediction() end
-    if Ride.pending and getTimestampMs() - Ride.pending.at > PENDING_MS then
+    if Ride.pending and DBL.ms() - Ride.pending.at > PENDING_MS then
         DBL.log("no answer from the server to " .. Ride.pending.c)
         Ride.late = Ride.pending
         Ride.pending = nil
@@ -1907,7 +1911,7 @@ local function onTick()
         Ride.updatePassenger(player)
         Ride.keepVisible(player)
         if Ride.passengerOf and player then Ride.noteDry(player) end        -- 0.10.17
-    elseif Ride.poseClearAt and getTimestampMs() >= Ride.poseClearAt then
+    elseif Ride.poseClearAt and DBL.ms() >= Ride.poseClearAt then
         Ride.poseClearAt = nil
         if player then
             setRidingPose(player, false)
@@ -1961,7 +1965,7 @@ function Ride.drawLabel()
     local player = getSpecificPlayer(0)
     local d = Ride.getDragon()
     if not player or not d or player:isDead() then return end
-    local now = getTimestampMs()
+    local now = DBL.ms()
     local lc = Ride.labelCache
     if not lc or lc.id ~= d.id or now < lc.at or now - lc.at >= LABEL_MS then
         local text, _, _, pieces = Ride.label(d)

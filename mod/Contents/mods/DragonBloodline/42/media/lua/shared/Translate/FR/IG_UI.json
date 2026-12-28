@@ -37,6 +37,7 @@
     "IGUI_DBL_NoPassengerYet": "Ce dragonnier ne sait pas encore emmener un passager (Dressage de dragon 4)",
     "IGUI_DBL_BreathLocked": "Ton dragon ne crache pas encore de feu pour toi (Dressage de dragon 2)",
     "IGUI_DBL_NoCharge": "Ton dragon n'a plus de feu : attends qu'il en refasse",
+    "IGUI_DBL_BreathTooSoon": "Laisse-le reprendre son souffle !",
     "IGUI_DBL_TooTired": "Ton dragon est trop fatigué pour décoller",
     "IGUI_DBL_StaminaLow": "Ton dragon fatigue : pose-toi bientôt",
     "IGUI_DBL_StaminaOut": "Ton dragon est épuisé : il descend se poser",
