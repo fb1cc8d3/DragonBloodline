@@ -98,7 +98,7 @@ de dragon, la Lettre de Mémé (dans la minute de jeu qui suit) et leur propre d
 montaient, s'il y en avait un).
 
 Quatre secondes après la création d'un Dragonnier, un rappel s'affiche une fois : « Dragonnier : flèche gauche ou
-clic droit pour siffler ton dragon ». Le métier ne s'obtient pas en cours de partie ; le trait peut être ajouté en
+clic droit pour siffler ton dragon » (ou la touche choisie dans les Options, 0.10.28). Le métier ne s'obtient pas en cours de partie ; le trait peut être ajouté en
 mode debug (*Stats du joueur* > *Ajouter un trait* ⏳ non essayé avec ce trait).
 
 Sans le trait, impossible d'appeler ou de monter un dragon : « Seuls les Dragonniers, présentés au Creux, peuvent
@@ -117,8 +117,8 @@ Chaque Dragonnier a **un dragon à lui**, qui ne disparaît jamais (nouveau en 0
   point invisible : rien n'est dessiné sur la carte), et il y reste jusqu'au prochain appel. Il s'y repose.
 - **L'appel** : il vient de son nid, ou d'où il vole s'il est plus près, en partant de 100 cases au plus (une
   dizaine de secondes). Il se pose à votre étage, 2 à 5 cases devant vous (dehors, au sol, si vous êtes entré dans un
-  bâtiment entre-temps ; 0.10.24), et attend 7 min 30 (2 heures de jeu)
-  qu'on le monte, puis rentre au nid. En multijoueur, si vous quittez la partie avant son arrivée, il rentre au nid
+  bâtiment entre-temps ; 0.10.24), et attend 7 min 30 (2 heures de jeu ;
+  jamais moins d'une minute réelle, même avec des jours très courts : 0.10.28) qu'on le monte, puis rentre au nid. En multijoueur, si vous quittez la partie avant son arrivée, il rentre au nid
   (0.10.15 : il allait attendre près d'un autre joueur, qui n'en pouvait rien faire) ; revenu après une coupure, vous
   restez celui qui l'a appelé.
 - **Vous seul** le montez : un autre Dragonnier voit « Ce n'est pas ton dragon ». Les **dragons sauvages ne se
@@ -247,7 +247,7 @@ Clic droit près de votre dragon (à 12 cases au plus, posé ou en train d'arriv
 | Entrée | Ce qu'elle fait | Grisée si (raison dans l'info-bulle) |
 |---|---|---|
 | Info | ouvre la **fiche du dragon** | à pied, à plus de 5 cases de votre dragon (0.6) |
-| Caresser | une action d'environ 3 s : lien +2, humeur −10, +2 XP de Dressage ; une fois par heure de jeu ; parfois une écaille de mue (0.9) | il vole (« Ton dragon doit être posé »), vous êtes à plus de 3 cases, déjà caressé (« reviens dans une heure ») |
+| Caresser | une action d'environ 3 s : lien +2, humeur −10, +2 XP de Dressage ; une fois par heure de jeu ; parfois une écaille de mue (0.9) | il vole (« Le dragon doit être posé »), vous êtes à plus de 3 cases, déjà caressé (« reviens dans une heure ») |
 | Nourrir > *les viandes de votre inventaire* | une action d'environ 3 s : le serveur retire la viande ; faim − sa valeur ; lien, humeur et XP au prorata (gain plein pour 0,1 de faim : lien +3, humeur −5, +2 XP) ; sur un serveur, un repas toutes les 2,5 s en moyenne (« Laisse-le avaler ! ») | il vole, trop loin, pas de viande (crue ou cuite, pas pourrie), il n'a pas faim (moins de 5 %) |
 | Soigner > *les onguents du Creux de votre inventaire* (0.9) | une action d'environ 3 s : cataplasme +0,25 de santé, onguent au saindoux +0,15 (un usage sur trois), fumée de camomille humeur −20 ; lien +1, +1 XP | il vole, trop loin, aucun onguent (« Aucun onguent du Creux sur toi »), pas blessé (« Ton dragon n'est pas blessé »), déjà calme (« Ton dragon est déjà calme »), trop tôt (« Trop tôt : laisse agir le dernier soin ») |
 | Faire cuire du coke (8 charbons pour 4) (0.9) | une action d'environ 3 s : 8 charbons de bois de votre inventaire deviennent 4 cokes ; une charge de souffle | il vole, trop loin, moins de 8 charbons (« Il te faut 8 charbons de bois »), avant le niveau 2, affamé ; absente si l'option *Souffle de cokerie* est décochée |
@@ -298,7 +298,7 @@ fenêtre des clapiers) :
   jaune au rouge sombre. S'il s'est enfui au nid, un seul moodle : **Au nid**, avec les heures avant son retour.
 - Un moodle qui **apparaît ou empire** tremble une seconde, a une flèche rouge 3 s et montre sa **bulle d'aide**
   4 s (pratique à la manette) ; à la souris, la bulle s'ouvre au survol. Exemple de bulle : « Affamé : Il ne crache
-  plus de feu et refuse de décoller. Pose-toi et nourris-le. » La colonne n'occupe que la place de ses icônes
+  plus de feu et refuse de décoller. Nourris-le de viande, au sol. » La colonne n'occupe que la place de ses icônes
   (0.5.1) : ailleurs, les clics vont au monde comme d'habitude. En 0.5.0, son cadre invisible couvrait tout l'écran
   et prenait les clics gauches (le jeu donne d'abord un clic à l'élément d'interface sous la souris :
   `UIManager.updateMouseButtons` → `onConsumeMouseButtonDown`).

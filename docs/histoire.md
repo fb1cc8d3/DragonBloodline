@@ -24,7 +24,7 @@ La 0.8.0 a corrigé dix contradictions entre les textes et le jeu, sans rien exp
 | la note BRAISE dit « copie unique » mais sortait de quatre listes de butin | l'original n'est plus qu'au bunker de March Ridge ; les bureaux de l'armée ont la **fiche de renvoi** |
 | la Bible disait « elle » de Vieille-Rouille, le carnet « il » | le carnet parle du trou des **Sexton** et de leur dragon ; Vieille-Rouille reste aux Pruitt |
 | le carnet donnait une vache, le dragon mange 2 kg par jour | « la vache de la semaine » ; le reste, il le chasse |
-| « il cuit avant de manger », mais rien ne cuit | « Ton dragon roussit la viande, puis l'avale » |
+| « il cuit avant de manger », mais rien ne cuit | « Le dragon roussit la viande, puis l'avale » |
 | « chaque enfant est présenté », mais la page n'en nomme qu'un par génération | tous les enfants sont présentés ; le sifflet ne passe qu'à un seul |
 | un dragon mort est remplacé sans un mot | « Un autre dragon du Creux a répondu à ton sifflet » |
 | un passager monte sans avoir été présenté | « Au Creux, on ne refuse jamais une place à table, ni sur la selle. » (conseil de chargement) |

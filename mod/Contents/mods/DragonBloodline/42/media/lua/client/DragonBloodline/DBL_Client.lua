@@ -376,7 +376,10 @@ local function onTick()
             -- de ce jeu (transmitModData), qui remplaçait celle du serveur et effaçait les clés qu'il avait écrites ;
             -- 0.10.16 : par Ride.keepFlags (toutes les marques, numérotées), plus par un envoi à part
             Ride.keepFlags(player, true)
-            HaloTextHelper.addGoodText(player, getText("IGUI_DBL_Hint"))
+            -- 0.10.28 : la touche choisie dans les Options, pas toujours la flèche gauche
+            local key = Ride.keyAction and Ride.keyAction:getValue() or Keyboard.KEY_LEFT
+            HaloTextHelper.addGoodText(player, getText("IGUI_DBL_Hint",
+                key == Keyboard.KEY_LEFT and getText("IGUI_DBL_LeftArrow") or getKeyName(key)))
         end
     end
 end

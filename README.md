@@ -12,7 +12,7 @@ profession and they spare you: you get **your own dragon**, which you whistle fo
 breathe fire on the dead. Feed it, pet it and fly together: your bond and your **Dragon Handling** skill unlock what
 it can do.
 
-Version **0.10.27** · Build 42.22+ · single player · multiplayer in testing · 6 languages · Mod ID `DragonBloodline` ·
+Version **0.10.28** · Build 42.22+ · single player · multiplayer in testing · 6 languages · Mod ID `DragonBloodline` ·
 Workshop: coming soon
 
 More from the author: [the Knox series](https://steamcommunity.com/sharedfiles/filedetails/?id=3851413692), five mods
@@ -83,7 +83,7 @@ A hint shows once, just after creation. Without the trait, you cannot call or ri
 - **It is yours alone** and never disappears. Its name is one of 30 (Old Rust, Soot, Ember, Moonshine, Mabel,
   Boone…). Another Hollow Rider cannot ride it, and wild dragons cannot be ridden at all.
 - **Its nest** is an invisible point 100 tiles from where you got your dragon. Called, it flies in from there (or
-  from closer), lands 2 to 5 tiles in front of you, and waits 7 min 30 (2 game hours) for you before going home.
+  from closer), lands 2 to 5 tiles in front of you, and waits 7 min 30 (2 game hours, never less than a real minute) for you before going home.
 - **In multiplayer**, it belongs to your account: a new Hollow Rider on the same account finds the same dragon. In
   single player, there is one dragon per save.
 
@@ -485,8 +485,8 @@ Every place, the odds of each container and coordinates (in French): [docs/ou-tr
   A dragon whose rider called it and left before it arrived flies back to its nest.
 - **Hard cases** (a server frozen for a moment, a dropped connection, a dragon landed on a river): riders keep their
   seat, and nobody is left on water. Details (in French): [docs/multijoueur.md](docs/multijoueur.md#les-cas-difficiles).
-- **Status (0.10.27)**: tried in game in single player, on a dedicated server and in a hosted game, version by version, on
-  one computer (0.10.27 on 28 December 2026). Details (in French): [docs/essais.md](docs/essais.md).
+- **Status (0.10.28)**: tried in game in single player, on a dedicated server and in a hosted game, version by version, on
+  one computer (0.10.28 on 28 December 2026). Details (in French): [docs/essais.md](docs/essais.md).
 
 <details><summary>For the server admin</summary>
 
@@ -495,7 +495,7 @@ Every place, the odds of each container and coordinates (in French): [docs/ou-tr
 - Recommended: add `-DragonBloodline.ride` to `ClientCommandFilter`, or the server's `cmd` log records every flight
   message (10 per second per rider).
 - Flight speed is capped at 15 tiles/s, under the game's speed anti-cheat (20); the breath follows the server's fire
-  rules (`NoFire`, `SafehouseAllowFire`).
+  rules (`NoFire`, `SafehouseAllowFire`): then neither the ground nor buildings catch fire, but the zombies hit still burn.
 - With `SafehouseAllowTrepass` off, a rider who lands in another player's safehouse is put on foot after 3 s, and the
   game sends them out as it does on foot (0.10.24). Flying over it is allowed.
 - If *Use Global Multiplier* is unchecked, also set *XP multiplier: Dragon Handling*.

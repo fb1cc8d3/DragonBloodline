@@ -927,7 +927,7 @@ end
 
 -- Le dragon d, au sol et sans personne sur le dos, reprend son repos.
 local function standDown(d)
-    d.restUntil = DBL.hours() + 2.0
+    Sim.waitForRider(d, DBL.hours())
     d.r, d.rn, d.p, d.pn = nil, nil, nil, nil
     d.motion, d.flap = nil, nil
     Sim.setState(d, "landed")
@@ -2158,6 +2158,7 @@ end
 function Server.needsMinute(d, nowH)
     Needs.ensure(d)
     if not Needs.has(d) then return end
+    Needs.newbornMinute(d, nowH)
     -- propriétaire déconnecté (multijoueur) : rien ne change pour son dragon (relecture 0.5, point 5)
     if frozen(d) then
         Needs.freezeFor(d, nowH - (d.needsAt or nowH))

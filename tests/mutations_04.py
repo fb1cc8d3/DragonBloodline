@@ -435,7 +435,7 @@ M = [
  ("option « blessures » ignorée", NE, ("    local v = amount * Needs.damageRate()", "    local v = amount"), SOLO, None),
  ("option « lien » ignorée", NE, ("    local v = delta * Needs.bondRate()", "    local v = delta"), SOLO, None),
  ("partie 0.4 : lien 30 au lieu de 60", NE, ("        if d.bond[d.owner] == nil then d.bond[d.owner] = Needs.BOND_OLD end", "        if d.bond[d.owner] == nil then d.bond[d.owner] = Needs.BOND_START end"), SOLO, None),
- ("partie 0.4 : temps d'avant rattrapé", NE, ("        Needs.init(d, nil)\n        d.bond = bonds", "        Needs.init(d, nil)\n        d.needsAt = d.needsAt - 48\n        d.bond = bonds"), SOLO, None),
+ ("partie 0.4 : temps d'avant rattrapé", NE, ("        Needs.init(d, nil)\n        d.bond = bonds", "        Needs.init(d, nil)\n        d.needsAt, d.newborn = d.needsAt - 48, nil\n        d.bond = bonds"), SOLO, None),
  ("nouveau dragon : lien 40", DR, ("    Needs.init(d, account, Needs.BOND_START)\n", ""), SOLO, None),
  ("nouveau dragon : lien 40 (MP)", DR, ("    Needs.init(d, account, Needs.BOND_START)\n", ""), MP, "s"),
  ("dst : besoins pas envoyés (MP)", SV, ("    if Needs.has(d) then\n        args.bd", "    if false then\n        args.bd"), MP, "s"),
@@ -501,7 +501,7 @@ M = [
  ("fiche B : crans dès le niveau 0", DR, ("    local ticks = level >= Dragon.SHEET_TEMPER_LEVEL\n", "    local ticks = true\n"), SOLO, None),
  ("fiche B : barre Calme sans l'option Humeur", DR, ("    if Needs.moodOn() then\n        bar(\"Calm\"", "    if true then\n        bar(\"Calm\""), SOLO, None),
  ("fiche B : souffle jamais grisé", DR, ("blocked = not breathOk }", "blocked = false }"), SOLO, None),
- ("fiche B : pas de barres dessinées", CA, ("                self:drawProgressBar(bx, y, Care.BAR_W, fhS, l.bar.frac, Care.TONES[l.bar.tone] or Care.TONES.ok)\n", ""), SOLO, None),
+ ("fiche B : pas de barres dessinées", CA, ("                self:drawProgressBar(bx, y, barW, fhS, l.bar.frac, Care.TONES[l.bar.tone] or Care.TONES.ok)\n", ""), SOLO, None),
  ("fiche B : Nourrir jamais grisé", CA, ("        self.feedBtn.enable = why == nil\n", "        self.feedBtn.enable = true\n"), SOLO, None),
  # ---- interface : moodles C
  ("moodles : essoufflé (< 75 %) pas montré", DR, ("        elseif st < 0.75 then moodle(\"stamina\", \"bad1\", \"IGUI_DBL_Moodle_Stamina_1\") end\n", "        end\n"), SOLO, None),
@@ -601,7 +601,7 @@ M090 = [
  ("0.9 cueillette : la Pie aussi", FO, ('Forage.ROBES = { "R", "N", "G" }', 'Forage.ROBES = { "R", "N", "G", "P" }'), SOLO, None),
  ("0.9 cueillette sans dragon sauvage", FO, ('    return DBL.Crafts.moltOn() and (tonumber(DBL.sandbox("WildDragons", 1)) or 1) > 0', "    return DBL.Crafts.moltOn()"), SOLO, None),
  ("0.9 onguent : UseDelta 0.33 (le joueur voit un usage de moins)", CT, ("        UseDelta = 0.33333334,", "        UseDelta = 0.33,"), LORE, None),
- ("0.9 DBL.VERSION pas changé avec mod.info", CO, ('DBL.VERSION = "0.10.27"', 'DBL.VERSION = "0.10.25"'), LORE, None),
+ ("0.9 DBL.VERSION pas changé avec mod.info", CO, ('DBL.VERSION = "0.10.28"', 'DBL.VERSION = "0.10.25"'), LORE, None),
 ]
 M += M090
 # ---------------------------------------------------------------- 0.10.0 « La radio du Creux »
@@ -934,6 +934,22 @@ M0100 = [
  ("0.10.27 numéros d'état : jetés au-delà de 10 millions", NT, ("v < 0 or v > 1e15 then", "v < 0 or v > 1e7 then"), MP, "nq"),
  ("0.10.27 heure du mod : elle recule avec l'horloge", CO, ("shift = shift + lastMs - t end", "shift = shift end"), MP, "hr"),
  ("0.10.27 dragon au nid : repos compté dix fois trop court", SV, ("rest = tick and tickDt or 0", "rest = tick and dt / 5 or 0"), SOLO, None),
+ # 0.10.28 : fiche en grande police, dragon neuf d'une partie qui commence à 7 h
+ ("0.10.28 fiche : les barres gardent 200 pixels", CA, ("    for _, t in ipairs(texts) do w = math.max(w, tm:MeasureStringX(UIFont.Small, t) + 2 * Care.TEXT_X) end\n", ""), SOLO, None),
+ ("0.10.28 fiche : la largeur oublie les phrases sans barre", CA, (", xOff + 10 + textW + 10)", ")"), SOLO, None),
+ ("0.10.28 fiche : la largeur oublie le mot du souffle", CA, ("                table.insert(inBars, l.text)\n", ""), SOLO, None),
+ ("0.10.28 fiche : la barre rétrécit à chaque mot", CA, ("math.max(self.barW or 0, Care.barWidth(tm, inBars))", "Care.barWidth(tm, inBars)"), SOLO, None),
+ ("0.10.28 fiche : le nom passe sous le bouton Renommer", CA, ("math.max(xOff + barW + 20, nameR + 10)", "xOff + barW + 20"), SOLO, None),
+ ("0.10.28 fiche du dragon d'un autre : « Ton dragon »", CA, ('data.foreign and getText("IGUI_DBL_OtherDragon", data.robe) or data.name', "data.name"), SOLO, None),
+ ("0.10.28 départ à 7 h : un jour de faim à la première minute", NE, ("    d.newborn = Needs.NEWBORN_MINUTES\n", ""), SOLO, None),
+ ("0.10.28 départ à 7 h : une seule minute", NE, ("Needs.NEWBORN_MINUTES = 2", "Needs.NEWBORN_MINUTES = 1"), SOLO, None),
+ ("0.10.28 nouveau-né sans fin : jamais faim", NE, ("    d.newborn = left > 1 and left - 1 or nil\n", ""), SOLO, None),
+ ("0.10.28 jour d'une minute : le dragon posé repart aussitôt", SIM, (" and (not d.stay or d.t >= Sim.CALLED_WAIT_S) then", " then"), SOLO, None),
+ ("0.10.28 dragon posé : une minute au lieu de 2 heures de jeu", SIM, ("    d.restUntil = now + CALLED_WAIT_H\n", "    d.restUntil = now\n"), SOLO, None),
+ ("0.10.28 dragon quitté : pas de minimum réel", SV, ("    Sim.waitForRider(d, DBL.hours())\n", "    d.restUntil = DBL.hours() + 2.0\n"), SOLO, None),
+ ("0.10.28 aide de départ : toujours la flèche gauche", CL, ('key == Keyboard.KEY_LEFT and getText("IGUI_DBL_LeftArrow") or getKeyName(key)', 'getText("IGUI_DBL_LeftArrow")'), SOLO, None),
+ ("0.10.28 dragon d'un autre : « Ton dragon n'a pas faim » (FR)", IGF, ("Le dragon n'a pas faim", "Ton dragon n'a pas faim"), LORE, None),
+ ("0.10.28 posé pour un passager : garde l'attente du dragonnier", SIM, ("d.restUntil, d.stay = now + 0.05, nil", "d.restUntil = now + 0.05"), SOLO, None),
 ]
 M += M0100
 os.makedirs(OUT, exist_ok=True)

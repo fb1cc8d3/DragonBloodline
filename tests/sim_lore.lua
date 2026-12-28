@@ -400,6 +400,23 @@ for _, lang in ipairs(LANGS) do
         end
     end
 end
+-- 0.10.28 : ce qu'on lit aussi en nourrissant ou en soignant le dragon d'un AUTRE ne dit pas « ton dragon »
+do
+    local YOURS = { FR = "[Tt]on dragon", EN = "[Yy]our dragon", ES = "[Tt]u dragón", PTBR = "[Ss]eu dragão", RU = "[Вв]?аш дракон", CN = "你的龙" }
+    for _, lang in ipairs(LANGS) do
+        local ig = TR[lang]["IG_UI.json"] or {}
+        for _, k in ipairs({ "NotHungry", "Fed", "NotMeat", "MeatRotten", "NotHurt", "AlreadyCalm", "CareFlying", "CareTooFar", "OnFoot",
+            "SheetInfo", "NotLanded", "TooFar" }) do
+            local v = ig["IGUI_DBL_" .. k]
+            check(v and not v:find(YOURS[rulesOf(lang)] or "?") and not v:find("свое"), lang .. " IGUI_DBL_" .. k .. " : dit aussi d'un dragon d'autrui : " .. tostring(v))
+        end
+        -- montrés aussi au pied d'un dragon posé, ou en selle au sol : pas d'ordre de se poser
+        local tip = tostring(ig.IGUI_DBL_Moodle_Hunger_2) .. tostring(ig.IGUI_DBL_Moodle_Stamina_2)
+        for _, w in ipairs({ "Pose%-toi", "Land ", "Aterriza", "Pouse", "[Сс]ядьте", "садитесь", "落地" }) do
+            check(not tip:find(w), lang .. " : affamé ou essoufflé, « pose-toi » dit à quelqu'un déjà au sol")
+        end
+    end
+end
 -- le nom par défaut du dragon est le premier des 30 noms (la Bible de famille parle de lui et de Suie)
 for _, lang in ipairs(LANGS) do
     local ig = TR[lang]["IG_UI.json"] or {}

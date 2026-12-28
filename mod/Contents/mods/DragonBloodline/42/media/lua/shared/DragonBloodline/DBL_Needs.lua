@@ -133,6 +133,19 @@ function Needs.init(d, account, bond)
     if account ~= nil then d.bond[account] = bond or Needs.BOND_START end
     d.hunger, d.health, d.stress = 0, 1, 0
     d.needsAt, d.seenAt = now, now
+    d.newborn = Needs.NEWBORN_MINUTES
+end
+
+-- 0.10.28 : les deux premières minutes de jeu d'un nouveau dragon donnent le départ de ses besoins. Une partie qui
+-- commence à 7 h : l'âge du monde (GameTime.getWorldAgeHours) saute de 0 à 24 heures à la première image, après la
+-- création du personnage et de son dragon ; il avait un tiers de faim et un jour d'absence dès la première minute
+-- (relecture du 2026-12-28). Deux et non une : la première peut tomber juste avant le saut.
+Needs.NEWBORN_MINUTES = 2
+function Needs.newbornMinute(d, nowH)
+    local left = tonumber(d.newborn)
+    if left == nil then return end
+    d.newborn = left > 1 and left - 1 or nil
+    d.needsAt, d.seenAt = nowH, nowH
 end
 
 -- Dragon d'une partie d'avant la 0.5 (ou valeurs absentes) : lien 60, repu, en bonne santé, calme. Le temps passé

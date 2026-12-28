@@ -13,7 +13,7 @@ métier **Dragonnier** et ils vous épargnent : vous avez **votre propre dragon*
 des toits et faites cracher du feu sur les morts. Nourrissez-le, caressez-le, volez ensemble : votre lien et votre
 compétence **Dressage de dragon** débloquent ce qu'il sait faire.
 
-Version **0.10.27** · Build 42.22+ · solo · multijoueur en test · 6 langues · Mod ID `DragonBloodline` · Workshop :
+Version **0.10.28** · Build 42.22+ · solo · multijoueur en test · 6 langues · Mod ID `DragonBloodline` · Workshop :
 bientôt
 
 Du même auteur : [la série Knox](https://steamcommunity.com/sharedfiles/filedetails/?id=3851413692), cinq mods sur la
@@ -87,7 +87,7 @@ Un rappel s'affiche une fois, juste après la création. Sans le trait, impossib
 - **Il n'est qu'à vous** et ne disparaît jamais. Son nom est l'un des 30 du mod (Vieille-Rouille, Suie, Braise,
   Gnôle, Mabel, Boone…). Un autre Dragonnier ne peut pas le monter, et les dragons sauvages ne se montent pas du tout.
 - **Son nid** est un point invisible à 100 cases de l'endroit où vous avez reçu votre dragon. Appelé, il vient de là
-  (ou de plus près), se pose à 2 à 5 cases devant vous et vous attend 7 min 30 (2 heures de jeu) avant de rentrer.
+  (ou de plus près), se pose à 2 à 5 cases devant vous et vous attend 7 min 30 (2 heures de jeu, jamais moins d'une minute réelle) avant de rentrer.
 - **En multijoueur**, il appartient à votre compte : un nouveau Dragonnier sur le même compte retrouve le même dragon.
   En solo, il y a un dragon par partie.
 
@@ -499,8 +499,8 @@ Tous les lieux, la chance de chaque meuble et les coordonnées : [docs/ou-trouve
   passager, il rentre au nid. Un dragon appelé par un Dragonnier parti avant son arrivée rentre au nid.
 - **Cas difficiles** (serveur figé un instant, connexion coupée, dragon posé sur un fleuve) : les cavaliers gardent leur
   siège, et personne n'est laissé sur l'eau. Détail : [docs/multijoueur.md](docs/multijoueur.md#les-cas-difficiles).
-- **État (0.10.27)** : essayé en jeu en solo, sur serveur dédié et en partie hébergée, version par version, sur un seul
-  ordinateur (la 0.10.27 le 28 décembre 2026). Détail : [docs/essais.md](docs/essais.md).
+- **État (0.10.28)** : essayé en jeu en solo, sur serveur dédié et en partie hébergée, version par version, sur un seul
+  ordinateur (la 0.10.28 le 28 décembre 2026). Détail : [docs/essais.md](docs/essais.md).
 
 <details><summary>Pour l'administrateur du serveur</summary>
 
@@ -510,7 +510,8 @@ Tous les lieux, la chance de chaque meuble et les coordonnées : [docs/ou-trouve
 - Conseillé : ajoutez `-DragonBloodline.ride` à `ClientCommandFilter`, sinon le journal `cmd` du serveur enregistre
   chaque message de vol (10 par seconde et par Dragonnier).
 - La vitesse de vol est plafonnée à 15 cases/s, sous l'anti-triche de vitesse du jeu (20) ; le souffle suit les règles
-  de feu du serveur (`NoFire`, `SafehouseAllowFire`).
+  de feu du serveur (`NoFire`, `SafehouseAllowFire`) : ni le sol ni les bâtiments ne s'allument alors, mais les zombies touchés
+  brûlent quand même.
 - Avec `SafehouseAllowTrepass` désactivé, un cavalier qui se pose dans l'abri d'un autre joueur est mis à pied au bout
   de 3 s, et le jeu l'en fait sortir comme à pied (0.10.24). Le survol reste permis.
 - Si *Utiliser le multiplicateur global* est décochée, réglez aussi *Multiplicateur d'XP : Dressage de dragon*.

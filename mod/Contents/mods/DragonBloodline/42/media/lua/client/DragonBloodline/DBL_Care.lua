@@ -134,13 +134,23 @@ end
 -- Renommer et Nourrir. Mesures et couleurs du jeu : dragon_ui/INTEGRATION.md § 1-2. Tout vient de Dragon.sheetData
 -- (aucun seuil calculé ici) ; les tailles suivent la police (FONT_HGT_SMALL / FONT_HGT_MEDIUM).
 Care.AV_W, Care.AV_H = 220, 140             -- avatar (taille fixe, comme la maquette)
-Care.BAR_W = 200                            -- barre : ISHutchUI PROGRESS_WIDTH
+Care.BAR_W = 200                            -- barre : ISHutchUI PROGRESS_WIDTH (au moins : Care.barWidth)
 Care.SHEET_MAX_DIST = 5                     -- comme ISAnimalUI.maxDist
 Care.TONES = {                              -- couleurs des barres (ISHutchUI fgBar, fgBarOrange, fgBarRed) et du souffle
     ok = { r = 0, g = 0.6, b = 0, a = 0.7 }, warn = { r = 1, g = 0.3, b = 0, a = 0.7 }, bad = { r = 1, g = 0, b = 0, a = 0.7 },
     fire = { r = 1, g = 0.62, b = 0.12, a = 0.8 }, ash = { r = 0.45, g = 0.43, b = 0.42, a = 0.8 },
 }
 Care.sheets = Care.sheets or {}             -- une fiche par joueur local (écran partagé)
+
+-- 0.10.28 : largeur des barres : celle du jeu, ou plus si un mot n'y tient pas. Les textes suivent la taille de police
+-- choisie dans les options, pas les 200 pixels : en français, dès 1080p, « ce n'est pas ton dragon… » sortait du cadre
+-- et le mot de la satiété passait sous le bouton Nourrir (relecture du 2026-12-28).
+Care.TEXT_X = 7                             -- le texte commence à 7 pixels du bord de sa barre
+function Care.barWidth(tm, texts)
+    local w = Care.BAR_W
+    for _, t in ipairs(texts) do w = math.max(w, tm:MeasureStringX(UIFont.Small, t) + 2 * Care.TEXT_X) end
+    return w
+end
 
 local function fontH(font)
     local ok, h = pcall(function() return getTextManager():getFontHeight(font) end)
@@ -255,7 +265,9 @@ local function sheetClass()
         local avX, avY = 25, th + 10
         local nx = avX + Care.AV_W + 30
         -- le nom, souligné
-        local name = data.name or getText("IGUI_DBL_YourDragon")
+        -- 0.10.28 : le dragon d'un autre s'appelait « Ton dragon » (vu en jeu le 2026-12-28) ; son nom, seul son
+        -- dragonnier le connaît : le même texte qu'au menu
+        local name = data.foreign and getText("IGUI_DBL_OtherDragon", data.robe) or data.name or getText("IGUI_DBL_YourDragon")
         self:drawText(name, nx, avY, 1, 1, 1, 1, UIFont.Medium)
         self:drawRect(nx, avY + fhM, tm:MeasureStringX(UIFont.Medium, name) + 2, 1, 1, 0.4, 0.4, 0.4)
         -- lignes : texte (Robe, Forme), barres, souffle, cavalier, caractère, état
@@ -274,9 +286,24 @@ local function sheetClass()
         end
         local state = rowOf("State")
         if state then table.insert(lines, { label = getText("IGUI_DBL_Bar_State"), text = state.value, alert = state.alert }) end
-        local labelW = 0
-        for _, l in ipairs(lines) do labelW = math.max(labelW, tm:MeasureStringX(UIFont.Small, l.label)) end
+        local labelW, textW, inBars = 0, 0, {}
+        for _, l in ipairs(lines) do
+            labelW = math.max(labelW, tm:MeasureStringX(UIFont.Small, l.label))
+            if l.bar then
+                table.insert(inBars, l.bar.text)
+            elseif l.breath then
+                local br = l.breath
+                l.text = not br.on and getText("IGUI_DBL_Bar_NoBreathYet") or br.blocked and getText("IGUI_DBL_LabelNoFire")
+                    or (tostring(br.n) .. " / " .. tostring(math.max(1, br.max or 1)))
+                table.insert(inBars, l.text)
+            else
+                textW = math.max(textW, tm:MeasureStringX(UIFont.Small, l.text))
+            end
+        end
         local xOff = avX + Care.AV_W + 37 + labelW
+        -- (elle ne rétrécit pas tant que la fiche est ouverte : les boutons ne bougent pas à chaque mot)
+        self.barW = math.max(self.barW or 0, Care.barWidth(tm, inBars))
+        local barW = self.barW
         local y = avY + fhM + 10
         local satietyY = y
         for _, l in ipairs(lines) do
@@ -284,27 +311,26 @@ local function sheetClass()
             local bx = xOff + 10
             if l.bar then
                 if l.bar.key == "Satiety" then satietyY = y end
-                self:drawProgressBar(bx, y, Care.BAR_W, fhS, l.bar.frac, Care.TONES[l.bar.tone] or Care.TONES.ok)
+                self:drawProgressBar(bx, y, barW, fhS, l.bar.frac, Care.TONES[l.bar.tone] or Care.TONES.ok)
                 for _, t in ipairs(l.bar.ticks or {}) do
-                    local tx = math.floor(bx + Care.BAR_W * t + 0.5)
+                    local tx = math.floor(bx + barW * t + 0.5)
                     self:drawRect(tx, y, 1, 4, 0.7, 1, 1, 1)
                     self:drawRect(tx, y + fhS - 4, 1, 4, 0.7, 1, 1, 1)
                 end
-                self:drawText(l.bar.text, bx + 7, y, 1, 1, 1, 1, UIFont.Small)
+                self:drawText(l.bar.text, bx + Care.TEXT_X, y, 1, 1, 1, 1, UIFont.Small)
             elseif l.breath then
                 local br = l.breath
                 if not br.on then
-                    self:drawProgressBar(bx, y, Care.BAR_W, fhS, 0, Care.TONES.fire)
-                    self:drawText(getText("IGUI_DBL_Bar_NoBreathYet"), bx + 7, y, 1, 1, 1, 0.5, UIFont.Small)
+                    self:drawProgressBar(bx, y, barW, fhS, 0, Care.TONES.fire)
+                    self:drawText(l.text, bx + Care.TEXT_X, y, 1, 1, 1, 0.5, UIFont.Small)
                 else
                     local max = math.max(1, br.max or 1)
-                    local cw = math.floor((Care.BAR_W - 4 * (max - 1)) / max)
+                    local cw = math.floor((barW - 4 * (max - 1)) / max)
                     for k = 1, max do
                         local cx = bx + (k - 1) * (cw + 4)
                         self:drawProgressBar(cx, y, cw, fhS, (k <= (br.n or 0)) and 1 or 0, br.blocked and Care.TONES.ash or Care.TONES.fire)
                     end
-                    local txt = br.blocked and getText("IGUI_DBL_LabelNoFire") or (tostring(br.n) .. " / " .. tostring(max))
-                    self:drawText(txt, bx + 7, y, 1, 1, 1, 1, UIFont.Small)
+                    self:drawText(l.text, bx + Care.TEXT_X, y, 1, 1, 1, 1, UIFont.Small)
                 end
             elseif l.alert then
                 self:drawText(l.text, bx, y, 1, 0.2, 0.2, 1, UIFont.Small)
@@ -314,11 +340,12 @@ local function sheetClass()
             y = y + fhS + 4
         end
         -- boutons, à droite des barres ; la fenêtre suit son contenu (setWidth / setHeight seulement si ça change)
-        local bx = xOff + Care.BAR_W + 20
+        local nameR = nx + tm:MeasureStringX(UIFont.Medium, name) + 2
+        local bx = math.max(xOff + barW + 20, nameR + 10)
         self.renameBtn:setX(bx); self.renameBtn:setY(avY + 4)
         self.feedBtn:setX(bx); self.feedBtn:setY(satietyY)
         if d then self:updateButtons(data, d) end
-        local w = math.max(680, bx + math.max(self.renameBtn:getWidth(), self.feedBtn:getWidth()) + 10)
+        local w = math.max(680, bx + math.max(self.renameBtn:getWidth(), self.feedBtn:getWidth()) + 10, xOff + 10 + textW + 10)
         local h = math.max(avY + Care.AV_H + 30, y + 30)
         if self:getWidth() ~= w then self:setWidth(w) end
         if self:getHeight() ~= h then self:setHeight(h) end

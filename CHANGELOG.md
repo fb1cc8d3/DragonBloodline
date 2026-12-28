@@ -2,6 +2,46 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.10.28 — 2026-12-28 « La fiche en grand »
+
+Relecture des réglages du joueur et du monde.
+
+### Ce qui change pour les joueurs
+
+- **Fiche du dragon avec une grande police** (option du jeu, ou grand écran) : la phrase « ce n'est pas ton dragon… » sortait
+  du cadre, et le mot de la satiété passait sous le bouton *Nourrir*. La fiche s'élargit selon ses textes, aussi pour un
+  long nom.
+- La fiche du dragon d'un autre joueur s'appelait « Ton dragon ». Elle dit « Dragon d'un autre », avec sa robe, comme le menu.
+- **Partie qui commence à 7 h** : le dragon neuf avait déjà un tiers de sa faim, et un jour d'absence, dès la première
+  minute. Il commence repu, comme aux autres heures de départ.
+- **Jours très courts** (1 ou 2 minutes) : le dragon appelé repartait 2 à 7 secondes après s'être posé, et 5 à 10 secondes
+  après votre descente. Il attend maintenant une minute réelle au moins. Rien ne change dès que 2 heures de jeu durent plus.
+- **Textes, dans toutes les langues** :
+  - en nourrissant ou en soignant le dragon d'un autre joueur, on lisait « Ton dragon n'a pas faim » : c'est « le dragon » ;
+  - l'aide de départ parlait de la flèche gauche même après avoir choisi une autre touche ; elle dit la vôtre ;
+  - affamé ou très essoufflé, le dragon déjà posé demandait « pose-toi » ;
+  - README : avec `NoFire` sur un serveur, le souffle n'allume ni sol ni bâtiment, mais les zombies touchés brûlent quand même ;
+  - « Fidèle » promettait un passager, que le dragonnier ne peut prendre qu'au niveau 4 de Dressage (*Progression* cochée).
+
+### Technique
+
+- `DBL_Care.lua` (`Care.barWidth`, `S:render`) : barres de 200 pixels ou plus, selon le plus long de leurs textes ; elles ne
+  rétrécissent pas tant que la fiche est ouverte, donc les boutons ne bougent pas à chaque mot.
+- `DBL_Needs.lua` (`Needs.newbornMinute`) : à un départ à 7 h, `GameTime.getWorldAgeHours` saute de 0 à 24 heures à la première
+  image, après `OnNewGame`. Les deux premières minutes de jeu d'un nouveau dragon donnent le départ de ses besoins.
+- `DBL_Sim.lua` (`Sim.waitForRider`, `Sim.CALLED_WAIT_S`) : l'attente se compte en heures de jeu **et** en secondes posées.
+- Hors jeu : `sim_dbl` (fiche en grande police, saut de 24 heures) ; textes d'un dragon d'autrui et d'un dragon au
+  sol (`sim_lore`) ; 710 mutations.
+
+### Tests en jeu
+
+- ✅ 28/12/2026, jeu 42.23.0, banc de pz-modkit, filmé. Solo, partie commencée à 7 h : l'âge du monde passe de 0 à 24 heures à la
+  première image, le dragon neuf reste repu.
+- ✅ Serveur dédié, police 3x : la fiche du dragon d'un autre joueur, phrase entière et bon titre ; la sienne, boutons à droite.
+- ✅ Jour d'une minute, trois modes, filmé : le dragon appelé attend 60 secondes, et 60 encore après la descente, puis repart.
+- ✅ Serveur dédié : un joueur nourrit le dragon d'un autre et lit « Le dragon roussit la viande… » ; l'aide de départ nomme la
+  touche choisie (K, Alt gauche, pavé numérique).
+
 ## 0.10.27 — 2026-12-28 « Des jours sans redémarrer »
 
 Relecture des parties et des serveurs qui durent, et de ce que le jeu garde d'une partie à l'autre.

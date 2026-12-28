@@ -55,6 +55,7 @@ local STRIKE_DIST = 1.8
 local REST_CHANCE = 25      -- % de chances qu'un dragon de passage se pose un moment
 local WAKE_DIST = 6         -- un dragon posé attaque qui s'approche à moins de 6 cases (sauf lignée)
 local CALLED_WAIT_H = 2.0   -- un dragon appelé attend 2 heures de jeu qu'on le monte
+Sim.CALLED_WAIT_S = 60      -- (0.10.28) et au moins 60 s réelles, posé : 2 heures ne durent que 5 s avec un jour d'une minute
 local SOFT_DESCENT = 1.5    -- étages par seconde au plus quand le dragon se pose avec un passager seul
 -- 0.10.16 : et 12 cases par seconde au plus à l'horizontale quand il va se poser plus loin (sur la rive) : un joueur porté
 -- ne doit pas dépasser 15 cases/s (anti-triche de vitesse du serveur : 20 ; docs/recherche/06 § 4.3). À la vitesse
@@ -664,8 +665,14 @@ function Sim.landWithPassenger(d)
     end
     d.soft = true
     d.called = true                 -- posé, il n'attaque pas le passager qui descend
-    d.restUntil = now + 0.05        -- puis repart (environ 3 minutes de jeu)
+    d.restUntil, d.stay = now + 0.05, nil   -- puis repart (environ 3 minutes de jeu)
     setState(d, "landing")
+end
+
+-- Le dragon d attend qu'on le monte : appelé, ou son dragonnier vient d'en descendre (Server.standDown).
+function Sim.waitForRider(d, now)
+    d.restUntil = now + CALLED_WAIT_H
+    d.stay = true
 end
 
 -- ---------------------------------------------------------------- mise à jour de chaque dragon
@@ -717,7 +724,7 @@ move = function(d, dt, player, now)
             local tx, ty, tz = Sim.findLandingSpot(d.x + d.hx * 25, d.y + d.hy * 25, 0, d.hx, d.hy, { 0, 3, 6, 9 })
             if tx and DBL.dist2(tx, ty, px, py) > 10 then
                 d.lx, d.ly, d.ground = tx, ty, tz
-                d.restUntil = now + ZombRandFloat(0.5, 1.5)
+                d.restUntil, d.stay = now + ZombRandFloat(0.5, 1.5), nil
                 d.called = false
                 setState(d, "landing")
                 return
@@ -779,7 +786,7 @@ move = function(d, dt, player, now)
         local rest = steer(d, d.lx, d.ly, Sim.callSpeed(d), 2.0, dt)
         if rest < 20 then
             setState(d, "landing")
-            d.restUntil = now + CALLED_WAIT_H
+            Sim.waitForRider(d, now)
             d.called = true
         else
             d.z = DBL.approach(d.z, d.cruise or 5, 1.0 * dt)
@@ -814,7 +821,7 @@ move = function(d, dt, player, now)
             startDive(d, player)
             return
         end
-        if now >= (d.restUntil or 0) and d.p == nil then
+        if now >= (d.restUntil or 0) and d.p == nil and (not d.stay or d.t >= Sim.CALLED_WAIT_S) then
             if Sim.listener.tookOff then Sim.listener.tookOff(d) end
             setState(d, "takeoff")
         end

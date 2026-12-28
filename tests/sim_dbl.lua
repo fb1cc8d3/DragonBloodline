@@ -309,7 +309,7 @@ getTextManager = function() return {
         labelLine = labelLine or {}
         table.insert(labelLine, { text = text, alert = (g < 0.6) })
     end,
-    MeasureStringX = function() return 100 end,
+    MeasureStringX = function(_, _, t) return TEXT_PX and #t * TEXT_PX or 100 end,       -- (TEXT_PX : pixels par lettre)
     getFontHeight = function() return 14 end,
 } end
 -- boîte de texte du jeu (ISTextBox), pour « Renommer » ; le banc appuie lui-même sur « OK »
@@ -553,7 +553,7 @@ function ISCollapsableWindow:drawTextureScaledAspect(t, x, y, w, h, a, r, g, b)
 end
 function ISCollapsableWindow:drawProgressBar(x, y, w, h, f, fg)
     assert(type(f) == "number" and f >= 0 and f <= 1 and type(fg) == "table" and fg.r and fg.a, "drawProgressBar(x, y, w, h, f, couleur)")
-    self.pbars = self.pbars or {}; table.insert(self.pbars, { w = w, f = f, fg = fg })
+    self.pbars = self.pbars or {}; table.insert(self.pbars, { x = x, w = w, f = f, fg = fg })
 end
 ISCollapsableWindowJoypad = ISCollapsableWindow:derive("ISCollapsableWindowJoypad")
 function ISCollapsableWindowJoypad:insertNewLineOfButtons(b) self.joyButtons = self.joyButtons or {}; table.insert(self.joyButtons, b) end
@@ -567,7 +567,7 @@ function ISCollapsableWindow:getWidth() return self.width end
 function ISCollapsableWindow:getHeight() return self.height end
 function ISCollapsableWindow:setWidth(w) self.width = w end
 function ISCollapsableWindow:setHeight(h) self.height = h end
-function ISCollapsableWindow:drawText(t, x, y, r, g, b, a) table.insert(self.drawn, { t = t, r = r, g = g, b = b }) end
+function ISCollapsableWindow:drawText(t, x, y, r, g, b, a) table.insert(self.drawn, { t = t, x = x, r = r, g = g, b = b }) end
 function ISCollapsableWindow:drawTextRight(t, x, y) table.insert(self.drawn, { t = t, label = true }) end
 -- lumières temporaires : vivantes « vie » tics de 30 images/s (LightingJNI.checkLights)
 local lights = {}
@@ -1160,8 +1160,11 @@ press(Keyboard.KEY_LEFT)          -- descendre du dragon en l'air : refusé
 assert(DBL.Ride.isMounted(), "descendu en l'air")
 keys[208] = true; run(6); keys[208] = nil
 print(string.format("posé : joueur z=%.2f ; %s", player.z, dragonsState()))
+QUITTE = DBL.Ride.getDragon()     -- (globale : 200 locales au plus ici)
+QUITTE.stay = nil                 -- monté dans une partie d'avant la 0.10.28, ou après s'être posé pour un passager
 press(Keyboard.KEY_LEFT)          -- descendre
 assert(not DBL.Ride.isMounted(), "toujours monté")
+assert(QUITTE.state == "landed" and QUITTE.stay == true, "0.10.28 : quitté, le dragon n'attend pas une minute réelle")
 assert(player.z == 0 and not player.noclip and not player.ign and not player.block and not player.sit, "état après descente")
 print(string.format("descendu : joueur %.1f,%.1f z=%.2f fallTime=%s", player.x, player.y, player.z, tostring(player.fallTime)))
 assert(player.vars.DBL_Riding == true, "pose retirée trop tôt (avant que le personnage se relève)")
@@ -1900,7 +1903,7 @@ DBL.Server.handle("name", player, { i = mine.id, n = "\1<b>Mabelle" })
 assert(mine.name == "bMabelle", "serveur : caractères de contrôle et balises retirés (" .. tostring(mine.name) .. ")")
 -- il repart à son nid et y reste
 local nDragons = #DBL.dragons()
-mine.restUntil = DBL.hours()
+mine.restUntil, mine.stay = DBL.hours(), nil
 local tn = 0
 while mine.state ~= "away" and tn < 90 do run(1); tn = tn + 1 end
 run(30)
@@ -2410,6 +2413,15 @@ mine = mineD()
 assert(mine and mine.state == "away", "pas de dragon au nid pour le dragonnier")
 assert(bond() == 30 and mine.hunger < 0.001 and mine.health == 1 and mine.stress == 0 and mine.needsAt ~= nil,
     "nouveau dragon : lien 30, repu, en forme, calme")
+-- 0.10.28 : une partie qui commence à 7 h : l'âge du monde saute de 24 heures à la première image, après la création du
+-- dragon. Ni faim ni absence, même si une première minute est passée avant le saut ; puis le temps compte comme avant
+assert(mine.newborn == 2 or mine.newborn == 1, "nouveau dragon : pas marqué nouveau-né")
+advance(24)
+assert(mine.hunger < 0.001 and mine.seenAt == worldHours and mine.needsAt == worldHours,
+    "départ à 7 h : " .. mine.hunger .. " de faim à la première minute")
+advance(1 / 60); advance(1 / 60)
+assert(mine.newborn == nil, "nouveau-né après trois minutes")
+mine.hunger = 0
 -- faim : +0,33 par jour de jeu, rattrapée d'un coup (dragon au nid, temps passé sans tic du serveur)
 advance(24)
 print(string.format("un jour de jeu au nid : faim %.3f, santé %.2f, humeur %.1f, lien %.1f", mine.hunger, mine.health, mine.stress, bond()))
@@ -2604,6 +2616,50 @@ assert(rowOf(DBL.Dragon.sheetData(mine, 5), "Temper").value == "IGUI_DBL_Temper_
 assert(#barOf(DBL.Dragon.sheetData(mine, 5), "Bond").ticks == 4, "fiche : les crans des paliers à partir du niveau 5")
 mine.robe = "R"
 SV.Robes = false
+-- 0.10.28 : une grande police (ou une langue aux mots longs) : tout reste dans la fiche, le mot d'une barre dans sa barre,
+-- les boutons à droite des barres ; revenue à de petits mots, la barre ne rétrécit pas (les boutons ne bougent pas)
+TEXT_PX = 14
+function sheetFits(sheet, what)
+    local right, top = 0, 0
+    for _, dd in ipairs(sheet.drawn) do if dd.x then right = math.max(right, dd.x + #dd.t * TEXT_PX) end end
+    for _, b in ipairs(sheet.pbars) do top = math.max(top, b.x + b.w) end
+    assert(right <= sheet.width - 10 + 1e-6, what .. " : un texte sort de la fiche (" .. right .. " pour " .. sheet.width .. ")")
+    assert(sheet.feedBtn.x >= top + 10 and sheet.renameBtn.x >= top + 10, what .. " : un bouton sur les barres")
+    local inBars = 0
+    for _, dd in ipairs(sheet.drawn) do
+        if dd.x == sheet.pbars[1].x + 7 then
+            inBars = inBars + 1
+            assert(dd.x + #dd.t * TEXT_PX <= sheet.pbars[1].x + sheet.barW, what .. " : le mot « " .. dd.t .. " » dépasse sa barre")
+        end
+    end
+    assert(inBars == 6, what .. " : " .. inBars .. " mots dans les barres")
+end
+w:render()
+sheetFits(w, "grande police")
+local wide = w.barW
+assert(wide > Care.BAR_W, "grande police : barres de " .. wide .. " pixels")
+mine.name = string.rep("N", 90)
+w:render()
+assert(w.renameBtn.x >= 25 + Care.AV_W + 30 + 90 * TEXT_PX, "un long nom passe sous le bouton Renommer")
+mine.name = nil
+-- pas encore de souffle : sa phrase est la plus longue des barres
+w.barW = nil
+function w:data()
+    local data = DBL.Dragon.sheetData(mine, 2)
+    data.breath = { on = false }
+    return data, mine
+end
+local gt = getText
+getText = function(k, ...) return k == "IGUI_DBL_Bar_NoBreathYet" and string.rep("n", 50) or gt(k, ...) end
+w:render()
+getText = gt
+for _, dd in ipairs(w.drawn) do
+    assert(dd.x ~= w.pbars[1].x + 7 or dd.x + #dd.t * TEXT_PX <= dd.x + w.barW - 14 + 1e-6, "« " .. dd.t .. " » dépasse sa barre")
+end
+w.barW, w.data = wide, nil
+TEXT_PX = nil
+w:render()
+assert(w.barW == wide, "la barre rétrécit à chaque mot")
 Sim.sendHome(mine)
 w:prerender()
 assert(w.closed, "fiche restée ouverte, le dragon parti au nid")
@@ -3311,8 +3367,19 @@ local ws = Care.openSheet(player, d2.id)
 ws:prerender(); ws:render()
 local seen = {}
 for _, dd in ipairs(ws.drawn) do seen[dd.t] = true end
+assert(seen["IGUI_DBL_OtherDragon(" .. ws.lastData.robe .. ")"] and not seen["IGUI_DBL_YourDragon"],
+    "fiche du dragon d'un autre : elle s'appelle « Ton dragon »")
 assert(ws.lastData.foreign and seen["IGUI_DBL_SheetForeign"] and #ws.pbars == 0 and not ws.renameBtn.visible,
     "fiche du dragon d'un autre : ses besoins montrés (ou Renommer)")
+TEXT_PX = 14                                                     -- 0.10.28 : sa phrase entière dans le cadre
+gt = getText                                                     -- (longue comme la vraie, en français)
+getText = function(k, ...) return k == "IGUI_DBL_SheetForeign" and string.rep("n", 70) or gt(k, ...) end
+ws:render()
+getText = gt
+for _, dd in ipairs(ws.drawn) do
+    assert(not dd.x or dd.x + #dd.t * TEXT_PX <= ws.width - 10, "fiche du dragon d'un autre : « " .. dd.t .. " » sort du cadre")
+end
+TEXT_PX = nil
 ws:close()
 SV.FeedOthers = false
 DBL.removeDragon(d2)
@@ -5859,6 +5926,61 @@ do
     end
     Sim.listener.strike = before
     assert(missed == 0, "sauvage réveillé par un étranger immobile : " .. missed .. " fois sur 96 il tourne autour sans frapper")
+end
+-- 16) (0.10.28) jour d'une minute : 2 heures de jeu durent 5 s ; appelé ou quitté, il attend 60 s réelles une fois posé
+do
+    local x0, y0 = player.x, player.y
+    local function waits(prepare, dayMinutes)
+        local w = DBL.newDragon(false)
+        w.hx, w.hy, w.t = 1, 0, 0
+        local hours, landed, t = DBL.hours(), nil, 0
+        prepare(w, hours)
+        while t < 1200 and w.state ~= "takeoff" do
+            t, hours = t + 0.1, hours + 0.1 * 24 / (dayMinutes * 60)
+            Sim.update(w, 0.1, player, hours)
+            if w.state == "landed" and not landed then landed = t end
+        end
+        DBL.removeDragon(w)
+        return landed and t - landed or -1
+    end
+    local function called(w)
+        w.x, w.y, w.z, w.ground, w.state = x0 - 60, y0, 5, 0, "called"
+        w.caller, w.callern, w.lx, w.ly = DBL.netId(player), DBL.userName(player), x0 + 3.5, y0
+    end
+    local function left(w, hours)
+        w.x, w.y, w.ground = x0 + 3.5, y0, 0
+        w.z = DBL.saddleLevels(w)
+        Sim.waitForRider(w, hours)
+        Sim.setState(w, "landed")
+    end
+    local one, down, usual, long = waits(called, 1), waits(left, 1), waits(called, 90), waits(left, 90)
+    assert(one >= 59.8 and one < 61 and down >= 59.8 and down < 61,
+        string.format("jour d'une minute : le dragon posé repart au bout de %.1f s (appelé), %.1f s (quitté)", one, down))
+    assert(usual > 430 and usual < 452 and long > 440 and long < 452,
+        string.format("jour de 1 h 30 : 2 heures de jeu (7 min 30) : %.0f s (appelé), %.0f s (quitté)", usual, long))
+    -- posé avec un passager seul, ou sauvage qui se repose : rien de changé (son heure seulement)
+    local w = DBL.newDragon(false)
+    w.x, w.y, w.z, w.ground, w.stay = x0 + 3.5, y0, 2, 0, true
+    Sim.landWithPassenger(w)
+    assert(not w.stay, "posé pour un passager : il ne garde pas l'attente du dragonnier")
+    DBL.removeDragon(w)
+end
+-- 17) (0.10.28) l'aide de départ dit la touche choisie dans les Options, la flèche gauche seulement si c'est elle
+do
+    local key0, md0 = Ride.keyAction, player:getModData().DBL_hinted
+    getKeyName = function(k) return "KEY" .. k end
+    for _, c in ipairs({ { nil, "IGUI_DBL_Hint(IGUI_DBL_LeftArrow)" }, { Keyboard.KEY_LEFT, "IGUI_DBL_Hint(IGUI_DBL_LeftArrow)" },
+        { 34, "IGUI_DBL_Hint(KEY34)" } }) do
+        Ride.keyAction = c[1] and { getValue = function() return c[1] end } or nil
+        player:getModData().DBL_hinted = nil
+        local h0, seen = #halos, false
+        fire("OnCreatePlayer", 0, player)
+        run(5)
+        for i = h0 + 1, #halos do if halos[i] == c[2] then seen = true end end
+        assert(seen, "aide de départ attendue : " .. c[2])
+    end
+    Ride.keyAction, getKeyName = key0, nil
+    player:getModData().DBL_hinted = md0
 end
 print("situations : dragon appelé (étage, sous-sol, parachute, toit, passager), plantage en solo, sommeil, feu au loin, abri : OK")
 end)()
