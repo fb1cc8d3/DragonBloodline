@@ -2,6 +2,23 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.10.31 — 2026-12-28 « Moins fort »
+
+### Ce qui change pour les joueurs
+- **Les sons du mod suivent enfin le réglage *Volume des sons* du jeu.** Ils l'ignoraient : à 2 sur 10, ils arrivaient à
+  pleine force, et même à 0 on les entendait. C'est un défaut du jeu, qui touche les sons de tous les mods. Ils se taisent
+  maintenant à 0, et baissent avec le reste. À 8 sur 10, ils sont donc un peu moins forts qu'avant.
+
+### Technique
+- Volume : `lua/client/DragonBloodline/DBL_Volume.lua`. Le jeu joue un fichier `.wav` dans un groupe à part
+  (`FMODManager.channelGroupInGameNonBankSounds`), dont il ne règle jamais le volume. On recopie le réglage dans le volume par son
+  du jeu (`GameSound:setUserVolume`), qui ne compte que si `SystemDisabler.setEnableAdvancedSoundOptions(true)`. Effet de bord :
+  de retour au menu principal, le jeu peut montrer son bouton *Advanced* dans les options du son ; il marche.
+- Nouvel essai hors jeu `tests/test_volume.lua` : 6 sons, 5 mutations sur 5.
+
+### Tests en jeu
+- 42.23.0, solo, serveur dédié à deux et partie hébergée, sans erreur Lua du mod : [docs/essais.md](docs/essais.md).
+
 ## 0.10.30 — 2026-12-28 « Bien en selle »
 
 Relecture du corps du personnage (blessures, froid, vêtements, traits).

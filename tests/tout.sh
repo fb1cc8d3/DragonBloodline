@@ -7,6 +7,6 @@ un() { "$@" > "$O/sortie.txt" 2>&1; r=$?; if [ $r = 0 ]; then echo "ok      $*" 
 for g in 5 11 77; do un env DBL_SEED=$g lua tests/sim_dbl.lua "$L"; done
 un lua tests/sim_dbl.lua "$L" real; un lua tests/sim_dbl.lua "$L" real 42.22
 un lua tests/sim_mp.lua "$L"; un lua tests/sim_mp.lua "$L" --real; un lua tests/sim_mp.lua "$L" --real --game 42.22
-un lua tests/sim_mp.lua --selftest; un lua tests/sim_lore.lua "$L"; un lua tests/sim_secours.lua "$L"; un lua tests/sim_reglages.lua
+un lua tests/sim_mp.lua --selftest; un lua tests/sim_lore.lua "$L"; un lua tests/sim_secours.lua "$L"; un lua tests/sim_reglages.lua; un lua tests/test_volume.lua
 un python3 -I tests/test_anims.py
 rm -rf "$O"; echo "$bad échec(s)"; [ $bad = 0 ]

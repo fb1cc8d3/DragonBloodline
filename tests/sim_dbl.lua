@@ -126,13 +126,16 @@ end } }
 local keys = {}
 isKeyDown = function(k) return keys[k] == true end
 local KEYMAP = { Forward = 17, Backward = 31, Left = 30, Right = 32, Run = 42, Sprint = 219 }
+-- volume par son (0.10.31) : aucun son dans ce banc, voir test_volume.lua
+GameSounds = { getCategories = function() return { size = function() return 0 end } end }
+SystemDisabler = { getEnableAdvancedSoundOptions = function() return true end }
 local opt3D = true                -- option du jeu « objets au sol en 3D »
 getCore = function() return {
     getKey = function(self, n) return KEYMAP[n] or 0 end,
     getGameVersion = function() return { getMajor = function() return 42 end,
                                          getMinor = function() return GAME_MINOR end } end,
     getScreenWidth = function() return 1920 end, getScreenHeight = function() return 1080 end,
-    isOption3DGroundItem = function() return opt3D end,
+    isOption3DGroundItem = function() return opt3D end, getOptionSoundVolume = function() return 8 end,
     getOptionMoodleSize = function() return moodleSizeOpt or 7 end,     -- (global : limite des 200 locales)
 } end
 local daylight = 0.8

@@ -647,6 +647,7 @@ Stubs.KEYMAP = KEYMAP
 function Core.m:getKey(n) return KEYMAP[n] or 0 end
 function Core.m:getScreenWidth() return 1920 end
 function Core.m:getScreenHeight() return 1080 end
+function Core.m:getOptionSoundVolume() return 8 end
 function Core.m:isOption3DGroundItem() return self._proc.opt3D end
 
 local Climate = Strict.class("ClimateManager")
@@ -811,6 +812,9 @@ function Stubs.install(proc)
     g.getServerOptions = function() return ServerOptions.new({ _proc = proc }) end
     g.getClimateManager = function() return Climate.new({ _proc = proc }) end
     g.getCore = function() return Core.new({ _proc = proc }) end
+    -- volume par son (0.10.31) : aucun son dans ce banc, voir test_volume.lua
+    g.GameSounds = { getCategories = function() return { size = function() return 0 end } end }
+    g.SystemDisabler = { getEnableAdvancedSoundOptions = function() return true end }
     g.instanceof = function(o, c) return Strict.instanceof(o, c) end
     g.BodyPartType = BPT
     local perk = Perk.new({ _proc = proc, _name = "DBL_DragonHandling" })

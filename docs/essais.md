@@ -5,6 +5,12 @@ Le détail de chaque version (ce qui a changé, ce qui a été vu, ✅ / ❌ / �
 [essais_0.7.md](essais_0.7.md) (le nouveau dragon) et [essais_0.6.md](essais_0.6.md). Ce document résume l'état des essais et reprend la partie « Tests en jeu » de
 l'ancien README.
 
+## État de la version 0.10.31
+
+- **0.10.31 en jeu** (2026-12-28, 42.23.0, banc de pz-modkit, trois modes) : les sons des dragons suivent le réglage *Volume des
+  sons* du jeu (silence à 0, un quart de la force à 2 par rapport à 8). Aucune erreur Lua du mod.
+- **Hors jeu** : `sh tests/tout.sh`, tous les bancs passent, dont `test_volume` (5 mutations sur 5).
+
 ## État de la version 0.10.30
 
 - **0.10.30 en jeu** (2026-12-28, 42.23.0, banc de pz-modkit, trois modes, filmé) : jambes du cavalier en selle pendant les
