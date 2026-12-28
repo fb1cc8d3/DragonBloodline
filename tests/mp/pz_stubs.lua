@@ -223,7 +223,8 @@ function Player.m:getBodyDamage() return self._bd end
 function Player.m:StopAllActionQueue() end
 function Player.m:isSneaking() return self._sneak == true end
 function Player.m:setSneaking(v) self._sneak = v == true end
-function Player.m:isAsleep() return false end
+function Player.m:isAsleep() return self._asleep == true end
+function Player.m:forceAwake() self._asleep = false end
 function Player.m:isOnFire() return self._onFire == true end
 function Player.m:getFireSpreadProbability() return self._spread end
 function Player.m:setFireSpreadProbability(v) self._spread = v end
@@ -266,6 +267,16 @@ function Player.m:setTargetAndCurrentDirection(x, y)
 end
 
 function Player.m:isSitOnGround() return self._sit end
+-- assis sur un banc ou couché : le jeu n'accepte pas EventSitOnGround, il faut se lever (forceGetUp)
+function Player.m:isDraggingCorpse() return self._corpse == true end
+function Player.m:isGrappling() return self._corpse == true end
+-- (0.10.26) viser : l'état « aim » refuse EventSitOnGround, la touche n'est plus lue une fois les commandes coupées
+function Player.m:isAiming() return self._aim == true end
+function Player.m:nullifyAiming() self._aim = false end
+function Player.m:isCurrentActionPathfinding() return self._walkAct == true end
+function Player.m:setDoGrappleLetGo() self._corpse = false end
+function Player.m:isSittingOnFurniture() return self._furniture == "chair" end
+function Player.m:isOnBed() return self._furniture == "bed" end
 -- marche automatique du jeu (recherche de chemin) : isMoving vrai, pas remis à faux quand on l'annule ; un personnage
 -- qui « bouge » ne reste pas assis (actiongroups/player/sitonground/to_getup.xml)
 function Player.m:isMoving() return self._moving == true end
@@ -273,12 +284,14 @@ function Player.m:setMoving(v) self._moving = v == true end
 function Player.m:getPathFindBehavior2() local me = self; return { cancel = function() me._path = nil end } end
 function Player.m:setPath2(v) if v == nil then self._path = nil end end
 function Player.m:setAutoWalk(v) self._autoWalk = v == true end
-function Player.m:getCurrentActionContextStateName() return self._sit and "sitonground" or "idle" end
+function Player.m:getCurrentActionContextStateName()
+    return self._corpse and "draggingbody-legsend-onback" or self._sit and "sitonground" or "idle"
+end
 function Player.m:reportEvent(e)
     -- 0.10.22 : sur la copie d'un autre joueur, l'évènement est lu par le jeu à sa mise à jour suivante
     -- (Process:updateRemote), après isMoving tiré du réseau (essai en jeu du 2026-12-22)
     if e == "EventSitOnGround" and self._kind == "remote" then self._evSit = true; return end
-    if e == "EventSitOnGround" and self._moving then return end
+    if e == "EventSitOnGround" and (self._moving or self._furniture or self._corpse or self._aim) then return end
     if e == "EventSitOnGround" and not self._sit then
         self._sit = true
         self._proc.H:playerStateChanged(self)
@@ -286,6 +299,7 @@ function Player.m:reportEvent(e)
 end
 function Player.m:setVariable(k, v)
     self._vars[k] = v
+    if k == "forceGetUp" and v and self._furniture then self._furniture = nil; self._vars.forceGetUp = false end
     if k == "forceGetUp" and v and self._sit then
         self._sit = false
         self._vars.forceGetUp = false   -- 0.10.22 : le jeu la remet à faux en entrant dans « getup » (vu en jeu)
@@ -336,7 +350,8 @@ function Player.m:setBlockMovement(v) self._block = v == true end
 function Player.m:isBlockMovement() return self._block end
 
 -- inventaire, nom et métier (histoire de la 0.4) ; spec.name, spec.profession : facultatifs
-function Player.m:removeFromHands(it) end
+function Player.m:isHandItem(it) return it ~= nil and it == self._hand end
+function Player.m:removeFromHands(it) if it == self._hand then self._hand = nil end end
 function Player.m:getInventory()
     self._inv = self._inv or Stubs.ItemContainer.new({ _proc = self._proc, _owner = self, _items = {} })
     return self._inv
@@ -466,6 +481,7 @@ end
 
 -- ---------------------------------------------------------------- dessin (clients ; repris de sim_dbl.lua)
 local InventoryItem = Strict.class("InventoryItem")
+function InventoryItem.m:isFavorite() return self._favorite == true end
 function InventoryItem.m:getFullType() return self._ft end
 -- modèle dessiné (InventoryItem.getWorldStaticItem : modData.worldStaticModel posé par setWorldStaticModel, sinon
 -- celui du script de l'objet) ; échelle (setWorldScale, appliquée par ItemModelRenderer.renderMain)
@@ -842,6 +858,12 @@ function Stubs.install(proc)
             end
         end
     end
+    -- 0.10.26 : mains envoyées aux jeux ; noté dans H.equips
+    g.sendEquip = function(player)
+        if not isServer then error("sendEquip chez un joueur", 2) end
+        H.equips = H.equips or {}
+        table.insert(H.equips, { t = H.now, user = player._user, hand = player._hand })
+    end
     g.addXpNoMultiplier = function(player, pk, n) serverXp(player, pk, n, true, "addXpNoMultiplier") end
     g.Keyboard = { KEY_UP = 200, KEY_DOWN = 208, KEY_LEFT = 203, KEY_RIGHT = 205, KEY_SPACE = 57, KEY_E = 18,
                    KEY_F = 33, KEY_Q = 16, KEY_R = 19, KEY_ESCAPE = 1, KEY_RETURN = 28 }
@@ -1114,6 +1136,11 @@ function Stubs.install(proc)
         addGoodText = function(p, t) H:halo(proc, p, t, "+") end,
         addBadText = function(p, t) H:halo(proc, p, t, "-") end,
         addTextWithArrow = function(p, t) H:halo(proc, p, t, ">") end,
+    }, proc.name)
+    -- file d'actions d'un joueur : celle du jeu (queue, clear), sans rien faire avancer
+    g.ISTimedActionQueue = Strict.static("ISTimedActionQueue", {
+        getTimedActionQueue = function(p) p._acts = p._acts or { queue = {} } return p._acts end,
+        clear = function(p) p._walkAct, p._acts = false, nil end,
     }, proc.name)
     g.ISWorldObjectContextMenu = Strict.static("ISWorldObjectContextMenu", {
         addToolTip = function() return {} end,

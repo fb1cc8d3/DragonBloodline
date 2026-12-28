@@ -2,7 +2,7 @@
 
 Ce document reprend, en détail, tout ce que le [README](../README.fr.md) résume : le métier, votre dragon, ses
 robes, l'endurance et le souffle, les soins, la compétence, les menus, les touches et toutes les options. Les
-valeurs sont celles des réglages par défaut, lues dans le code du mod (version 0.7.2 ; le souffle qui cuit : version 0.9.0). Ce qui n'a pas encore été vu
+valeurs sont celles des réglages par défaut, lues dans le code du mod (relu pour la version 0.10.26). Ce qui n'a pas encore été vu
 en jeu est marqué ⏳ ; la liste complète des essais est dans [essais.md](essais.md).
 
 Les phrases entre « » sont les textes affichés par le jeu, recopiés tels quels (le mod tutoie le joueur en jeu).
@@ -30,7 +30,7 @@ L'histoire : [histoire.md](histoire.md). Le fonctionnement technique : [techniqu
 | <img src="images/icone_trait_dragonnier.png" width="72" alt="Icône du trait : tête de dragon rouge en pixel art"> | **Présenté au Creux** (un trait) | donné par le métier Dragonnier : les dragons ne vous attaquent pas, et votre dragon vous reconnaît (s'appelait « Lignée de dragonniers » avant la 0.4) |
 | <img src="images/icone_mod.png" width="64" alt="Icône du mod : petit dragon rouge en vol"> | **Le dragon** (une créature, pas un objet) | dragon rouge de 8 cases d'envergure, avec une selle ; sauvage, ou **le vôtre**, avec un nom |
 | | **Dressage de dragon** (une compétence, nouveau en 0.4) | de 0 à 10, dans la fenêtre des compétences : chaque niveau débloque l'altitude, la vitesse, le souffle… |
-| <img src="images/icone_lettre_meme.png" width="64" alt="Icône : lettre pliée fermée par un cachet de cire à la flamme"> | **Lettre de Mémé** et 6 autres objets de l'histoire | des papiers à lire et trois livres, à trouver dans le comté : voir [histoire.md](histoire.md) |
+| <img src="images/icone_lettre_meme.png" width="64" alt="Icône : lettre pliée fermée par un cachet de cire à la flamme"> | **Lettre de Mémé** et 19 autres objets | papiers à lire, livres, cassette, sifflet, écailles, onguents… à trouver ou à fabriquer dans le comté : voir [histoire.md](histoire.md) |
 
 <img src="images/vol_dragon.png" width="400" alt="Animation : le dragon rouille sellé, à la peau écaillée, bat des ailes en vol">
 
@@ -116,12 +116,13 @@ Chaque Dragonnier a **un dragon à lui**, qui ne disparaît jamais (nouveau en 0
 - **Son nid** : quand il repart, il rentre à son nid, à 100 cases de l'endroit où vous avez reçu votre dragon (un
   point invisible : rien n'est dessiné sur la carte), et il y reste jusqu'au prochain appel. Il s'y repose.
 - **L'appel** : il vient de son nid, ou d'où il vole s'il est plus près, en partant de 100 cases au plus (une
-  dizaine de secondes). Il se pose à votre étage, 2 à 5 cases devant vous, et attend 7 min 30 (2 heures de jeu)
+  dizaine de secondes). Il se pose à votre étage, 2 à 5 cases devant vous (dehors, au sol, si vous êtes entré dans un
+  bâtiment entre-temps ; 0.10.24), et attend 7 min 30 (2 heures de jeu)
   qu'on le monte, puis rentre au nid. En multijoueur, si vous quittez la partie avant son arrivée, il rentre au nid
   (0.10.15 : il allait attendre près d'un autre joueur, qui n'en pouvait rien faire) ; revenu après une coupure, vous
   restez celui qui l'a appelé.
 - **Vous seul** le montez : un autre Dragonnier voit « Ce n'est pas ton dragon ». Les **dragons sauvages ne se
-  montent plus** : « Un dragon sauvage ne se laisse pas monter ».
+  montent plus** : « Une bête du Creux te laisse passer. Elle ne porte que celui qu'elle a choisi. »
 - En multijoueur, il appartient à votre **compte** : si votre personnage meurt et que vous recréez un Dragonnier
   avec le même compte, vous retrouvez le même dragon. En solo, il y a un dragon par partie.
 - En selle, un petit texte au-dessus de votre personnage donne son nom, sa robe, son endurance et ses souffles :
@@ -222,10 +223,10 @@ Valeurs par défaut (options de partie « Faim », « Blessures », « Lien », 
 |---|---|---|---|
 | **Lien** (0-100 ; départ 30 ; dragon d'une partie d'avant la 0.5 : 60) | le nourrir : jusqu'à +3, au prorata de la faim retirée (+3 pour 0,1 de faim ou plus, un poulet entier ; +1,2 pour un steak ; presque rien pour un lardon) ; le caresser +2 (une fois par heure de jeu) ; +1 toutes les 2 minutes de vol ensemble ; +1 par souffle qui brûle des zombies | affamé −1 par heure de jeu (pas au nid) ; jamais vu depuis 3 jours de jeu −1 par jour ; blessé par **ses propres** flammes −2 (un feu de camp ou le Molotov d'un autre : il est blessé, mais ne vous en veut pas) | **< 20** : il ne vient qu'une fois sur deux au sifflet (« Ton dragon ne répond pas au sifflet ») ; **≥ 40** : endurance qui baisse 10 % moins vite ; **≥ 60** : il accepte un passager (avec le niveau 4) ; **≥ 80** : il arrive deux fois plus vite à l'appel et **vous défend** : il griffe un zombie collé à vous toutes les 3 s, quand vous êtes en selle au sol, ou à pied à 2 cases au plus de lui posé |
 | **Faim** (0 repu - 1) | +0,33 par jour de jeu ; +0,02 par minute de vol ; +0,01 par souffle ; **au nid, il chasse un peu seul** : sa faim n'y dépasse jamais 0,5 (revenu affamé, il redescend à 0,5) | le nourrir de viande | **> 0,5** : endurance au plus 75 % ; **> 0,8** (affamé) : il ne crache plus de feu, ne décolle plus, perd du lien et de la santé (pas au nid) |
-| **Santé** (0-1) | repos (posé sans zombie autour, ou au nid) +0,1 par heure de jeu, × 1,5 s'il est repu | posé, **en temps réel** : −1/600 par seconde et par zombie collé à lui (5 zombies : de pleine santé à 0 en 2 minutes réelles) ; −0,02 par seconde sur un feu ; affamé −0,05 par heure de jeu | **< 0,5** (blessé) : vitesse et endurance −20 % ; **à 0** : il s'enfuit à son nid (s'il porte quelqu'un en l'air, il se pose d'abord) et ne vient plus pendant 12 heures de jeu, puis revient avec 0,3 de santé (option « Le dragon peut mourir », décochée par défaut ; cochée, il meurt à 0, et votre prochain appel en fait venir un nouveau) |
-| **Humeur** (stress 0-100) | posé, **en temps réel** : +0,04 par seconde et par zombie à moins de 6 cases (10 zombies : nerveux, au-dessus de 60, en 2 min 30 réelles) ; chaque blessure (+2 pour 0,05 de santé perdue) ; faim > 0,5 +1 par heure de jeu ; vous absent depuis plus d'un jour +1 par heure | repos −5 par heure de jeu ; caresse −10 ; nourriture jusqu'à −5 (au prorata, comme le lien) | **> 60** : il vient deux fois moins vite ; **> 80** : « Ton dragon est trop nerveux pour être monté », pendant 10 minutes de jeu |
+| **Santé** (0-1) | repos (posé sans zombie autour, ou au nid) +0,1 par heure de jeu, × 1,5 s'il est repu | posé, **en temps réel** : −1/600 par seconde et par zombie collé à lui (5 zombies : de pleine santé à 0 en 2 minutes réelles) ; −0,02 par seconde sur un feu ; affamé −0,05 par heure de jeu | **< 0,5** (blessé) : vitesse et endurance −20 % ; **à 0** : il s'enfuit à son nid (s'il porte quelqu'un en l'air, il se pose d'abord) et ne vient plus pendant 12 heures de jeu, puis revient avec 0,3 de santé et calmé par le repos (option « Le dragon peut mourir », décochée par défaut ; cochée, il meurt à 0, et votre prochain appel en fait venir un nouveau) |
+| **Humeur** (stress 0-100) | posé, **en temps réel** : +0,04 par seconde et par zombie à moins de 6 cases (10 zombies : nerveux, au-dessus de 60, en 2 min 30 réelles) ; chaque blessure (+2 pour 0,05 de santé perdue) ; faim > 0,5 +1 par heure de jeu ; vous absent depuis plus d'un jour +1 par heure | repos −5 par heure de jeu ; caresse −10 ; nourriture jusqu'à −5 (au prorata, comme le lien) | **> 60** : il vient deux fois moins vite ; **> 80** : « Ton dragon est trop nerveux pour être monté », tant qu'elle dépasse 80, puis encore 10 minutes de jeu. Après une longue absence, elle peut mettre des heures à redescendre seule : une caresse par heure et un repas l'accélèrent |
 
-**Deux horloges.** Ce qui dure (faim, lien, absence, repos, la nervosité de 10 minutes) suit le **temps de jeu**,
+**Deux horloges.** Ce qui dure (faim, lien, absence, repos, les 10 minutes qui suivent la nervosité) suit le **temps de jeu**,
 une fois par minute de jeu : le temps passé au nid est rattrapé à votre retour, par heures, au calme (les zombies
 présents à ce moment-là ne comptent pas pour les heures d'avant). Ce qui se passe sous vos yeux quand il est posé
 (zombies collés, zombies autour, feux sous lui) suit le **temps réel**, deux fois par seconde : un combat dure le
@@ -247,7 +248,7 @@ Clic droit près de votre dragon (à 12 cases au plus, posé ou en train d'arriv
 |---|---|---|
 | Info | ouvre la **fiche du dragon** | à pied, à plus de 5 cases de votre dragon (0.6) |
 | Caresser | une action d'environ 3 s : lien +2, humeur −10, +2 XP de Dressage ; une fois par heure de jeu ; parfois une écaille de mue (0.9) | il vole (« Ton dragon doit être posé »), vous êtes à plus de 3 cases, déjà caressé (« reviens dans une heure ») |
-| Nourrir > *les viandes de votre inventaire* | une action d'environ 3 s : le serveur retire la viande ; faim − sa valeur ; lien, humeur et XP au prorata (gain plein pour 0,1 de faim : lien +3, humeur −5, +2 XP) ; un repas toutes les 2,5 s au plus (« Laisse-le avaler ! ») | il vole, trop loin, pas de viande (crue ou cuite, pas pourrie), il n'a pas faim (moins de 5 %) |
+| Nourrir > *les viandes de votre inventaire* | une action d'environ 3 s : le serveur retire la viande ; faim − sa valeur ; lien, humeur et XP au prorata (gain plein pour 0,1 de faim : lien +3, humeur −5, +2 XP) ; sur un serveur, un repas toutes les 2,5 s en moyenne (« Laisse-le avaler ! ») | il vole, trop loin, pas de viande (crue ou cuite, pas pourrie), il n'a pas faim (moins de 5 %) |
 | Soigner > *les onguents du Creux de votre inventaire* (0.9) | une action d'environ 3 s : cataplasme +0,25 de santé, onguent au saindoux +0,15 (un usage sur trois), fumée de camomille humeur −20 ; lien +1, +1 XP | il vole, trop loin, aucun onguent (« Aucun onguent du Creux sur toi »), pas blessé (« Ton dragon n'est pas blessé »), déjà calme (« Ton dragon est déjà calme »), trop tôt (« Trop tôt : laisse agir le dernier soin ») |
 | Faire cuire du coke (8 charbons pour 4) (0.9) | une action d'environ 3 s : 8 charbons de bois de votre inventaire deviennent 4 cokes ; une charge de souffle | il vole, trop loin, moins de 8 charbons (« Il te faut 8 charbons de bois »), avant le niveau 2, affamé ; absente si l'option *Souffle de cokerie* est décochée |
 | Renommer ton dragon (*robe*) | comme en 0.4 (voir [Votre dragon](#votre-dragon)) | il vole ; vous êtes à plus de 8 cases (« Approche-toi du dragon » : au-delà, le serveur refuserait le nom) |
@@ -281,7 +282,7 @@ fenêtre des clapiers) :
   les cases du souffle à partir du niveau 2 ;
 - boutons **Renommer** et **Nourrir** (un petit menu de vos viandes), grisés avec la même raison que le menu ; la
   fenêtre se ferme quand vous vous éloignez à plus de 5 cases (35 en selle) ; à la manette, B la ferme (0.6 : la
-  manette reprend la main sur le jeu). À pied, « Info » est grisé à plus de 5 cases de votre dragon (0.6).
+  manette reprend la main sur le jeu), et le menu et la fenêtre de ces deux boutons se commandent aussi (0.10.26). À pied, « Info » est grisé à plus de 5 cases de votre dragon (0.6).
 
 ### En vol : ses moodles et la ligne au-dessus de vous
 
@@ -331,7 +332,7 @@ ce sont des gestes de ferme et de bois.
 ### Le coke
 
 À pied, près de votre dragon posé, clic droit > *son nom* > **Faire cuire du coke (8 charbons pour 4)**. Huit
-charbons de bois de votre inventaire (sacs compris) deviennent quatre cokes,
+charbons de bois de votre inventaire (sacs compris, sauf ceux en favori) deviennent quatre cokes,
 le rendement du four à dôme du jeu. Il faut le niveau 2 du Dressage (le souffle) et un dragon pas affamé. Une cuisson
 coûte une charge de souffle, 5 % d'endurance et la faim d'un souffle, et donne +2 XP de Dressage. Le jet est court et
 bas, devant la gueule : il n'allume rien. « Ton dragon cuit le charbon : 4 cokes ».
@@ -468,6 +469,8 @@ baisse comme au niveau 10) ; l'endurance et les souffles d'avance s'appliquent t
 | Appeler votre dragon (appel réussi) | 2 (une fois par heure de jeu au plus) |
 | Caresser votre dragon (0.5) | 2 (une caresse par heure de jeu) |
 | Nourrir **votre** dragon (0.5 ; rien pour le dragon d'un autre, 0.6) | jusqu'à 2 |
+| Cuire du coke avec le souffle (0.9) | 2 |
+| Soigner votre dragon : onguent, cataplasme, fumée (0.9) | 1 |
 
 Le jeu multiplie ensuite comme pour ses compétences : × 1,33 pour le Dragonnier (bonus de départ de son métier),
 Surdoué × 1,3, Lent d'esprit × 0,7, le Manuel du dragonnier en cours de lecture, le multiplicateur d'XP de la
@@ -533,14 +536,14 @@ d'eux pique sur lui. En multijoueur, il peut aussi **monter derrière un Dragonn
 | Menu clic droit (dans le monde) | Quand il apparaît | Grisé si |
 |---|---|---|
 | Appeler un dragon | Dragonnier, votre dragon n'est pas posé à moins de 6 cases | pas dehors ou en véhicule (« Sors dehors pour appeler un dragon ») |
-| Monter sur le dragon | un dragon posé à moins de 6 cases (le vôtre d'abord) | pas Dragonnier, pas votre dragon, dragon sauvage, en véhicule, à plus de 4,5 cases, à un autre étage ou dragon trop nerveux (raison dans l'info-bulle) |
+| Monter sur le dragon | un dragon posé à moins de 6 cases (le vôtre d'abord) | pas Dragonnier, pas votre dragon, dragon sauvage, en véhicule, à cheval (Horse Mod, 0.10.26), en traînant un cadavre, à plus de 4,5 cases, à un autre étage ou dragon trop nerveux (raison dans l'info-bulle) |
 | *Nom de votre dragon* > Info, Caresser, Nourrir, Soigner, Faire cuire du coke (8 charbons pour 4), Renommer ton dragon (Rouille des collines), avec sa robe (0.5, 0.9) | votre dragon à moins de 12 cases, pas au nid | voir [Le menu](#le-menu) |
 | Descendre du dragon | monté | en l'air |
 | Sauter (parachute) (0.9, à la place de Descendre du dragon) | monté, en l'air, Knox Parachute actif et un parachute plié sur le dos | à moins de 3 étages du sol |
 | Siffler (0.9, clic droit sur le Sifflet du Creux) | le sifflet dans l'inventaire | Dragonnier pas dehors |
 | Info (0.5) | monté | — |
 | Souffle de feu | monté | — (avant le niveau 2, sans charge ou trop tôt : refusé avec un message) |
-| Monter derrière le dragonnier | multijoueur, un dragon posé avec un Dragonnier en selle, à moins de 6 cases | en l'air, siège pris, en véhicule, à plus de 4,5 cases ou à un autre étage, Dragonnier sous le niveau 4 (« Ce dragonnier ne sait pas encore emmener un passager (Dressage de dragon 4) »), lien du dragon sous 60 (« Ce dragon n'accepte pas encore de passager (lien 60 avec son dragonnier) ») |
+| Monter derrière le dragonnier | multijoueur, un dragon posé avec un Dragonnier en selle, à moins de 6 cases | en l'air, siège pris, en véhicule, à cheval (Horse Mod, 0.10.26), en traînant un cadavre, à plus de 4,5 cases ou à un autre étage, Dragonnier sous le niveau 4 (« Ce dragonnier ne sait pas encore emmener un passager (Dressage de dragon 4) »), lien du dragon sous 60 (« Ce dragon n'accepte pas encore de passager (lien 60 avec son dragonnier) ») |
 | Descendre du dragon (passager) | passager | en l'air |
 
 ### Touches (Options > Mods > Lignée du dragon)
@@ -556,8 +559,10 @@ d'eux pique sur lui. En multijoueur, il peut aussi **monter derrière un Dragonn
 
 ### Options de partie (page « Lignée du dragon »)
 
-Le mod relit chaque option au moment où il s'en sert : une nouvelle valeur compte tout de suite (pour « Heures entre
-deux passages », au départ suivant du dragon). Dans une partie existante en solo, ces options ne se changent que par
+Le mod relit chaque option au moment où il s'en sert : une nouvelle valeur compte tout de suite. Quatre
+exceptions : « Objets de l'histoire dans le butin », les écailles de la cueillette (options des écailles de mue, des robes,
+et dragons sauvages à 0 ou non) et la fréquence de « La radio du Creux » se règlent au chargement de la partie ;
+« Heures entre deux passages » compte au départ suivant du dragon. Dans une partie existante en solo, ces options ne se changent que par
 le mode debug ; une partie d'avant la 0.4 prend la valeur par défaut des nouvelles options.
 
 | Option | Défaut | Plage | Effet |
@@ -571,7 +576,7 @@ le mode debug ; une partie d'avant la 0.4 prend la valeur par défaut des nouvel
 | Le souffle brûle bâtiments et arbres | oui | — | le souffle du dragon monté allume de vrais feux du jeu (toits et étages des bâtiments, arbres, murs, herbe ; 4 au plus par souffle), à partir du niveau 5 de Dressage ; ils se propagent selon l'option du jeu « Propagation du feu » ; les dragons sauvages n'en allument pas. Remplace « Le souffle met le feu au sol » (0.2.2 et avant) |
 | Petites flammes au sol | oui | — | 1 à 3 petites flammes de 4 à 8 s qui ne s'étendent jamais (solo) ; un zombie qui y prend feu compte dans la limite « Zombies enflammés par souffle » (limite atteinte : elles s'éteignent) |
 | **Progression du dragonnier** (0.4) | oui | — | la compétence débloque peu à peu altitude, vitesse, course, souffle, incendies et passager ; décochée : tout est débloqué dès le départ, comme au niveau 10 (l'endurance et les charges s'appliquent toujours) |
-| **XP du Dressage de dragon** (0.4) | 1 | 0 à 10 | multiplie l'XP que donne le mod (vol, zombies, atterrissages, appels, caresses et repas de votre dragon) |
+| **XP du Dressage de dragon** (0.4) | 1 | 0 à 10 | multiplie l'XP que donne le mod (vol, zombies, atterrissages, appels, caresses, repas et soins de votre dragon, coke cuit au souffle) |
 | **Multiplicateur d'XP : Dressage de dragon** (0.4) | 1 | 0 à 1000 | utilisé seulement si l'option du jeu « Utiliser le multiplicateur global » est décochée, comme les multiplicateurs par compétence du jeu |
 | **Souffles d'avance** (0.4) | 3 | 1 à 10 | charges de souffle de votre dragon |
 | **Minutes pour regagner un souffle** (0.4) | 20 | 1 à 600 | minutes de jeu pour une charge (20 ≈ 1 min 15 réelle avec la journée par défaut) |
@@ -603,8 +608,8 @@ le mode debug ; une partie d'avant la 0.4 prend la valeur par défaut des nouvel
 - **Je ne peux pas appeler de dragon.** Il faut le métier *Dragonnier* (nouveau personnage), ou le trait d'un
   personnage d'avant la 0.4, et être dehors. Si votre dragon est déjà posé ou en route à moins de 60 cases : « Un
   dragon est déjà là ». Un second appel moins de 10 secondes après le premier est ignoré, sans message.
-- **Je ne peux pas monter ce dragon.** Seul le vôtre se monte : « Ce n'est pas ton dragon », « Un dragon sauvage ne
-  se laisse pas monter ». Sifflez le vôtre (flèche gauche).
+- **Je ne peux pas monter ce dragon.** Seul le vôtre se monte : « Ce n'est pas ton dragon », « Une bête du Creux
+  te laisse passer. Elle ne porte que celui qu'elle a choisi. » Sifflez le vôtre (flèche gauche).
 - **Mon dragon ne crache pas de feu.** Il faut le niveau 2 de Dressage de dragon, une charge (« feu 0/3 » : attendez
   environ 1 min 15 par charge) et le délai de votre niveau (6, 4 ou 3 s) ; un dragon affamé refuse aussi.
 - **Mon dragon ne décolle pas.** Son endurance est sous 30 % : laissez-le posé (2 minutes pour le plein). Ou il est

@@ -192,8 +192,11 @@ local function hint(player, key)
     HaloTextHelper.addBadText(player, getText(key))
 end
 
--- Maintient le personnage à une position, sans chute.
+-- Maintient le personnage à une position, sans chute. heldX, heldY : la dernière du joueur de cette machine, et le dragon où
+-- il était assis (heldId ; movedAway). Les copies des autres cavaliers passent aussi par ici (pinRemote).
+local heldX, heldY, heldId = 0, 0, nil
 local function hold(player, x, y, z)
+    if player == getSpecificPlayer(0) then heldX, heldY, heldId = x, y, Ride.dragonId or Ride.passengerOf end
     player:setX(x); player:setY(y); player:setZ(z)
     player:setLastX(x); player:setLastY(y); player:setLastZ(z)
     player:setFallTime(0)
@@ -291,6 +294,16 @@ local function setDown(player, x, y, gz, still)
     end
     leadAshore(player, x, y, gz, tx, ty, tz, still)
     return tx, ty, tz
+end
+
+-- 0.10.26 : mort en vol (cavalier ou passager). Le jeu ne fait plus tomber un mort : son corps, créé environ 2 s plus tard
+-- là où il est, restait suspendu dans le ciel avec tout ce qu'il portait. Posé tout de suite sur le sol, ou au sec si c'est
+-- de l'eau (un corps dans l'Ohio ne se fouille pas), en une fois : un mort ne marche pas vers la rive.
+local function layDead(player)
+    local x, y, z = player:getX(), player:getY(), player:getZ()
+    local tx, ty, tz = DBL.Sim.bodySpot(x, y, z, lastDry(player))
+    hold(player, tx, ty, tz)
+    DBL.log(string.format("died in the saddle at %.1f,%.1f z=%.2f: body laid at %.1f,%.1f z=%d", x, y, z, tx, ty, tz))
 end
 
 -- Un bond vers la rive (Ride.ashore, voir setDown) toutes les SHORE_MS ; rien ne bouge entre deux (le jeu ne laisse pas
@@ -445,8 +458,20 @@ local function stopMoving(player)
     player:setVariable("forceGetUp", false)
 end
 
+-- 0.10.26 : assis sur un banc ou couché sur un lit, le jeu refuse la pose de selle (sitonfurniture et onbed ne mènent qu'à
+-- getup) : le cavalier volait assis sur son banc. Il se lève d'abord ; sit, rappelée toutes les 0,5 s, l'assoit ensuite.
+-- De même en traînant un corps, pris entre la demande et la réponse du serveur : il le lâche d'abord.
+-- Et en visant : les commandes coupées, le jeu ne lit plus la touche, la visée restait figée tout le vol, et son état
+-- refuse la pose de selle. Relâchée d'abord, comme le jeu avant de monter en voiture (ISEnterVehicle.waitToStart).
 local function sit(player)
-    if not player:isSitOnGround() then
+    if player:isAiming() then player:nullifyAiming() end
+    if player:isGrappling() then
+        setRidingPose(player, true)
+        player:setDoGrappleLetGo()
+    elseif player:isSittingOnFurniture() or player:isOnBed() then
+        setRidingPose(player, true)
+        player:setVariable("forceGetUp", true)
+    elseif not player:isSitOnGround() then
         stopMoving(player)
         setRidingPose(player, true)
         player:reportEvent("EventSitOnGround")
@@ -470,6 +495,44 @@ local function lockControls(player, on)
     player:setIgnoreMovement(on)
     player:setBlockMovement(on)
 end
+
+-- 0.10.26 : « Marcher ici », ou tout menu qui fait d'abord marcher, demandé en selle : le personnage est tenu sur le
+-- dragon, la marche ne finit ni n'échoue, et rien d'autre ne démarrait plus (manger, se bander) jusqu'à la descente, où
+-- il partait seul. La file est vidée, comme avec Échap. Le jeu (isCurrentActionPathfinding) ne reconnaît que ses propres
+-- marches : celles qu'un autre mod en dérive (aller au cheval, Horse Mod) se retrouvent par leur classe mère (SuperType,
+-- posé par derive). HorseMod_MountAction : le cheval collé au dragon, la marche déjà finie, on serait en selle sur les deux.
+local WALKS = { ISWalkToTimedAction = true, ISWalkToTimedActionF = true, ISPathFindAction = true, HorseMod_MountAction = true }
+local function dropWalk(player)
+    local walks = player:isCurrentActionPathfinding()
+    local class = ISTimedActionQueue.getTimedActionQueue(player).queue[1]
+    while class ~= nil and not walks do
+        walks = WALKS[class.Type] == true
+        class = class.SuperType
+    end
+    if walks then ISTimedActionQueue.clear(player) end
+end
+
+-- 0.10.26 : la barre rapide (et « Lâcher ») passe par dropItem : retirer l'objet lourd des mains, puis le poser au sol, ce que
+-- le jeu refuse au joueur en l'air, sur une case vide ; le refus vidait la file, l'arme demandée ne venait pas et l'objet
+-- restait dans l'inventaire. Retiré des mains sans raison, il tombe (DBL_Server.lua, Server.installFalls).
+local function overAir(player)
+    if not (Ride.dragonId or Ride.passengerOf) or player ~= getSpecificPlayer(0) then return false end
+    local sq = player:getCurrentSquare()
+    return sq ~= nil and not sq:TreatAsSolidFloor() and sq:getFloor() == nil
+end
+
+function Ride.installHeavy()
+    local dropItem = ISInventoryPaneContextMenu.dropItem
+    ISInventoryPaneContextMenu.dropItem = function(item, player)
+        local chr = getSpecificPlayer(player)
+        if chr and isForceDropHeavyItem(item) and chr:isHandItem(item) and overAir(chr) then
+            ISTimedActionQueue.add(ISUnequipAction:new(chr, item, 50))
+            return
+        end
+        return dropItem(item, player)
+    end
+end
+if ISUnequipAction and isForceDropHeavyItem and ISInventoryPaneContextMenu then Ride.installHeavy() end
 
 -- Le cavalier regarde dans la direction du dragon (cap continu, pas seulement 8 directions).
 local function face(player, d)
@@ -581,6 +644,8 @@ end
 -- retirée (elle part avec la montée, keepFlags) ; l'endroit sec repart d'ici, pas d'un vol d'avant (peut-être à des
 -- kilomètres : relecture du 2026-12-22).
 local function freshMount(player)
+    -- 0.10.26 : la pêche tourne hors de la file d'actions, et le jeu n'y accepte pas la pose de selle
+    if player:getCurrentActionContextStateName() == "fishing" then player:setVariable("FishingFinished", true) end
     Ride.ashore = nil
     player:getModData().DBL_ashore = nil
     local tx, ty = DBL.Sim.nearestDry(player:getX(), player:getY(), DBL.Sim.SHORE_RADIUS)
@@ -747,7 +812,10 @@ end
 
 -- Demande à descendre (dragon posé). Le serveur répond « seat » : Ride.finishDismount. (0.9.0 : en vol, avec un
 -- parachute de Knox Parachute sur le dos, la même touche fait sauter.)
+-- 0.10.26 : le menu clic droit resté ouvert garde son option : descendu entre-temps, elle ne fait plus rien (« dragon
+-- disparu » menait le joueur au sol, au pied du toit où il était).
 function Ride.dismount(player)
+    if Ride.dragonId == nil then return false end
     local d = Ride.getDragon()
     if d and not Ride.isGrounded(d) then
         if DBL.Crafts.canJump(player) then return Ride.jump(player) end
@@ -846,6 +914,7 @@ end
 
 -- Demande à descendre (passager, dragon posé).
 function Ride.leave(player)
+    if Ride.passengerOf == nil then return false end      -- 0.10.26 : comme Ride.dismount
     local d = Ride.getPassengerDragon()
     if not d then
         Ride.dropPassenger(player, "dragon missing")
@@ -883,11 +952,19 @@ end
 
 -- ---------------------------------------------------------------- réponses du serveur
 -- Les sièges du dragon d ont changé (message « seat », ou état plus récent) : ce joueur monte ou descend.
+-- 0.10.26 : pas en voiture non plus. Le serveur le contrôle quand il lit la demande (Sim.canMount, canBoard), mais un serveur
+-- figé peut la lire avant l'entrée en voiture, faite entre-temps chez le joueur : il se retrouvait en selle et au volant.
+-- Ni à cheval (Sim.onHorse).
+local function canSit(player)
+    return Ride.dragonId == nil and Ride.passengerOf == nil and not player:isDead() and not player:getVehicle()
+        and not DBL.Sim.onHorse(player)
+end
+
 function Ride.onSeat(d)
     local player = DBL.me()
     if not player or not d then return end
     local me = DBL.netId(player)
-    local free = Ride.dragonId == nil and Ride.passengerOf == nil and not player:isDead()
+    local free = canSit(player)
     local near = DBL.dist2(player:getX(), player:getY(), d.x, d.y) <= SEAT_MAX_DIST
     -- siège du dragonnier
     if Ride.dragonId == d.id and d.r ~= me then
@@ -907,7 +984,7 @@ function Ride.onSeat(d)
         else
             DBL.log(string.format("rider seat on dragon #%d refused here (busy or %.0f tiles away)", d.id,
                 DBL.dist2(player:getX(), player:getY(), d.x, d.y)))
-            DBL.toServer("abort", { i = d.id, why = "seat refused by the client" })
+            DBL.toServer("abort", { i = d.id, why = DBL.Net.SEAT_REFUSED })
         end
     end
     -- siège du passager
@@ -916,11 +993,10 @@ function Ride.onSeat(d)
         Ride.leaveDone(player, d)
     elseif d.p ~= nil and d.p == me and Ride.passengerOf ~= d.id then
         if pendingIs("board") then Ride.pending = nil end
-        free = Ride.dragonId == nil and Ride.passengerOf == nil and not player:isDead()
-        if free and near then
+        if canSit(player) and near then
             Ride.boardBegin(player, d)
         else
-            DBL.toServer("abort", { i = d.id, why = "seat refused by the client" })
+            DBL.toServer("abort", { i = d.id, why = DBL.Net.SEAT_REFUSED })
         end
     end
 end
@@ -1184,7 +1260,11 @@ function Ride.update(player)
     if not player or not Ride.dragonId then return end
     local d = Ride.getDragon()
     if not d then Ride.abort(player, "dragon missing"); return end
-    if player:isDead() then Ride.abort(nil, "rider dead"); return end
+    if player:isDead() then
+        layDead(player)
+        Ride.abort(nil, "rider dead")
+        return
+    end
 
     -- test en jeu : de combien le jeu a fait descendre le cavalier pendant sa mise à jour (journal toutes les 5 s)
     local drop = (Ride.seat and Ride.seat.z or d.z) - player:getZ()
@@ -1351,6 +1431,7 @@ function Ride.update(player)
             end
         end
         lockControls(player, true)
+        dropWalk(player)
         sit(player)
         -- test en jeu : le jeu voit-il le cavalier dans un bâtiment ? (journal limité)
         local rsq = player:getCurrentSquare()
@@ -1376,7 +1457,12 @@ function Ride.updatePassenger(player)
     if not player or not Ride.passengerOf then return end
     local d = Ride.getPassengerDragon()
     if not d then Ride.dropPassenger(player, "dragon missing"); return end
-    if player:isDead() then return end            -- OnPlayerDeath s'en charge
+    if player:isDead() then                       -- OnPlayerDeath rend le siège
+        if not Ride.laid then layDead(player) end
+        Ride.laid = true
+        return
+    end
+    Ride.laid = nil
     local ms = getTimestampMs()
     local dt = Ride.lastMs and (ms - Ride.lastMs) / 1000 or 0
     Ride.lastMs = ms
@@ -1389,6 +1475,7 @@ function Ride.updatePassenger(player)
     if Ride.sitCheck > 0.5 then
         Ride.sitCheck = 0
         lockControls(player, true)
+        dropWalk(player)
         sit(player)
     end
 end
@@ -1738,10 +1825,49 @@ function Ride.rejoinStep(player)
     end
 end
 
+-- 0.10.26 : cavalier ou passager téléporté (administrateur, mode debug) : jusqu'ici remis en selle à l'image suivante, la
+-- téléportation n'avait aucun effet. En selle, il ne bouge que par hold : à plus de MOVED_DIST cases, un autre l'a déplacé.
+-- Il quitte la selle et reste où on l'a mis (posé au sol une fois la carte chargée : Ride.rejoinStep) ; le dragon repart,
+-- comme pour un cavalier parti.
+local MOVED_DIST = 10
+local EVICT_MARGIN = 30     -- le renvoi arrive un peu tard : le dragon a pu sortir de l'abri de quelques cases
+
+-- Pas un administrateur : quand les intrus sont interdits (SafehouseAllowTrepass = false), le jeu renvoie qui se trouve
+-- dans l'abri d'un autre au coin nord-ouest de celui-ci (x - 1, y - 1), sans regarder l'étage. Le survol reste permis :
+-- hold annule ce renvoi, comme avant la 0.10.26. Posé dans l'abri, c'est Server.checkSeats qui met à pied.
+local function sentOutOfSafehouse(player)
+    if SafeHouse == nil then return false end
+    local x, y, m, list = player:getX(), player:getY(), EVICT_MARGIN, SafeHouse.getSafehouseList()
+    for i = 0, list:size() - 1 do
+        local s = list:get(i)
+        if math.abs(x - s:getX() + 1) <= 2 and math.abs(y - s:getY() + 1) <= 2 and heldX > s:getX() - m
+            and heldX < s:getX2() + m and heldY > s:getY() - m and heldY < s:getY2() + m then return true end
+    end
+    return false
+end
+
+local function movedAway(player)
+    local id = Ride.dragonId or Ride.passengerOf
+    if id == nil or id ~= heldId or player:isDead()
+        or DBL.dist2(player:getX(), player:getY(), heldX, heldY) <= MOVED_DIST
+        or sentOutOfSafehouse(player) then return false end
+    local d, passenger = Ride.getDragon(), Ride.dragonId == nil
+    DBL.log(string.format("moved from %.0f,%.0f to %.0f,%.0f by someone else: off dragon #%s", heldX, heldY,
+        player:getX(), player:getY(), tostring(id)))
+    release(player)
+    heldId = nil
+    if not passenger then settleCopy(d) end
+    Ride.rejoinFrom, Ride.rejoinPassenger = id, passenger
+    Ride.rejoinUntil = Ride.now() + REJOIN_MS
+    DBL.toServer("abort", { i = id, why = "moved away" })
+    return true
+end
+
 -- Avant la mise à jour du personnage : on le remet sur la selle (la chute calculée par le jeu part de là).
 local function pin(player)
     -- 0.10.13 : le joueur de cette machine seulement (un personnage non joueur d'un autre mod a aussi le numéro 0)
     if player ~= getSpecificPlayer(0) then return end
+    movedAway(player)
     if Ride.dragonId then
         if Ride.ashore then ashoreDone(player) end
         local d = Ride.getDragon()
@@ -1771,6 +1897,7 @@ local function onTick()
         Ride.pending = nil
     end
     local player = getSpecificPlayer(0)
+    if player then movedAway(player) end                                 -- 0.10.26
     Ride.hookZombies(Ride.dragonId ~= nil or Ride.passengerOf ~= nil)    -- (0.6 : zombies écoutés seulement en selle)
     if Ride.dragonId then
         Ride.update(player)
@@ -1782,7 +1909,14 @@ local function onTick()
         if Ride.passengerOf and player then Ride.noteDry(player) end        -- 0.10.17
     elseif Ride.poseClearAt and getTimestampMs() >= Ride.poseClearAt then
         Ride.poseClearAt = nil
-        if player then setRidingPose(player, false) end
+        if player then
+            setRidingPose(player, false)
+            -- 0.10.26 : descendu avant d'avoir pu s'asseoir, personne n'efface forceGetUp : il se relevait aussitôt la
+            -- prochaine fois qu'il s'asseyait par terre
+            if not (player:isSitOnGround() or player:isSittingOnFurniture() or player:isOnBed()) then
+                player:setVariable("forceGetUp", false)
+            end
+        end
     end
     if DBL.mode() == "client" then
         if Ride.keepLater and player then
@@ -1913,13 +2047,15 @@ Events.OnPlayerDeath.Add(function(player)
     if player ~= getSpecificPlayer(0) then return end   -- 0.10.13 : comme pin
     Ride.ashore = nil                                   -- 0.10.16 : plus de marche vers la rive pour un mort
     Ride.jumpWatch = nil                                -- 0.10.17 : ni d'atterrissage guetté
+    -- 0.10.26 : le corps d'abord (le jeu annonce la mort avant OnTick, dans la même image : Ride.update ne la voit pas)
+    if Ride.dragonId or (Ride.passengerOf and not Ride.laid) then layDead(player) end
     if Ride.dragonId then
         Ride.abort(nil, "rider died")
         player:clearVariable("DBL_Riding")
     elseif Ride.passengerOf then
         local id = Ride.passengerOf
         Ride.passengerOf = nil
-        Ride.seat = nil
+        Ride.seat, Ride.laid = nil, nil
         player:getModData().DBL_passenger = nil
         keepFlags(player)
         player:clearVariable("DBL_Riding")

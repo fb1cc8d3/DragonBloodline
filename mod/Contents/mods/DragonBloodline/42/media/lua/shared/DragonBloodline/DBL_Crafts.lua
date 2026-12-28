@@ -33,7 +33,7 @@ Crafts.COKE_IN = 8
 Crafts.COKE_OUT = 4
 Crafts.COKE_TYPE = "Base.Coke"
 Crafts.COKE_XP = 2              -- comme une caresse
-Crafts.COKE_EVERY_MS = 2500     -- au plus une cuisson toutes les 2,5 s par joueur (l'action dure ≈ 3 s)
+Crafts.COKE_EVERY_MS = 2500     -- serveur : une cuisson toutes les 2,5 s par joueur en moyenne (l'action dure ≈ 3 s)
 
 -- ---------------------------------------------------------------- écaille de mue
 Crafts.MOLT_BOND = 40
@@ -118,8 +118,14 @@ function Crafts.itemsOf(player, types)
     return out
 end
 
+-- Les charbons que le dragon peut cuire : jamais ceux mis en favori (étoile), comme dans les recettes du jeu. Le joueur ne
+-- les choisit pas ; le serveur connaît l'étoile (InventoryItem.setFavorite(fav, true)). 0.10.26
 function Crafts.charcoalOf(player)
-    return Crafts.itemsOf(player, Crafts.CHARCOAL)
+    local out = {}
+    for _, it in ipairs(Crafts.itemsOf(player, Crafts.CHARCOAL)) do
+        if not it:isFavorite() then table.insert(out, it) end
+    end
+    return out
 end
 
 local SALVE_TYPES = {}

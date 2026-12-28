@@ -56,7 +56,7 @@ function Dragon.ofAccount(account)
 end
 
 -- Valeurs par défaut (dragons des parties d'avant la 0.4, ou option changée en cours de partie). 0.5 : besoins
--- (lien 40 pour un dragon d'avant la 0.5, DBL_Needs.lua).
+-- (lien 60 pour un dragon d'avant la 0.5, DBL_Needs.lua).
 function Dragon.defaults(d)
     if d.stamina == nil then d.stamina = 1 end
     Robes.ensure(d)
@@ -81,7 +81,7 @@ function Dragon.adopt(d, account, player)
 end
 
 -- Un nouveau dragon pour ce compte, à son nid (état « away »). 0.5 : lien de départ 30 (il « t'a senti le soir de
--- ta Présentation »), avant Dragon.adopt (qui donnerait 40, la valeur des dragons d'avant la 0.5).
+-- ta Présentation »), avant Dragon.adopt (qui donnerait 60, la valeur des dragons d'avant la 0.5).
 function Dragon.create(account, player)
     local d = DBL.newDragon(false)
     d.owner = account
@@ -304,9 +304,38 @@ function Dragon.forgetIgnited(now)
     end
     for _, z in ipairs(old) do Dragon.ignited[z] = nil end
 end
+-- 0.10.26 : un zombie qui brûle de notre feu ne le propage pas (valeur du jeu : 6, chez nous 0), et sa valeur lui est
+-- rendue ensuite. Elle ne l'était jamais : les zombies du cône restés debout ne propageaient plus aucun feu, et le jeu ne
+-- la remet pas à neuf quand il se sert du même objet pour un autre zombie (IsoZombie.resetForReuse, essayée hors jeu ;
+-- isOnFire, elle, y repasse à faux). On attend HUSH_MS : le feu des autres joueurs arrive au serveur un peu après, et le sol brûle
+-- encore.
+Dragon.HUSH_MS = 30000
+Dragon.hushed = Dragon.hushed or {}                  -- zombie -> { v = valeur du jeu, ms = heure }
+function Dragon.hush(z)
+    local h = Dragon.hushed[z]
+    if h == nil then
+        h = { v = z:getFireSpreadProbability() }
+        Dragon.hushed[z] = h
+    end
+    h.ms = getTimestampMs()
+    z:setFireSpreadProbability(0)
+end
+-- Rend sa valeur à chaque zombie qui ne brûle plus (une fois par seconde : Server.step et Fire.update).
+function Dragon.unhush()
+    local now, done = getTimestampMs(), {}
+    for z, h in pairs(Dragon.hushed) do
+        if now - h.ms > Dragon.HUSH_MS and not z:isOnFire() then table.insert(done, z) end
+    end
+    for _, z in ipairs(done) do
+        z:setFireSpreadProbability(Dragon.hushed[z].v)
+        Dragon.hushed[z] = nil
+    end
+    return #done
+end
+
 function Dragon.ignite(z)
     z:SetOnFire()
-    z:setFireSpreadProbability(0)
+    Dragon.hush(z)
     local now = getTimestampMs()
     Dragon.forgetIgnited(now)
     Dragon.ignited[z] = now

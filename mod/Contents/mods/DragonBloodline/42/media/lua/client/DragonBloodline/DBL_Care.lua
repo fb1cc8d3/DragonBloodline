@@ -202,6 +202,12 @@ local function sheetClass()
         for _, it in ipairs(Needs.meatsOf(self.player)) do
             menu:addOption(it:getDisplayName(), self.player, Care.feed, d.id, it)
         end
+        -- (0.10.26) manette : le menu la reçoit, et la rend à la fiche (comme ISButcherHookUI du jeu)
+        if getJoypadData and getJoypadData(pn) then
+            menu.mouseOver = 1
+            menu.origin = self
+            setJoypadFocus(pn, menu)
+        end
     end
 
     -- boutons grisés avec la même raison que le menu clic droit
@@ -319,7 +325,9 @@ local function sheetClass()
     end
 
     function S:onJoypadDown(button, joypadData)
-        if button == Joypad.BButton and not (self.renameBtn.joypadFocused or self.feedBtn.joypadFocused) then
+        -- B ferme toujours (0.10.26) : dès qu'un bouton était choisi à la croix, il ne fermait plus rien, et en selle la
+        -- fiche gardait la manette sans fin
+        if button == Joypad.BButton then
             self:close()
             return
         end
@@ -327,6 +335,13 @@ local function sheetClass()
     end
 
     function S:onGainJoypadFocus(joypadData)
+        -- 0.10.26 : « Renommer » ou le menu « Nourrir » rend la manette à une fiche fermée entre-temps (dragon parti trop
+        -- loin) : personne ne la garde, elle revient au personnage
+        local pn = self.player and self.player:getPlayerNum() or 0
+        if Care.sheets[pn] ~= self then
+            setJoypadFocus(pn, nil)
+            return
+        end
         if base.onGainJoypadFocus then base.onGainJoypadFocus(self, joypadData) end
         if self.restoreJoypadFocus then self:restoreJoypadFocus() end
     end
@@ -368,11 +383,11 @@ function Care.openSheet(player, id)
     w:initialise()
     w:addToUIManager()
     if w.setInfo then w:setInfo(getText("IGUI_DBL_SheetInfo")) end
+    Care.sheets[pn] = w
     if getJoypadData and getJoypadData(pn) then
         w.prevFocus = getJoypadFocus(pn)
         setJoypadFocus(pn, w)
     end
-    Care.sheets[pn] = w
     Care.sheet = w
     return w
 end
@@ -400,6 +415,7 @@ function Care.addHealMenu(player, sub, d, info, block)
         local hsub = ISContextMenu:getNew(sub)
         sub:addSubMenu(heal, hsub)
         local seen = {}
+        table.sort(salves, function(a, b) return not a:isFavorite() and b:isFavorite() end)   -- (0.10.26) les favoris en dernier
         for _, it in ipairs(salves) do
             local t = it:getFullType()
             if not seen[t] then                  -- une ligne par sorte d'onguent
@@ -470,7 +486,6 @@ function Care.fillMenu(player, context, own, onRename)
     Care.addHealMenu(player, sub, own, info, block)
     Care.addCokeMenu(player, sub, own, info, block)
     local ren = sub:addOption(getText("ContextMenu_DBL_RenameRobe", DBL.Robes.displayName(info)), player, onRename, own.id)
-    Care.onRename = onRename
     if own.state ~= "landed" then gray(ren, "IGUI_DBL_CareFlying")
     elseif DBL.dist2(player:getX(), player:getY(), own.x, own.y) > Dragon.RENAME_DIST then gray(ren, "IGUI_DBL_TooFar") end
     return sub

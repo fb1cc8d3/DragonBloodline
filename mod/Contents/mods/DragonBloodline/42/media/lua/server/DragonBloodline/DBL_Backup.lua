@@ -11,7 +11,7 @@ if isClient() then return end
 -- Le personnage, lui, est écrit à sa connexion, toutes les 3 minutes environ et à son départ.
 --
 -- Le serveur recopie donc ce qui fait un dragon (FIELDS) dans les données du personnage de son maître
--- (player:getModData().DBL_backup), toutes les EVERY_MS et à chaque « bonjour ». Chaque copie a un numéro, gardé aussi
+-- (player:getModData().DBL_backup), à la création du dragon puis toutes les EVERY_MS. Chaque copie a un numéro, gardé aussi
 -- dans les données de la partie (store().backups[compte]). Au premier « bonjour » d'un compte depuis le démarrage :
 -- une copie au numéro plus grand que celui de la partie veut dire que la partie a perdu du temps ; le dragon reprend
 -- la copie. Après un arrêt normal, les deux numéros sont les mêmes : rien ne change.
@@ -98,16 +98,28 @@ function Backup.write(player, account, d)
     return true
 end
 
--- Le dragon de ce compte est mort : sa copie s'en va (sinon un plantage juste après le ferait revenir). Maître absent :
--- la copie reste dans son personnage, mais son numéro n'est pas plus grand que celui de la partie : jamais reprise.
-function Backup.forget(account)
-    local player = DBL.playerByAccount(account)
-    if player then player:getModData()[Backup.KEY] = nil end
+-- La copie d'un dragon mort. Réécrite tant que le dragon suivant n'est pas venu (Backup.step) : changer un vêtement
+-- suffit à la perdre, la barre d'accès rapide du jeu renvoyant alors la vieille copie, dragon vivant.
+local function markDead(player, account)
+    -- pz-modkit: ignore player-moddata-server-only
+    player:getModData()[Backup.KEY] = { n = counters()[account] or 0, at = DBL.hours(), dead = true }
 end
 
--- Les valeurs de la copie c, vérifiées, posées sur le dragon d ; dt : heures à ajouter à ses horloges.
+-- Le dragon de ce compte est mort : sa copie le dit, avec un numéro de plus. 0.10.26 : jusque-là elle était effacée, et
+-- un plantage avant l'arrêt normal suivant rendait le dragon mort, la partie reprise étant celle d'avant sa mort.
+-- Maître absent : la copie reste dans son personnage, mais son numéro n'est pas plus grand que celui de la partie : elle
+-- n'est pas reprise, et dit la mort dans les EVERY_MS après son retour.
+function Backup.forget(account)
+    local n = counters()
+    n[account] = (n[account] or 0) + 1
+    local player = DBL.playerByAccount(account)
+    if player then markDead(player, account) end
+end
+
+-- Les valeurs de la copie c, vérifiées, posées sur le dragon d ; dt : heures à ajouter à ses horloges. La robe toujours
+-- (0.10.26) : les numéros de dragon reculent avec la partie, deux dragons d'un même compte peuvent avoir le même.
 local function apply(c, d, account, dt)
-    if c.id ~= d.id and type(c.robe) == "string" and Robes.LIST[c.robe] then d.robe = c.robe end
+    if type(c.robe) == "string" and Robes.LIST[c.robe] then d.robe = c.robe end
     d.name = c.name ~= nil and Dragon.cleanName(c.name) or nil
     for k, b in pairs(Backup.NUMBERS) do
         if number(c[k]) then d[k] = math.max(b[1], math.min(b[2], c[k])) end
@@ -134,10 +146,21 @@ function Backup.restore(player, account)
     if account == nil or seen[account] then return nil end
     seen[account] = true
     local rec = player:getModData()[Backup.KEY]
-    if type(rec) ~= "table" or not number(rec.n) or type(rec.d) ~= "table" then return nil end
+    if type(rec) ~= "table" or not number(rec.n) or (type(rec.d) ~= "table" and rec.dead ~= true) then return nil end
     local n = counters()
     if rec.n <= (n[account] or 0) then return nil end
     n[account] = math.floor(rec.n)
+    if rec.dead == true then
+        -- mort depuis l'arrêt normal d'avant : la partie reprise l'a encore. Le suivant est « un autre dragon du Creux ».
+        local old = Dragon.ofAccount(account)
+        if old then Sim.removeDragon(old) end
+        local st = DBL.store()
+        st.lost = st.lost or {}
+        st.lost[account] = true
+        DBL.log(string.format("the dragon of %s had died (copy %d): the world data is older (crash?)", tostring(account),
+            math.floor(rec.n)))
+        return nil
+    end
     local now = DBL.hours()
     local dt = now - (number(rec.at) and rec.at or now)
     local d = Dragon.ofAccount(account)
@@ -145,7 +168,6 @@ function Backup.restore(player, account)
     if fresh then
         d = DBL.newDragon(false)
         d.owner = account
-        rec.d.id = nil                      -- ce n'est pas le numéro de ce dragon : la robe vient de la copie
     end
     apply(rec.d, d, account, dt)
     if fresh then Dragon.adopt(d, account, player) end      -- (un nid, un nom si la copie n'en a pas)
@@ -157,12 +179,19 @@ function Backup.restore(player, account)
     return d
 end
 
--- Toutes les EVERY_MS (Server.onTick) : la copie de chaque dragonnier présent.
+-- Toutes les EVERY_MS (Server.onTick) : la copie de chaque dragonnier présent, ou la marque de son dragon mort.
 function Backup.step(now, players)
     if lastMs ~= nil and now - lastMs < Backup.EVERY_MS and now >= lastMs then return end
     lastMs = now
     for _, p in ipairs(players) do
         local account = DBL.account(p)
-        if account ~= nil and not p:isDead() then Backup.write(p, account, Dragon.ofAccount(account)) end
+        if account ~= nil and not p:isDead() then
+            local d, lost = Dragon.ofAccount(account), DBL.store().lost
+            if d then
+                Backup.write(p, account, d)
+            elseif seen[account] and lost and lost[account] then
+                markDead(p, account)
+            end
+        end
     end
 end

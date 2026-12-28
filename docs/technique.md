@@ -203,11 +203,11 @@ Vérifications faites dans le code du jeu 42.22.2 (classes et fichiers dans [sou
   seconde, donc de 1 à 0 en 120 s ; chaque blessure ajoute du stress (`STRESS_PER_HURT` = 40 : +2 pour 0,05), et les
   zombies collés comptent aussi parmi ceux d'autour : avec 5 collés, nerveux en 1 min 50 environ. Le temps réel ne
   dépend pas de la durée des journées (une minute de jeu dure 2,5 s réelles avec la journée d'une heure, 3,75 s avec
-  celle par défaut) ; la faim et le rattrapage restent en temps de jeu. « Trop nerveux » dure 10 minutes de jeu.
+  celle par défaut) ; la faim et le rattrapage restent en temps de jeu. « Trop nerveux » dure tant que l'humeur dépasse 80, puis 10 minutes de jeu (`Needs.updateFlags` repousse l'heure).
 - **Propriétaire déconnecté** (multijoueur, point 5) : `frozen(d)` ; `Needs.freezeFor` avance `needsAt`, `seenAt`,
   `fledUntil` et `nervousUntil` du temps passé, donc rien ne bouge. À son retour (nouvel objet joueur sur le serveur,
   ou son `hello`), le temps où aucun tic n'a tourné (serveur resté vide sans pause) est figé lui aussi, même si la
-  minute du serveur passe avant le `hello`. Au nid (`ctx.atNest`), la faim est plafonnée à 0,5 et il n'y a pas de
+  minute du serveur passe avant le `hello`, et avant qu'une fuite soit posée. Au nid (`ctx.atNest`), la faim est plafonnée à 0,5 et il n'y a pas de
   famine.
 - **Lien par compte** : `d.bond[nom du compte]`, jamais le numéro en ligne (le jeu range la confiance de ses animaux
   par numéro en ligne, qui change à chaque connexion : piège évité, recherche 08 § 4).
@@ -223,7 +223,9 @@ Vérifications faites dans le code du jeu 42.22.2 (classes et fichiers dans [sou
   Le numéro d'objet passe par `Net.itemId` (un entier de 32 bits : le jeu les tire entre 1 233 423 et 2 147 483 645,
   `InventoryItemFactory.CreateItem`, bien au-delà du plafond de `Net.num`) ; `hasTag` ne prend qu'un `ItemTag` en 42.22
   (une chaîne ferait une erreur). Lien, humeur et XP sont au prorata de la faim retirée (`FEED_FULL` = 0,1 : gain
-  plein) et un joueur ne nourrit qu'une fois toutes les 2,5 s (`FEED_EVERY_MS`).
+  plein). Sur un serveur, un joueur ne nourrit qu'une fois toutes les 2,5 s en moyenne (`FEED_EVERY_MS`), trois repas
+  d'avance au plus (`tooSoon`, `noteCare`) : ceux d'une file arrivent ensemble après un gel du réseau. Pas de limite en
+  solo, où le temps accéléré raccourcit l'action. De même pour les cuissons et les soins.
 - **Défense** (lien 80) : le serveur choisit le zombie collé au cavalier en selle au sol, ou à son propriétaire à pied
   à 2 cases au plus de lui posé, au même étage (`DEFEND_OWNER_DIST`) ; le jeu qui le contrôle le tue (`Kill`), comme
   pour les zombies du souffle (un zombie tué par un autre jeu reviendrait au paquet suivant de son propriétaire).
@@ -283,12 +285,12 @@ crée ou retire lui-même chaque objet : il le retire de l'inventaire du joueur 
 (`sendRemoveItemFromContainer`), ou le crée et l'envoie (`sendAddItemToContainer`, comme la Lettre de Mémé). Le joueur
 n'envoie qu'un numéro de dragon ou d'objet ; le serveur choisit les charbons, vérifie l'objet et la distance.
 
-- **Souffle de cokerie** : 8 charbons de bois (`Base.Charcoal` ou `Base.CharcoalCrafted`, sacs compris) donnent
+- **Souffle de cokerie** : 8 charbons de bois (`Base.Charcoal` ou `Base.CharcoalCrafted`, sacs compris, sans les favoris) donnent
   4 `Base.Coke`, le rendement du four à dôme du jeu (`MakeCoke`, `entity_dome_kiln_craftRecipe.txt`). C'est un
   souffle « outil » (`toolBreath`, aussi utilisé par `API.useBreath`) : votre dragon posé, vous à pied à côté, palier 2
   de la compétence, pas affamé, une charge. Il coûte la charge, 5 % d'endurance et la faim d'un souffle, et donne
   +2 XP. Le jet est court et bas devant la gueule, sans feu au sol (`breathFx` avec `ck`), relayé aux joueurs proches.
-  Au plus une cuisson toutes les 2,5 s par joueur.
+  Sur un serveur, une cuisson toutes les 2,5 s par joueur en moyenne.
 - **Écaille de mue** : à chaque caresse acceptée par le serveur (`H.pet`), `Crafts.moltDue` : lien 40, santé 0,5,
   1 chance sur 5 (`ZombRand` du serveur), une par 24 heures de jeu (12 avec un lien de 80). Une écaille par robe
   (`DBL_MoltScaleR/N/G/P`) ; la Pie calcaire n'est jamais à la cueillette.
@@ -378,8 +380,8 @@ balise de Knox Visitor, lu avec `jdis.py`, jeu 42.22.2).
 - **Le bulletin d'urgence** : le bulletin horaire de l'AEBS est rempli par `WeatherChannel.FillBroadcast`
   (`media/lua/server/radio/ISWeatherChannel.lua`, appelée chaque heure par `DynamicRadio.OnEveryHour` →
   `WeatherChannel.CreateBroadcast`). Le mod l'enveloppe une fois, à `OnLoadRadioScripts` (tout le Lua est chargé) : le
-  bulletin du jeu d'abord, puis, s'il y a un passage récent pas encore dit, un grésillement (`WeatherChannel.AddFuzz`)
-  et la ligne du mod. Un passage, c'est un dragon sauvage qui entre dans un état de vol (`pass`, `dive`, `climb`,
+  bulletin du jeu d'abord, puis, s'il y a un passage récent pas encore dit, la ligne du mod, juste après l'intro du
+  bulletin (0.10.19 ; à la fin, après un grésillement `WeatherChannel.AddFuzz`, seulement si la liste des lignes manque). Un passage, c'est un dragon sauvage qui entre dans un état de vol (`pass`, `dive`, `climb`,
   `landing`, `takeoff`) : `Sim.setState` → `Sim.listener.changed` (`DBL_Server.lua`) → `RS.onChanged`, gardé dans les
   données de la partie (`radioSeen` : position, heure, « déjà dit »). Il est dit au premier bulletin qui suit, s'il
   date de moins de 2 heures de jeu, une seule fois par passage (depuis la 0.10.6, « déjà dit » est aussi gardé pour
@@ -393,7 +395,7 @@ balise de Knox Visitor, lu avec `jdis.py`, jeu 42.22.2).
   faux (relecture du 2026-12-06). Vu en jeu le 2026-12-06 sur serveur dédié et en partie hébergée : vraie
   `RS.aebsLine` sur un bulletin d'essai (passage dit, repos et redécollage pas redits, nouveau piqué après un départ
   redit), puis de vrais bulletins horaires. Le côté de la carte : la grille 3 × 3 des bornes de la carte
-  chargée (`getCellMinX()`… × `getCellSizeInSquares()`, le nord vers les y petits), traduite par les noms de zone du
+  chargée (les cellules qui ont des données, `IsoMetaGrid.getCellData`, depuis la 0.10.20 ; le nord vers les y petits), traduite par les noms de zone du
   bulletin du jeu (`AEBS_zone_name_*`, déjà dans toutes les langues du jeu). Une erreur dans la ligne du mod n'empêche
   jamais le bulletin du jeu.
 - **Langue** : la radio parle dans la langue de la machine qui diffuse (le serveur, ou le jeu en solo ;
@@ -444,7 +446,8 @@ sa langue).
   partie. Au premier « bonjour » d'un compte depuis le démarrage, une copie au numéro plus grand veut dire que la
   partie a perdu du temps : le dragon reprend la copie et attend à son nid. Les heures sont décalées de l'écart entre la
   copie et maintenant (l'heure du monde recule elle aussi). Après un arrêt normal, les numéros sont les mêmes : la partie
-  garde le dernier mot. Un dragon mort efface sa copie. Restent perdus après un plantage : les dragons sauvages (il en
+  garde le dernier mot. Un dragon mort laisse une copie qui le dit, avec un
+  numéro de plus (0.10.26 : effacée, elle laissait la partie d'avant rendre le dragon mort). Restent perdus après un plantage : les dragons sauvages (il en
   revient d'autres) et l'emplacement d'un tertre à dresser.
 - **L'aspect du dragon (0.3.1)** : le modèle d'origine n'avait pas de vraie texture (chaque face lisait une
   couleur d'une petite palette), d'où un rouge saturé uni et des facettes dures qui juraient dans le décor.
@@ -554,7 +557,9 @@ sa langue).
   6 à la fois). Les petites flammes au sol sont des feux « permanents » du jeu (comme un feu de camp) : ils
   ne s'étendent pas et ne brûlent pas le sol. Comme le jeu les sauvegarderait, le mod les éteint après 4 à
   8 s, avant chaque sauvegarde (`OnSave` passe avant l'écriture du monde) et au retour d'une case
-  déchargée. Les zombies enflammés ne propagent pas le feu (`setFireSpreadProbability(0)`). Un zombie qui marche
+  déchargée. Les zombies enflammés ne propagent pas le feu (`setFireSpreadProbability(0)`) ; la valeur du jeu leur est
+  rendue une fois éteints, 30 s après au plus tôt (0.10.26, `Dragon.hush`). Un animal qui prend feu dans ces petites
+  flammes est traité pareil (`guardSpread`, 0.10.26). Un zombie qui marche
   dedans prend feu (`IsoGameCharacter.FireCheck` : la case est marquée « burning », marque que `IsoFire.update`
   remet à chaque tic, on ne peut pas l'éviter) : en 0.4 il compte dans la limite du souffle (`Fire.capGroundFires` :
   ce qui reste après les zombies choisis par le serveur ; la limite atteinte, les flammes de ce souffle s'éteignent
@@ -599,12 +604,13 @@ sa langue).
   `CharacterTraits.get`, vu en jeu en solo le 2026-12-27, 42.23.0 ; même question pour le métier ⏳). L'XP de Dressage
   de dragon, elle, serait simplement ignorée (`IsoGameCharacter$XP.load` saute une compétence inconnue). Faire une copie
   de la sauvegarde avant.
-- **Ce que le mod change dans le jeu de base** : aucun fichier du jeu remplacé. Il ajoute 3 nœuds d'animation
-  (actifs seulement en selle), 6 sons, 80 objets (59 techniques, cachés, + 21 : papiers, Manuels, sifflet, écailles,
+- **Ce que le mod change dans le jeu de base** : aucun fichier du jeu remplacé. Il ajoute 10 nœuds d'animation
+  (actifs seulement en selle), 6 sons, 81 objets (59 techniques, cachés, + 22 : papiers, Manuels, sifflet, écailles,
   onguents), 3 recettes, 413 scripts de modèle (59 images × 4 robes, plus 59 par forme), un métier, un trait,
   une compétence, une entrée de la table `SkillBook`, des objets dans 24 listes de butin, 3 définitions de cueillette
-  et 4 conseils de chargement. Une seule fonction du jeu est enveloppée : `ISReadABook.displayPrintMedia`, pour les imprimés du mod
-  seulement (les autres passent par la fonction d'origine).
+  et 6 conseils de chargement. Deux fonctions du jeu sont enveloppées : `ISReadABook.displayPrintMedia`, pour les
+  imprimés du mod seulement (les autres passent par la fonction d'origine), et `WeatherChannel.FillBroadcast` (le bulletin
+  du jeu d'abord, puis la ligne du mod).
 - **Mods en conflit connus** : aucun connu. Testé (v0.1.0) avec Retro Ray Gun et Plasma Saber chargés. Le
   journal du jeu écrit « mod "DragonBloodline" overrides media/registries.lua » quand un autre mod (comme
   Retro Ray Gun) a aussi ce fichier : ce n'est pas un conflit, le jeu exécute le `registries.lua` de chaque
@@ -697,7 +703,7 @@ Limites des soins (0.5) :
 
 | Langue | Code | Fichiers |
 |---|---|---|
-| Anglais | EN | `media/lua/shared/Translate/EN/` : `UI.json`, `IG_UI.json`, `ContextMenu.json`, `Sandbox.json`, `ItemName.json`, `Tooltip.json`, `Print_Media.json`, `Print_Text.json` (métier « Dragon Rider », trait « Shown at the Hollow ») |
+| Anglais | EN | `media/lua/shared/Translate/EN/` : `UI.json`, `IG_UI.json`, `ContextMenu.json`, `Sandbox.json`, `ItemName.json`, `Tooltip.json`, `Print_Media.json`, `Print_Text.json` (métier « Hollow Rider », trait « Shown at the Hollow ») |
 | Français | FR | `media/lua/shared/Translate/FR/` : mêmes fichiers, mêmes clés ; plus `Mod.json` |
 | Espagnol (0.6) | ES, ES_MX, ES_CL, AR | `media/lua/shared/Translate/ES/`, copié tel quel dans `ES_MX/`, `ES_CL/` et `AR/` ; plus `Mod.json` |
 | Portugais du Brésil (0.6) | PTBR | `media/lua/shared/Translate/PTBR/` ; plus `Mod.json` |
@@ -711,7 +717,7 @@ du jeu sont repris dans chaque langue (« Inspeccionar », « Кормить »,
 villes aussi (« Малдро », « Коулфилд »). Les termes du mod (le Creux, Dragonnier, robes, formes, les 30 noms) sont
 fixés dans un glossaire tenu avec les outils de documentation de l'auteur (hors dépôt).
 
-**En chinois, les quatre papiers restent en anglais** (le reste est traduit) : la fenêtre d'un papier n'écrit
+**En chinois, les papiers restent en anglais** (le reste est traduit) : la fenêtre d'un papier n'écrit
 qu'avec les polices SDF du jeu, qui n'ont aucun caractère chinois (vérifié dans le jeu 42.22.2, comme pour Knox
 Visitor). Pour que la Lettre de Mémé, en anglais, puisse écrire le nom du dragon, **les 30 noms du dragon restent en
 anglais en chinois**, comme les noms des survivants dans le chinois du jeu.

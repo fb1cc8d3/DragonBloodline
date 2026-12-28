@@ -169,7 +169,16 @@ local function onRename(player, id)
     modal:addToUIManager()
     modal.maxChars = Dragon.NAME_MAX
     modal.noEmpty = true
+    -- (0.10.26) manette : la boîte la reçoit, et la rend à la fiche. Ouverte par le menu du monde, il n'y a personne à qui la
+    -- rendre (le jeu a déjà fermé le menu) : c'est la manette qu'il faut regarder, pas qui l'a (comme ISAnimalContextMenu)
+    local pn = player:getPlayerNum()
+    if getJoypadData and getJoypadData(pn) then
+        modal:centerOnScreen(pn)
+        modal.prevFocus = getJoypadFocus(pn)
+        setJoypadFocus(pn, modal)
+    end
 end
+Care.onRename = onRename      -- le bouton de la fiche ; jusqu'à la 0.10.26, muet tant que le menu à pied n'avait pas servi
 
 local function onFillWorldMenu(playerNum, context, worldobjects, test)
     if playerNum ~= 0 then return end

@@ -13,10 +13,12 @@ métier **Dragonnier** et ils vous épargnent : vous avez **votre propre dragon*
 des toits et faites cracher du feu sur les morts. Nourrissez-le, caressez-le, volez ensemble : votre lien et votre
 compétence **Dressage de dragon** débloquent ce qu'il sait faire.
 
-Version **0.10.25** · Build 42.22+ · solo · multijoueur en test · 6 langues · Mod ID `DragonBloodline` · Workshop : bientôt
+Version **0.10.26** · Build 42.22+ · solo · multijoueur en test · 6 langues · Mod ID `DragonBloodline` · Workshop :
+bientôt
 
-Du même auteur : [la série Knox](https://steamcommunity.com/sharedfiles/filedetails/?id=3851413692), cinq mods sur la nuit du 4 juillet 1993 dans le comté de Knox ; avec
-[Knox Parachute](https://steamcommunity.com/sharedfiles/filedetails/?id=3851407334), sautez de votre dragon en vol.
+Du même auteur : [la série Knox](https://steamcommunity.com/sharedfiles/filedetails/?id=3851413692), cinq mods sur la
+nuit du 4 juillet 1993 dans le comté de Knox ; avec [Knox
+Parachute](https://steamcommunity.com/sharedfiles/filedetails/?id=3851407334), sautez de votre dragon en vol.
 
 ## En 30 secondes
 
@@ -48,8 +50,8 @@ Du même auteur : [la série Knox](https://steamcommunity.com/sharedfiles/filede
 Pour essayer une version précise (un tag) sans le Workshop :
 
 1. Sur GitHub, ouvrez **Tags**, choisissez la version (par exemple `v0.8.0`) et téléchargez **Source code (zip)**.
-2. Dézippez-le : vous obtenez un dossier `DragonBloodline-0.8.0/`. Le jeu n'a besoin que de son dossier `mod/` (`Contents/`,
-   `preview.png`, `workshop.txt`) ; le reste est la documentation.
+2. Dézippez-le : vous obtenez un dossier `DragonBloodline-0.8.0/`. Le jeu n'a besoin que de son dossier `mod/`
+   (`Contents/`, `preview.png`, `workshop.txt`) ; le reste est la documentation.
 3. Copiez `mod/` dans votre dossier `Zomboid/Workshop/` et renommez-le `DragonBloodline` :
    - Windows : `C:\Users\<nom>\Zomboid\Workshop\DragonBloodline`
    - macOS et Linux : `~/Zomboid/Workshop/DragonBloodline` (sur macOS : Finder > Aller > Aller au dossier…)
@@ -128,12 +130,11 @@ captures en jeu.*
 
 1. **Créez un Dragonnier** et lisez la Lettre de Mémé : clic droit > *Inspecter*.
 2. **Appelez** (dehors) : flèche gauche, ou clic droit > *Appeler un dragon*. Il se pose dehors, au sol, même si vous
-   entrez dans une maison entre-temps (0.10.24 ; avant, il pouvait se poser dans la chambre). Resté sur un toit, il se
-   rappelle.
+   entrez dans une maison entre-temps. Resté sur un toit, il se rappelle.
 3. **Montez** (à 4,5 cases au plus, au même étage) : flèche gauche, ou clic droit > *Monter sur le dragon*.
 4. **Volez** : les touches de déplacement dirigent (au sol, avancer fait décoller) ; les flèches haut et bas changent
-   l'altitude, de 2 à 7 étages au-dessus du sol selon votre niveau (ou du toit d'une tour, où le dragon peut aussi se
-   poser : 0.10.20 ; par-dessus les plus hautes, jamais au-dessus de l'étage 31, le plus haut d'une carte : 0.10.21) ; la touche de course va plus vite à partir du niveau 3. Au-dessus de vous : « Vieille-Rouille
+   l'altitude, de 2 à 7 étages au-dessus du sol ou du toit d'une tour, selon votre niveau ; la touche de course va plus
+   vite à partir du niveau 3. Au-dessus de vous : « Vieille-Rouille
    (Rouille des collines)  -  endurance 73 %  -  feu 2/3 ».
 5. **Souffle de feu** (à partir du niveau 2) : flèche droite, ou clic droit > *Souffle de feu*. Jusqu'à 6 zombies
    devant le dragon prennent feu, jamais sous un toit. À partir du niveau 5, bâtiments et arbres prennent aussi
@@ -148,8 +149,7 @@ avec son dragon est d'au moins 60 : clic droit > *Monter derrière le dragonnier
 pas de feu et ne gagne pas d'XP.
 
 Votre dragon **se fatigue** en vol (5 min au niveau 0, environ 9 min au niveau 10, deux fois plus vite en montée ou
-avec la touche de course) et récupère en 2 min au sol ; il ne décolle pas sous 30 %, même posé contre un bâtiment
-(avant la 0.10.23, les touches tenues vers sa façade le faisaient grimper jusqu'au toit). Il garde **3 souffles**
+avec la touche de course) et récupère en 2 min au sol ; il ne décolle pas sous 30 %. Il garde **3 souffles**
 d'avance et en refait un toutes les 20 minutes de jeu.
 
 <details><summary>Le menu clic droit, l'endurance et le souffle en chiffres</summary>
@@ -157,14 +157,14 @@ d'avance et en refait un toutes les 20 minutes de jeu.
 | Entrée du menu | Quand elle apparaît | Grisée si |
 |---|---|---|
 | *Appeler un dragon* | Dragonnier, votre dragon n'est pas posé à moins de 6 cases | pas dehors ou en véhicule (« Sors dehors pour appeler un dragon ») |
-| *Monter sur le dragon* | un dragon posé à moins de 6 cases (le vôtre d'abord) | pas Dragonnier, pas votre dragon, dragon sauvage, en véhicule, à plus de 4,5 cases, à un autre étage ou dragon trop nerveux (raison dans l'info-bulle) |
+| *Monter sur le dragon* | un dragon posé à moins de 6 cases (le vôtre d'abord) | pas Dragonnier, pas votre dragon, dragon sauvage, en véhicule, à cheval (Horse Mod), en traînant un cadavre, à plus de 4,5 cases, à un autre étage ou dragon trop nerveux (raison dans l'info-bulle) |
 | *nom de votre dragon* > *Info*, *Caresser*, *Nourrir*, *Soigner*, *Faire cuire du coke (8 charbons pour 4)*, *Renommer ton dragon (Rouille des collines)* | votre dragon à moins de 12 cases, pas au nid | voir [docs/jeu.md](docs/jeu.md) |
 | *Descendre du dragon* | monté | en l'air (« Pose-toi d'abord (descends jusqu'au sol) ») |
 | *Sauter (parachute)* (à la place de *Descendre du dragon*) | monté, en l'air, Knox Parachute actif et un parachute plié sur le dos | à moins de 3 étages du sol (« Trop bas pour sauter : monte encore ») |
 | *Siffler* (clic droit sur le Sifflet du Creux) | l'objet dans l'inventaire | Dragonnier pas dehors |
 | *Info* | monté | — |
 | *Souffle de feu* | monté | — (avant le niveau 2, sans charge ou trop tôt : refusé avec un message) |
-| *Monter derrière le dragonnier* | multijoueur, un dragon posé avec un Dragonnier en selle, à moins de 6 cases | en l'air, place prise, en véhicule, à plus de 4,5 cases ou à un autre étage, Dragonnier sous le niveau 4, lien sous 60 |
+| *Monter derrière le dragonnier* | multijoueur, un dragon posé avec un Dragonnier en selle, à moins de 6 cases | en l'air, place prise, en véhicule, à cheval (Horse Mod), en traînant un cadavre, à plus de 4,5 cases ou à un autre étage, Dragonnier sous le niveau 4, lien sous 60 |
 | *Descendre du dragon* (passager) | passager | en l'air |
 
 | Ce qui se passe | Par défaut |
@@ -185,7 +185,8 @@ d'avance et en refait un toutes les 20 minutes de jeu.
 Le feu de votre dragon sert aussi d'outil, comme pour les familles du Creux.
 
 - **Coke** : près de votre dragon posé, clic droit > *son nom* > *Faire cuire du coke (8 charbons pour 4)*. Huit
-  charbons de bois de votre inventaire deviennent quatre cokes, pour une charge de souffle (niveau 2 du Dressage).
+  charbons de bois de votre inventaire deviennent quatre cokes, pour une charge de souffle (niveau 2 du Dressage). Les charbons mis en favori (l'étoile) restent sur
+  vous.
 - **Écailles de mue** : un dragon bien soigné (lien 40, au moins la moitié de sa santé) perd parfois une écaille de sa
   couleur quand vous le caressez, une par jour de jeu au plus (deux avec un lien de 80). On en trouve aussi, très
   rarement, à la cueillette dans les bois et les champs, et là où un dragon sauvage s'est reposé, avec des os.
@@ -237,7 +238,7 @@ ce qui ne va pas. En multijoueur, ses besoins sont figés quand vous n'êtes pas
 | **Lien** (0 à 100, départ 30) | le nourrir, le caresser (une fois par heure de jeu), voler ensemble, brûler des zombies / affamé, pas vu depuis 3 jours de jeu, brûlé par ses propres feux | sous 20 : il peut ignorer le sifflet ; 40 et plus : endurance qui baisse 10 % moins vite ; 60 et plus : il accepte un passager ; 80 et plus : il vient deux fois plus vite et griffe un zombie collé à vous toutes les 3 s, au sol |
 | **Faim** | environ un tiers de sa jauge de faim par jour de jeu, plus le vol et le souffle / la viande | a faim : endurance au plus 75 % ; affamé : plus de feu, plus de décollage, perd du lien et de la santé |
 | **Santé** | le repos / les zombies collés à lui posé, le feu sous lui, la famine | blessé : vitesse et endurance − 20 % ; à 0 : il s'enfuit à son nid pour 12 heures de jeu (ou meurt) |
-| **Humeur** | le repos, les caresses, la nourriture / les zombies autour de lui posé, les blessures, la faim, votre longue absence | nerveux : il vient deux fois moins vite ; trop nerveux : il refuse d'être monté pendant 10 minutes de jeu |
+| **Humeur** | le repos, les caresses, la nourriture / les zombies autour de lui posé, les blessures, la faim, votre longue absence | nerveux : il vient deux fois moins vite ; trop nerveux : il refuse d'être monté jusqu'à ce qu'il se calme (caressez-le, nourrissez-le), puis encore 10 minutes de jeu |
 
 Comptez 1,5 à 2,5 kg de viande par jour de jeu ; au nid, il chasse un peu seul (sa faim reste sous la moitié).
 
@@ -316,10 +317,10 @@ trois **Manuels du dragonnier** accélèrent. Avec *Progression du dragonnier* d
 | *Saut en parachute (Knox Parachute)* | oui | — | avec le mod Knox Parachute, sauter de son dragon en vol (3 étages au moins) |
 | *La radio du Creux* | oui | — | la fréquence des familles (27,2 MHz) et la ligne du bulletin d'urgence après un vrai passage de sauvage ; la fréquence se crée au chargement de la partie |
 
-Le mod relit chaque option au moment où il s'en sert : une nouvelle valeur compte tout de suite (sauf *Objets de
-l'histoire dans le butin*, appliquée au chargement de la partie, *Heures entre deux passages*, qui compte au
-prochain départ du dragon, et la fréquence de *La radio du Creux*, créée au chargement : la décocher la fait
-taire au chargement suivant). Dans une partie existante en solo, ces options ne se changent que par le mode debug.
+Le mod relit chaque option au moment où il s'en sert : une nouvelle valeur compte tout de suite. Quatre exceptions :
+*Objets de l'histoire dans le butin*, les écailles de la cueillette (*Écailles de mue*, robes, dragons sauvages à 0 ou
+non) et la fréquence de *La radio du Creux* se règlent au chargement de la partie ; *Heures entre deux passages* compte
+au prochain départ du dragon. Dans une partie existante en solo, ces options ne se changent que par le mode debug.
 
 </details>
 
@@ -345,7 +346,8 @@ Ils viennent **là où vous êtes**, de jour comme de nuit, par tous les temps. 
 | Coup | griffes (55 % : 1 ou 2 blessures, sans infection zombie, et vous tombez) ou feu (45 % : 1 à 3 brûlures) |
 | Repos | une fois sur quatre, il se pose 2 à 6 min, à 10-30 cases de vous, et attaque quiconque s'approche à moins de 6 cases, sauf un Dragonnier |
 
-Un Dragonnier n'est jamais attaqué (par défaut : option *Les dragonniers sont épargnés*) : le dragon le salue d'un grognement. Votre propre dragon n'attaque personne.
+Un Dragonnier n'est jamais attaqué (par défaut : option *Les dragonniers sont épargnés*) : le dragon le salue d'un
+grognement. Votre propre dragon n'attaque personne.
 
 <img src="docs/images/ou_ca_se_passe_sauvage.png" width="480" alt="Schéma vu de dessus, à l'échelle, d'un passage de dragon sauvage : le trajet, qui commence et finit à 90 cases de vous, le cercle de 40 cases où il peut chercher où se poser, celui de 30 cases où il peut vous repérer">
 
@@ -412,13 +414,12 @@ détail : [docs/histoire.md](docs/histoire.md).
   l'Armée américaine, le poste radio nomade de l'armée ou un radioamateur (les postes FM ne descendent pas si bas).
   Pendant les dix premiers jours de la partie, un vieil homme des familles du Creux y parle toutes les deux heures, de
   6 h à 22 h, puis toutes les trois heures ; ce qu'il dit change avec les jours. Ensuite, la fréquence se tait.
-- **Le bulletin d'urgence** (l'AEBS du jeu, sur sa fréquence FM habituelle) : quand un dragon sauvage est vraiment
-  passé dans les deux dernières heures de jeu, le bulletin de l'heure suivante a une ligne de plus, juste après son
-  début (0.10.19), avec le côté de la carte (0.10.20 : le vrai ; il disait toujours « du centre » avec le jeu 42.23) :
-  « Contact aérien de grande taille, secteur du nord-est. Non mécanique. Aucun transpondeur. » Une seule fois par
-  passage.
+- **Le bulletin d'urgence** (l'AEBS du jeu, sur sa fréquence FM habituelle) : quand un dragon sauvage est vraiment passé
+  dans les deux dernières heures de jeu, le bulletin de l'heure suivante a une ligne de plus, juste après son début,
+  avec le côté de la carte : « Contact aérien de grande taille, secteur du nord-est. Non mécanique. Aucun transpondeur.
+  » Une seule fois par passage.
 - **La cassette** *Films de famille 1958-1966* : dans un magnétoscope branché sur une télé, comme les cassettes du
-  jeu. Une fois vue, elle est rangée sous l'onglet *VHS du Creux* de la fenêtre Littérature (0.10.19).
+  jeu. Une fois vue, elle est rangée sous l'onglet *VHS du Creux* de la fenêtre Littérature.
 - Option de partie *La radio du Creux* (cochée). En multijoueur, la radio parle la langue du serveur pour tout le
   monde (l'anglais si le mod n'a pas cette langue) ; la cassette se lit dans la langue de chaque joueur.
 
@@ -470,10 +471,11 @@ Ces objets sont **rares**. Chance qu'**un** meuble contienne l'objet, avec le pr
 | | étagères des salons des parcs de mobile homes | parcs de mobile homes | ≈ 0,5 / 0,24 / 0,12 % |
 
 
-Le feuillet du Registre, le Carnet du nid, les Manuels, le sifflet, la cassette et plusieurs papiers de la 0.8 se trouvent aussi, plus
-rarement (environ 0,1 % ou moins), dans les placards, greniers, garages, cabanes, cartons de livres et de linge, et
-dans la vitrine d'antiquités des prêteurs sur gages (≈ 0,2 à 0,6 %). L'option de partie *Objets de l'histoire dans le butin* multiplie ces chances (0 = jamais, 10 = fréquent).
-La Lettre de Mémé n'est pas du butin. Les seules recettes du mod sont les trois onguents du Creux (plus haut).
+Le feuillet du Registre, le Carnet du nid, les Manuels, le sifflet, la cassette et plusieurs papiers de la 0.8 se
+trouvent aussi, plus rarement (environ 0,1 % ou moins), dans les placards, greniers, garages, cabanes, cartons de livres
+et de linge, et dans la vitrine d'antiquités des prêteurs sur gages (≈ 0,2 à 0,6 %). L'option de partie *Objets de
+l'histoire dans le butin* multiplie ces chances (0 = jamais, 10 = fréquent). La Lettre de Mémé n'est pas du butin. Les
+seules recettes du mod sont les trois onguents du Creux (plus haut).
 
 </details>
 
@@ -487,40 +489,18 @@ Tous les lieux, la chance de chaque meuble et les coordonnées : [docs/ou-trouve
 - **Pour les joueurs, rien ne change**, sauf le passager. Tout le monde voit les mêmes dragons au même endroit, les
   blessures des dragons restent, les incendies du souffle brûlent chez tout le monde. Chaque Dragonnier a son dragon,
   lié à son compte.
-- **Le serveur décide** : les dragons sauvages, votre dragon (propriétaire, nom, nid, endurance, charges, besoins),
-  l'XP, les vrais incendies, les zombies enflammés, le butin, la Lettre de Mémé et le sifflet, les cokes, les écailles
-  et les onguents (objets retirés et donnés par lui), la radio du Creux (le jeu ne diffuse que depuis le serveur). L'ordinateur du Dragonnier pilote
-  sans attendre ; le serveur vérifie la vitesse et l'altitude selon son niveau.
+- **Le serveur décide** de tout ce qui compte : les dragons, leurs besoins, l'XP, les incendies, le butin, les objets et
+  la radio. L'ordinateur du Dragonnier pilote sans attendre ; le serveur vérifie la vitesse et l'altitude selon son
+  niveau.
 - **Serveur** : `Mods=DragonBloodline` dans `Zomboid/Server/<serveur>.ini` (et `WorkshopItems=` une fois le mod
   publié). Laissez `AntiCheatNoClip` désactivé (le défaut).
 - **Un Dragonnier qui se déconnecte en vol** : avec un passager, le dragon se pose à la verticale (au-dessus d'un toit
   plat, au sol à côté ; au-dessus de l'eau, sur la rive la plus proche) et le passager descend sans dégâts ; sans
   passager, il rentre au nid. Un dragon appelé par un Dragonnier parti avant son arrivée rentre au nid.
-- **Jamais laissé sur l'eau** : un personnage ne peut pas faire un pas sur l'eau ; posé là (descente d'un dragon posé
-  sur un fleuve, retour dans la partie au-dessus de l'eau, même après une coupure en chemin), il est mené à la rive la
-  plus proche, 10 cases toutes les 1,5 s. Au milieu d'un grand fleuve (l'Ohio fait près de 300 cases de large), sans
-  rive en vue, il part vers le dernier endroit sec survolé, et vers une rive dès qu'il en voit une (0.10.17). Monter
-  sur un dragon arrête la marche (0.10.18). Un dragon resté posé sur l'eau répond à l'appel de son Dragonnier depuis la
-  rive.
-- **Serveur figé ou ralenti, ou connexion d'un cavalier coupée un instant** (sauvegarde, chargement de la carte,
-  machine trop chargée, Wi-Fi) : les cavaliers gardent leur siège, et la copie de leur dragon sur le serveur les
-  rattrape en moins d'une seconde (0.10.21). Avant, chaque cavalier perdait son siège en plein vol au bout de 8 s de
-  gel ; et à pleine vitesse, une seule image lente du serveur ou une coupure du réseau de 1,5 s pouvait laisser la
-  copie du serveur bloquée en arrière, jusqu'à la perte du siège. Depuis la 0.10.23, elle suit aussi un cavalier qui
-  descend juste après (épuisé, ou plus haut que son palier ne le permet) : elle pouvait rester jusqu'à 13 étages
-  sous lui.
-- **Les autres cavaliers bien assis** : après un gel du serveur, une image très lente de votre jeu, ou un joueur que
-  le jeu retire du monde puis remet, un autre joueur monté (Dragonnier ou passager) était vu debout sur son dragon,
-  et il « marchait » en l'air pendant le vol, avec des bruits de pas, jusqu'à sa descente. Il garde maintenant la pose
-  du cavalier dans votre jeu, et se rassoit dès que son dragon s'arrête (0.10.22).
-- **État (0.10.25)** : essayé sur serveur dédié depuis la 0.7.1, et aussi en partie hébergée depuis la 0.8.0 (détail
-  ci-dessous). Les 0.10.5 à 0.10.25 ont été essayées avec le jeu 42.23.0 dans les trois modes.
-
-<details><summary>Résultats des essais, version par version</summary>
-
-Vérifié hors jeu par un banc d'essai, puis essayé le 2026-12-05 avec un serveur dédié local et deux jeux sur le même ordinateur : l'appel, le passager, le vol, le souffle, la griffe qui défend, la déconnexion en vol et la reconnexion marchent. Le premier message au serveur, perdu à la connexion, est corrigé en 0.7.2 (vérifié en jeu le jour même). La 0.8.0 a été essayée le même jour sur serveur dédié et en partie hébergée : les papiers tirés par le serveur arrivent chez le joueur avec la même famille, et le message du dragon remplacé s'affiche. Pas encore essayé à deux sur deux ordinateurs. La 0.9.0 a été essayée en jeu le 2026-12-06, en solo, sur serveur dédié et en partie hébergée : cokerie, mue, onguents, sifflet, saut avec Knox Parachute, reposoir et tertre marchent, et ce que le serveur crée ou retire arrive chez le joueur. L'onguent au saindoux montrait un usage de moins chez le joueur : corrigé dans la 0.9.0 avant sa sortie. La 0.10.0 a été essayée le 2026-12-06 de la même façon : la fréquence des familles, la ligne du bulletin d'urgence et la cassette arrivent chez les joueurs ; la radio d'un serveur parlait anglais ou mélangeait deux langues : corrigé avant la sortie. La 0.10.1 a été essayée le 2026-12-06 en solo, sur un serveur dédié réglé en espagnol et en partie hébergée : les onguents prennent les bons ingrédients des deux côtés, la ligne du bulletin n'est dite qu'une fois par passage, et Earl parle espagnol à un joueur dont le jeu est en français. Par défaut, le sifflet d'un survivant n'attire pas de sauvage en multijoueur (option *Le sifflet attire les sauvages*). La 0.10.5 a été essayée le 2026-12-18 avec le jeu 42.23.0, sur serveur dédié, en partie hébergée et en solo : le cavalier s'assoit de nouveau (la 42.23 avait changé l'appel du passage à travers les murs) ; monter et descendre ne retirent plus au personnage ce que le serveur avait noté (lettre, sifflet, autres mods) ; un dragon posé sous une ligne électrique reste posé et prend un passager ; un cavalier parti en plein vol revient au sol sans dégâts.
-
-</details>
+- **Cas difficiles** (serveur figé un instant, connexion coupée, dragon posé sur un fleuve) : les cavaliers gardent leur
+  siège, et personne n'est laissé sur l'eau. Détail : [docs/multijoueur.md](docs/multijoueur.md#les-cas-difficiles).
+- **État (0.10.26)** : essayé en jeu en solo, sur serveur dédié et en partie hébergée, version par version, sur un seul
+  ordinateur (la 0.10.26 le 28 décembre 2026). Détail : [docs/essais.md](docs/essais.md).
 
 <details><summary>Pour l'administrateur du serveur</summary>
 
@@ -549,8 +529,8 @@ Qui exécute quoi, lignes du journal, comment tester à plusieurs : [docs/multij
   plus relire ce personnage (vu en jeu, solo, 42.23.0). Faites d'abord une copie de la sauvegarde.
 - **Fichiers du jeu** : aucun n'est remplacé. Le mod ajoute un métier, un trait, une compétence, 22 objets
   (papiers, Manuels, sifflet, écailles, onguents, cassette), 3 recettes, 59 objets techniques cachés (les images du
-  dragon 3D), 6 sons et des conseils de chargement. Il enveloppe deux fonctions du jeu : l'affichage d'un papier lu
-  (pour ses propres papiers) et le bulletin horaire de l'AEBS.
+  dragon 3D), 6 sons et des conseils de chargement. Il enveloppe quelques fonctions du jeu : l'affichage d'un papier lu
+  (pour ses propres papiers), le bulletin horaire de l'AEBS et, seulement en selle, ce qui retire un objet lourd des mains.
 - **Knox Parachute** (même auteur) : sauter de son dragon en vol avec un parachute plié (option *Saut en parachute*).
 - **Autres mods** : aucun conflit connu. Les mods qui veulent se servir du feu d'un dragon ont une petite API
   (`DragonBloodline.API`, [docs/developper.md](docs/developper.md)).
@@ -571,6 +551,7 @@ Le détail, avec le code du jeu vérifié pour chaque point : [docs/technique.md
 | Aucune animation du jeu à califourchon | le cavalier a la pose du conducteur de voiture |
 | *Affichage des objets 3D* décochée | le dragon en 2D cache son cavalier en vol |
 | Écran partagé | seul le premier joueur de chaque ordinateur est géré |
+| Manette | le vol se pilote au clavier ; la fiche du dragon et les menus marchent à la manette |
 | ⚠️ Retirer le mod d'une partie avec le trait | voir [Compatibilité](#compatibilité) |
 | Contrôle de vitesse du serveur | il laisse encore une marge (un tricheur pourrait voler à environ 20 cases/s) ; il sera resserré après un essai à deux |
 | Poids du mod | environ 97 Mo : quatre formes de 59 images 3D détaillées chacune |
@@ -621,9 +602,10 @@ le fichier de chaque mod séparément.
 
 ## Signaler un bug
 
-Ouvrez une [Issue sur GitHub](https://github.com/fb1cc8d3/DragonBloodline/issues) ou écrivez dans la discussion du Workshop, avec la version du jeu, la version du mod, la
-liste de vos mods et les lignes de `~/Zomboid/console.txt` autour de l'erreur (cochez d'abord *Journal de test
-(console.txt)*, ou lancez le jeu avec `-debug`). Essayez si possible avec ce mod seul.
+Ouvrez une [Issue sur GitHub](https://github.com/fb1cc8d3/DragonBloodline/issues) ou écrivez dans la discussion du
+Workshop, avec la version du jeu, la version du mod, la liste de vos mods et les lignes de `~/Zomboid/console.txt`
+autour de l'erreur (cochez d'abord *Journal de test (console.txt)*, ou lancez le jeu avec `-debug`). Essayez si possible
+avec ce mod seul.
 
 ## Sources, crédits et droits
 

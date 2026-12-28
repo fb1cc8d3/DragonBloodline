@@ -33,6 +33,17 @@ local function newEnv(proc)
                          "xpcall", "setmetatable", "getmetatable", "rawget", "rawset", "rawequal" }) do
         env[k] = _G[k]
     end
+    -- Le pairs de Kahlua (essayé avec les classes du jeu, 42.23) suit les clés présentes au départ : une clé effacée pendant le
+    -- parcours est quand même visitée, avec une valeur nil. Celui de Lua ne la montre pas.
+    env.pairs = function(t)
+        local keys, n, i = {}, 0, 0
+        for k in pairs(t) do n = n + 1; keys[n] = k end
+        return function()
+            i = i + 1
+            local k = keys[i]
+            if k ~= nil then return k, t[k] end
+        end, t, nil
+    end
     env.tostring = kahluaToString      -- Kahlua écrit 5.0 comme « 5 »
     env.unpack = table.unpack
     env.string = {}

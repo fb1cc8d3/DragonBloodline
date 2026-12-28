@@ -304,6 +304,8 @@ function Cell.m:getZombieList()
     return W.list(self._proc, out)
 end
 
+function Cell.m:getAnimals() return W.list(self._proc, {}) end
+
 function Cell.m:getLamppostPositions() return self._lampList end
 
 -- ---------------------------------------------------------------- zombies

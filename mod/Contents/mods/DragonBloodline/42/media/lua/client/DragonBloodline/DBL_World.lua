@@ -204,7 +204,7 @@ end
 local lastMs = nil
 
 -- À chaque image : en solo, la vie des dragons d'abord (DBL_Server.lua, chargé après ce fichier), puis
--- l'animation de chaque dragon affiché.
+-- l'animation de chaque dragon affiché (aussi derrière l'écran de mort : ils avançaient les ailes figées).
 function World.onTick()
     local player = getSpecificPlayer(0)
     if not player then return end
@@ -216,7 +216,6 @@ function World.onTick()
     lastMs = ms
     if dt <= 0 or isGamePaused() then return end
     dt = math.min(dt, 0.25)
-    if player:isDead() then return end
     local Ride = DBL.Ride
     for _, d in ipairs(DBL.viewDragons()) do
         -- le dragon monté par ce joueur est animé par DBL_Ride.lua (après son déplacement, juste avant d'y

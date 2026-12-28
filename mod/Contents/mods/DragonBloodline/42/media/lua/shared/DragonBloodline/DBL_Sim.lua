@@ -322,6 +322,13 @@ end
 local function underCanopy(player)
     return KnoxParachute ~= nil and KnoxParachute.wearsOpen ~= nil and KnoxParachute.wearsOpen(player) == true
 end
+Sim.underCanopy = underCanopy
+
+-- 0.10.26 : à cheval (Horse Mod) ? Ce mod pose la variable chez le joueur et sur le serveur, et tient lui aussi son
+-- cavalier image par image : les deux selles se disputaient le personnage. Fausse sans lui.
+function Sim.onHorse(player)
+    return player:getVariableBoolean("HorseRiding")
+end
 
 -- Peut-on monter ce dragon (siège du dragonnier) ? Renvoie ok, clé du message d'erreur.
 -- slack : marge de distance en cases (sur le serveur en multijoueur, la position du joueur a un peu de retard).
@@ -332,6 +339,9 @@ function Sim.canMount(player, d, slack)
         return false, d.wild and "IGUI_DBL_WildNoMount" or "IGUI_DBL_NotYourDragon"
     end
     if player:getVehicle() then return false, "IGUI_DBL_InVehicle" end
+    -- 0.10.26 : en traînant un corps, le jeu n'accepte pas la pose de selle : le vol se faisait debout, penché sur le corps
+    if player:isDraggingCorpse() then return false, "IGUI_CantDoWhileDragging" end      -- texte du jeu
+    if Sim.onHorse(player) then return false, "IGUI_DBL_OnHorse" end
     if DBL.dist2(player:getX(), player:getY(), d.x, d.y) > MOUNT_DIST + (slack or 0) then return false, "IGUI_DBL_TooFar" end
     if math.abs(math.floor(player:getZ()) - (d.ground or 0)) > 0 or underCanopy(player) then
         return false, "IGUI_DBL_TooFar"
@@ -350,6 +360,8 @@ function Sim.canBoard(player, d, slack)
     if not allowed then return false, why end
     if not Sim.isGrounded(d, 0.05) then return false, "IGUI_DBL_NotLanded" end
     if player:getVehicle() then return false, "IGUI_DBL_InVehicle" end
+    if player:isDraggingCorpse() then return false, "IGUI_CantDoWhileDragging" end      -- (0.10.26) comme devant
+    if Sim.onHorse(player) then return false, "IGUI_DBL_OnHorse" end                    -- (0.10.26) comme devant
     if DBL.dist2(player:getX(), player:getY(), d.x, d.y) > MOUNT_DIST + (slack or 0) then return false, "IGUI_DBL_TooFar" end
     if math.abs(math.floor(player:getZ()) - (d.ground or 0)) > 0 or underCanopy(player) then
         return false, "IGUI_DBL_TooFar"
@@ -367,6 +379,12 @@ local function randomPart(player, list)
     local name = list[ZombRand(#list) + 1]
     local bpt = BodyPartType[name]
     return bpt and player:getBodyDamage():getBodyPart(bpt), name
+end
+
+-- Un sauvage peut-il s'en prendre à ce joueur ? À découvert, et ni invisible ni fantôme (0.10.26 : les zombies du jeu
+-- ignorent un administrateur invisible, un dragon l'attaquait).
+local function isPrey(player)
+    return DBL.isExposed(player) and not player:isInvisible() and not player:isGhostMode()
 end
 
 -- Le dragon frappe : griffes (55 %) ou souffle de feu (45 %). Les griffes du dragon ne transmettent
@@ -492,6 +510,7 @@ function Sim.call(player, d)
     d.caller = DBL.netId(player)
     d.callern = DBL.userName(player)    -- 0.10.5 : et son compte (un nouveau venu peut reprendre le numéro)
     setState(d, "called")
+    d.t = 2                         -- un endroit cherché tout de suite, puis une fois par seconde
     DBL.log(string.format("call: dragon #%d comes from %.0f tiles", d.id, DBL.dist2(px, py, d.x, d.y)))
     return true
 end
@@ -603,6 +622,16 @@ function Sim.offWater(x, y, z)
     return x, y, z
 end
 
+-- 0.10.26 : où poser le corps d'un mort en selle : sur le sol sous lui, au sec si c'est de l'eau ; aucune rive en vue : au
+-- dernier endroit sec survolé (fx, fy), s'il y en a un. Le même calcul chez le joueur (DBL_Ride.lua, layDead) et sur le
+-- serveur (DBL_Server.lua, layBodies).
+function Sim.bodySpot(x, y, z, fx, fy)
+    local gz = DBL.floorZ(x, y, z, true)
+    local tx, ty, tz = Sim.offWater(x, y, gz)
+    if fx and tx == x and ty == y and (gz or 0) <= 0 and Sim.isWater(x, y) then return fx, fy, 0 end
+    return tx, ty, tz
+end
+
 -- Le cavalier n'est plus là (parti, mort) et un passager est à bord : le dragon se pose doucement, à la
 -- verticale si c'est possible (sinon à côté, sur une case dégagée), avant de libérer le passager.
 -- Au-dessus d'un toit en pente, le sol trouvé par floorZ serait DANS le bâtiment : on cherche alors à côté ; au-dessus
@@ -667,7 +696,7 @@ move = function(d, dt, player, now)
         steer(d, d.ex, d.ey, CRUISE, 0.5, dt)
         d.z = DBL.approach(d.z, d.cruise or 5, 1.0 * dt)
         -- repère quelqu'un ?
-        if not d.rolled and hdist < DETECT and DBL.isExposed(player) and not mounted then
+        if not d.rolled and hdist < DETECT and isPrey(player) and not mounted then
             d.rolled = true
             if safe then
                 emit(d, "growl", d.x, d.y, 0, player)
@@ -701,14 +730,16 @@ move = function(d, dt, player, now)
     end
 
     if d.state == "dive" then
-        if not DBL.isExposed(player) or mounted or (safe) then
+        if not isPrey(player) or mounted or (safe) then
             emit(d, "roar", d.x, d.y, 0, nil)
             DBL.log("dragon #" .. d.id .. " gives up: target sheltered")
             setState(d, "climb")
             return
         end
         local targetZ = pz + 0.9
-        steer(d, px, py, DIVE_SPEED, 3.0, dt)
+        -- 0.10.26 : tout près, il vire plus serré. Réveillé à moins de 6 cases d'un joueur immobile, il tournait autour de lui
+        -- (cercle de 3,7 cases, il frappe à 1,8) pendant 15 s, puis repartait sans l'avoir touché
+        steer(d, px, py, DIVE_SPEED, hdist < WAKE_DIST and 6.0 or 3.0, dt)
         local eta = math.max(0.3, hdist / DIVE_SPEED)
         d.z = DBL.approach(d.z, targetZ, math.max(1.0, (d.z - targetZ) / eta) * dt)
         if hdist < STRIKE_DIST and math.abs(d.z - targetZ) < 1.0 then
@@ -730,7 +761,9 @@ move = function(d, dt, player, now)
     if d.state == "called" then
         -- vise un endroit libre près du dragonnier (recalculé tant qu'il est loin, le joueur bouge)
         -- 0.10.24 : et tant que le sol sous lui change d'étage (parachute au-dessus des toits) : Sim.callSpot
-        if not d.lx or d.t > 1 then
+        -- 0.10.26 : une fois par seconde aussi quand il n'y a rien où se poser (parachute au-dessus d'un large fleuve) ;
+        -- c'était à chaque image, jusqu'à 45 cases autour
+        if d.t > 1 then
             d.t = 0
             if not d.lx or hdist > 15 or DBL.floorZ(px, py, pz, true) ~= d.ground then
                 local tx, ty, tz = Sim.callSpot(player, d)
@@ -775,7 +808,7 @@ move = function(d, dt, player, now)
 
     if d.state == "landed" then
         d.z = (d.ground or 0) + DBL.saddleLevels(d)
-        if not d.called and not safe and not mounted and hdist < WAKE_DIST and DBL.isExposed(player)
+        if not d.called and not safe and not mounted and hdist < WAKE_DIST and isPrey(player)
             and DBL.sandbox("AttackChance", 35) > 0 then
             DBL.log("dragon #" .. d.id .. " woken up by a stranger at " .. string.format("%.1f", hdist) .. " tiles")
             startDive(d, player)
@@ -806,11 +839,11 @@ local function alive(players)
     return out
 end
 
--- Les joueurs à découvert (dehors, à pied) de la liste.
+-- Les joueurs à découvert (dehors, à pied, visibles) de la liste.
 local function exposed(list)
     local out = {}
     for _, p in ipairs(list) do
-        if DBL.isExposed(p) then table.insert(out, p) end
+        if isPrey(p) then table.insert(out, p) end
     end
     return out
 end

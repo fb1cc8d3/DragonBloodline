@@ -73,7 +73,7 @@ Needs.FOOD_PER_HUNGER = 0.1     -- faim retirée par point de faim du jeu (steak
 Needs.STAMINA_HUNGRY = 0.75     -- endurance maximale d'un dragon qui a faim
 Needs.FEED_FULL = 0.1           -- une viande qui retire 0,1 de faim donne le gain plein (lien, humeur, XP) ; moins, au
                                 -- prorata (un lardon ≈ rien : relecture 0.5, point 3)
-Needs.FEED_EVERY_MS = 2500      -- au plus un repas toutes les 2,5 s par joueur (l'action dure ≈ 3 s)
+Needs.FEED_EVERY_MS = 2500      -- serveur : un repas toutes les 2,5 s par joueur en moyenne (l'action dure ≈ 3 s)
 Needs.HUNGER_NEST = 0.5         -- au nid, il chasse un peu seul : sa faim ne dépasse pas 0,5 (et pas de famine)
 
 Needs.HEAL_H = 0.1              -- santé regagnée au repos par heure de jeu
@@ -135,7 +135,7 @@ function Needs.init(d, account, bond)
     d.needsAt, d.seenAt = now, now
 end
 
--- Dragon d'une partie d'avant la 0.5 (ou valeurs absentes) : lien 40, repu, en bonne santé, calme. Le temps passé
+-- Dragon d'une partie d'avant la 0.5 (ou valeurs absentes) : lien 60, repu, en bonne santé, calme. Le temps passé
 -- avant la 0.5 ne compte pas (needsAt = maintenant).
 function Needs.ensure(d)
     if not Needs.has(d) then return end
@@ -214,7 +214,7 @@ function Needs.addHunger(d, delta)
     return d.hunger - before
 end
 
--- Blessure : × option « Santé » (0 : invulnérable) ; le stress monte avec (+5 pour 0,05). Renvoie la santé perdue.
+-- Blessure : × option « Santé » (0 : invulnérable) ; le stress monte avec (+2 pour 0,05). Renvoie la santé perdue.
 function Needs.hurt(d, amount, night)
     if not Needs.has(d) or amount <= 0 then return 0 end
     local v = amount * Needs.damageRate()
@@ -270,7 +270,7 @@ function Needs.pass(d, dtH, nowH, ctx)
     -- santé
     if starving then
         Needs.hurt(d, Needs.STARVE_HIT_H * dtH, night)
-    elseif ctx.resting and (d.health or 1) < 1 then
+    elseif ctx.resting and not d.fled and (d.health or 1) < 1 then    -- enfui, il ne guérit pas (mais il se calme, plus bas)
         local k = (hunger < Needs.HUNGER_FED) and Needs.HEAL_FED or 1
         Needs.heal(d, Needs.HEAL_H * k * dtH)
     end

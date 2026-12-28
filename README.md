@@ -12,10 +12,12 @@ profession and they spare you: you get **your own dragon**, which you whistle fo
 breathe fire on the dead. Feed it, pet it and fly together: your bond and your **Dragon Handling** skill unlock what
 it can do.
 
-Version **0.10.25** · Build 42.22+ · single player · multiplayer in testing · 6 languages · Mod ID `DragonBloodline` · Workshop: coming soon
+Version **0.10.26** · Build 42.22+ · single player · multiplayer in testing · 6 languages · Mod ID `DragonBloodline` ·
+Workshop: coming soon
 
-More from the author: [the Knox series](https://steamcommunity.com/sharedfiles/filedetails/?id=3851413692), five mods about the night of 4 July 1993 in Knox County; with
-[Knox Parachute](https://steamcommunity.com/sharedfiles/filedetails/?id=3851407334), jump off your dragon in flight.
+More from the author: [the Knox series](https://steamcommunity.com/sharedfiles/filedetails/?id=3851413692), five mods
+about the night of 4 July 1993 in Knox County; with [Knox
+Parachute](https://steamcommunity.com/sharedfiles/filedetails/?id=3851407334), jump off your dragon in flight.
 
 ## In 30 seconds
 
@@ -123,12 +125,11 @@ captures.*
 
 1. **Create a Hollow Rider** and read Mamaw's Letter: right-click > *Inspect*.
 2. **Call** (outdoors): left arrow, or right-click > *Call a dragon*. It lands outside, on the ground, even if you walk
-   into a house meanwhile (0.10.24; before, it could land in the bedroom). Left on a roof, it can be called down.
+   into a house meanwhile. Left on a roof, it can be called down.
 3. **Mount** (within 4.5 tiles, same floor): left arrow, or right-click > *Ride the dragon*.
 4. **Fly**: movement keys steer (on the ground, forward takes off); up and down arrows change altitude, 2 to 7
-   floors above the ground (or above the roof of a tower, where the dragon can also land: 0.10.20; over the tallest,
-   never above floor 31, the highest of a map: 0.10.21) depending on your level; the run key goes faster from level 3. Above your head: "Old Rust (Hill Rust)  -  stamina 73%  -  fire
-   2/3".
+   floors above the ground or the roof of a tower, depending on your level; the run key goes faster from level 3. Above
+   your head: "Old Rust (Hill Rust)  -  stamina 73%  -  fire 2/3".
 5. **Fire breath** (from level 2): right arrow, or right-click > *Fire breath*. Up to 6 zombies in front of the
    dragon catch fire, never under a roof. From level 5, buildings and trees catch real game fire too (4 fires per
    breath at most), which spreads.
@@ -141,23 +142,22 @@ In multiplayer, any other player can **ride behind** a Hollow Rider of level 4 o
 is 60 or more: right-click > *Climb on behind the rider*. The passenger doesn't steer, breathe fire or earn XP.
 
 Your dragon **tires** in flight (5 min at level 0, up to about 9 min at level 10, twice as fast when climbing or
-running) and gets its breath back in 2 min on the ground; it won't take off under 30 %, even landed next to a building
-(before 0.10.23, holding the keys toward its wall made it climb up to the roof). It keeps **3 breaths** in reserve and
-makes a new one every 20 game minutes.
+running) and gets its breath back in 2 min on the ground; it won't take off under 30 %. It keeps **3 breaths** in
+reserve and makes a new one every 20 game minutes.
 
 <details><summary>Right-click menu, stamina and breath in numbers</summary>
 
 | Menu entry | When it shows | Greyed out if |
 |---|---|---|
 | *Call a dragon* | Hollow Rider, your dragon not landed within 6 tiles | indoors or in a vehicle ("Go outside to call a dragon") |
-| *Ride the dragon* | a landed dragon within 6 tiles (yours first) | not a Hollow Rider, not your dragon, wild dragon, in a vehicle, more than 4.5 tiles away, on another floor or dragon too nervous (reason in the tooltip) |
+| *Ride the dragon* | a landed dragon within 6 tiles (yours first) | not a Hollow Rider, not your dragon, wild dragon, in a vehicle, on a horse (Horse Mod), dragging a corpse, more than 4.5 tiles away, on another floor or dragon too nervous (reason in the tooltip) |
 | *your dragon's name* > *Info*, *Pet*, *Feed*, *Tend*, *Bake coke (8 charcoal into 4)*, *Rename your dragon (Hill Rust)* | your dragon within 12 tiles, not at its nest | see [docs/jeu.md](docs/jeu.md) |
 | *Get off the dragon* | mounted | in the air ("Land first (fly down to the ground)") |
 | *Jump (parachute)* (instead of *Get off the dragon*) | mounted, in the air, Knox Parachute active and a packed parachute on your back | less than 3 floors above the ground ("Too low to jump: climb higher") |
 | *Whistle* (right-click the Hollow Whistle) | the item in your inventory | Hollow Rider indoors |
 | *Info* | mounted | — |
 | *Fire breath* | mounted | — (before level 2, without a charge or too soon: refused with a message) |
-| *Climb on behind the rider* | multiplayer, a landed dragon with a Hollow Rider in the saddle, within 6 tiles | in the air, seat taken, in a vehicle, more than 4.5 tiles away or on another floor, rider under level 4, bond under 60 |
+| *Climb on behind the rider* | multiplayer, a landed dragon with a Hollow Rider in the saddle, within 6 tiles | in the air, seat taken, in a vehicle, on a horse (Horse Mod), dragging a corpse, more than 4.5 tiles away or on another floor, rider under level 4, bond under 60 |
 | *Get off the dragon* (passenger) | passenger | in the air |
 
 | What happens | Default |
@@ -178,7 +178,8 @@ makes a new one every 20 game minutes.
 Your dragon's fire is a tool too, as it was for the Hollow families.
 
 - **Coke**: near your landed dragon, right-click > *its name* > *Bake coke (8 charcoal into 4)*. Eight pieces of
-  charcoal from your inventory become four coke, for one breath charge (Dragon Handling level 2).
+  charcoal from your inventory become four coke, for one breath charge (Dragon Handling level 2). Charcoal marked as
+  favorite (the star) stays with you.
 - **Molted scales**: a well-kept dragon (bond 40, at least half its health) sometimes sheds a scale of its colour when
   you pet it, one per game day at most (two with a bond of 80). You can also find them, very rarely, when foraging in
   the woods and fields, and where
@@ -230,7 +231,7 @@ moodles** next to yours shows what is wrong. In multiplayer, its needs freeze wh
 | **Bond** (0 to 100, starts at 30) | feeding, petting (once per game hour), flying together, burning zombies / starving, not seeing you for 3 game days, burns from its own fires | under 20: may ignore your whistle; 40+: stamina drops 10 % slower; 60+: takes a passenger; 80+: comes twice as fast and claws a zombie on you every 3 s, on the ground |
 | **Hunger** | about a third of its hunger bar per game day, plus flying and breathing / meat | hungry: stamina capped at 75 %; starving: no fire, no take-off, loses bond and health |
 | **Health** | rest / zombies against it while landed, fire under it, starvation | hurt: speed and stamina −20 %; at 0: flees to its nest for 12 game hours (or dies) |
-| **Mood** | rest, petting, food / zombies near it while landed, wounds, hunger, your long absence | nervous: comes half as fast; very nervous: refuses to be ridden for 10 game minutes |
+| **Mood** | rest, petting, food / zombies near it while landed, wounds, hunger, your long absence | nervous: comes half as fast; very nervous: refuses to be ridden until it calms down (pet it, feed it), plus 10 game minutes |
 
 Count on 1.5 to 2.5 kg of meat a game day; at its nest it hunts a little on its own (its hunger stays under half).
 
@@ -307,10 +308,10 @@ burns buildings and trees* (on), *Story items in loot* (1), *Dragon coats* (on) 
 | *Parachute jump (Knox Parachute)* | on | — | with the Knox Parachute mod, jump off your dragon in flight (3 floors at least) |
 | *Hollow radio* | on | — | the families' frequency (27.2 MHz) and the emergency broadcast line after a real wild dragon pass; the frequency is set up when the game loads |
 
-The mod reads each option when it uses it: a new value counts right away (except *Story items in loot*,
-applied when the game loads, *Hours between flyovers*, which counts at the dragon's next departure, and the *Hollow radio* frequency, created
-when the game loads: unticking it silences it at the next load). In an existing single-player save, these
-options can only be changed through debug mode.
+The mod reads each option when it uses it: a new value counts right away. Four exceptions: *Story items in loot*, scales
+found by foraging (*Molted scales*, *Dragon coats*, wild dragons at 0 or not) and the *Hollow radio* frequency are set
+when the game loads; *Hours between flyovers* counts at the dragon's next departure. In an existing single-player save,
+these options can only be changed through debug mode.
 
 </details>
 
@@ -336,7 +337,8 @@ game = 3 min 45 real time):
 | Hit | claws (55 %: 1 or 2 wounds, no zombie infection, and you fall) or fire (45 %: 1 to 3 burns) |
 | Rest | one flyover in four, it lands for 2 to 6 min, 10 to 30 tiles from you, and attacks anyone except a Hollow Rider who comes within 6 tiles |
 
-A Hollow Rider is never attacked (default: option *Hollow Riders are spared*): the dragon greets them with a growl. Your own dragon attacks no one.
+A Hollow Rider is never attacked (default: option *Hollow Riders are spared*): the dragon greets them with a growl. Your
+own dragon attacks no one.
 
 <img src="docs/images/ou_ca_se_passe_sauvage.en.png" width="480" alt="Top-view diagram to scale of a wild dragon flyover: the path, which starts and ends 90 tiles from you, the 40-tile ring where it may look for a place to land, the 30-tile ring where it can spot you">
 
@@ -404,11 +406,11 @@ French): [docs/histoire.md](docs/histoire.md).
   Hollow families talks there every two hours, from 6 AM to 10 PM, then every three hours; what he says changes with
   the days. After that, the frequency goes silent.
 - **The emergency broadcast** (the game's AEBS, on its usual FM frequency): when a wild dragon really flew by in the
-  last two game hours, the next hourly bulletin has one more line, right after its opening (0.10.19), with the side of
-  the map (0.10.20: the real one; it always said "Central" with game 42.23): "Large airborne contact, North-East
+  last two game hours, the next hourly bulletin has one more line, right after its opening, with the side of
+  the map: "Large airborne contact, North-East
   sector. Non-mechanical. No transponder." Once per flyby.
 - **The tape** *Family films 1958-1966*: in a VCR hooked up to a TV, like the game's tapes. Once seen, it is listed
-  under the *Hollow VHS* tab of the Literature window (0.10.19).
+  under the *Hollow VHS* tab of the Literature window.
 - Sandbox option *Hollow radio* (on). In multiplayer, the radio speaks the server's language to everyone (English if
   the mod lacks that language); the tape plays in each player's own language.
 
@@ -458,9 +460,10 @@ These items are **rare**. Chance that **one** container holds the item, with the
 | | bedroom shelves of the old houses of Coalfield | Coalfield (22 houses) | ≈ 1.2 / 0.7 / 0.5 % |
 | | living-room shelves in trailer parks | trailer parks | ≈ 0.5 / 0.24 / 0.12 % |
 
-The Register leaf, the Nest Book, the Manuals, the whistle, the tape and several 0.8 papers are also found, more rarely (about 0.1 % or
-less), in closets, attics, garages, sheds, book and linen boxes, and in pawn shop antique cases (≈ 0.2 to 0.6 %). The sandbox option *Story items in loot* multiplies these chances (0 = never, 10 = common). Mamaw's Letter is not loot. The mod's only
-recipes are the three Hollow salves (above).
+The Register leaf, the Nest Book, the Manuals, the whistle, the tape and several 0.8 papers are also found, more rarely
+(about 0.1 % or less), in closets, attics, garages, sheds, book and linen boxes, and in pawn shop antique cases (≈ 0.2
+to 0.6 %). The sandbox option *Story items in loot* multiplies these chances (0 = never, 10 = common). Mamaw's Letter is
+not loot. The mod's only recipes are the three Hollow salves (above).
 
 </details>
 
@@ -473,38 +476,17 @@ Every place, the odds of each container and coordinates (in French): [docs/ou-tr
 
 - **Nothing changes for players**, except the passenger. Everyone sees the same dragons in the same place, wounds
   from dragons stay, breath fires burn for everyone. Every Hollow Rider has their own dragon, tied to their account.
-- **The server decides**: wild dragons, your dragon (owner, name, nest, stamina, charges, needs), XP, real fires,
-  zombies set on fire, loot, Mamaw's Letter and the whistle, coke, scales and salves (items taken and given by the
-  server), the Hollow radio (the game only broadcasts from the server). The rider's computer steers without waiting; the server checks speed
-  and altitude against the rider's level.
+- **The server decides** everything that matters: dragons, their needs, XP, fires, loot, items and the radio. The rider's
+  computer steers without waiting; the server checks speed and altitude against the rider's level.
 - **Server**: `Mods=DragonBloodline` in `Zomboid/Server/<server>.ini` (and `WorkshopItems=` once the mod is
   published). Keep `AntiCheatNoClip` disabled (the default).
 - **A rider who disconnects in flight**: with a passenger, the dragon lands straight down (above a flat roof, on the
   ground beside it; above water, on the nearest bank) and the passenger gets off unharmed; without one, it flies home.
   A dragon whose rider called it and left before it arrived flies back to its nest.
-- **Never left on water**: a character can't take a step on water, so one set down there (dismounting a dragon landed
-  on a river, coming back in the game above water, even after a disconnection on the way) is led to the nearest bank,
-  10 tiles every 1.5 s. In the middle of a wide river (the Ohio is about 300 tiles wide), where no bank is in sight, the
-  walk heads for the last dry ground you flew over, and turns to a bank as soon as one comes in sight (0.10.17).
-  Mounting a dragon ends the walk (0.10.18). A dragon left landed on the water answers its rider's call from the bank.
-- **A server that freezes or slows down, or a rider's connection that drops for a moment** (a save, loading the map,
-  an overloaded machine, Wi-Fi): riders keep their seat, and the server's copy of their dragon catches up with them
-  within a second (0.10.21). Before, every rider lost their seat in mid-flight after 8 s of freeze; and at full speed,
-  one slow server frame or a 1.5 s network cut could leave the server's copy stuck behind until the rider lost their
-  seat. Since 0.10.23 it also follows a rider who comes down right after (worn out, or higher than their level
-  allows): it could stay up to 13 levels below them.
-- **Other riders seen seated**: after a server freeze, a very slow frame in your game, or a player the game takes out of
-  the world and puts back, another mounted player (rider or passenger) was seen standing on their dragon, and
-  "walking" in the air during the flight, with footstep sounds, until they dismounted. They now keep the rider's pose
-  in your game, and sit down again as soon as their dragon stops (0.10.22).
-- **Status (0.10.25)**: tried on a dedicated server since 0.7.1, and in a hosted game too since 0.8.0 (details below).
-  0.10.5 to 0.10.25 were tried with game 42.23.0 in all three modes.
-
-<details><summary>Test results, version by version</summary>
-
-Checked by an off-game test bench, then tried on 2026-12-05 with a local dedicated server and two games on one computer: calling, passenger, flight, breath, claw defence, disconnecting in flight and reconnecting work. The first message to the server, lost on joining, is fixed in 0.7.2 (checked in game the same day). 0.8.0 was tried the same day on a dedicated server and in a hosted game: papers drawn by the server reach the player with the same family, and the replaced-dragon message shows. Not yet tried by two players on two computers. 0.9.0 was tried in game on 2026-12-06, in single player, on a dedicated server and in a hosted game: coke, molt, salves, whistle, the Knox Parachute jump, resting places and the cairn work, and what the server creates or removes reaches the player. The lard salve showed one use less on the player's side: fixed in 0.9.0 before release. 0.10.0 was tried the same way on 2026-12-06: the families' frequency, the emergency broadcast line and the tape reach the players; a server's radio spoke English or mixed two languages: fixed before release. 0.10.1 was tried on 2026-12-06 in single player, on a dedicated server set to Spanish and in a hosted game: the salves take the right ingredients on both sides, the broadcast line is said once per flyby, and Earl speaks Spanish to a player whose game is in French. By default, a survivor's whistle doesn't draw wild dragons in multiplayer (option *The whistle draws wild dragons*). 0.10.5 was tried on 2026-12-18 with game 42.23.0, on a dedicated server, in a hosted game and in single player: the rider sits in the saddle again (42.23 changed the call that lets a character pass through walls); mounting and dismounting no longer take away what the server had noted on the character (letter, whistle, other mods); a dragon landed under a power line stays landed and takes a passenger; a rider who left in mid-flight comes back on the ground unharmed.
-
-</details>
+- **Hard cases** (a server frozen for a moment, a dropped connection, a dragon landed on a river): riders keep their
+  seat, and nobody is left on water. Details (in French): [docs/multijoueur.md](docs/multijoueur.md#les-cas-difficiles).
+- **Status (0.10.26)**: tried in game in single player, on a dedicated server and in a hosted game, version by version, on
+  one computer (0.10.26 on 28 December 2026). Details (in French): [docs/essais.md](docs/essais.md).
 
 <details><summary>For the server admin</summary>
 
@@ -532,7 +514,8 @@ Who runs what, log lines, how to test with several players (in French): [docs/mu
   that character (seen in game, single player, 42.23.0). Make a copy of the save first.
 - **Game files**: none replaced. The mod adds a profession, a trait, a skill, 22 items (papers, Manuals, whistle,
   scales, salves, tape), 3 recipes, 59 hidden technical items (the frames of the 3D dragon), 6 sounds and loading
-  tips. It wraps two game functions: showing a paper you read (for its own papers only) and the AEBS hourly bulletin.
+  tips. It wraps a few game functions: showing a paper you read (for its own papers only), the AEBS hourly bulletin
+  and, only in the saddle, what takes a heavy item out of your hands.
 - **Knox Parachute** (same author): jump off your dragon in flight with a packed parachute (option *Parachute
   jump*).
 - **Other mods**: no known conflict. Mods that want to use a dragon's fire have a small API (`DragonBloodline.API`,
@@ -554,6 +537,7 @@ Full details, with the game code each point was checked against (in French): [do
 | No straddling animation in the game | the rider uses the car driver pose |
 | *Display 3D Items* off | the 2D dragon hides its rider in flight |
 | Split screen | only the first player of each computer is handled |
+| Controller | flying needs the keyboard; the dragon's sheet and the menus work with a controller |
 | ⚠️ Removing the mod from a save with the trait | see [Compatibility](#compatibility) |
 | Speed check of the server | still leaves a margin (a cheater could fly at about 20 tiles/s); to be tightened after a two-player test |
 | Mod size | about 97 MB: four builds of 59 detailed 3D frames each |
@@ -587,8 +571,8 @@ the delay of your level; a starving dragon refuses too.
 
 **My dragon won't take off.** Its stamina is under 30 % (let it rest 2 minutes), or it is starving: feed it.
 
-**I never find the story items.** They are rare on purpose: see [Where to find the story items](#where-to-find-the-story-items)
-and the option *Story items in loot*.
+**I never find the story items.** They are rare on purpose: see [Where to find the story
+items](#where-to-find-the-story-items) and the option *Story items in loot*.
 
 **The dragon is invisible, or an icon floats in the sky.** Check that *Display 3D Items* is on, then look at
 `~/Zomboid/console.txt` (tick *Test log (console.txt)* first).
@@ -600,9 +584,9 @@ mod's file separately.
 
 ## Report a bug
 
-Open an [Issue on GitHub](https://github.com/fb1cc8d3/DragonBloodline/issues) or post in the Workshop discussion, with your game version, the mod version, your mod list and
-the lines of `~/Zomboid/console.txt` around the error (tick *Test log (console.txt)* first, or start the game with
-`-debug`). If you can, try with this mod alone.
+Open an [Issue on GitHub](https://github.com/fb1cc8d3/DragonBloodline/issues) or post in the Workshop discussion, with
+your game version, the mod version, your mod list and the lines of `~/Zomboid/console.txt` around the error (tick *Test
+log (console.txt)* first, or start the game with `-debug`). If you can, try with this mod alone.
 
 ## Sources, credits and rights
 

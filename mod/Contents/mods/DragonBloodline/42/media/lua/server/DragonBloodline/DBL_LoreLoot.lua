@@ -229,3 +229,5 @@ end
 Lore.registerSkillBook()
 Events.OnPreDistributionMerge.Add(Lore.onPreDistributionMerge)
 Events.OnInitGlobalModData.Add(Lore.onInitGlobalModData)
+-- 0.10.26 : l'option changée sur un serveur en marche ne comptait qu'au redémarrage suivant : relue toutes les 10 minutes de jeu
+if not isClient() then Events.EveryTenMinutes.Add(Lore.onInitGlobalModData) end

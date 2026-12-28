@@ -2,6 +2,176 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.10.26 — 2026-12-28 « Ce qui est mort le reste »
+
+Relecture des deux versions précédentes.
+
+### Ce qui change pour les joueurs
+
+- Avec l'option **« Le dragon peut mourir »** : un dragon mort depuis le dernier arrêt normal revenait vivant si le jeu ou
+  le serveur plantait ensuite. Il reste mort, et le suivant est bien « un autre dragon du Creux ».
+- Après deux plantages de suite, le nouveau dragon pouvait prendre la robe de celui qui était mort. Il garde la sienne.
+- Dragon appelé en parachute au milieu d'un large fleuve, sans rive proche : le jeu ne rame plus pendant la descente.
+- Multijoueur, serveur figé un instant : appuyer deux fois pour monter (devant ou derrière), descendre ou sauter ne donne
+  plus de faux refus (« siège pris » alors qu'on y est assis).
+- Un cavalier ou un passager téléporté par un administrateur (ou en mode debug) était remis en selle aussitôt : la
+  téléportation n'avait aucun effet. Il reste où on l'a mis, au sol, et le dragon rentre.
+- Onguent au saindoux : réunir deux jarres entamées par le menu du jeu perdait un soin. Le menu ne le propose plus.
+- En solo, plusieurs repas, cuissons de coke ou soins mis en file, puis le temps accéléré : seul le premier comptait, les
+  autres se perdaient, souvent sans un mot. Ils comptent tous. Sur un serveur, de même après un gel du réseau.
+- Multijoueur : un souffle lancé pendant que le serveur se fige plus de 5 s coûtait sa charge, mais une fois sur deux les
+  zombies tenus par le jeu d'un ami ne brûlaient pas. Ils brûlent toujours (le jet, lui, peut manquer chez cet ami).
+- Un nouveau personnage sans le métier *Dragonnier* lisait encore les messages du dragon du personnage mort (enfui, reposé,
+  de retour). Il n'en reçoit plus.
+- Serveur réglé pour continuer quand il est vide : un dragon à bout de forces, dont le cavalier se faisait couper en vol,
+  restait au nid tout le temps de l'absence en plus des 12 heures prévues. Il y reste 12 heures.
+- *Faire cuire du coke* prenait aussi les charbons mis en favori. Ils restent au joueur.
+- Multijoueur, serveur figé un instant : demander à monter puis entrer dans une voiture mettait en selle au volant. La selle
+  est refusée, le dragon attend au sol.
+- L'infobulle de *Nourrir le dragon d'un autre* dit aussi que l'option permet de le soigner.
+- Un souffle lancé en selle, dragon posé et fatigué, affichait « pose-toi bientôt » ou « il descend se poser ». Ces textes ne
+  viennent plus qu'en vol.
+- « Trop nerveux : il refuse d'être monté pendant quelques minutes » était faux après une longue absence : cela pouvait
+  durer des heures. L'icône et les README disent maintenant « tant qu'il n'est pas calmé ».
+- Derrière l'écran de mort, les dragons volaient les ailes figées et sans bruit.
+- Multijoueur, option « Le dragon peut mourir » : l'icône « mal en point » du dragon mort pouvait revenir.
+- L'option *Souffle de cokerie* citait une compétence sous un nom qui n'existe pas (portugais, russe, chinois).
+- Un administrateur invisible n'est plus attaqué par les dragons sauvages, comme il ne l'est pas par les zombies.
+- Multijoueur : si le jeu n'arrive à asseoir le personnage que trop tard, à plus de 8 cases, le dragon attend au sol au
+  lieu de partir sans cavalier.
+- Un dragon sauvage pouvait blesser un joueur qui dort dehors sans le réveiller : écran noir jusqu'au matin, ou jusqu'à
+  presque mourir. Le coup réveille, comme celui d'un zombie.
+- Monter (devant ou derrière) depuis un banc, une chaise ou un lit : le personnage volait assis sur son meuble, ou couché. Il se
+  lève d'abord, puis prend la pose de selle.
+- Monter en traînant un cadavre : tout le vol se faisait debout, penché sur le corps. C'est refusé, comme le jeu refuse les
+  autres actions : lâchez le corps d'abord.
+- Monter en visant : le personnage restait debout, en garde, jusqu'à la descente, même le bouton relâché, et son inventaire
+  répondait mal. La visée est lâchée et il s'assoit, comme pour monter en voiture.
+- En selle, *Marcher ici* (ou une action qui fait d'abord marcher, comme ramasser un objet éloigné) ne faisait rien, puis plus
+  rien ne démarrait : ni manger, ni se bander. Une fois descendu, le personnage partait seul. La demande est maintenant oubliée.
+  Pareil avec *Monter à cheval* du mod Horse Mod, demandé depuis le dragon.
+- Prendre une arme en vol avec un générateur ou une enclume dans les mains laissait l'objet suspendu en l'air : en solo
+  partout, sur un serveur le long des lignes électriques et contre les bâtiments. Il tombe au sol, sous le dragon, comme l'objet
+  fabriqué en vol qui ne tient plus dans le sac. Avec une touche de la barre rapide, solo ou multijoueur, l'arme ne venait pas et l'objet
+  restait dans l'inventaire : il tombe aussi.
+- Avec le mod Horse Mod, on pouvait monter sur le dragon sans descendre de cheval, et les deux se disputaient le personnage.
+  C'est refusé : descendez de cheval d'abord.
+- En solo, un animal enflammé par les petites flammes que le souffle laisse au sol pouvait allumer un vrai incendie, même avec
+  l'option « Le souffle brûle bâtiments et arbres » décochée. Il ne propage plus le feu, comme les zombies.
+- Multijoueur : le passager qui avait gardé son menu ouvert pendant que le dragonnier descendait, puis cliquait sur *Descendre du
+  dragon*, était mené au pied de l'immeuble où ils s'étaient posés. L'option ne fait plus rien une fois descendu.
+- Monter en pêchant : la pêche s'arrête, au lieu de garder sa pose en selle.
+- Griffé assis sur un meuble, couché, au sport, à la corde ou à l'échelle, ou en s'occupant d'un animal, le personnage tombait
+  plus tard, une fois debout et sans raison. En pêchant debout, la pêche s'arrête et il tombe tout de suite ; assis, il reste
+  assis.
+- Option du jeu *Propagation du feu* : un zombie pris dans le cône du souffle ne propageait plus jamais le feu, même celui
+  d'un cocktail Molotov lancé bien plus tard, et le jeu passait ce défaut à d'autres zombies. Seul le feu du dragon ne se
+  propage pas.
+- Descendu de selle juste après y être monté, le personnage se relevait la fois suivante où il s'asseyait par terre.
+- Un dragon enfui ne se calmait pas à son nid : il revenait parfois trop nerveux pour être monté. Il se calme pendant ses
+  12 heures d'absence (il ne guérit toujours pas : il revient à 0,3 de santé).
+- *Faire cuire du coke* avec un dragon fatigué affichait « pose-toi bientôt » ou « il descend se poser », alors qu'il est au
+  sol. L'infobulle de ses icônes d'endurance est juste aussi quand il est posé.
+- Manette : *Nourrir* et *Renommer* (dans la fiche du dragon et au menu) ouvraient un menu et une fenêtre que la manette ne
+  pouvait pas commander. Dans la fiche, B ne fermait plus rien dès qu'un bouton était choisi : en selle, la manette y restait
+  bloquée. Et une fiche fermée pendant qu'on renommait le dragon reprenait la manette.
+- *Renommer*, dans la fiche ouverte en selle, ne faisait rien tant que le menu du dragon n'avait pas servi à pied.
+- *Soigner* prenait parfois l'onguent mis en favori alors qu'il y en avait un autre. Le favori passe en dernier.
+- Mourir en vol (blessure, maladie, tir), devant ou derrière : le corps restait suspendu dans le ciel avec tout l'équipement, hors
+  de portée du personnage suivant. Il est maintenant au sol, sous le dragon, ou sur la rive au-dessus de l'eau.
+- Un dragon sauvage réveillé par un survivant resté immobile tout près tournait parfois 15 s autour de lui, puis repartait sans
+  l'avoir touché. Il frappe.
+- Multijoueur : une viande, un charbon ou un onguent tenu en main puis donné au dragon restait dessiné dans la main pour les
+  autres joueurs.
+- Option du butin de l'histoire changée sur un serveur en marche : elle ne comptait qu'au redémarrage suivant. Elle est prise en
+  compte en 10 minutes de jeu, pour les meubles pas encore ouverts.
+- Six infobulles d'objets (sifflet, page de Bible, courtepointe…) avaient des lignes trop longues, qui sortaient de l'écran. Elles
+  sont coupées, dans les 9 langues.
+- Les textes de la compétence et de l'option d'XP citent aussi les soins (+1) et le coke cuit au souffle (+2), qui en
+  donnaient déjà.
+
+### Technique
+
+- `Backup.forget` (`DBL_Backup.lua`) : la copie d'un dragon mort devient `{ n = n + 1, dead = true }` au lieu d'être
+  effacée ; `Backup.restore` retire alors le dragon de la partie reprise et note `st.lost[compte]`. La robe de la copie
+  est toujours reprise : les numéros de dragon reculent avec la partie, deux dragons d'un compte peuvent avoir le même.
+- `Backup.step` réécrit la marque `dead` toutes les 10 s jusqu'au dragon suivant : changer un vêtement suffisait à la
+  perdre (barre d'accès rapide du jeu, `transmitModData`).
+- État `called` (`DBL_Sim.lua`) : l'endroit où se poser est cherché à l'appel puis une fois par seconde, aussi quand il n'y
+  en a pas ; depuis la 0.10.24 il l'était alors à chaque image, jusqu'à 45 cases autour.
+- `DBL_Server.lua` : `H.mount` et `H.board` ne répondent rien à qui est déjà assis (`isRiderOf`, `isPassengerOf`) ; une descente ou un saut
+  redemandé dans les 10 s (`noteLeft`, `justLeft`) est ignoré ; `Net.SEAT_REFUSED` (`DBL_Net.lua`, `DBL_Ride.lua`) et
+  `standDown` : le dragon refusé à l'assise attend posé. Un souffle visé à un étage hors de -32 à 31 est refusé.
+- `DBL_Ride.lua` (`movedAway`) : en selle, le joueur ne bouge que par `hold` ; à plus de 10 cases de la dernière place
+  posée, un autre l'a déplacé : selle quittée (`abort`), puis posé au sol une fois la carte chargée (`Ride.rejoinStep`).
+  Sauf au coin d'un abri proche (`sentOutOfSafehouse`) : c'est le renvoi des intrus par le jeu, et le survol est permis.
+- `DBL_Sim.lua` (`isPrey`) : à découvert, ni invisible ni fantôme, aux quatre endroits où un sauvage choisit une proie.
+- `DBL_Server.lua` (`tooSoon`, `noteCare`) : la limite d'un repas, d'une cuisson ou d'un soin toutes les 2,5 s ne vaut plus que
+  sur un serveur, en moyenne, avec trois gestes d'avance au plus.
+- `H.struck` (`DBL_NetClient.lua`) : `forceAwake` si le joueur dort (le jeu ne réveille seul que sous 10 de santé) ; pas de
+  `setBumpType` dans les états longs sans `to_bumped.xml` (`NO_FALL`), où il restait en attente jusqu'à l'état `idle`, ni sous
+  une voile de Knox Parachute, ni en voiture. La pêche n'est pas dans la file d'actions : `FishingFinished` l'arrête (là, et à
+  la montée) ; elle ramène assis qui pêchait assis (`isSitOnGround`). Vérifié avec la vraie machine à états du jeu.
+- `Dragon.hush`, `Dragon.unhush` (`DBL_Dragon.lua`) : `setFireSpreadProbability(0)` note la valeur du jeu, rendue 30 s après
+  au plus tôt et jamais pendant que le zombie brûle. `IsoZombie.resetForReuse` ne la remet pas à neuf (essayée hors jeu).
+- `DBL_Care.lua` : B ferme la fiche sans condition ; `onGainJoypadFocus` d'une fiche fermée rend la manette au personnage.
+- `Sim.canMount` et `Sim.canBoard` refusent un joueur qui traîne un corps (`isDraggingCorpse`), avec le texte du jeu
+  `IGUI_CantDoWhileDragging` ; `sit` lâche un corps pris entre la demande et la réponse (`setDoGrappleLetGo`).
+- `forceGetUp` n'est effacé par le jeu qu'en sortant d'un état assis ou couché : remis à faux 1 s après la descente.
+- `onRename` regarde `getJoypadData`, pas `getJoypadFocus` : le jeu ferme le menu et rend la manette avant d'appeler l'option.
+- `sit` (`DBL_Ride.lua`) : `sitonfurniture` et `onbed` n'acceptent pas `EventSitOnGround`, ils ne mènent qu'à `getup` ;
+  `forceGetUp` d'abord, la pose au contrôle suivant (0,5 s). Vérifié hors jeu avec la vraie machine à états du jeu.
+- `sit` : `nullifyAiming()` d'abord (l'état `aim` n'accepte pas `EventSitOnGround`, et `setBlockMovement(true)` coupe la lecture
+  de la touche). `dropWalk` : `isCurrentActionPathfinding()` puis `ISTimedActionQueue.clear`, toutes les 0,5 s, devant et
+  derrière ; les marches qu'un autre mod dérive de celles du jeu, qu'il ne reconnaît pas, par leur classe mère (`SuperType`). Vérifié hors jeu avec les vraies classes et les vraies actions du jeu.
+- `Server.installFalls` (`DBL_Server.lua`) : `ISUnequipAction.complete`, `forceDropHeavyItems` et `Actions.addOrDropItem` posent
+  l'objet sur `getCurrentSquare()`, une case sans sol en l'air ; il va sur la case du sol (`Server.squareBelow`). Un serveur a
+  de telles cases à l'étage 2 le long des fils et contre les murs (essai du 2026-12-28, serveur dédié : générateur posé à
+  l'étage 2). `ISInventoryPaneContextMenu.dropItem` (barre rapide, `Ride.installHeavy`) : `ISUnequipAction` sans raison, au
+  lieu de « drop » et d'un transfert que le jeu refuse, ce qui vidait la file.
+- `layDead` (`DBL_Ride.lua`) : le jeu ne fait plus tomber un mort et crée son corps là où il est, environ 2 s plus tard ; posé au
+  sol dès `OnPlayerDeath`, que le jeu annonce avant `OnTick`, en une fois (`Sim.bodySpot` : `offWater`, sinon `lastDry`).
+  En multijoueur, une seconde après, le serveur envoie à tous l'endroit de la mort, celui de sa copie du joueur : au-dessus de
+  l'eau, le corps y revenait. `Server.layBodies` pose aussi cette copie, et la tient 5 s (essai du 2026-12-27, serveur dédié).
+- `Sim.onHorse` (`canMount`, `canBoard`, `canSit`) : variable `HorseRiding` de Horse Mod. `guardSpread` (`DBL_Fire.lua`) lit aussi
+  `cell:getAnimals()` ; essayé avec les vraies classes du jeu : 13 animaux sur 40 allumaient un feu, 0 maintenant.
+- `Ride.dismount`, `Ride.leave` : rien si le joueur n'est plus en selle (une option de menu garde sa fonction).
+- `Needs.pass` : `ctx.resting` vaut aussi pour un dragon enfui, sauf pour la santé. `staminaEvents` de la cokerie sans joueur.
+- `Care.onFeed`, `onRename` : `setJoypadFocus` sur le menu et la boîte (`prevFocus` : retour à la fiche).
+- API : `giveItem(joueur, type, 0/0)` donne un objet (50 avant) ; `dragonOf` et `useBreath` rendent rien, sans erreur, pour
+  autre chose qu'un joueur sur un serveur.
+- `DBL_NetClient.lua` : `H.breathFx` enflamme les zombies de ce jeu avant de chercher la copie du dragon ; `H.dst` ignore un
+  dragon retiré (`NC.gone`). `DBL_World.lua` : les dragons sont animés aussi quand le joueur est mort.
+- `DBL_Server.lua` (`riderToTell`) : les textes sur l'endurance, la fuite et le retour vont à `playerByAccount` seulement s'il a
+  le métier ; en solo, tous les personnages ont le même compte. `needsTick` ne pose plus la fuite quand `d.needsAt` a plus
+  de deux minutes de jeu de retard : `needsMinute`, juste après, fige l'absence puis la pose.
+- `DBL_Ride.lua` (`canSit`) : la voiture est aussi contrôlée quand la réponse du serveur arrive. `DBL_Crafts.lua`
+  (`charcoalOf`) : sans les favoris, au menu et sur le serveur.
+- `tests/mp/process.lua` : le `pairs` des bancs suit celui de Kahlua (une clé effacée pendant le parcours est vue avec nil).
+- `DBL_LardSalve` : `cantBeConsolided = true`, contrôlé par `tests/sim_lore.lua`.
+- `tests/mp/scenarios.lua` : scénarios `sl` (demandes répétées pendant un gel, assise tardive, souffle hors de la carte),
+  `tp` (téléportation), `ab` (survol d'un abri interdit), `vo` (ce que voit le voisin) et `mo` (mort au-dessus de l'eau) ; `tests/mutations_04.py` :
+  84 mutations de plus, et trois anciennes remises à jour (leur code avait changé).
+- README, `docs/jeu.md`, `docs/technique.md`, page Workshop : relus phrase par phrase contre le code.
+- `tests/sim_secours.lua` : 12 situations, 21 mutations, toutes attrapées ; `tests/sim_dbl.lua` compte les recherches.
+
+### Tests en jeu
+
+Filmés, 27 et 28/12/2026, jeu 42.23.0.
+
+- ✅ Solo, serveur dédié et partie hébergée : mort du dragonnier en vol au-dessus du fleuve, le corps est sur la rive avec ses
+  affaires ; à plusieurs, aussi celle du passager, et le dragonnier reste en selle.
+- ✅ Serveur dédié : monter depuis une chaise, en visant, en appuyant trois fois ; refus avec un cadavre traîné ; téléportation en
+  selle ; objet lourd et barre rapide en vol, tout tombe au sol pour tous ; « Marcher ici » oublié devant et derrière, puis une
+  pomme mangée ; viande donnée, main vide chez l'autre joueur ; cinq cuissons de suite, charbons favoris gardés ; souffle sur neuf
+  zombies, propagation à 0 puis rendue.
+- ✅ Solo : objet lourd en vol ; repas et cuissons en file, temps ×5 et ×40, tous comptés ; quatre vaches en feu dans le souffle,
+  propagation 0 ; dragon trop nerveux après quarante jours d'absence.
+- ✅ Solo avec Horse Mod : refus à cheval ; « monter à cheval » demandé depuis la selle, oublié.
+- ✅ Monde commencé en 0.10.25, passé en 0.10.26 : le dragon est là, posé, et vole.
+- ⏳ Vérifiés hors jeu seulement : l'administrateur invisible et le dragon sauvage, le dormeur griffé, la pêche, la manette, les
+  plantages de suite, l'option « Le dragon peut mourir ».
+
 ## 0.10.25 — 2026-12-27 « Il se souvient de vous »
 
 Suite de la chasse aux bugs, cette fois en tuant pour de vrai un jeu et un serveur, puis en relançant le même monde.

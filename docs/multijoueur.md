@@ -35,6 +35,26 @@ Qui fait quoi (détail plus bas, § 2, § 11 pour la 0.4, § 12 pour la 0.5, § 
 | Dessin du dragon, flammes, lumières, sons, texte au-dessus du cavalier | chaque ordinateur, d'après les messages reçus |
 | Petites flammes au sol (cosmétiques) | **solo seulement** : le jeu ne les montrerait qu'à celui qui les crée |
 
+### Les cas difficiles
+
+- **Jamais laissé sur l'eau** : un personnage ne peut pas faire un pas sur l'eau ; posé là (descente d'un dragon posé
+  sur un fleuve, retour dans la partie au-dessus de l'eau, même après une coupure en chemin), il est mené à la rive la
+  plus proche, 10 cases toutes les 1,5 s. Au milieu d'un grand fleuve (l'Ohio fait près de 300 cases de large), sans
+  rive en vue, il part vers le dernier endroit sec survolé, et vers une rive dès qu'il en voit une (0.10.17). Monter
+  sur un dragon arrête la marche (0.10.18). Un dragon resté posé sur l'eau répond à l'appel de son Dragonnier depuis la
+  rive.
+- **Serveur figé ou ralenti, ou connexion d'un cavalier coupée un instant** (sauvegarde, chargement de la carte,
+  machine trop chargée, Wi-Fi) : les cavaliers gardent leur siège, et la copie de leur dragon sur le serveur les
+  rattrape en moins d'une seconde (0.10.21). Avant, chaque cavalier perdait son siège en plein vol au bout de 8 s de
+  gel ; et à pleine vitesse, une seule image lente du serveur ou une coupure du réseau de 1,5 s pouvait laisser la
+  copie du serveur bloquée en arrière, jusqu'à la perte du siège. Depuis la 0.10.23, elle suit aussi un cavalier qui
+  descend juste après (épuisé, ou plus haut que son palier ne le permet) : elle pouvait rester jusqu'à 13 étages
+  sous lui.
+- **Les autres cavaliers bien assis** : après un gel du serveur, une image très lente de votre jeu, ou un joueur que
+  le jeu retire du monde puis remet, un autre joueur monté (Dragonnier ou passager) était vu debout sur son dragon,
+  et il « marchait » en l'air pendant le vol, avec des bruits de pas, jusqu'à sa descente. Il garde maintenant la pose
+  du cavalier dans votre jeu, et se rassoit dès que son dragon s'arrête (0.10.22).
+
 ### Pour l'administrateur du serveur
 
 - Ajoutez `Mods=DragonBloodline` dans `Zomboid/Server/<serveur>.ini` (et `WorkshopItems=` une fois le mod publié) ;
@@ -53,6 +73,8 @@ Qui fait quoi (détail plus bas, § 2, § 11 pour la 0.4, § 12 pour la 0.5, § 
 - Un Dragonnier qui se déconnecte, meurt, ou dont le jeu n'envoie plus rien pendant 8 s, en vol : s'il y a un
   passager, le serveur pose le dragon à la verticale et le passager descend sans dégâts ; sans passager, le dragon
   repart tout de suite. Puis il rentre au nid.
+- Téléporter un joueur en selle le fait descendre : il reste où vous l'avez mis, et le dragon rentre (0.10.26). Un
+  administrateur invisible n'est pas attaqué par les dragons sauvages.
 
 ### Tester à plusieurs
 
@@ -238,7 +260,7 @@ ajouter `-DragonBloodline.ride` à `ClientCommandFilter` pour ne pas remplir le 
   `floorZ`, `findLandingSpot`, `isExposed` acceptent une case nil.
 - Attaque : le serveur applique les blessures sur **son** `IsoPlayer` (`AddDamage`, `setCut/setScratched(true,
   true)`, `setBurned`) puis `sendDamage(victime)` ; il envoie `struck` à la victime et `ev attack` aux autres. En solo :
-  blessures et `struck` sur la même machine (comportement actuel).
+  blessures et `struck` sur la même machine (comportement actuel). `struck` réveille aussi la victime si elle dort (0.10.26).
 - Dragon monté : à chaque `ride` valide, le serveur range l'état (pour la sauvegarde et la simulation des autres
   dragons) et relaie `rs`. Toutes les secondes, il vérifie que le cavalier et le passager sont encore en ligne et en
   vie ; sinon il **pose** le dragon à la verticale (état `landing` vers le sol, avec le passager dessus), libère le
@@ -381,7 +403,8 @@ Pas envoyés : `ev wing` (chaque jeu joue le son des ailes depuis l'animation, c
 - `breath` : 2,5 s au moins entre deux souffles (3 s chez le cavalier, 0,5 s de marge pour le réseau) ;
   point visé à portée + 2 (+ 1 case de marge) ; cibles à portée × 1,15 + 3 du dragon (le cône du souffle est
   large de 28°, et les cases sont entières) ; étage ≤ celui du dragon + 1 ; 4 au plus. Le serveur met aussi
-  `setFireSpreadProbability(0)` sur SES zombies du cône (recherche 07 § 2.4) ⏳.
+  `setFireSpreadProbability(0)` sur SES zombies du cône (recherche 07 § 2.4) ⏳, et rend leur valeur à ceux qui ne brûlent
+  pas (0.10.26, `Dragon.hush`).
 - `mount`, `board` : 1 case de marge sur la distance en multijoueur (la copie du joueur sur le serveur a
   jusqu'à 200 ms de retard). En solo, 4,5 cases exactement.
 - `call` : au plus un appel toutes les 5 s par joueur sur le serveur (le jeu du joueur en impose déjà 10).
@@ -392,7 +415,8 @@ Pas envoyés : `ev wing` (chaque jeu joue le son des ailes depuis l'animation, c
   (une fois par seconde) compte les contrôles où le dragon monté est posé sur une case interdite à son cavalier
   (`SafeHouse.isSafehouseAllowTrepass(case, joueur)`). Au troisième, le siège est libéré (`Server.riderLost`) et le jeu
   sort le joueur vers le coin nord-ouest de l'abri, comme à pied (2 à 16 s, vu en jeu). En selle, le jeu ne le sortait
-  pas (posé plus de 12 s dans l'abri d'alice, 2026-12-26). En vol, rien.
+  pas (posé plus de 12 s dans l'abri d'alice, 2026-12-26). En vol, rien : si le jeu envoie quand même le joueur à ce
+  coin, la selle le reprend (`sentOutOfSafehouse`, 0.10.26 ; hors jeu seulement).
 - `hello` : le serveur libère tout siège encore au nom de ce compte (un joueur qui arrive n'est sur aucun
   dragon ; sinon, après une reconnexion rapide, il serait encore « cavalier » d'un dragon qu'il ne pilote plus).
 - Au démarrage du serveur : tous les sièges sauvegardés sont effacés (les numéros en ligne changent à chaque
@@ -656,7 +680,7 @@ joueur concerné, recherche 08 § 4). En solo, le même code tourne sur la machi
 |---|---|---|---|
 | S→C | `dst` | + `bd, hu, he, sr, nv, fl, pa, fu, sf` | **au propriétaire seulement** : lien du propriétaire (0-100, entier), faim et santé (0-1, au centième), humeur (0-100), nerveux, enfui, heure de jeu de la dernière caresse, heure de jeu du retour d'un dragon enfui ; `sf` = les états que le serveur a décidés (`hungry`, `starving`, `hurt`, `restless`, `canFly`, `canBreathe` ; relecture 0.5, point 7) : le joueur s'en sert au lieu de recalculer sur des valeurs arrondies (une faim de 0,802 arrive « 0,80 ») ; renvoyé à chaque changement (valeurs arrondies et états) |
 | C→S | `pet` | `{i}` | ton dragon (`d.owner`), posé, toi à pied à 3 cases au plus (+ 1 de marge), une fois par heure de jeu ; lien +2, humeur −10, XP +2 ; réponse `res` (`c = "pet"`) |
-| C→S | `feed` | `{i, it}` | `it` = numéro de l'objet (`getID`), lu par `Net.itemId` (entier de 32 bits : le jeu les tire entre 1 233 423 et 2 147 483 645, au-delà du plafond 1e7 de `Net.num` ; relecture 0.5, point 1) ; au plus un repas toutes les 2,5 s par joueur (`IGUI_DBL_FeedTooSoon`) ; mêmes conditions (option « Nourrir le dragon d'un autre » : n'importe quel joueur), objet trouvé par le serveur dans l'inventaire du joueur (`getItemWithIDRecursiv`), viande (`FoodType` Meat, Beef, Poultry, Game, Venison, Sausage, Bacon ; pas `ItemTag.HAS_METAL` : `hasTag` ne prend pas de chaîne en 42.22 ; `getHungerChange` < 0), pas pourrie (`isRotten`), dragon qui a faim (≥ 0,05) ; le serveur **retire l'objet** (`Remove`, puis `sendRemoveItemFromContainer`, comme `ClientCommands.lua`) ; faim − `|HungerChange|` / 10 ; lien +3 (de celui qui nourrit), humeur −5, XP +2 (dragonnier) **au prorata** de la faim retirée (0,1 = gain plein ; point 3) |
+| C→S | `feed` | `{i, it}` | `it` = numéro de l'objet (`getID`), lu par `Net.itemId` (entier de 32 bits : le jeu les tire entre 1 233 423 et 2 147 483 645, au-delà du plafond 1e7 de `Net.num` ; relecture 0.5, point 1) ; un repas toutes les 2,5 s par joueur en moyenne, trois d'avance au plus (`IGUI_DBL_FeedTooSoon`) ; mêmes conditions (option « Nourrir le dragon d'un autre » : n'importe quel joueur), objet trouvé par le serveur dans l'inventaire du joueur (`getItemWithIDRecursiv`), viande (`FoodType` Meat, Beef, Poultry, Game, Venison, Sausage, Bacon ; pas `ItemTag.HAS_METAL` : `hasTag` ne prend pas de chaîne en 42.22 ; `getHungerChange` < 0), pas pourrie (`isRotten`), dragon qui a faim (≥ 0,05) ; le serveur **retire l'objet** (`Remove`, puis `sendRemoveItemFromContainer`, comme `ClientCommands.lua`) ; faim − `|HungerChange|` / 10 ; lien +3 (de celui qui nourrit), humeur −5, XP +2 (dragonnier) **au prorata** de la faim retirée (0,1 = gain plein ; point 3) |
 | S→C | `claw` | `{i, z}` | lien ≥ 80 : le dragon griffe un zombie collé à son cavalier en selle au sol, ou à son propriétaire à pied à 2 cases au plus de lui posé (point 8), toutes les 3 s ; `z` = numéro en ligne du zombie : le jeu qui le contrôle le tue (`Kill`), comme les zombies du souffle ; son et animation par `ev` (`e = "attack"`, `k = "claw"`) ; journal (point 15) : `claw: dragon #… asks the player who controls zombie …` sur le serveur, `claw: zombie … killed here` / `… controlled by another player` / `… not loaded here` chez les joueurs |
 | S→C | `res` | `c = "needs"` | à son propriétaire : « il s'enfuit au nid », « il est mort » (option), « il s'est remis » |
 | S→C | états `st`, `snap` | + `cr` (dragon monté, passager refusé) | la raison : `IGUI_DBL_NoPassengerYet` (palier 4) ou `IGUI_DBL_NoPassengerBond` (lien 60) |
@@ -704,9 +728,9 @@ lui-même chaque objet ; en solo, le même code tourne sur la machine du joueur.
 
 | Sens | Message | Champs | Règle |
 |---|---|---|---|
-| C→S | `coke` | `{i}` | ton dragon, posé, toi à pied à côté (`careCheck`, comme `pet`) ; option *Souffle de cokerie* ; palier 2, pas affamé, une charge ; au plus une cuisson toutes les 2,5 s par joueur ; le **serveur choisit** 8 charbons de bois dans l'inventaire (sacs compris), les retire (`sendRemoveItemFromContainer`) et donne 4 `Base.Coke` (`sendAddItemToContainer`) ; XP +2 ; réponse `res` (`c = "coke"`) |
+| C→S | `coke` | `{i}` | ton dragon, posé, toi à pied à côté (`careCheck`, comme `pet`) ; option *Souffle de cokerie* ; palier 2, pas affamé, une charge ; une cuisson toutes les 2,5 s par joueur en moyenne ; le **serveur choisit** 8 charbons de bois dans l'inventaire (sacs compris, jamais ceux en favori), les retire (`sendRemoveItemFromContainer`) et donne 4 `Base.Coke` (`sendAddItemToContainer`) ; XP +2 ; réponse `res` (`c = "coke"`) |
 | S→C | `breathFx` | + `ck = true` | jet « outil » court et bas devant la gueule, sans feu au sol ni zombie, envoyé aux joueurs proches **et au propriétaire** (cokerie ou `API.useBreath`) |
-| C→S | `heal` | `{i, it}` | `it` = numéro de l'onguent (`Net.itemId`), trouvé par le serveur dans l'inventaire ; mêmes conditions que `feed` (option *Nourrir le dragon d'un autre* comprise) ; `Crafts.salveReady` (blessé, déjà calme, 2 heures de jeu entre deux soins qui guérissent, 1 heure entre deux fumées) ; au plus un soin toutes les 2,5 s ; cataplasme et fumée retirés, onguent au saindoux : un usage (`UseAndSync`, qui prévient le jeu du joueur ; vide, le jeu le remplace par sa jarre) ; lien +1, humeur −5 (soin qui guérit), XP +1 (son propre dragon) |
+| C→S | `heal` | `{i, it}` | `it` = numéro de l'onguent (`Net.itemId`), trouvé par le serveur dans l'inventaire ; mêmes conditions que `feed` (option *Nourrir le dragon d'un autre* comprise) ; `Crafts.salveReady` (blessé, déjà calme, 2 heures de jeu entre deux soins qui guérissent, 1 heure entre deux fumées) ; un soin toutes les 2,5 s en moyenne ; cataplasme et fumée retirés, onguent au saindoux : un usage (`UseAndSync`, qui prévient le jeu du joueur ; vide, le jeu le remplace par sa jarre) ; lien +1, humeur −5 (soin qui guérit), XP +1 (son propre dragon) |
 | S→C | `dst` | + `ha, ca` | heure de jeu du dernier soin qui guérit et de la dernière fumée : le menu grise « Trop tôt » chez le joueur |
 | C→S | `pet` (inchangé) | `{i}` | le serveur tire la mue (`Crafts.moltDue`, `ZombRand` du serveur) et donne l'écaille de la robe ; réponse « Ton dragon gronde doucement. Une écaille de mue tombe » |
 | C→S | `whistle` | `{it}` | le serveur vérifie que l'objet est un Sifflet du Creux de l'inventaire ; un Dragonnier : la même chose que `call` ; un survivant : `ev` (`e = "call"`) aux joueurs proches **sauf lui** (il l'a déjà joué), puis, si l'option *Le sifflet attire les sauvages* le permet (« En solo seulement » par défaut : jamais en multijoueur), s'il est dehors, si la chance d'attaque n'est pas 0 et s'il n'a pas déjà attiré un sauvage dans la journée de jeu (par compte) : `Sim.lure` envoie un sauvage libre piquer sur lui ; sinon `res` « Rien ne répond » |

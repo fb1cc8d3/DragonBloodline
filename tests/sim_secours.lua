@@ -169,13 +169,77 @@ local CASES = {
         d.health = 0
         G.H:run(4)
         G.H:check(G.dragon() == nil, "cas pas atteint : le dragon n'est pas mort")
-        G.H:check(G.md().DBL_backup == nil, "la copie d'un dragon mort reste dans le personnage")
+        G.H:check(G.md().DBL_backup.d == nil, "la copie d'un dragon mort reste dans le personnage")
         local _, world = G.saved()
         G.H:disconnect(G.A)
         local G2 = game(p, { md = old, world = world, die = true })     -- personnage pas réécrit depuis
         G2.H:run(3)
         local e = G2.dragon()
         G2.H:check(e ~= nil and e.name ~= "Braise", "le dragon mort est revenu")
+    end },
+    { "dragon mort, puis serveur tué : la partie d'avant ne le rend pas", function(p)
+        local G, d = lived(p, { die = true })
+        G.H:run(12)
+        local md, world = G.saved()                      -- arrêt normal, Braise est vivant
+        local G1 = game(p, { md = md, world = world, die = true })
+        G1.H:run(3)
+        G1.dragon().health = 0
+        G1.H:run(1)
+        local died = G1.saved()                          -- personnage écrit juste après la mort ; serveur tué
+        G1.H:check(died.DBL_backup.dead == true, "cas pas atteint : la copie ne dit pas la mort")
+        local G2 = game(p, { md = died, world = world, die = true })
+        G2.H:run(3)
+        local e = G2.dragon()
+        G2.H:check(e ~= nil and G2.count() == 1, "un seul dragon attendu, vu " .. G2.count())
+        G2.H:check(e.name ~= "Braise" and e.bond.bob < 40, "le dragon mort est revenu")
+        G2.H:check(e.replaced == true, "le joueur ne saura pas que c'est un autre dragon")
+        -- la même mort, sans aucune donnée de la partie
+        local G3 = game(p, { md = died, die = true })
+        G3.H:run(3)
+        G3.H:check(G3.count() == 1 and G3.dragon().replaced == true, "données perdues : pas un autre dragon du Creux")
+    end },
+    { "dragon mort, un vêtement changé, puis serveur tué : il reste mort", function(p)
+        local G, d = lived(p, { die = true })
+        G.H:run(12)
+        local md, world = G.saved()                      -- arrêt normal, Braise est vivant
+        local G1 = game(p, { md = md, world = world, die = true })
+        G1.H:run(3)
+        G1.dragon().health = 0
+        G1.H:run(1)
+        G1.A.localPlayer:transmitModData()               -- la barre d'accès rapide du jeu : la vieille copie revient
+        G1.H:run(1)
+        G1.H:check(G1.md().DBL_backup.dead ~= true, "cas pas atteint : la marque de mort n'a pas été remplacée")
+        G1.H:run(12)
+        local died = G1.saved()
+        G1.H:check(died.DBL_backup.dead == true, "la marque de mort n'est pas réécrite")
+        local G2 = game(p, { md = died, world = world, die = true })
+        G2.H:run(3)
+        G2.H:check(G2.count() == 1 and G2.dragon().name ~= "Braise", "le dragon mort est revenu")
+    end },
+    { "un autre dragon après la mort, puis deux plantages : il garde sa robe", function(p)
+        local G, d = lived(p, { die = true })
+        G.H:run(12)
+        local md, world = G.saved()                      -- arrêt normal, Braise (robe N) est vivant
+        local G1 = game(p, { md = md, world = world, die = true })
+        G1.H:run(3)
+        G1.dragon().health = 0
+        G1.H:run(4)
+        G1.H:press(G1.A, 203)                            -- un appel : le dragon suivant
+        G1.H:run(2)
+        local e = G1.dragon()
+        G1.H:check(e ~= nil and e.name ~= "Braise", "cas pas atteint : pas d'autre dragon")
+        e.robe, e.name = "P", "Suie"
+        G1.H:run(12)
+        for crash = 1, 2 do                              -- le serveur est tué : la partie en reste à Braise
+            local md1 = crash == 1 and G1.saved() or md
+            local G2 = game(p, { md = md1, world = world, die = true })
+            G2.H:run(3)
+            local f = G2.dragon()
+            G2.H:check(G2.count() == 1 and f.name == "Suie", "plantage " .. crash .. " : pas le bon dragon, " .. tostring(f.name))
+            G2.H:check(f.robe == "P", "plantage " .. crash .. " : robe du dragon mort, " .. tostring(f.robe))
+            G2.H:run(12)
+            md = G2.saved()
+        end
     end },
     { "tué pendant une fuite : elle garde sa durée", function(p)
         local G, d = lived(p)
@@ -189,6 +253,20 @@ local CASES = {
         local e = G2.dragon()
         G2.H:check(e.fled == true and near(e.fledUntil - G2.H:worldHours(), left, 0.2), string.format("fuite de %.1f h au lieu de %.1f",
             (e.fledUntil or 0) - G2.H:worldHours(), left))
+    end },
+    { "à bout de forces, puis serveur vide sans pause 200 heures : 12 heures au nid, pas 212", function(p)
+        for _, wait in ipairs({ 0.1, 0.5, 5 }) do
+            local G, d = lived(p)
+            G.H.serverOptions.PauseEmpty = false
+            d.health = 0                                  -- tombé à 0 en vol : la fuite attendait qu'il soit posé
+            G.H:disconnect(G.A)
+            G.H.worldHours0 = G.H.worldHours0 + 200
+            G.H:run(wait)
+            G.H:connect("A2", { id = 4, user = "bob", x = 100.5, y = 100.5, z = 0, trait = true })
+            G.H:run(3)
+            local left = (d.fledUntil or 0) - G.H:worldHours()
+            G.H:check(d.fled and near(left, 12, 0.1), string.format("fuite de %.1f h au lieu de 12", left))
+        end
     end },
     { "parties d'avant la 0.10.25 et nouveau personnage : rien ne change", function(p)
         local G, d = lived(p)
@@ -231,6 +309,12 @@ local MUTATIONS = {
     { "liens pas bornés", B, "math.max(0, math.min(100, v))", "v" },
     { "dragon repris laissé où il était", B, "then Sim.sendHome(d) end", "then end" },
     { "copie d'un dragon mort gardée", S, "            Backup.forget(d.owner)\n", "" },
+    { "mort sans numéro de plus", B, "    n[account] = (n[account] or 0) + 1\n    local player", "    local player" },
+    { "mort pas reprise", B, "if old then Sim.removeDragon(old) end", "" },
+    { "dragon suivant pas annoncé", B, "        st.lost[account] = true\n", "" },
+    { "robe laissée si le numéro est le même", B, 'if type(c.robe) == "string" and', 'if c.id ~= d.id and type(c.robe) == "string" and' },
+    { "marque de mort pas réécrite", B, "                markDead(p, account)\n", "" },
+    { "fuite repoussée des heures où le serveur était vide", S, " and nowH - (d.needsAt or nowH) <= 2 / 60 then", " then" },
     { "copie au même numéro reprise", B, "if rec.n <= (n[account] or 0) then", "if rec.n < (n[account] or 0) then" },
 }
 if MUT then

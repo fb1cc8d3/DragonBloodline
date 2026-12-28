@@ -100,11 +100,22 @@ local function pl(player)
     local name = DBL.userName(player)
     local p = PL[id]
     if not p or p.name ~= name then
-        p = { rideMs = 0, rideBudget = RIDE_BURST, callMs = -1e12, feedMs = -1e12, cokeMs = -1e12, healMs = -1e12,
+        p = { rideMs = 0, rideBudget = RIDE_BURST, callMs = -1e12, feedMs = 0, cokeMs = 0, healMs = 0,
               whistleMs = -1e12, name = name }
         PL[id] = p
     end
     return p
+end
+
+-- Repas, cuissons et soins : une action d'environ 3 s, donc au plus un toutes les `every` ms par joueur en moyenne (un jeu
+-- modifié en enverrait des dizaines), CARE_AHEAD d'avance : après un gel du réseau, ceux d'une file arrivent ensemble. En
+-- solo, pas de limite : en accéléré, l'action ne dure que 0,6 s. P[key] : l'heure où l'avance prise est rattrapée.
+local CARE_AHEAD = 3
+local function tooSoon(P, key, every, now)
+    return DBL.mode() == "server" and P[key] - now > every * CARE_AHEAD
+end
+local function noteCare(P, key, every, now)
+    P[key] = math.max(P[key], now) + every
 end
 
 local stQ = 0                   -- numéro de séquence des messages « st » et « snap »
@@ -386,8 +397,43 @@ Sim.listener.strike = function(d, player, kind, hits)
 end
 
 -- ---------------------------------------------------------------- sièges
+-- 0.10.26 : mort en selle, en multijoueur : une seconde plus tard, le serveur envoie à tous l'endroit de la mort, celui de SA
+-- copie du joueur, et le corps y est créé. Le jeu du mort l'avait posé sur la rive (DBL_Ride.lua, layDead) : ramené sur
+-- l'eau, où il ne se fouille pas (essai du 2026-12-27, serveur dédié). La copie du serveur est donc posée au même endroit,
+-- et tenue là jusqu'à la création du corps.
+local LAY_MS = 5000
+Server.laying = {}           -- numéro du joueur -> { n = compte, untilMs, x, y, z }
+local function layLater(id, name, why)
+    if id == nil or DBL.mode() ~= "server" then return end
+    why = tostring(why)
+    if not (why:find("dead", 1, true) or why:find("died", 1, true)) then return end
+    Server.laying[id] = { n = name, untilMs = getTimestampMs() + LAY_MS }
+end
+function Server.layBodies()
+    local now, over = getTimestampMs(), {}
+    for id, b in pairs(Server.laying) do
+        local p = DBL.playerByNetId(id)
+        if p == nil or now > b.untilMs or (b.n and p:getUsername() ~= b.n) then
+            over[#over + 1] = id
+        elseif p:isDead() then
+            if b.x == nil then
+                local md = p:getModData()
+                local fx, fy = md.DBL_dryX, md.DBL_dryY
+                if type(fx) ~= "number" or type(fy) ~= "number" then fx, fy = nil, nil end
+                b.x, b.y, b.z = Sim.bodySpot(p:getX(), p:getY(), p:getZ(), fx, fy)
+                DBL.log(string.format("%s died in the saddle at %.1f,%.1f z=%.2f: body laid at %.1f,%.1f z=%d", who(p),
+                    p:getX(), p:getY(), p:getZ(), b.x, b.y, b.z))
+            end
+            p:setX(b.x); p:setY(b.y); p:setZ(b.z)
+            p:setLastX(b.x); p:setLastY(b.y); p:setLastZ(b.z)
+        end
+    end
+    for _, id in ipairs(over) do Server.laying[id] = nil end
+end
+
 -- Le passager descend (ou est libéré par le serveur).
 function Server.releasePassenger(d, why)
+    layLater(d.p, d.pn, why)
     DBL.log(string.format("passenger %s released from dragon #%d (%s)", tostring(d.pn or d.p), d.id, why))
     d.p, d.pn = nil, nil
     d.soft = nil
@@ -401,6 +447,7 @@ function Server.riderLost(d, why)
     local passenger = d.p
     DBL.log(string.format("rider %s of dragon #%d gone (%s): %s", tostring(d.rn or d.r), d.id, why,
         passenger and "landing with the passenger" or "takeoff"))
+    layLater(d.r, d.rn, why)
     d.r, d.rn = nil, nil
     d.motion, d.flap = nil, nil
     if passenger ~= nil then
@@ -650,7 +697,7 @@ function Server.guardStep()
         if z and z:isOnFire() and z:getFireSpreadProbability() > 0 then
             for _, g in ipairs(Server.guards) do
                 if math.abs(z:getZ() - g.z) <= 1 and DBL.dist2(z:getX(), z:getY(), g.x, g.y) <= g.r then
-                    z:setFireSpreadProbability(0)
+                    Dragon.hush(z)
                     break
                 end
             end
@@ -673,7 +720,7 @@ local function noSpread(d, reach, hx, hy)
             local dx, dy = z:getX() - d.x, z:getY() - d.y
             local dist = math.sqrt(dx * dx + dy * dy)
             if dist > 0.3 and dist <= reach + 1 and (dx * hx + dy * hy) / dist >= CONE then
-                z:setFireSpreadProbability(0)
+                Dragon.hush(z)
                 n = n + 1
             end
         end
@@ -824,6 +871,12 @@ end
 -- Monter sur un dragon posé (siège du dragonnier).
 function H.mount(player, args)
     local d = dragonOf(args)
+    -- 0.10.26 : redemandé pendant que le serveur ramait : il est déjà en selle, rien à refuser (« Le dragon doit être
+    -- posé » s'affichait juste après une montée réussie)
+    if d and d.state == "mounted" and isRiderOf(d, player) then
+        DBL.log("mount by " .. who(player) .. " on dragon #" .. tostring(d.id) .. " asked again: already in the saddle")
+        return
+    end
     local ok, why = Sim.canMount(player, d, slack())
     if ok and d.r ~= nil then ok, why = false, "IGUI_DBL_SeatTaken" end
     if ok and Sim.seatedOn(player) then ok, why = false, "IGUI_DBL_SeatTaken" end
@@ -859,9 +912,33 @@ local function groundAt(x, y, z, claimed, jump)
     return DBL.floorZ(x, y, z, true)          -- 0.10.20 : le toit d'une tour au-dessus de l'étage 7 aussi (comme le joueur)
 end
 
+-- 0.10.26 : le cavalier vient de quitter la selle de d (descente ou saut) ; la même demande, répétée pendant que le
+-- serveur ramait, arrive après : sans réponse (« pose-toi d'abord » s'affichait après une descente réussie).
+local LEFT_MS = 10000
+local function noteLeft(d, player)
+    local r = rt(d)
+    r.leftBy, r.leftMs = DBL.userName(player), getTimestampMs()
+end
+local function justLeft(d, player)
+    if not d then return false end
+    local r = rt(d)
+    return r.leftBy ~= nil and r.leftBy == DBL.userName(player) and getTimestampMs() - r.leftMs < LEFT_MS
+end
+
+-- Le dragon d, au sol et sans personne sur le dos, reprend son repos.
+local function standDown(d)
+    d.restUntil = DBL.hours() + 2.0
+    d.r, d.rn, d.p, d.pn = nil, nil, nil, nil
+    d.motion, d.flap = nil, nil
+    Sim.setState(d, "landed")
+    rt(d).vx, rt(d).vy, rt(d).vz = 0, 0, 0
+    seatChanged(d)
+end
+
 -- Descendre du dragon (posé, pas au-dessus d'un toit). Le passager descend aussi.
 function H.dismount(player, args)
     local d = dragonOf(args)
+    if d and not isRiderOf(d, player) and justLeft(d, player) then return end
     if not d or d.state ~= "mounted" or not isRiderOf(d, player) then
         reply(player, "dismount", false, "IGUI_DBL_NotLanded")
         DBL.log("dismount by " .. who(player) .. " refused: not the rider of dragon #" .. tostring(args.i))
@@ -882,12 +959,8 @@ function H.dismount(player, args)
     d.x, d.y = x, y
     d.ground = ground
     d.z = ground + DBL.saddleLevels(d)
-    d.restUntil = DBL.hours() + 2.0
-    d.r, d.rn, d.p, d.pn = nil, nil, nil, nil
-    d.motion, d.flap = nil, nil
-    Sim.setState(d, "landed")
-    rt(d).vx, rt(d).vy, rt(d).vz = 0, 0, 0
-    seatChanged(d)
+    noteLeft(d, player)
+    standDown(d)
     DBL.log(string.format("dismount by %s from dragon #%d accepted", who(player), d.id))
 end
 
@@ -1092,6 +1165,8 @@ end
 -- Monter derrière le dragonnier (siège du passager) : n'importe quel joueur, sans le trait.
 function H.board(player, args)
     local d = dragonOf(args)
+    -- 0.10.26 : redemandé pendant que le serveur ramait (comme H.mount) : déjà assis, « siège pris » était faux
+    if d and d.state == "mounted" and isPassengerOf(d, player) then return end
     local ok, why = Sim.canBoard(player, d, slack())
     if ok and Sim.seatedOn(player) then ok, why = false, "IGUI_DBL_SeatTaken" end
     if not ok then
@@ -1123,7 +1198,13 @@ end
 -- Le joueur signale qu'il n'est plus en selle (mort, dragon disparu chez lui) : cavalier ou passager.
 function H.abort(player, args)
     local d = dragonOf(args)
-    if isRiderOf(d, player) then
+    if isRiderOf(d, player) and args.why == Net.SEAT_REFUSED and d.p == nil
+        and d.z <= (d.ground or 0) + DBL.saddleLevels(d) + 0.1 then
+        -- 0.10.26 : le serveur a ramé, le joueur s'est éloigné avant d'être en selle : le dragon l'attend où il est
+        -- (jusqu'à la 0.10.25 il s'envolait vers son nid)
+        standDown(d)
+        DBL.log(string.format("rider %s never sat on dragon #%d: it waits where it stands", who(player), d.id))
+    elseif isRiderOf(d, player) then
         Server.riderLost(d, "abort: " .. tostring(args.why))
     elseif isPassengerOf(d, player) then
         Server.releasePassenger(d, "abort: " .. tostring(args.why))
@@ -1176,7 +1257,8 @@ function H.breath(player, args)
     end
     local x, y, z = Net.num(args.x), Net.num(args.y), Net.num(args.z)
     local reach = Net.num(args.r)
-    if not (x and y and z and reach) then
+    -- 0.10.26 : z hors des étages du jeu (jeu modifié) : pas relayé (feux et sons à l'étage 10 000 000 chez les voisins)
+    if not (x and y and z and reach) or z < -32 or z >= 32 then
         Server.sendStats(d, true)            -- le joueur a retiré une charge à l'avance : on lui redit le vrai nombre
         return
     end
@@ -1214,7 +1296,7 @@ function H.breath(player, args)
     if DBL.mode() == "server" then
         for _, zz in ipairs(zs) do
             table.insert(ids, zz:getOnlineID())
-            zz:setFireSpreadProbability(0)
+            Dragon.hush(zz)
         end
     else
         for _, zz in ipairs(zs) do Dragon.ignite(zz) end
@@ -1267,7 +1349,8 @@ function H.breath(player, args)
     -- besoins (0.5) : un souffle donne un peu faim ; des zombies brûlés ensemble : +1 de lien
     Needs.addHunger(d, Needs.HUNGER_BREATH)
     if #zs > 0 then Needs.addBond(d, d.owner, Needs.BOND_BREATH) end
-    Server.staminaEvents(d, before, player)
+    -- (0.10.26) posé, « pose-toi bientôt » et « il descend se poser » n'ont pas de sens : les icônes le disent
+    Server.staminaEvents(d, before, not Sim.isGrounded(d, 0.05) and player or nil)
     Server.sendStats(d, true)
     -- (0.9.0) le signal public « après un souffle », pour les autres mods (DBL_API.lua)
     -- 0.10.19 : la robe qui s'applique (Robes.of : « R » quand l'option des robes est décochée), pas celle tirée
@@ -1364,9 +1447,11 @@ end
 -- Remove puis sendRemoveItemFromContainer pour que le jeu du joueur le retire aussi).
 local function removeItem(player, item)
     local c = item:getContainer() or player:getInventory()
+    local held = player:isHandItem(item)
     pcall(function() player:removeFromHands(item) end)
     c:Remove(item)
     if DBL.mode() == "server" then
+        if held then sendEquip(player) end      -- 0.10.26 : les autres joueurs le voyaient encore dans sa main
         local ok, err = pcall(sendRemoveItemFromContainer, c, item)
         if not ok then DBL.log("sendRemoveItemFromContainer error: " .. tostring(err)) end
     end
@@ -1377,10 +1462,9 @@ end
 function H.feed(player, args)
     local d = dragonOf(args)
     local ok, why = careCheck(player, d, Needs.feedOthers())
-    -- au plus un repas toutes les 2,5 s par joueur (l'action dure ≈ 3 s ; un jeu modifié en enverrait des dizaines)
     local P = pl(player)
     local nowMs = getTimestampMs()
-    if ok and nowMs - P.feedMs < Needs.FEED_EVERY_MS then ok, why = false, "IGUI_DBL_FeedTooSoon" end
+    if ok and tooSoon(P, "feedMs", Needs.FEED_EVERY_MS, nowMs) then ok, why = false, "IGUI_DBL_FeedTooSoon" end
     local item = ok and itemOf(player, Net.itemId(args.it)) or nil
     if ok and not item then ok, why = false, "IGUI_DBL_NoSuchMeat" end
     if ok then ok, why = Needs.isMeat(item) end
@@ -1390,7 +1474,7 @@ function H.feed(player, args)
         DBL.log(string.format("feed by %s on dragon #%s refused (%s)", who(player), tostring(args.i), tostring(why)))
         return
     end
-    P.feedMs = nowMs
+    noteCare(P, "feedMs", Needs.FEED_EVERY_MS, nowMs)
     local value = Needs.feedValue(item)
     local name = item:getFullType()
     removeItem(player, item)
@@ -1417,7 +1501,9 @@ function API.giveItem(player, fullType, n)
     if not player or type(fullType) ~= "string" then return out end
     local inv = player:getInventory()
     if not inv then return out end
-    local count = math.max(0, math.min(50, math.floor(tonumber(n) or 1)))
+    n = tonumber(n) or 1
+    if n ~= n then n = 1 end          -- 0.10.26 : 0/0 donnait 50 objets
+    local count = math.max(0, math.min(50, math.floor(n)))
     for _ = 1, count do
         local ok, it = pcall(function() return inv:AddItem(fullType) end)
         if not ok or not it then
@@ -1461,7 +1547,7 @@ local function toolBreath(player, d, why)
     local before = d.stamina
     d.stamina = math.max(0, d.stamina - Dragon.BREATH_COST)
     Needs.addHunger(d, Needs.HUNGER_BREATH)
-    Server.staminaEvents(d, before, player)
+    Server.staminaEvents(d, before, nil)          -- (0.10.26) personne à prévenir : il est déjà posé (« il descend se poser »)
     local hx, hy = d.hx or 1, d.hy or 0
     local l = math.sqrt(hx * hx + hy * hy)
     if l < 1e-6 then hx, hy, l = 1, 0, 1 end
@@ -1489,7 +1575,7 @@ function H.coke(player, args)
     local d = dragonOf(args)
     local P = pl(player)
     local nowMs = getTimestampMs()
-    if nowMs - P.cokeMs < Crafts.COKE_EVERY_MS then return end
+    if tooSoon(P, "cokeMs", Crafts.COKE_EVERY_MS, nowMs) then return end
     local ok, why = true, nil
     if not Crafts.cokeOn() then ok, why = false, "IGUI_DBL_CokeOff" end
     if ok then ok, why = careCheck(player, d, false) end
@@ -1503,7 +1589,7 @@ function H.coke(player, args)
             tostring(why), #coal))
         return
     end
-    P.cokeMs = nowMs
+    noteCare(P, "cokeMs", Crafts.COKE_EVERY_MS, nowMs)
     for k = 1, Crafts.COKE_IN do removeItem(player, coal[k]) end
     local given = API.giveItem(player, Crafts.COKE_TYPE, Crafts.COKE_OUT)
     Skill.addXp(player, Crafts.COKE_XP, "coke")
@@ -1536,7 +1622,7 @@ function H.heal(player, args)
     local ok, why = careCheck(player, d, Needs.feedOthers())
     local P = pl(player)
     local nowMs = getTimestampMs()
-    if ok and nowMs - P.healMs < Crafts.HEAL_EVERY_MS then return end
+    if ok and tooSoon(P, "healMs", Crafts.HEAL_EVERY_MS, nowMs) then return end
     local item = ok and itemOf(player, Net.itemId(args.it)) or nil
     if ok and not item then ok, why = false, "IGUI_DBL_NotASalve" end
     local nowH = DBL.hours()
@@ -1546,7 +1632,7 @@ function H.heal(player, args)
         DBL.log(string.format("heal by %s on dragon #%s refused (%s)", who(player), tostring(args.i), tostring(why)))
         return
     end
-    P.healMs = nowMs
+    noteCare(P, "healMs", Crafts.HEAL_EVERY_MS, nowMs)
     local s = Crafts.salveOf(item)
     local name = Crafts.fullType(item)
     if s.uses then useOnce(player, item) else removeItem(player, item) end
@@ -1621,6 +1707,7 @@ end
 -- automatique ou touche).
 function H.jump(player, args)
     local d = dragonOf(args)
+    if d and not isRiderOf(d, player) and justLeft(d, player) then return end
     if not d or d.state ~= "mounted" or not isRiderOf(d, player) then
         reply(player, "jump", false, "IGUI_DBL_LandFirst")
         DBL.log("jump by " .. who(player) .. " refused: not the rider of dragon #" .. tostring(args.i))
@@ -1637,6 +1724,7 @@ function H.jump(player, args)
             tostring(why), h))
         return
     end
+    noteLeft(d, player)
     Server.riderLost(d, string.format("jumped with a parachute, %.1f levels above the ground", h))
     reply(player, "jump", true, "IGUI_DBL_Jumped")
 end
@@ -1763,6 +1851,14 @@ function Server.handle(cmd, player, args)
 end
 
 -- ---------------------------------------------------------------- endurance, XP de vol, charges (0.4)
+-- Le propriétaire de ce dragon, pour un message sur son dragon : nil si son personnage est mort et que le nouveau, même
+-- compte, n'a pas le métier (0.10.26 : il lisait que « son » dragon s'était enfui, était reposé ou mort). Le tertre
+-- (Server.checkGraves) répond, lui, à celui qui le dresse, quel que soit son métier.
+local function riderToTell(d)
+    local owner = DBL.playerByAccount(d.owner)
+    return owner and DBL.isRider(owner) and owner or nil
+end
+
 -- Seuils de l'endurance franchis : avertissement à 25 % (en vol), épuisé à 0 (il se pose tout seul : le jeu du
 -- cavalier le fait descendre, DBL_Ride.lua, et le serveur ne le laisse plus monter), reposé à 30 %.
 -- player : le joueur à prévenir (le cavalier), ou nil.
@@ -1777,7 +1873,7 @@ function Server.staminaEvents(d, before, player)
         DBL.log(string.format("dragon #%d exhausted: it lands", d.id))
     elseif d.tired and s >= Dragon.TAKEOFF_MIN then
         d.tired = false
-        local owner = DBL.playerByAccount(d.owner)
+        local owner = riderToTell(d)
         if owner then reply(owner, "stamina", true, "IGUI_DBL_StaminaBack") end
         Server.sendStats(d, true)
         DBL.log(string.format("dragon #%d rested: it can fly again", d.id))
@@ -1950,7 +2046,7 @@ end
 -- Blessé, il s'enfuit à son nid (ou meurt, option « Le dragon peut mourir »). Un cavalier assis sur lui au sol
 -- descend (riderLost) ; en vol, la fuite attend qu'il se soit posé (DBL_Needs.updateFlags n'est pas appelé).
 function Server.flee(d, nowH)
-    local owner = DBL.playerByAccount(d.owner)
+    local owner = riderToTell(d)
     if d.r ~= nil then Server.riderLost(d, "dragon fled") end
     if d.p ~= nil then Server.releasePassenger(d, "dragon fled") end
     if Needs.canDie() then
@@ -2045,8 +2141,11 @@ function Server.needsTick(d, dt, nowMs)
             if who and Server.defend(d, who) then r.defendMs = nowMs end
         end
     end
-    if (d.health or 1) <= 0 and canFleeNow(d) then
-        if Needs.updateFlags(d, DBL.hours()) == "fled" then Server.flee(d, DBL.hours()) end
+    -- Des heures sans aucun joueur (serveur vide sans pause) : needsMinute, juste après, les fige puis pose la fuite. Posée
+    -- ici d'abord, elle était repoussée d'autant : 212 heures au nid au lieu de 12 (0.10.26).
+    local nowH = DBL.hours()
+    if (d.health or 1) <= 0 and canFleeNow(d) and nowH - (d.needsAt or nowH) <= 2 / 60 then
+        if Needs.updateFlags(d, nowH) == "fled" then Server.flee(d, nowH) end
     end
 end
 
@@ -2080,9 +2179,9 @@ function Server.needsMinute(d, nowH)
     local zombies = 0
     if onGround(d) then zombies = #zombiesNear(d.x, d.y, d.ground or 0, Needs.STRESS_ZOMBIE_DIST) end
     local atNest = d.state == "away"
-    -- repos : posé (ou monté au sol) ou au nid, sans zombie autour ; enfui (blessé), il ne guérit pas : il revient
-    -- à 0,3 au bout de 12 heures (DBL_Needs.updateFlags)
-    local ctx = { resting = grounded and zombies == 0 and not d.fled, zombies = zombies, night = Needs.isNight(), atNest = atNest }
+    -- repos : posé (ou monté au sol) ou au nid, sans zombie autour. Enfui (blessé), il se calme mais ne guérit pas
+    -- (Needs.pass) : il revient à 0,3 de santé au bout de 12 heures (DBL_Needs.updateFlags)
+    local ctx = { resting = grounded and zombies == 0, zombies = zombies, night = Needs.isNight(), atNest = atNest }
     -- rattrapage : les heures rattrapées prennent un contexte neutre (pas les zombies de maintenant : relecture 0.5,
     -- point 11), la dernière minute le contexte du moment ; un tic normal (une minute, deux au plus si le serveur
     -- a pris du retard) est tout entier « du moment »
@@ -2099,7 +2198,7 @@ function Server.needsMinute(d, nowH)
             local h = DBL.wrap(hourNow - (nowH - t), 24)      -- (0.6 : « % » de Kahlua garde le signe, DBL.wrap)
             night = h >= 21 or h < 6
         end
-        Needs.pass(d, chunk, t, { resting = grounded and not d.fled, zombies = 0, night = night, atNest = atNest })
+        Needs.pass(d, chunk, t, { resting = grounded, zombies = 0, night = night, atNest = atNest })
         catchH = catchH - chunk
     end
     if liveH > 1e-9 then Needs.pass(d, liveH, nowH, ctx) end
@@ -2113,7 +2212,7 @@ function Server.needsMinute(d, nowH)
             Server.flee(d, nowH)
             return
         elseif ev == "back" then
-            local p = DBL.playerByAccount(d.owner)
+            local p = riderToTell(d)
             if p then reply(p, "needs", true, "IGUI_DBL_DragonBack") end
             DBL.log(string.format("dragon #%d healed enough at its nest: it comes again (health %.2f)", d.id, d.health))
         end
@@ -2128,6 +2227,7 @@ local xpAcc = 0
 local started = false
 local seatAcc = 0
 local graveAcc = 0
+local hushAcc = 0
 
 local function step(dt, realDt)
     local mp = DBL.mode() == "server"
@@ -2190,6 +2290,12 @@ local function step(dt, realDt)
     if #Server.guards > 0 then
         local ok, err = pcall(Server.guardStep)
         if not ok then Server.guards = {}; DBL.logError("guard", "guard error: " .. tostring(err)) end
+    end
+    hushAcc = hushAcc + dt
+    if hushAcc >= 1 then
+        hushAcc = 0
+        local ok, err = pcall(Dragon.unhush)
+        if not ok then Dragon.hushed = {}; DBL.logError("hush", "fire spread error: " .. tostring(err)) end
     end
     -- (0.9.0) tertres, toutes les 5 s, seulement s'il y a un tombeau en attente
     graveAcc = graveAcc + dt
@@ -2260,6 +2366,8 @@ function Server.onTick()
     lastMs = ms
     Server.tickMs, Server.ticks = ms, Server.ticks + 1
     if dt <= 0 or isGamePaused() then return end
+    local laid, why = pcall(Server.layBodies)
+    if not laid then DBL.logError("lay", "body error: " .. tostring(why)) end
     -- (0.6 : protégé ; une erreur arrêtait sinon à chaque tic la vie des dragons, sans trace sans -debug)
     -- 0.10.5 : le vol monté reçoit aussi le temps réel (au plus 1 s). Jusqu'à la 0.10.4, sur un serveur qui rame (tics
     -- de plus de 0,25 s), la distance parcourue en un tic était divisée par 0,25 s : vitesse mesurée gonflée, vol
@@ -2267,6 +2375,67 @@ function Server.onTick()
     local ok, err = pcall(step, math.min(dt, 0.25), math.min(dt, 1.0))
     if not ok then DBL.logError("step", "server step error: " .. tostring(err)) end
 end
+
+-- 0.10.26 : ce que le jeu pose « aux pieds » du cavalier en l'air : l'objet lourd qui quitte ses mains quand il prend une arme
+-- (générateur, enclume), l'objet fabriqué qui ne tient plus dans son sac. Il restait suspendu sur la case vide où il vole : en
+-- solo, une case créée par le mod ; sur un serveur, celles que la carte a le long des lignes électriques et contre les
+-- bâtiments (essai du 2026-12-28 : générateur posé à l'étage 2). Il tombe maintenant au sol, sous lui.
+-- Renvoie la case du sol, ou nil si le jeu peut faire seul.
+function Server.squareBelow(player)
+    local seated = false
+    for _, d in pairs(DBL.store().dragons) do
+        if d.state == "mounted" and (isRiderOf(d, player) or isPassengerOf(d, player)) then seated = true end
+    end
+    local sq = seated and player:getCurrentSquare()
+    if not sq or sq:TreatAsSolidFloor() or sq:getFloor() ~= nil then return nil end
+    local x, y = sq:getX(), sq:getY()
+    return getCell():getGridSquare(x, y, DBL.floorZ(x, y, sq:getZ(), true))
+end
+
+function Server.installFalls()
+    local complete, dropAll, addOrDrop = ISUnequipAction.complete, forceDropHeavyItems, Actions.addOrDropItem
+    local function fall(player, item, below)
+        local inv = player:getInventory()
+        inv:Remove(item)
+        sendRemoveItemFromContainer(inv, item)
+        below:AddWorldInventoryItem(item, 0.5, 0.5, 0)
+    end
+    function ISUnequipAction:complete()
+        local below = self.reason ~= "drop" and self.reason ~= "place" and isForceDropHeavyItem(self.item)
+            and Server.squareBelow(self.character)
+        if not below then return complete(self) end
+        local reason = self.reason
+        self.reason = "drop"                      -- le jeu vide les mains et laisse l'objet dans l'inventaire
+        local done = complete(self)
+        self.reason = reason
+        fall(self.character, self.item, below)
+        return done
+    end
+    function forceDropHeavyItems(character)
+        local below = character and Server.squareBelow(character)
+        if not below then return dropAll(character) end
+        for _, item in ipairs({ character:getPrimaryHandItem() or false, character:getSecondaryHandItem() or false }) do
+            if item and isForceDropHeavyItem(item) and character:getInventory():contains(item) then
+                character:removeFromHands(item)
+                fall(character, item, below)
+            end
+        end
+        if not isServer() then ISInventoryPage.renderDirty = true end
+    end
+    Actions.addOrDropItem = function(character, item)
+        local inv = character:getInventory()
+        local below = not inv:contains(item) and Server.squareBelow(character)
+        if not below then return addOrDrop(character, item) end
+        inv:AddItem(item)
+        if inv:getCapacityWeight() > inv:getEffectiveCapacity(character) then
+            inv:Remove(item)
+            below:AddWorldInventoryItem(item, 0.5, 0.5, 0)
+            return
+        end
+        sendAddItemToContainer(inv, item)
+    end
+end
+if ISUnequipAction and forceDropHeavyItems and Actions then Server.installFalls() end
 
 Events.OnClientCommand.Add(function(module, command, player, args)
     if module ~= DBL.NET then return end

@@ -169,6 +169,8 @@ for name, f in pairs(CRAFT_ITEMS) do
         check(#bad == 0, name .. " : UseDelta = " .. tostring(f.UseDelta) .. " : le joueur verrait " .. table.concat(bad, ", ")
               .. " usages après UseAndSync (ItemStatsPacket : troncature)")
         check(f.ReplaceOnDeplete ~= nil, name .. " : ReplaceOnDeplete attendu")
+        -- 0.10.26 : « Tout combiner » du jeu tronque les usages (ISConsolidateDrainable : 1 + 1 en rendait 1)
+        check(f.cantBeConsolided == "true", name .. " : cantBeConsolided = true attendu (deux jarres réunies perdent un soin)")
         if #bad == 0 then say("%s : UseDelta %s → %d usages, synchro du joueur juste", name, f.UseDelta, maxUses) end
     end
 end
@@ -1391,6 +1393,10 @@ for ft, e in pairs(expected) do
     check(n == e.n and math.abs(w - 2 * e.w) < 1e-9, ft .. " : LoreLoot = 2 → poids doublés, sans doublon")
 end
 check(W.parses == 2, "option inchangée au 2e chargement : pas de nouveau Parse")
+-- 0.10.26 : l'option changée sur un serveur en marche compte sans redémarrage
+W.env.SandboxVars.DragonBloodline.LoreLoot = 7
+W.fire("EveryTenMinutes"); W.fire("EveryTenMinutes")
+check(W.parses == 3, "option changée en cours de partie : une relecture en 10 minutes")
 say((function() local n = 0; for _ in pairs(expected) do n = n + 1 end; return n end)() .. " objets dans %d listes ; option 0 = rien, 2 = poids doublés ; listes relues seulement si l'option change", (function()
     local n = 0; for _ in pairs(LOOT_LISTS) do n = n + 1 end; return n end)())
 

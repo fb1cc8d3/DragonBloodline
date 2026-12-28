@@ -316,6 +316,7 @@ ISTextBox = { new = function(self, x, y, w, h, text, default, target, onclick, p
     local box = { text = text, default = default, target = target, onclick = onclick, param1 = p1, param2 = p2 }
     function box:initialise() end
     function box:addToUIManager() table.insert(textBoxes, self) end
+    function box:centerOnScreen(pn) self.centered = pn end
     return box
 end }
 local TRAIT = { id = "dragonbloodline:dragonrider" }
@@ -441,6 +442,7 @@ local function newFood(ft, foodType, hunger, opts)
     end
     function it:getID() return self.uid end
     function it:getFullType() return self.ft end
+    function it:isFavorite() return self.favorite == true end
     function it:getDisplayName() return "DisplayName_" .. self.ft end
     function it:getContainer() return self.container end
     return it
@@ -491,7 +493,8 @@ function ISBaseTimedAction:setActionAnim(a) self.anim = a end
 function ISBaseTimedAction:setOverrideHandModels(a, b) self.hand = a end
 function ISBaseTimedAction:stop() self.stopped = true end
 function ISBaseTimedAction:perform() self.done = true end
-ISTimedActionQueue = { add = function(a) table.insert(actionQueue, a); return a end }
+ISTimedActionQueue = { add = function(a) table.insert(actionQueue, a); return a end, clear = function(who) who.walkAct = false; who.acts = nil end,
+    getTimedActionQueue = function(who) return { queue = who.acts or {} } end }
 -- fait avancer les actions en attente : valide → début → (durée) → fin ; renvoie le nombre faites
 local function doActions()
     local n = 0
@@ -607,6 +610,7 @@ local function newZombie(x, y, z)
     return zz
 end
 for i = 1, 6 do newZombie(100 + i, 90, 0) end
+animals = {}                                           -- mêmes méthodes de feu que les zombies (IsoGameCharacter)
 getCell = function() return {
     getGridSquare = function(self, x, y, z) return square(x, y, z) end,
     -- IsoCell.createNewGridSquare : une case vide (sans sol) si elle n'existe pas ; nil hors de la carte chargée
@@ -622,6 +626,7 @@ getCell = function() return {
         return square(x, y, z)
     end,
     getZombieList = function() return { size = function() return #zombies end, get = function(_, i) return zombies[i + 1] end } end,
+    getAnimals = function() return { size = function() return #animals end, get = function(_, i) return animals[i + 1] end } end,
     getLamppostPositions = function() return lamppostStack end,
 } end
 local sounds = {}
@@ -777,6 +782,7 @@ local function newPlayer(rider)
                 dead = false, fallTime = 0, wounds = {}, rider = rider, square = true, vars = {}, inv = newInventory() }
     function p:getInventory() return self.inv end
     function p:removeFromHands(it) end
+    function p:isHandItem(it) return false end
     function p:faceLocation(x, y) self.faced = { x, y } end
     function p:shouldBeTurning() return false end
     function p:getX() return self.x end
@@ -809,24 +815,49 @@ local function newPlayer(rider)
         self.tdir = { x, y }
     end
     function p:isSitOnGround() return self.sit end
+    -- assis sur un banc ou couché sur un lit (sitonfurniture, onbed) : seul « getup » en sort (forceGetUp), et le jeu n'y
+    -- accepte ni EventSitOnGround ni un renversement (vraies règles du jeu, 2026-12-27) ; se lever prend une seconde
+    function p:isSittingOnFurniture() return self.furniture == "chair" end
+    function p:isOnBed() return self.furniture == "bed" end
+    function p:forceAwake() self.woken = (self.woken or 0) + 1; self.sleeping = false end
     -- règles du jeu : sitonground -> getup si forceGetUp ou isMoving (actiongroups/player/sitonground/to_getup.xml) ;
     -- isMoving mis par la marche automatique (PathFindBehavior2.update) et pas remis à faux quand on l'annule
     function p:reportEvent(e)
         if e == "EventSitOnGround" then
             assert(self.vars.DBL_Riding == true, "assis sans la pose de cavalier (DBL_Riding)")
-            if not self.moving and not self.vars.forceGetUp then self.sit = true end
+            if not self.moving and not self.vars.forceGetUp and not self.furniture and not self.doing and not self.aim
+                and clockMs >= (self.upAt or 0) then
+                self.sit = true
+            end
         end
     end
+    -- viser (état « aim ») : EventSitOnGround refusé, et la touche n'est plus lue une fois les commandes coupées (vraies règles)
+    function p:isAiming() return self.aim == true end
+    function p:nullifyAiming() self.aim = false end
+    function p:isCurrentActionPathfinding() return self.walkAct == true end
     function p:isMoving() return self.moving == true end
     function p:setMoving(v) self.moving = v == true end
     function p:getPathFindBehavior2() local me = self; return { cancel = function() me.path = nil end } end
     function p:setPath2(v) if v == nil then self.path = nil end end
     function p:setAutoWalk(v) self.autoWalk = v end
-    function p:getCurrentActionContextStateName() return self.sit and "sitonground" or (self.moving and "movement" or "idle") end
+    function p:getCurrentActionContextStateName()
+        if self.furniture then return self.furniture == "bed" and "onbed" or "sitonfurniture" end
+        if self.fishMs == clockMs then return "fishing" end          -- l'état ne change qu'à l'image suivante
+        return self.doing or (self.sit and "sitonground") or (self.moving and "movement" or "idle")
+    end
+    -- traîner un corps (draggingbody-*) et pêcher (fishing) : le jeu n'y accepte pas EventSitOnGround (vraies règles du jeu,
+    -- 2026-12-27) ; le corps lâché, ou FishingFinished, ramène debout
+    function p:isDraggingCorpse() return self.doing ~= nil and self.doing:find("^draggingbody") ~= nil end
+    function p:isGrappling() return self:isDraggingCorpse() end
+    function p:setDoGrappleLetGo() if self:isDraggingCorpse() then self.doing, self.upAt = nil, clockMs + 1000 end end
     function p:getVariableBoolean(k) local v = self.vars[k]; return v == true or v == "true" end
     function p:setVariable(k, v)
         self.vars[k] = v
-        if k == "forceGetUp" and v then self.sit = false end
+        if k == "FishingFinished" and v and self.doing == "fishing" then self.doing, self.fishMs = nil, clockMs end
+        if k == "forceGetUp" and v then
+            if self.furniture then self.furniture, self.upAt = nil, clockMs + 1000 end
+            self.sit = false
+        end
     end
     function p:clearVariable(k) self.vars[k] = nil end
     function p:setBumpType(t) self.bump = t end
@@ -836,6 +867,8 @@ local function newPlayer(rider)
     end } end
     function p:StopAllActionQueue() end
     function p:isNoClip() return self.noclip and cheatsAllowed() end
+    function p:isInvisible() return self.invisible == true end
+    function p:isGhostMode() return self.ghost == true end
     function p:setNoClip(v, forced)
         if GAME_MINOR >= 23 then
             -- 42.23 : plus de forme forcée (« expected 1 argument, got 2 ») ; en solo, debug compris, comme avant
@@ -857,7 +890,7 @@ local function newPlayer(rider)
     function p:getPlayerNum() return 0 end
     function p:isSneaking() return false end
     function p:setSneaking() end
-    function p:isAsleep() return false end
+    function p:isAsleep() return self.sleeping == true end
     function p:hasTrait(t) return self.rider and t == TRAIT end
     function p:isOnFire() return self.onFire == true end
     function p:getFireSpreadProbability() return self.spread or 6 end
@@ -1157,7 +1190,7 @@ run(0.5)
 
 keys[208] = true; run(8); keys[208] = nil; press(Keyboard.KEY_LEFT)
 -- souffle à basse altitude sur les zombies (101..106, 90)
-press(Keyboard.KEY_LEFT); player.x = 0; keys[200] = true; run(0.4); keys[200] = nil
+press(Keyboard.KEY_LEFT); player.x = player.x - 5; keys[200] = true; run(0.4); keys[200] = nil
 local dd = DBL.Ride.getDragon(); dd.x, dd.y, dd.hx, dd.hy = 96, 90, 1, 0
 DBL.Ride.breathReady = 0; press(Keyboard.KEY_RIGHT); run(1.5)
 local m = DBL.Render.mouthWorld(dd)
@@ -1221,6 +1254,13 @@ player = newPlayer(false)
 fire("OnCreatePlayer", 0, player)
 press(Keyboard.KEY_LEFT)          -- appel refusé
 local t = 0
+-- 0.10.26 : administrateur invisible, puis fantôme : les sauvages passent sans l'attaquer (comme les zombies du jeu)
+for _, how in ipairs({ "invisible", "ghost" }) do
+    player[how] = true
+    for _ = 1, 1500 do run(1) end
+    assert(#player.wounds == 0, "administrateur " .. how .. " attaqué par un dragon sauvage")
+    player[how] = nil
+end
 while #player.wounds == 0 and t < 4000 do run(1); t = t + 1 end
 print(string.format("blessures après %d s : %s ; %s", t, table.concat(player.wounds, ", "), dragonsState()))
 assert(#player.wounds > 0, "jamais attaqué")
@@ -1308,8 +1348,45 @@ end
 local zg = Fire.groundFires[1]
 local walker = zombies[1]
 walker.x, walker.y, walker.fire, walker.spread = zg.x + 0.5, zg.y + 0.5, true, 6
-run(0.5)
-assert(walker.spread == 0, "zombie enflammé par un feu au sol : propagation pas coupée")
+-- (0.10.26) un animal aussi : une vache d'un enclos allumait un vrai incendie
+do
+    local cow, hen = newZombie(zg.x + 0.5, zg.y + 0.5, 0), newZombie(zg.x + 40.5, zg.y + 0.5, 0)
+    table.remove(zombies); table.remove(zombies)
+    cow.fire, hen.fire = true, true
+    animals[1], animals[2] = cow, hen
+    run(0.5)
+    assert(walker.spread == 0, "zombie enflammé par un feu au sol : propagation pas coupée")
+    assert(cow.spread == 0, "animal enflammé par un feu au sol : propagation pas coupée")
+    assert(hen.spread == 6, "animal en feu loin des nôtres : sa propagation a changé")
+    animals[1], animals[2], cow.fire, hen.fire = nil, nil, false, false
+end
+-- (0.10.26) la valeur du jeu est rendue une fois le zombie éteint (ou son objet réutilisé pour un autre), jamais avant
+do
+    clockMs = clockMs + DBL.Dragon.HUSH_MS + 1000
+    DBL.Dragon.unhush()
+    assert(walker.spread == 0, "zombie qui brûle encore : propagation rendue")
+    walker.fire = false
+    local burning = zombies[2].fire
+    zombies[2].fire = false
+    DBL.Dragon.hush(zombies[2])
+    DBL.Dragon.unhush()
+    assert(walker.spread == 6 and zombies[2].spread == 0, "zombie éteint : propagation pas rendue, ou rendue trop tôt au suivant")
+    clockMs = clockMs + DBL.Dragon.HUSH_MS - 1000
+    DBL.Dragon.hush(zombies[2])                          -- repris par un second souffle : la valeur gardée est celle du jeu
+    clockMs = clockMs + 2000
+    DBL.Dragon.unhush()
+    assert(zombies[2].spread == 0, "second souffle : délai pas repris")
+    clockMs = clockMs + DBL.Dragon.HUSH_MS
+    DBL.Dragon.unhush()
+    assert(zombies[2].spread == 6, "second souffle : valeur du jeu perdue")
+    for z in pairs(DBL.Dragon.hushed) do assert(z.fire, "zombies éteints retenus pour rien") end
+    -- rendue par la boucle du jeu, sans appel direct
+    DBL.Dragon.hush(zombies[2])
+    DBL.Dragon.hushed[zombies[2]].ms = clockMs - DBL.Dragon.HUSH_MS - 1
+    run(1.5)
+    assert(zombies[2].spread == 6, "propagation jamais rendue en jeu")
+    walker.fire, walker.spread, zombies[2].fire, zombies[2].spread = true, 0, burning, burning and 0 or 6
+end
 -- pause : rien ne bouge
 local before = partsCount()
 isGamePaused = function() return true end
@@ -1669,6 +1746,29 @@ local tRest = 0
 while mine.tired and tRest < 60 do run(1); tRest = tRest + 1 end
 print(string.format("reposé en %d s (endurance %.2f)", tRest, mine.stamina))
 assert(not mine.tired and mine.stamina >= 0.3 and tRest >= 30 and tRest <= 40, "repos : 0 → 30 % en 36 s environ")
+-- (0.10.26) en selle, dragon posé : son souffle le fatigue, sans « pose-toi bientôt » ni « il descend se poser »
+do
+    local ch, hu, bond = mine.charges, mine.hunger, mine.bond
+    for _, s in ipairs({ 0.28, 0.02 }) do
+        for _, flying in ipairs({ false, true }) do
+            run(7)                                 -- 6 s entre deux souffles au niveau 3
+            assert(DBL.Ride.isGrounded(DBL.Ride.getDragon()), "souffle posé : le dragon n'est pas au sol")
+            mine.stamina, mine.charges, mine.hunger, mine.tired = s, 3, 0, false
+            local z, h = mine.z, #halos
+            if flying then mine.z = z + 3 end
+            DBL.Server.handle("breath", player, { i = mine.id, x = mine.x + 5, y = mine.y, z = 0, a = 1, b = 0, r = 8 })
+            assert(mine.stamina < s and mine.charges < 3, "souffle posé ou en vol : refusé")
+            assert(hasHalo(h, s > 0.1 and "IGUI_DBL_StaminaLow" or "IGUI_DBL_StaminaOut") == flying,
+                (flying and "souffle en vol : pas prévenu à " or "souffle posé : texte de vol à ") .. s .. " d'endurance")
+            assert((mine.tired == true) == (s < 0.1), "souffle : épuisé mal noté")
+            mine.z = z
+        end
+    end
+    mine.stamina = 0.3
+    run(0.1)
+    assert(not mine.tired, "souffle posé : pas reposé à 30 %")
+    mine.charges, mine.hunger, mine.bond = ch, hu, bond
+end
 mine.stamina = 0.2
 climb(1.5)
 assert(DBL.Ride.isGrounded(DBL.Ride.getDragon()), "sous 30 % : pas de décollage")
@@ -2395,16 +2495,19 @@ print(string.format("poulet entier : faim %.4f, lien +%.3f, XP %.2f (steak %.2f)
 assert(not player.inv:contains(chicken) and near(mine.hunger, 0.30, 0.003) and near(bond(), b0 + 3)
     and xpC > xpN * 2, "nourrir d'un poulet entier (numéro négatif) : faim -0,16, lien +3 (gain plein), XP pleine")
 local bits = player.inv:AddItem(newFood("Base.BaconBits", "Bacon", -0.01))
-local bits2 = player.inv:AddItem(newFood("Base.BaconBits", "Bacon", -0.01))
+local bits2 = {}
+for k = 1, 5 do bits2[k] = player.inv:AddItem(newFood("Base.BaconBits", "Bacon", -0.01)) end
 run(2.6)
 b0 = bond()
 Server.handle("feed", player, { i = mine.id, it = bits:getID() })
-local h2 = #halos
-Server.handle("feed", player, { i = mine.id, it = bits2:getID() })     -- tout de suite après : trop tôt
-print(string.format("un lardon : lien +%.3f ; un deuxième tout de suite : %s", bond() - b0, tostring(player.inv:contains(bits2))))
-assert(not player.inv:contains(bits) and near(bond(), b0 + 0.03, 1e-6) and player.inv:contains(bits2)
-    and hasHalo(h2, "IGUI_DBL_FeedTooSoon"), "nourrir : un lardon au prorata (+0,03), un deuxième repas en moins de 2,5 s refusé")
-player.inv:Remove(bits2)
+assert(not player.inv:contains(bits) and near(bond(), b0 + 0.03, 1e-6), "nourrir : un lardon au prorata (+0,03)")
+-- 0.10.26 : en solo, le temps accéléré raccourcit l'action (0,6 s en x5) : toute la file de repas compte
+local h2, left = #halos, 0
+for k = 1, 5 do Server.handle("feed", player, { i = mine.id, it = bits2[k]:getID() }) end
+for k = 1, 5 do if player.inv:contains(bits2[k]) then left = left + 1 end end
+print(string.format("un lardon, puis cinq d'affilée : lien +%.3f, %d refusé(s)", bond() - b0, left))
+assert(left == 0 and near(bond(), b0 + 0.18, 1e-6) and not hasHalo(h2, "IGUI_DBL_FeedTooSoon"),
+    "nourrir en solo : repas d'une file refusés en temps accéléré")
 mine.hunger = 0.5
 local steak2 = player.inv:AddItem(newFood("Base.Steak", "Beef", -0.4))
 mine.hunger = 0.01
@@ -2633,6 +2736,38 @@ mine.health, mine.hunger = 0.5, 0.3
 advance(1)
 assert(near(mine.health, 0.6, 0.003), "repos : santé +0,1 en une heure")
 mine.hunger = 0
+-- 0.10.26 : le dragonnier est mort, son nouveau personnage n'a pas le métier : aucun texte sur le dragon du mort
+do
+    local function told(rider, what)
+        mine = mineD()
+        mine.state, mine.fled, mine.tired, mine.stamina, mine.health, mine.hunger = "landed", nil, false, 1, 1, 0
+        keepLanded(mine)
+        player.rider = rider
+        player.x, player.y = mine.x + 30, mine.y
+        local h0 = #halos
+        if what == "stamina" then
+            mine.tired, mine.stamina = true, 0.28
+            run(40)
+            assert(not mine.tired, "endurance : pas reposé après 40 s")
+        else
+            mine.health = 0
+            run(1.5)
+            assert(mine.fled, "santé à 0 : pas enfui")
+            advance(12.1); run(2)
+            assert(not mine.fled, "pas revenu après 12 h")
+        end
+        return #halos - h0
+    end
+    for _, what in ipairs({ "stamina", "needs" }) do
+        local yes, no = told(true, what), told(false, what)
+        assert(yes >= 1, what .. " : rien dit au dragonnier")
+        assert(no == 0, what .. " : " .. no .. " texte(s) sur le dragon du mort, lus par un personnage sans le métier")
+    end
+    player.rider = true
+    mine = mineD()
+    mine.state, mine.fled, mine.tired, mine.stamina, mine.health, mine.hunger, mine.stress = "landed", nil, false, 1, 1, 0, 0
+    keepLanded(mine)
+end
 -- à 0 : il s'enfuit au nid (sans cavalier), ne vient plus pendant 12 heures, puis revient à 0,3
 player.x, player.y = mine.x + 2, mine.y
 press(Keyboard.KEY_LEFT)                            -- (posé à côté : on monte)
@@ -2649,7 +2784,11 @@ h1 = #halos
 run(5.1)
 Server.handle("call", player, {})
 assert(mine.state == "away" and hasHalo(h1, "IGUI_DBL_FledAway"), "enfui : il vient au sifflet")
-advance(12.1)
+mine.stress, mine.seenAt = 88, worldHours           -- (0.10.26) au nid il se calme, sans guérir : −5 par heure
+advance(6)
+assert(mine.fled and mine.health < 0.01 and mine.stress > 50 and mine.stress < 64, "enfui : " .. mine.stress .. " de stress après 6 heures au nid, santé " .. mine.health)
+advance(6.1)
+assert(mine.stress < 35 and not mine.nervous, "revenu de sa fuite trop nerveux : " .. mine.stress)
 assert(not mine.fled and mine.health >= 0.3 and mine.health < 0.31, "12 heures plus tard : pas revenu à 0,3")
 h1 = #halos
 run(5.1)
@@ -3293,8 +3432,36 @@ local focus = nil
 getJoypadData = function() return {} end
 getJoypadFocus = function() return focus end
 setJoypadFocus = function(pn, w) focus = w end
+-- (0.10.26) « Renommer » du menu du monde : le jeu ferme le menu et rend la manette AVANT d'appeler l'option (focus vide)
+menu = newMenu()
+fire("OnFillWorldObjectContextMenu", 0, menu, {}, false)
+o = findOpt(menu, "ContextMenu_DBL_RenameRobe")
+assert(o, "menu : pas de « Renommer »")
+focus = nil
+o.f(o.a, o.b)
+assert(focus == textBoxes[#textBoxes] and focus.prevFocus == nil, "manette : « Renommer » du menu du monde sans la manette")
+focus = nil
 local w = Care.openSheet(player, d.id)
 assert(focus == w, "manette : focus pas donné à la fiche")
+-- (0.10.26) « Nourrir » et « Renommer » ouvrent un menu et une boîte : la manette y passe, puis revient à la fiche
+w:onFeed()
+local popup = popupMenus[#popupMenus]
+assert(focus == popup and popup.origin == w and popup.mouseOver == 1, "manette : menu « Nourrir » sans la manette")
+focus = w
+w:onRename()
+local box = textBoxes[#textBoxes]
+assert(focus == box and box.prevFocus == w and box.centered == 0, "manette : boîte « Renommer » sans la manette")
+focus = w
+-- (0.10.26) B ferme la fiche, même un bouton choisi à la croix ; la boîte refermée après la fiche ne lui rend pas la manette
+w.renameBtn.joypadFocused = true
+w:onJoypadDown(Joypad.BButton)
+assert(focus == nil and Care.sheets[0] == nil, "manette : B ne ferme plus la fiche dès qu'un bouton est choisi")
+focus = w
+w:onGainJoypadFocus({})
+assert(focus == nil, "manette : rendue à une fiche déjà fermée (plus rien ne répond)")
+w = Care.openSheet(player, d.id)
+w:onGainJoypadFocus({})
+assert(focus == w, "manette : la fiche ouverte la refuse")
 w:close()
 getJoypadData, getJoypadFocus, setJoypadFocus = realJD, realGF, realSF
 assert(focus == nil, "manette : focus laissé sur la fiche fermée (boutons de la manette bloqués)")
@@ -3404,6 +3571,15 @@ local h0 = #halos
 Server.handle("coke", player, { i = d.id })
 assert(count("Base.Charcoal") == 7 and count("Base.Coke") == 0 and hasHalo(h0, "IGUI_DBL_NoCharcoal"),
     "cokerie forgée avec 7 charbons : acceptée par le serveur")
+local starred = thing("Base.CharcoalCrafted")
+starred.favorite = true                                  -- 7 charbons et un favori : pas assez, le favori reste
+player.inv:AddItem(starred)
+m = menuNow()
+h0 = #halos
+Server.handle("coke", player, { i = d.id })
+assert(tipOf(findOpt(m, "^ContextMenu_DBL_Coke")) == "IGUI_DBL_NoCharcoal" and hasHalo(h0, "IGUI_DBL_NoCharcoal")
+    and count("Base.Coke") == 0, "cokerie : charbon en favori compté")
+player.inv:Remove(starred)
 player.inv:AddItem(thing("Base.CharcoalCrafted"))
 player.inv:AddItem(thing("Base.Charcoal"))                -- 9 charbons : il en restera 1
 m = menuNow()
@@ -3426,10 +3602,13 @@ assert(#heard == n0 + 1 and last.kind == "coke" and last.dragon == d.id and last
     "API : signal « après un souffle » de la cokerie")
 assert(#events == e0 + 1 and events[#events].name == "OnDragonBreath" and events[#events].info == last and errs == 1,
     "API : événement du jeu ; un mod voisin en panne ne casse rien")
--- deux fois tout de suite : rien (2,5 s entre deux cuissons)
+-- 0.10.26 : deux cuissons en file, en solo et en temps accéléré (0,6 s d'écart) : les deux comptent
 for _ = 1, 8 do player.inv:AddItem(thing("Base.Charcoal")) end
+local ch1 = d.charges
 Server.handle("coke", player, { i = d.id })
-assert(count("Base.Coke") == 4, "cokerie deux fois en moins de 2,5 s : acceptée par le serveur")
+assert(count("Base.Coke") == 8 and d.charges == ch1 - 1, "cokerie en solo : deuxième cuisson de la file perdue")
+d.charges = ch1
+for _ = 1, 8 do player.inv:AddItem(thing("Base.Charcoal")) end
 -- affamé : grisée, refusée
 wait(3000)
 d.hunger = 0.9
@@ -3437,16 +3616,36 @@ m = menuNow()
 assert(tipOf(findOpt(m, "^ContextMenu_DBL_Coke")) == "IGUI_DBL_TooHungryBreath", "cokerie : pas grisée, affamé")
 h0 = #halos
 Server.handle("coke", player, { i = d.id })
-assert(count("Base.Charcoal") == 9 and count("Base.Coke") == 4 and hasHalo(h0, "IGUI_DBL_TooHungryBreath"),
+assert(count("Base.Charcoal") == 9 and count("Base.Coke") == 8 and hasHalo(h0, "IGUI_DBL_TooHungryBreath"),
     "cokerie forgée, affamé : acceptée par le serveur")
 d.hunger = 0
+-- (0.10.26) dragon posé, joueur à pied : la cokerie ne dit pas « pose-toi bientôt » ni « il descend se poser »
+do
+    local st, ch, hu = d.stamina, d.charges, d.hunger
+    for _, s in ipairs({ 0.28, 0.04 }) do
+        for _ = 1, 8 do player.inv:AddItem(thing("Base.Charcoal")) end
+        d.stamina, d.charges, d.hunger = s, 3, 0
+        wait(3000)
+        local h, c = #halos, count("Base.Coke")
+        Server.handle("coke", player, { i = d.id })
+        assert(count("Base.Coke") == c + 4, "cokerie : pas faite à " .. s .. " d'endurance")
+        assert(not hasHalo(h, "IGUI_DBL_StaminaLow") and not hasHalo(h, "IGUI_DBL_StaminaOut"),
+            "cokerie : texte de vol pour un dragon posé, à " .. s .. " d'endurance")
+    end
+    assert(d.tired, "cokerie : épuisé, pas noté")
+    d.stamina, d.charges, d.hunger, d.tired = st, ch, hu, false
+    local cokes = player.inv:getAllEvalRecurse(function(it) return it:getFullType() == "Base.Coke" end)
+    for i = cokes:size() - 1, 8, -1 do player.inv:Remove(cokes:get(i)) end
+end
+assert(#API.giveItem(player, "Base.Coke", 0 / 0) == 1, "API.giveItem : 0/0 objets")
+player.inv:Remove(player.inv:getAllEvalRecurse(function(it) return it:getFullType() == "Base.Coke" end):get(8))
 -- option décochée : pas d'entrée, refusée
 SV.CokeBreath = false
 m = menuNow()
 assert(findOpt(m, "^ContextMenu_DBL_Coke") == nil, "option Cokerie décochée : entrée dans le menu")
 h0 = #halos
 Server.handle("coke", player, { i = d.id })
-assert(count("Base.Coke") == 4 and hasHalo(h0, "IGUI_DBL_CokeOff"), "option Cokerie décochée : acceptée par le serveur")
+assert(count("Base.Coke") == 8 and hasHalo(h0, "IGUI_DBL_CokeOff"), "option Cokerie décochée : acceptée par le serveur")
 SV.CokeBreath = nil
 -- API.useBreath : un autre mod fait souffler le dragon posé
 local robeB = d.robe
@@ -3528,6 +3727,19 @@ local byName = {}
 for _, o in ipairs(healOpt.sub.opts) do byName[o.text:match("DBL_%a+$")] = o end
 assert(byName.DBL_ClayPoultice and not byName.DBL_ClayPoultice.notAvailable and not byName.DBL_LardSalve.notAvailable
     and tipOf(byName.DBL_ChamomileSmoke) == "IGUI_DBL_AlreadyCalm", "Soigner : onguents grisés à tort (ou fumée pour un dragon calme)")
+do   -- (0.10.26) deux cataplasmes, le premier en favori : le menu prend l'autre ; seul, le favori est proposé
+    poultice.favorite = true
+    local plain = player.inv:AddItem(thing("DragonBloodline.DBL_ClayPoultice"))
+    local function offered()
+        for _, o in ipairs(findOpt(menuNow(), "^ContextMenu_DBL_Heal").sub.opts) do
+            if o.text:match("DBL_ClayPoultice$") then return o.c end
+        end
+    end
+    assert(offered() == plain, "Soigner : l'onguent en favori pris le premier")
+    player.inv:Remove(plain)
+    assert(offered() == poultice, "Soigner : seul un favori, pas proposé")
+    poultice.favorite = nil
+end
 local b0
 b0, x0, h0 = Needs.bondOf(d), #xpCalls, #halos
 local pOpt = byName.DBL_ClayPoultice
@@ -3537,8 +3749,7 @@ print(string.format("cataplasme : santé %.2f, lien %.1f -> %.1f", d.health, b0,
 assert(near(d.health, 0.75) and not player.inv:contains(poultice) and near(Needs.bondOf(d), b0 + 1, 0.01)
     and hasHalo(h0, "IGUI_DBL_Healed") and xpSince(x0, "addXp") == 1 and near(d.healAt, worldHours),
     "cataplasme : +0,25 de santé, retiré par le serveur, lien +1, XP")
-wait(3000)
-h0 = #halos
+h0 = #halos                                     -- (0.10.26 : tout de suite après, comme en temps accéléré : une réponse)
 Server.handle("heal", player, { i = d.id, it = lard:getID() })
 assert(lard.uses == 3 and near(d.health, 0.75) and hasHalo(h0, "IGUI_DBL_HealTooSoon"), "deuxième soin dans les 2 heures : accepté")
 m = menuNow()
@@ -5141,6 +5352,20 @@ near.lx, near.ly = 400.5, 400.5
 kx, ky, kz = Sim.callSpot(player, near)
 assert(kx and kz == 0 and DBL.dist2(kx, ky, 121.5, 102.5) < 20 and not (kx >= 120 and kx < 126 and ky >= 100 and ky < 106),
     "à l'abri, à 400 cases de l'endroit choisi : pas de nouvel endroit dehors")
+-- 0.10.26 : rien où se poser (parachute au milieu d'un large fleuve) : cherché tout de suite, puis une fois par seconde
+do
+    nest(d)
+    at(103.5, 100.5, 7.1)
+    d.state, d.x, d.y, d.z = "pass", 98, 97, 6.8
+    local spot, n = Sim.callSpot, 0
+    Sim.callSpot = function() n = n + 1; return nil end
+    assert(Sim.call(player, d), "situations : appel refusé en l'air (fleuve)")
+    Sim.update(d, 1 / 30, player, DBL.hours())
+    assert(n == 1, "endroit pas cherché dès l'appel (" .. n .. ")")
+    for _ = 1, 75 do Sim.update(d, 1 / 30, player, DBL.hours()) end
+    Sim.callSpot = spot
+    assert(d.state == "called" and n >= 3 and n <= 4, "2,5 s sans endroit où se poser : " .. n .. " recherches (3 attendues)")
+end
 -- 2) appelé pendant une descente en parachute (z 7,1), dragon encore tout près : il se pose au sol, pas en plein ciel
 nest(d)
 at(103.5, 100.5, 7.1)
@@ -5238,6 +5463,51 @@ nest(d)
 d.state, d.r, d.x, d.y, d.z = "mounted", DBL.netId(player), 300.5, 300.5, 7.76
 reload(300.5, 300.5, 7.7, d.id)
 assert(Ride.isMounted() and d.state == "mounted", "partie sauvée en vol : plus en selle au chargement")
+-- 5 ter) (0.10.26) mort en vol : le jeu ne fait pas tomber un mort et crée son corps là où il est ; posé au sol à la première
+-- image, au sec au-dessus d'un lac ; le passager aussi
+-- c[4] : le jeu annonce la mort (OnPlayerDeath) avant OnTick, dans la même image ; l'autre ordre doit marcher aussi
+for _, c in ipairs({ { 300.5, 300.5, false }, { 720.5, 720.5, false }, { 300.5, 300.5, true }, { 720.5, 720.5, true },
+    { 300.5, 300.5, false, true }, { 720.5, 720.5, false, true }, { 300.5, 300.5, true, true }, { 720.5, 720.5, true, true } }) do
+    nest(d)
+    d.state, d.r, d.p, d.x, d.y, d.z = "mounted", DBL.netId(player), nil, c[1], c[2], 7.76
+    reload(c[1], c[2], 7.7, d.id)
+    if c[3] then
+        Ride.dragonId, Ride.passengerOf, d.r, d.p = nil, d.id, nil, DBL.netId(player)
+    end
+    player.dead = true
+    if c[4] then fire("OnPlayerDeath", player) end
+    step(0.034)
+    assert(player.z == 0 and not DBL.Sim.isWater(player.x, player.y), string.format("mort en vol (%s, %.0f) : le corps "
+        .. "reste en %.1f,%.1f, étage %.2f", c[3] and "passager" or "dragonnier", c[1], player.x, player.y, player.z))
+    if c[1] == 300.5 then assert(DBL.dist2(player.x, player.y, 300.5, 300.5) < 1, "mort en vol : corps pas à la verticale (" .. player.x .. ")") end
+    if not c[4] then fire("OnPlayerDeath", player) end
+    assert(not Ride.dragonId and not Ride.passengerOf, "mort en vol : encore en selle")
+    player.dead, player.ign, player.block, player.noclip, player.sit = false, false, false, false, false
+    mdp.DBL_mounted, mdp.DBL_passenger = nil, nil
+end
+nest(d)
+d.state, d.r, d.p, d.x, d.y, d.z = "mounted", DBL.netId(player), nil, 300.5, 300.5, 7.76
+reload(300.5, 300.5, 7.7, d.id)
+-- 5 bis) (0.10.26) téléporté en selle, en vol puis dragon posé : il reste où on l'a mis, au sol, et le dragon repart
+for _, z in ipairs({ 7.76, DBL.saddleLevels(d) }) do
+    nest(d)
+    d.state, d.r, d.x, d.y, d.z, d.ground = "mounted", DBL.netId(player), 300.5, 300.5, z, 0
+    reload(300.5, 300.5, z, d.id)
+    run(0.5)
+    assert(Ride.isMounted(), "téléporté : pas en selle avant")
+    at(600.5, 640.5, 0)
+    step(0.034)
+    assert(not Ride.isMounted() and player.x == 600.5 and player.y == 640.5, string.format("téléporté de la selle : remis en "
+        .. "%.1f,%.1f, en selle %s", player.x, player.y, tostring(Ride.isMounted())))
+    run(2)
+    assert(DBL.dist2(player.x, player.y, 600.5, 640.5) < 1 and player.z == 0 and not player.noclip and not player.block
+        and mdp.DBL_mounted == nil, string.format("téléporté de la selle : à %.1f,%.1f,%.2f, commandes coupées %s", player.x,
+        player.y, player.z, tostring(player.block)))
+    assert(d.r == nil and d.state ~= "mounted", "téléporté de la selle : dragon monté par personne (" .. d.state .. ")")
+end
+nest(d)
+d.state, d.r, d.x, d.y, d.z = "mounted", DBL.netId(player), 300.5, 300.5, 7.76
+reload(300.5, 300.5, 7.7, d.id)
 -- 6) endormi en selle : les touches ne pilotent plus
 local asleep = player.isAsleep
 player.isAsleep = function() return true end
@@ -5297,6 +5567,289 @@ assert(checks(5), "abri où il est admis : mis à pied")
 SafeHouse = nil
 S.riderLost(d, "banc")
 nest(d)
+-- 10) (0.10.26) blessé endormi : réveillé (le jeu ne le fait que sous 10 de santé) ; assis sur un banc ou couché : pas de
+-- renversement, qui se jouerait en se levant ; debout : renversé comme avant
+at(300.5, 300.5, 0)
+player.sit = false
+local function clawed(asleep, on)
+    player.sleeping, player.woken, player.furniture, player.bump = asleep, 0, on, nil
+    DBL.NetClient.handle("struck", { i = d.id, k = "claw", p = { "Hand_L" } })
+    return player.woken, player.bump
+end
+local w0, b0 = clawed(true, nil)
+assert(w0 == 1 and not player.sleeping and b0 == "stagger", "griffé en dormant par terre : pas réveillé")
+for _, on in ipairs({ "chair", "bed" }) do
+    w0, b0 = clawed(on == "bed", on)
+    assert(w0 == (on == "bed" and 1 or 0) and b0 == nil, "griffé, " .. on .. " : réveils " .. w0 .. ", renversement " .. tostring(b0))
+end
+w0, b0 = clawed(false, nil)
+assert(w0 == 0 and b0 == "stagger", "griffé debout : pas renversé, ou réveillé sans dormir")
+-- ... de même au sport, à la corde, avec un animal, ou sous une voile ; à la pêche, elle s'arrête et il tombe aussitôt
+for _, state in ipairs({ "fitness", "climbrope", "climbLadderDown", "petanimal", "milkanimal", "shearanimal", "falling" }) do
+    player.doing = state
+    w0, b0 = clawed(false, nil)
+    assert(b0 == nil, "griffé, " .. state .. " : renversement en attente, il tombera plus tard")
+end
+player.doing = "fishing"
+w0, b0 = clawed(false, nil)
+assert(b0 == "stagger" and player.doing == nil, "griffé en pêchant : pêche pas arrêtée, ou pas renversé")
+-- on pêche aussi assis par terre (état « fishing ») : la pêche finie, il est toujours assis ; en voiture, pas de chute non plus
+for _, how in ipairs({ "ground", "car" }) do
+    local drive = player.getVehicle
+    player.doing, player.sit = how ~= "car" and "fishing" or nil, how == "ground"
+    if how == "car" then player.getVehicle = function() return {} end end
+    w0, b0 = clawed(false, nil)
+    assert(b0 == nil and player.doing == nil, "griffé, " .. how .. " : renversement en attente, il tombera en se levant")
+    player.getVehicle, player.sit = drive, false
+end
+player.doing = "draggingbody-legsend-onback"
+w0, b0 = clawed(false, nil)
+assert(b0 == "stagger", "griffé en traînant un corps : pas renversé")
+player.doing = nil
+KnoxParachute = { wearsOpen = function() return true end }
+w0, b0 = clawed(false, nil)
+KnoxParachute = nil
+assert(b0 == nil, "griffé sous sa voile : renversé en plein ciel")
+player.vars.BumpDone, player.vars.BumpFall, player.vars.BumpFallType, player.bump = nil, nil, nil, nil
+-- 11) (0.10.26) monter depuis un banc ou un lit : il se lève, puis prend la pose de selle
+for _, on in ipairs({ "chair", "bed" }) do
+    d.x, d.y, d.z, d.state, d.r, d.called, d.ground = 302.5, 300.5, 0, "landed", nil, true, 0
+    at(300.5, 300.5, 0)
+    player.furniture = on
+    DBL.Server.handle("mount", player, { i = d.id })
+    assert(Ride.isMounted(), on .. " : pas monté")
+    run(2)
+    assert(player.sit and player.furniture == nil and player.vars.DBL_Riding == true, on .. " : resté sur son meuble en selle")
+    DBL.Server.riderLost(d, "banc")
+    Ride.dragonId, player.sit, player.ign, player.block, player.noclip, mdp.DBL_mounted = nil, false, false, false, false, nil
+    nest(d)
+end
+-- 12) (0.10.26) monter en traînant un corps : refusé, avec le texte du jeu, devant comme derrière ; corps pris entre la
+-- demande et la réponse : lâché, puis en selle. Monter en pêchant : la pêche s'arrête
+d.x, d.y, d.z, d.state, d.r, d.called, d.ground = 302.5, 300.5, 0, "landed", nil, true, 0
+at(300.5, 300.5, 0)
+player.doing = "draggingbody-legsend-onback"
+local okM, whyM = DBL.Sim.canMount(player, d)
+assert(not okM and whyM == "IGUI_CantDoWhileDragging", "monter en traînant un corps : " .. tostring(whyM))
+local allowed0 = DBL.Sim.passengerAllowed
+DBL.Sim.passengerAllowed = function() return true end
+d.state, d.r = "mounted", 4242                          -- un autre joueur tient les rênes
+okM, whyM = DBL.Sim.canBoard(player, d)
+DBL.Sim.passengerAllowed = allowed0
+assert(not okM and whyM == "IGUI_CantDoWhileDragging", "monter derrière en traînant un corps : " .. tostring(whyM))
+player.doing = nil
+-- (0.10.26) à cheval (Horse Mod, variable HorseRiding) : ni devant, ni derrière ; une selle déjà accordée est refusée
+player.vars.HorseRiding = true
+DBL.Sim.passengerAllowed = function() return true end
+okM, whyM = DBL.Sim.canBoard(player, d)
+DBL.Sim.passengerAllowed = allowed0
+assert(not okM and whyM == "IGUI_DBL_OnHorse", "monter derrière à cheval : " .. tostring(whyM))
+d.state, d.r = "landed", nil
+okM, whyM = DBL.Sim.canMount(player, d)
+assert(not okM and whyM == "IGUI_DBL_OnHorse", "monter à cheval : " .. tostring(whyM))
+d.state, d.r = "mounted", DBL.netId(player)
+Ride.onSeat(d)
+assert(Ride.dragonId == nil, "à cheval, selle accordée par le serveur : en selle sur les deux")
+d.state, d.r = "landed", nil
+player.vars.HorseRiding = nil
+assert(DBL.Sim.canMount(player, d), "descendu de cheval : selle refusée")
+-- (0.10.26) option d'un menu resté ouvert, cliquée une fois descendu : rien (« dragon disparu » le menait au sol)
+do
+    local x, y, z, said = player.x, player.y, player.z, #halos
+    assert(Ride.leave(player) == false and Ride.dismount(player) == false, "vieux menu : descendre d'un dragon qu'on ne monte plus")
+    assert(player.x == x and player.y == y and player.z == z and #halos == said, "vieux menu : le joueur a bougé, ou « descendu »")
+end
+for _, state in ipairs({ "draggingbody-legsend-onback", "fishing" }) do
+    d.x, d.y, d.z, d.state, d.r, d.called, d.ground = 302.5, 300.5, 0, "landed", nil, true, 0
+    at(300.5, 300.5, 0)
+    player.doing, player.vars.FishingFinished = nil, nil
+    local canMount = DBL.Sim.canMount
+    DBL.Sim.canMount = function() return true end       -- le serveur a dit oui juste avant
+    player.doing = state
+    DBL.Server.handle("mount", player, { i = d.id })
+    DBL.Sim.canMount = canMount
+    assert(Ride.isMounted(), state .. " : pas monté")
+    run(2.5)
+    assert(player.sit and player.doing == nil, state .. " : en selle dans cette pose (" .. tostring(player.doing) .. ")")
+    -- descendu : forceGetUp ne reste pas, sinon il se relève la prochaine fois qu'il s'assoit par terre
+    DBL.Server.riderLost(d, "banc")
+    Ride.dragonId, player.sit, player.ign, player.block, player.noclip, mdp.DBL_mounted = nil, false, false, false, false, nil
+    nest(d)
+end
+player.vars.FishingFinished = nil
+d.x, d.y, d.z, d.state, d.r, d.called, d.ground = 302.5, 300.5, 0, "landed", nil, true, 0
+at(300.5, 300.5, 0)
+-- 13) (0.10.26) monter en visant : la visée est lâchée, il s'assoit ; une marche demandée en selle est retirée de la file
+player.aim = true
+DBL.Server.handle("mount", player, { i = d.id })
+assert(Ride.isMounted(), "en visant : pas monté")
+run(1.5)
+assert(player.sit and not player.aim, "monté en visant : visée figée, debout sur le dragon")
+player.walkAct = true
+run(0.7)
+assert(player.walkAct == false, "marche demandée en selle : elle bloque les actions suivantes")
+-- la même dérivée par un autre mod (aller au cheval), que le jeu ne reconnaît pas ; une autre action n'est pas touchée
+do
+    local walkF = { Type = "ISWalkToTimedActionF", SuperType = { Type = "ISBaseTimedAction" } }
+    player.acts = { { Type = "PathfindToMountPoint", SuperType = walkF }, { Type = "HorseMod_MountAction" } }
+    run(0.7)
+    assert(player.acts == nil, "marche d'un autre mod en selle : elle bloque les actions suivantes")
+    player.acts = { { Type = "HorseMod_MountAction", SuperType = { Type = "ISBaseTimedAction" } } }
+    run(0.7)
+    assert(player.acts == nil, "monter à cheval depuis la selle : en selle sur les deux")
+    player.acts = { { Type = "ISEatFoodAction", SuperType = { Type = "ISBaseTimedAction" } } }
+    run(0.7)
+    assert(player.acts ~= nil, "manger en selle : file vidée")
+    player.acts = nil
+end
+-- 14) (0.10.26) objet lourd qui quitte les mains en l'air : au sol, pas sur la case vide du cavalier
+do
+    local heavy, held = { heavy = true, getFullType = function() return "Base.Anvil" end }, {}
+    local landed, air = {}, { getX = function() return 300 end, getY = function() return 300 end, getZ = function() return 4 end,
+        TreatAsSolidFloor = function() return false end, getFloor = function() return nil end }
+    local soil = square(300, 300, 0)
+    local keep = { sq = player.getCurrentSquare, inv = player.getInventory, add = soil.AddWorldInventoryItem,
+        p = player.getPrimaryHandItem, s = player.getSecondaryHandItem, r = player.removeFromHands }
+    air.AddWorldInventoryItem = function(_, it) table.insert(landed, { it, 4 }) end
+    soil.AddWorldInventoryItem = function(_, it) table.insert(landed, { it, 0 }) end
+    player.getCurrentSquare = function() return player.high and air or soil end
+    local sent = {}                                     -- messages du serveur : objet ajouté ou retiré du sac
+    player.getInventory = function() return { contains = function(_, it) return held[it] == true end,
+        Remove = function(_, it) held[it] = nil end, AddItem = function(_, it) held[it] = true end,
+        getCapacityWeight = function() return player.load or 10 end, getEffectiveCapacity = function() return 50 end } end
+    local keepSend = { sendRemoveItemFromContainer, sendAddItemToContainer }
+    sendRemoveItemFromContainer = function(_, it) sent[it] = "retiré" end
+    sendAddItemToContainer = function(_, it) sent[it] = "ajouté" end
+    player.getPrimaryHandItem = function() return player.hand end
+    player.getSecondaryHandItem = function() return player.hand end
+    player.removeFromHands = function() player.hand = nil end
+    isForceDropHeavyItem = function(it) return it ~= nil and it.heavy == true end
+    ISInventoryPage = ISInventoryPage or {}
+    ISUnequipAction = {}                                -- comme les fichiers du jeu 42.23.0
+    function ISUnequipAction:complete()
+        self.character.hand = nil
+        if self.reason ~= "drop" and self.reason ~= "place" and isForceDropHeavyItem(self.item) then
+            self.character:getInventory():Remove(self.item)
+            self.character:getCurrentSquare():AddWorldInventoryItem(self.item, 0.5, 0.5, 0)
+        end
+        return true
+    end
+    forceDropHeavyItems = function(who)
+        if isForceDropHeavyItem(who.hand) then
+            who:getInventory():Remove(who.hand)
+            who:getCurrentSquare():AddWorldInventoryItem(who.hand, 0.5, 0.5, 0)
+            who.hand = nil
+        end
+    end
+    Actions = { addOrDropItem = function(who, it)
+        local inv = who:getInventory()
+        inv:AddItem(it)
+        if inv:getCapacityWeight() > 50 then inv:Remove(it) who:getCurrentSquare():AddWorldInventoryItem(it, 0.5, 0.5, 0)
+        else sendAddItemToContainer(inv, it) end
+    end }
+    local gameDrops = 0
+    ISInventoryPaneContextMenu = { dropItem = function() gameDrops = gameDrops + 1 end }
+    local newAct, isHand = ISUnequipAction.new, player.isHandItem
+    ISUnequipAction.new = function(_, who, it, time, reason)
+        return setmetatable({ character = who, item = it, maxTime = time, reason = reason }, { __index = ISUnequipAction })
+    end
+    player.isHandItem = function(_, it) return it ~= nil and it == player.hand end
+    Ride.installHeavy()
+    DBL.Server.installFalls()
+    -- barre rapide en l'air : l'objet est retiré des mains sans raison (il tombe), pas « lâché » (le jeu refuse)
+    for _, up in ipairs({ true, false }) do
+        landed, held, player.hand, player.high, gameDrops = {}, { [heavy] = true }, heavy, up, 0
+        local n = #actionQueue
+        ISInventoryPaneContextMenu.dropItem(heavy, 0)
+        local act = table.remove(actionQueue, n + 1)
+        if up then
+            assert(act and gameDrops == 0 and act.reason == nil and act:complete() and #landed == 1 and landed[1][2] == 0,
+                "barre rapide en l'air : l'objet lourd ne tombe pas")
+        else assert(act == nil and gameDrops == 1, "barre rapide, dragon posé : le jeu fait seul") end
+    end
+    player.hand, player.high, gameDrops = heavy, true, 0
+    ISInventoryPaneContextMenu.dropItem({ heavy = true }, 0)            -- lourd mais pas en main
+    ISInventoryPaneContextMenu.dropItem({}, 0)
+    assert(gameDrops == 2, "lâcher un autre objet en l'air : la règle du jeu a changé")
+    ISUnequipAction.new, player.isHandItem = newAct, isHand
+    for _, how in ipairs({ "unequip", "equip" }) do
+        for _, up in ipairs({ true, false }) do
+            landed, held, player.hand, player.high = {}, { [heavy] = true }, heavy, up
+            if how == "unequip" then
+                local act = setmetatable({ character = player, item = heavy }, { __index = ISUnequipAction })
+                assert(act:complete() == true and act.reason == nil, "objet lourd : action du jeu cassée")
+            else forceDropHeavyItems(player) end
+            assert(#landed == 1 and landed[1][1] == heavy and landed[1][2] == 0 and not held[heavy] and player.hand == nil,
+                "objet lourd, " .. how .. (up and " en l'air" or " posé") .. " : " .. #landed .. " objet(s), étage "
+                .. tostring(landed[1] and landed[1][2]))
+            assert(not up or sent[heavy] == "retiré", "objet lourd, " .. how .. " en l'air : le sac des joueurs le garde")
+            sent = {}
+        end
+    end
+    -- objet fabriqué en l'air : dans le sac, ou au sol s'il n'y tient plus
+    for _, load in ipairs({ 10, 60 }) do
+        local made = { getFullType = function() return "Base.Sheet" end }
+        landed, held, sent, player.hand, player.high, player.load = {}, {}, {}, nil, true, load
+        Actions.addOrDropItem(player, made)
+        if load == 10 then assert(held[made] and #landed == 0 and sent[made] == "ajouté", "objet fabriqué en l'air : pas dans le sac")
+        else assert(not held[made] and #landed == 1 and landed[1][2] == 0 and sent[made] == nil,
+            "objet fabriqué en l'air, sac plein : étage " .. tostring(landed[1] and landed[1][2])) end
+    end
+    player.load = nil
+    -- en l'air sans dragon (une échelle, un autre mod) : le jeu fait seul
+    local r0 = d.r
+    d.r = nil
+    landed, held, player.hand, player.high = {}, { [heavy] = true }, heavy, true
+    forceDropHeavyItems(player)
+    assert(landed[1][2] == 4, "en l'air sans dragon : le mod s'en est mêlé")
+    d.r = r0
+    -- ce qui n'est pas lourd reste au joueur
+    landed, held, player.high = {}, {}, true
+    local knife = { getFullType = function() return "Base.HuntingKnife" end }
+    held[knife], player.hand = true, knife
+    setmetatable({ character = player, item = knife }, { __index = ISUnequipAction }):complete()
+    forceDropHeavyItems(player)
+    assert(#landed == 0 and held[knife], "objet léger : posé au sol")
+    player.getCurrentSquare, player.getInventory, soil.AddWorldInventoryItem = keep.sq, keep.inv, keep.add
+    player.getPrimaryHandItem, player.getSecondaryHandItem, player.removeFromHands = keep.p, keep.s, keep.r
+    player.hand, player.high = nil, nil
+    sendRemoveItemFromContainer, sendAddItemToContainer = keepSend[1], keepSend[2]
+end
+DBL.Server.riderLost(d, "banc")
+Ride.dragonId, player.sit, player.ign, player.block, player.noclip, mdp.DBL_mounted = nil, false, false, false, false, nil
+nest(d)
+d.x, d.y, d.z, d.state, d.r, d.called, d.ground = 302.5, 300.5, 0, "landed", nil, true, 0
+at(300.5, 300.5, 0)
+DBL.Server.handle("mount", player, { i = d.id })
+assert(Ride.isMounted(), "remonté : pas en selle")
+player.sit = false                                      -- pas encore assis quand la selle est retirée
+Ride.dismount(player)
+run(2)
+assert(not Ride.isMounted() and player.vars.forceGetUp == false,
+    "descendu avant d'être assis : forceGetUp resté vrai (il se relève dès qu'il s'assoit)")
+nest(d)
+-- 15) (0.10.26) un sauvage posé, réveillé par un étranger qui ne bouge plus : il frappe, il ne tourne pas autour de lui
+do
+    local stranger = newPlayer(false)
+    stranger.x, stranger.y = 300.5, 300.5
+    local before, hit = Sim.listener.strike, false
+    Sim.listener.strike = function() hit = true end
+    local missed = 0
+    for _, r0 in ipairs({ 5.9, 5, 4, 3 }) do
+        for deg = 0, 345, 15 do
+            local w = DBL.newDragon(true)
+            w.x, w.y, w.ground, w.hx, w.hy = 300.5 + r0, 300.5, 0, math.cos(math.rad(deg)), math.sin(math.rad(deg))
+            w.z, w.state, w.called, w.restUntil, w.t = DBL.saddleLevels(w), "landed", false, DBL.hours() + 1, 0
+            hit = false
+            local t = 0
+            while t < 20 and not hit and w.state ~= "climb" do Sim.update(w, 1 / 60, stranger, DBL.hours()); t = t + 1 / 60 end
+            if not hit then missed = missed + 1 end
+            DBL.removeDragon(w)
+        end
+    end
+    Sim.listener.strike = before
+    assert(missed == 0, "sauvage réveillé par un étranger immobile : " .. missed .. " fois sur 96 il tourne autour sans frapper")
+end
 print("situations : dragon appelé (étage, sous-sol, parachute, toit, passager), plantage en solo, sommeil, feu au loin, abri : OK")
 end)()
 

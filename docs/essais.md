@@ -5,6 +5,17 @@ Le détail de chaque version (ce qui a changé, ce qui a été vu, ✅ / ❌ / �
 [essais_0.7.md](essais_0.7.md) (le nouveau dragon) et [essais_0.6.md](essais_0.6.md). Ce document résume l'état des essais et reprend la partie « Tests en jeu » de
 l'ancien README.
 
+## État de la version 0.10.26
+
+- **0.10.26 en jeu** (2026-12-27 et 28, 42.23.0, banc de pz-modkit, trois modes, filmé) : la liste est dans le
+  [CHANGELOG](../CHANGELOG.md) (0.10.26, « Tests en jeu ») : morts en vol, montées difficiles, objets lourds, repas et cuissons en
+  file, souffle, Horse Mod, monde commencé en 0.10.25. Aucune erreur Lua du mod.
+- **Hors jeu** : `sim_dbl`, `sim_lore`, `sim_mp` et `sim_secours` passent ; 690 mutations. Monter depuis un lit : vérifié avec la vraie
+  machine à états du jeu 42.23.
+- ⏳ En jeu : dragon mort puis plantage (option « Le dragon peut mourir »), administrateur invisible, dormir dehors et se faire
+  griffer, monter depuis un lit, dragon rappelé après une fuite, *Nourrir* et *Renommer* à la manette.
+  Pour essayer une attaque de dragon sauvage, décochez la triche Invisible : depuis la 0.10.26, il ne l'attaque plus.
+
 ## État de la version 0.10.25
 
 - **0.10.25 en jeu** (2026-12-27, 42.23.0, banc de pz-modkit 0.5.139 ; films `Films/DragonBloodline/chasse_194` à

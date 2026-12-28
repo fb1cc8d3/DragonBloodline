@@ -327,6 +327,21 @@ function H.ev(args)
     end
 end
 
+-- États longs où le jeu ne joue pas un renversement (pas de to_bumped.xml dans media/actiongroups/player/<état>, jeu 42.23) :
+-- il attend, et le personnage tombe bien plus tard, sans raison. Assis, couché, au sport, à la corde ou à l'échelle, occupé
+-- d'un animal, en chute, en voiture (0.10.26). Sous une voile de Knox Parachute, il tomberait en plein ciel. On pêche aussi
+-- assis par terre : l'état est alors « fishing », et la pêche finie ramène assis (fishing/to_sitonground-sitting.xml).
+local NO_FALL = { "^siton", "^onbed", "^fitness", "^climb", "animal$", "^falling" }
+local function canFall(player)
+    if player:getVehicle() or player:isSitOnGround() then return false end
+    if DBL.Sim.underCanopy(player) then return false end
+    local state = string.lower(tostring(player:getCurrentActionContextStateName()))
+    for _, pattern in ipairs(NO_FALL) do
+        if string.find(state, pattern) then return false end
+    end
+    return true
+end
+
 -- Ce joueur est blessé par un dragon (blessures déjà posées par le serveur) : renversement, son, texte,
 -- jet de flammes qui le suit.
 function H.struck(args)
@@ -336,8 +351,13 @@ function H.struck(args)
     if d and DBL.World then DBL.World.playOnce(d, "attack") end
     local px, py, pz = player:getX(), player:getY(), player:getZ()
     local parts = (type(args.p) == "table") and table.concat(args.p, ", ") or ""
+    -- 0.10.26 : un dormeur se réveille, comme le jeu réveille celui qu'un zombie attaque (il ne le fait seul que sous 10 de
+    -- santé : on pouvait finir la nuit presque mort, écran noir)
+    if player:isAsleep() then player:forceAwake() end
     if args.k == "claw" then
-        if not player:isSitOnGround() then
+        -- la pêche s'arrête ; debout, le personnage tombe aussitôt
+        if player:getCurrentActionContextStateName() == "fishing" then player:setVariable("FishingFinished", true) end
+        if canFall(player) then
             player:setBumpType("stagger")
             player:setVariable("BumpDone", false)
             player:setVariable("BumpFall", true)
@@ -411,6 +431,9 @@ end
 
 -- Souffle d'un autre cavalier : flammes, lumières, sons, et les zombies choisis par le serveur que CE jeu contrôle.
 function H.breathFx(args)
+    -- d'abord les zombies : ils n'ont pas besoin de la copie du dragon, oubliée après FORGET_MS sans nouvelles (serveur figé)
+    -- et pas encore revenue si ce message arrive avant l'état suivant ; la charge, elle, est déjà partie
+    local burned = NC.igniteIds(args.zs)
     local d = DBL.viewDragon(Net.id(args.i))
     local x, y, z, reach = Net.num(args.x), Net.num(args.y), Net.num(args.z), Net.num(args.r)
     if not (d and x and y and z and reach) then return end
@@ -420,7 +443,6 @@ function H.breathFx(args)
         return
     end
     if DBL.Fire then DBL.Fire.breath(d, x, y, z, 1.2, {}) end
-    local burned = NC.igniteIds(args.zs)
     DBL.logEvery("breathFx", 2000, string.format("breathFx from dragon #%d: %d own zombie(s) set on fire", d.id, burned))
 end
 
@@ -433,7 +455,7 @@ end
 -- ancien que le dernier reçu est ignoré.
 function H.dst(args)
     local id = Net.id(args.i)
-    if not id then return end
+    if not id or NC.gone[id] then return end    -- parti avant « gone » et arrivé après : la fiche d'un dragon mort reviendrait
     local q = Net.num(args.q) or 0
     local m = NC.mine
     if m and m.id == id and q <= (m.q or -1) then return end

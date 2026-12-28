@@ -8,7 +8,7 @@ et les outils des versions précédentes. Le journal des versions est dans [CHAN
 
 | Document | Contenu |
 |---|---|
-| [jeu.md](jeu.md) | tout le détail du mod en jeu : métier, votre dragon, robes et formes, endurance, souffle, soins (besoins, menu, fiche, moodles), le souffle qui cuit (0.9 : coke, écailles, onguents, sifflet, saut, reposoirs, tertre), compétence et XP, menus, touches, les 27 options de partie, options du jeu, questions fréquentes |
+| [jeu.md](jeu.md) | tout le détail du mod en jeu : métier, votre dragon, robes et formes, endurance, souffle, soins (besoins, menu, fiche, moodles), le souffle qui cuit (0.9 : coke, écailles, onguents, sifflet, saut, reposoirs, tertre), compétence et XP, menus, touches, les 28 options de partie, options du jeu, questions fréquentes |
 | [ou-trouver.md](ou-trouver.md) | où passent les dragons sauvages ; où trouver les objets de l'histoire et le sifflet : chance de chaque meuble et adresses (coordonnées) ; les écailles de mue ; les ingrédients des onguents |
 | [histoire.md](histoire.md) | l'histoire des Familles du Creux, ses objets (papiers, sifflet), les Manuels, les conseils de chargement, la Lettre de Mémé |
 | [multijoueur.md](multijoueur.md) | le multijoueur pour les joueurs et l'administrateur (§ 0), puis le plan technique de la 0.3 et ses ajouts 0.4, 0.5 et 0.9 |

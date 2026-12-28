@@ -403,7 +403,7 @@ function Fire.capGroundFires()
     return stopped
 end
 
--- Les zombies (et le joueur) qui prennent feu dans nos feux ne doivent pas allumer de vrais feux.
+-- Les zombies, les animaux (0.10.26) et le joueur qui prennent feu dans nos feux ne doivent pas allumer de vrais feux.
 local function nearFires(x, y)
     for _, g in ipairs(Fire.groundFires) do
         if abs(x - g.x - 0.5) < 5 and abs(y - g.y - 0.5) < 5 then return true end
@@ -414,11 +414,12 @@ end
 local function guardSpread()
     local cell = getCell()
     if cell and #Fire.groundFires > 0 then
-        local zl = cell:getZombieList()
-        for i = 0, zl:size() - 1 do
-            local z = zl:get(i)
-            if z and nearFires(z:getX(), z:getY()) and z:isOnFire() and z:getFireSpreadProbability() > 0 then
-                z:setFireSpreadProbability(0)
+        for _, list in ipairs({ cell:getZombieList(), cell:getAnimals() }) do
+            for i = 0, list:size() - 1 do
+                local z = list:get(i)
+                if z and nearFires(z:getX(), z:getY()) and z:isOnFire() and z:getFireSpreadProbability() > 0 then
+                    DBL.Dragon.hush(z)
+                end
             end
         end
     end
@@ -928,6 +929,8 @@ function Fire.update()
         pendingAt = Fire.clock + 1
         local ok, err = pcall(cleanPending)
         if not ok then logError("cleanup", err) end
+        ok, err = pcall(DBL.Dragon.unhush)
+        if not ok then logError("fire spread", err) end
     end
 end
 

@@ -21,6 +21,7 @@ local DBL = DragonBloodline
 DBL.Net = DBL.Net or {}
 local Net = DBL.Net
 
+Net.SEAT_REFUSED = "seat refused by the client"   -- 0.10.26 : « abort » d'un joueur qui n'a pas pu s'asseoir
 Net.NEAR = 200              -- un joueur reçoit l'état des dragons à moins de 200 cases de lui
 
 -- ---------------------------------------------------------------- qui est qui
@@ -43,6 +44,7 @@ end
 function DBL.account(player)
     if player == nil then return nil end
     if DBL.mode() == "sp" then return "sp" end
+    if not instanceof(player, "IsoPlayer") then return nil end   -- 0.10.26 : l'API d'un autre mod avec un texte ou un nombre
     return player:getUsername()
 end
 

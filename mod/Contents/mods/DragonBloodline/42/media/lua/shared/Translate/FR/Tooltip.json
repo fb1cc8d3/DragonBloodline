@@ -1,19 +1,19 @@
 {
     "Tooltip_DBL_MamawLetter": "Une lettre de ta grand-mère, pliée en quatre. Elle sent encore la fumée.",
-    "Tooltip_DBL_BiblePage": "Une page du Registre du Creux, que chaque famille tenait au dos de sa Bible. Des noms, des dates, et des bêtes.",
+    "Tooltip_DBL_BiblePage": "Une page du Registre du Creux, que chaque famille tenait au dos de sa Bible.<br>Des noms, des dates, et des bêtes.",
     "Tooltip_DBL_NestNotebook": "Un carnet taché de graisse, tenu par quelqu'un qui nourrissait « la bête du haut ».",
     "Tooltip_DBL_EmberNote": "Une note de l'armée datée de 1958, tamponnée « CLASSÉ ». L'original.",
     "Tooltip_DBL_EmberCopy": "Une fiche de l'armée : le dossier BRAISE a été retiré des archives.",
-    "Tooltip_DBL_LandDeed": "La copie d'un vieil acte de vente de terres. Quelqu'un a recopié aussi la note dans la marge.",
+    "Tooltip_DBL_LandDeed": "La copie d'un vieil acte de vente de terres.<br>Quelqu'un a recopié aussi la note dans la marge.",
     "Tooltip_DBL_PublisherLetter": "Une lettre de refus de 1961, gardée dans son enveloppe.",
     "Tooltip_DBL_FarrierLedger": "Une page arrachée au livre de comptes d'un maréchal-ferrant de Coalfield, en 1882.",
     "Tooltip_DBL_LimeLabel": "Une étiquette de papier fort, décollée d'un vieux sac de chaux.",
-    "Tooltip_DBL_ShowingQuilt": "Une courtepointe d'enfant piquée main, un prénom et une année brodés dans un coin. Le bord est roussi, et l'odeur de fumée ne part pas au lavage.",
-    "Tooltip_DBL_RiderManual": "Écrit par Ada Pruitt, imprimé à compte d'auteur dans le comté et vendu comme un manuel d'élevage. Personne ne l'a pris au sérieux.",
+    "Tooltip_DBL_ShowingQuilt": "Une courtepointe d'enfant piquée main, un prénom et une année brodés dans un coin.<br>Le bord est roussi, et l'odeur de fumée ne part pas au lavage.",
+    "Tooltip_DBL_RiderManual": "Écrit par Ada Pruitt, imprimé à compte d'auteur dans le comté<br>et vendu comme un manuel d'élevage. Personne ne l'a pris au sérieux.",
     "Tooltip_DBL_MoltScale": "Grande comme une main, dure comme de la corne, chaude au soleil.",
-    "Tooltip_DBL_HollowWhistle": "Un petit sifflet d'os à deux trous, une encoche par génération. Les bêtes du Creux le connaissent.",
+    "Tooltip_DBL_HollowWhistle": "Un petit sifflet d'os à deux trous, une encoche par génération.<br>Les bêtes du Creux le connaissent.",
     "Tooltip_DBL_ClayPoultice": "Argile et consoude, comme Mémé soignait les bêtes. Pour ton dragon : son menu > Soigner.",
     "Tooltip_DBL_LardSalve": "Saindoux et herbes dans une jarre : de quoi soigner ton dragon trois fois en route.",
     "Tooltip_DBL_ChamomileSmoke": "Camomille séchée et une braise : la fumée apaise un dragon nerveux.",
-    "Tooltip_DBL_FamilyFilms": "Une cassette maison : les films 8 mm d'une famille du Creux, recopiés sur VHS. Elle se regarde dans un magnétoscope branché sur une télé."
+    "Tooltip_DBL_FamilyFilms": "Une cassette maison : les films 8 mm d'une famille du Creux, recopiés sur VHS.<br>Elle se regarde dans un magnétoscope branché sur une télé."
 }
