@@ -137,7 +137,10 @@ getCore = function() return {
     getScreenWidth = function() return 1920 end, getScreenHeight = function() return 1080 end,
     isOption3DGroundItem = function() return opt3D end, getOptionSoundVolume = function() return 8 end,
     getOptionMoodleSize = function() return moodleSizeOpt or 7 end,     -- (global : limite des 200 locales)
+    getGoodHighlitedColor = function() return colorInfo(goodColor or { 0, 1, 0 }) end,
+    getBadHighlitedColor = function() return colorInfo(badColor or { 1, 0, 0 }) end,
 } end
+function colorInfo(c) return { getR = function() return c[1] end, getG = function() return c[2] end, getB = function() return c[3] end } end
 local daylight = 0.8
 getClimateManager = function() return { getDayLightStrength = function() return daylight end,
     getFogIntensity = function() return 0.5 end, getAmbient = function() return 0.7 end,
@@ -842,6 +845,11 @@ local function newPlayer(rider)
     -- viser (état « aim ») : EventSitOnGround refusé, et la touche n'est plus lue une fois les commandes coupées (vraies règles)
     function p:isAiming() return self.aim == true end
     function p:nullifyAiming() self.aim = false end
+    -- (0.10.32) course et sprint « en bascule » : l'état que garde le jeu
+    function p:isForceRun() return self.forceRun == true end
+    function p:isForceSprint() return self.forceSprint == true end
+    function p:setForceRun(v) self.forceRun = v end
+    function p:setForceSprint(v) self.forceSprint = v end
     function p:isCurrentActionPathfinding() return self.walkAct == true end
     function p:isMoving() return self.moving == true end
     function p:setMoving(v) self.moving = v == true end
@@ -1673,6 +1681,17 @@ place(60, 60, nil, 1, 0)
 setLevel(player, 3)
 local v3 = speedOver(4, true)
 assert(math.abs(v3 - 7 * 0.85 * 1.8) < 0.05, string.format("niveau 3 : course × 0,85 × 1,8 (%.2f)", v3))
+-- 0.10.32 : course en bascule (options du jeu) : l'état gardé par le jeu compte, touche lâchée
+for _, k in ipairs({ "forceRun", "forceSprint" }) do
+    place(60, 60, nil, 1, 0)
+    player[k] = true
+    v3 = speedOver(4)
+    player[k] = false
+    assert(math.abs(v3 - 7 * 0.85 * 1.8) < 0.05, string.format("niveau 3 : course en bascule (%s, %.2f)", k, v3))
+end
+place(60, 60, nil, 1, 0)
+v3 = speedOver(4)
+assert(math.abs(v3 - 7 * 0.85) < 0.05, string.format("niveau 3 : sans course (%.2f)", v3))
 place(60, 60, nil, 1, 0)
 setLevel(player, 7)
 climb(4)
@@ -3182,6 +3201,26 @@ for _, t in ipairs(fr.tex) do if t.path:find("DBL_MoodleFond", 1, true) then tab
 assert(hungerTex and texOf(fr, "/48/DBL_Moodle_tete_R.png") and #fonds == 2 and hungerTex.w == 48 and hungerTex.x == 1860 - 12 - 48,
     "moodles : en selle, tête et faim (48 px, à gauche de la colonne du cavalier)")
 smallBox("en selle, tête et faim")
+-- 0.10.32 : couleurs « bon » et « mauvais » des options du jeu (daltoniens) : aux couleurs d'origine, nos teintes ; sinon les leurs
+do
+    badColor, goodColor = { 1, 0.5, 0 }, { 0, 0.4, 1 }
+    local fondsC = {}
+    for _, t in ipairs(frame().tex) do if t.path:find("DBL_MoodleFond", 1, true) then table.insert(fondsC, t) end end
+    assert(near(fondsC[2].r, 1) and near(fondsC[2].g, 0.5) and near(fondsC[2].b, 0), "moodles : affamé (4 sur 4) pas à la couleur « mauvais »")
+    local n, b1, good = Mo.TONES.neutral, Mo.tone("bad1"), Mo.tone("good")
+    assert(near(b1[1], n[1] + (1 - n[1]) / 4) and near(good[3], n[3] + (1 - n[3]) / 2) and Mo.tone("neutral") == n,
+        "moodles : degrés vers la couleur choisie")
+    assert(Mo.chosen("bad")[2] == 0.5 and Mo.chosen("good")[3] == 1, "couleurs choisies")
+    badColor, goodColor = nil, nil
+    assert(Mo.chosen("bad") == nil and Mo.tone("bad4") == Mo.TONES.bad4 and Mo.tone("good") == Mo.TONES.good, "couleurs d'origine : nos teintes")
+    -- interface masquée (touche du jeu, menu pause) : la ligne du cavalier aussi ; revenue avec elle
+    local hadUI, cache = ISUIHandler, DBL.Ride.labelCache
+    labelLine = nil; ISUIHandler = { visibleUI = { "ISEquippedItem" } }; DBL.Ride.drawLabel()
+    assert(labelLine == nil, "ligne du cavalier dessinée, interface masquée")
+    ISUIHandler = { visibleUI = {} }; DBL.Ride.drawLabel()
+    assert(labelLine and #labelLine > 0, "ligne du cavalier absente, interface visible")
+    labelLine = nil; ISUIHandler, DBL.Ride.labelCache = hadUI, cache
+end
 -- 0.10.19 : le cadre s'arrête au bord de la colonne des moodles du cavalier (1860 ici) : il en couvrait 32 px
 assert(e.x + e.width <= 1860, string.format("moodles : le cadre couvre la colonne du cavalier (%d à %d)", e.x, e.x + e.width))
 -- 0.10.19 : la fiche du dragon (Dragon.sheetData) refaite au plus toutes les 250 ms, pas à chaque image

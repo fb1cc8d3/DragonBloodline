@@ -46,6 +46,27 @@ M.PAD_LEFT, M.PAD_RIGHT = 16, 12
 M.CACHE_MS = 250
 M.HIDDEN_X, M.HIDDEN_Y = -10, -10           -- cadre rangé hors de l'écran quand la colonne est cachée
 
+-- 0.10.32 : les couleurs « bon » et « mauvais » des options d'accessibilité du jeu (daltoniens). Aux couleurs d'origine, nos
+-- fonds gardent leurs teintes ; changées, ils les suivent, du gris vers la couleur choisie, un quart par degré comme ceux du
+-- jeu. M.chosen rend la couleur choisie, ou nil à l'origine.
+M.GAME = { good = { 0, 1, 0 }, bad = { 1, 0, 0 } }
+M.ARROW = { 0.9, 0.24, 0.16 }
+function M.chosen(kind)
+    local core = getCore()
+    local c = kind == "good" and core:getGoodHighlitedColor() or core:getBadHighlitedColor()
+    local r, g, b, o = c:getR(), c:getG(), c:getB(), M.GAME[kind]
+    if math.abs(r - o[1]) + math.abs(g - o[2]) + math.abs(b - o[3]) < 0.05 then return nil end
+    return { r, g, b }
+end
+function M.tone(name)
+    local base = M.TONES[name] or M.TONES.neutral
+    if base == M.TONES.neutral then return base end
+    local c = M.chosen(name == "good" and "good" or "bad")
+    if not c then return base end
+    local n, k = M.TONES.neutral, name == "good" and 0.5 or M.RANK[name] / 4
+    return { n[1] + (c[1] - n[1]) * k, n[2] + (c[2] - n[2]) * k, n[3] + (c[3] - n[3]) * k }
+end
+
 -- ---------------------------------------------------------------- logique (testée par les bancs)
 -- Taille des moodles du jeu : l'option 1 à 6, ou selon la police (7 ; hypothèse à vérifier en jeu).
 function M.moodleSize(option, fontH)
@@ -236,7 +257,7 @@ local function elementClass()
             end
             local a = 1
             if (M.RANK[m.tone] or 0) >= 3 then a = 0.875 + 0.125 * math.sin(now / 1000 * 2 * math.pi) end
-            local col = M.TONES[m.tone] or M.TONES.neutral
+            local col = M.tone(m.tone)
             if m.id == "head" then col = M.HEAD[DBL.Robes.of(info)] or col end
             local fond, cadre = getTexture(M.layerPath(dir, "Fond")), getTexture(M.layerPath(dir, "Cadre"))
             local motif = getTexture(M.texPath(dir, m.id, DBL.Robes.of(info)))
@@ -248,7 +269,8 @@ local function elementClass()
                 local br = data.breath
                 local txt = tostring(br.n or 0) .. "/" .. tostring(br.max or 0)
                 local tw = getTextManager():MeasureStringX(UIFont.Small, txt) + 8
-                local tx, ty = colX + ms - tw + 10, y + ms - 14
+                -- 0.10.32 : au-dessus du moodle suivant (ms / 8 plus bas), qui rognait l'onglet en grande police
+                local tx, ty = colX + ms - tw + 10, y + ms - math.max(14, fh - math.floor(ms / 8))
                 self:drawRect(tx - ox, ty - oy, tw, fh, 0.8, 0, 0, 0)
                 self:drawRectBorder(tx - ox, ty - oy, tw, fh, 1, 0.4, 0.4, 0.4)
                 local grey = br.blocked or not br.on
@@ -256,7 +278,8 @@ local function elementClass()
             end
             -- flèche rouge : il vient d'apparaître ou d'empirer
             if fx and now < fx.arrowUntil then
-                self:drawRect(colX - 14 - ox, y + ms / 2 - 2 - oy, 10, 5, 1, 0.9, 0.24, 0.16)
+                local c = M.chosen("bad") or M.ARROW
+                self:drawRect(colX - 14 - ox, y + ms / 2 - 2 - oy, 10, 5, 1, c[1], c[2], c[3])
             end
             if mx >= colX and mx < colX + ms and my >= y and my < y + ms then hover = m end
             if fx and now < fx.bubbleUntil and not tip then tip = { m = m, y = y } end

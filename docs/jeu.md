@@ -292,16 +292,17 @@ fenêtre des clapiers) :
 
 - **Une colonne de moodles du dragon**, à gauche de ceux de votre personnage, son nom au-dessus. Toujours en premier,
   **sa tête** (couleur de sa robe), avec un onglet « 2/3 » pour ses souffles (gris quand il ne peut pas cracher de
-  feu). Puis, **seulement ce qui pose problème**, toujours dans le même ordre : endurance (essoufflé, très
-  essoufflé, à bout de souffle), faim (a faim, affamé), blessure (trois degrés), nervosité (agité, trop nerveux), et
-  son lien (fidèle ou inséparable en vert, méfiant en jaune). Les fonds suivent les couleurs des moodles du jeu, du
-  jaune au rouge sombre. S'il s'est enfui au nid, un seul moodle : **Au nid**, avec les heures avant son retour.
-- Un moodle qui **apparaît ou empire** tremble une seconde, a une flèche rouge 3 s et montre sa **bulle d'aide**
-  4 s (pratique à la manette) ; à la souris, la bulle s'ouvre au survol. Exemple de bulle : « Affamé : Il ne crache
-  plus de feu et refuse de décoller. Nourris-le de viande, au sol. » La colonne n'occupe que la place de ses icônes
-  (0.5.1) : ailleurs, les clics vont au monde comme d'habitude. En 0.5.0, son cadre invisible couvrait tout l'écran
-  et prenait les clics gauches (le jeu donne d'abord un clic à l'élément d'interface sous la souris :
-  `UIManager.updateMouseButtons` → `onConsumeMouseButtonDown`).
+  feu). Puis, **seulement ce qui pose problème**, toujours dans le même ordre : endurance (essoufflé, très essoufflé,
+  à bout de souffle), faim (a faim, affamé), blessure (trois degrés), nervosité (agité, trop nerveux), et son lien
+  (fidèle ou inséparable en vert, méfiant en jaune). Les fonds suivent les couleurs des moodles du jeu, du jaune au
+  rouge sombre, ou celles que vous avez choisies dans ses options (couleurs « bon » et « mauvais »). S'il s'est enfui
+  au nid, un seul moodle : **Au nid**, avec les heures avant son retour.
+- Un moodle qui **apparaît ou empire** tremble une seconde, a une flèche rouge 3 s (de la couleur « mauvais » choisie)
+  et montre sa **bulle d'aide** 4 s (pratique à la manette) ; à la souris, la bulle s'ouvre au survol. Exemple de
+  bulle : « Affamé : Il ne crache plus de feu et refuse de décoller. Nourris-le de viande, au sol. » La colonne
+  n'occupe que la place de ses icônes (0.5.1) : ailleurs, les clics vont au monde comme d'habitude. En 0.5.0, son
+  cadre invisible couvrait tout l'écran et prenait les clics gauches (le jeu donne d'abord un clic à l'élément
+  d'interface sous la souris : `UIManager.updateMouseButtons` → `onConsumeMouseButtonDown`).
 - **Quand** : toujours en selle ; à pied, seulement si quelque chose est grave (rouge) ou s'il s'est enfui ; jamais
   pour un passager. Elle suit l'option du jeu « Taille des moodles » (32 à 128 px ; « selon la police » : 48 px en
   1x, 64 px en 2x).
@@ -555,7 +556,7 @@ d'eux pique sur lui. En multijoueur, il peut aussi **monter derrière un Dragonn
 | Dragon : perdre de l'altitude (jusqu'à se poser) | flèche bas |
 | Dragon : souffle de feu | flèche droite |
 | Diriger le dragon | les touches de déplacement du jeu |
-| Voler plus vite (× 1,8, à partir du niveau 3) | la touche de course ou de sprint du jeu |
+| Voler plus vite (× 1,8, à partir du niveau 3) | la touche de course ou de sprint du jeu, tenue ou en bascule selon vos options |
 
 ### Options de partie (page « Lignée du dragon »)
 

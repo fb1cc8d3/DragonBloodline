@@ -13,7 +13,7 @@ métier **Dragonnier** et ils vous épargnent : vous avez **votre propre dragon*
 des toits et faites cracher du feu sur les morts. Nourrissez-le, caressez-le, volez ensemble : votre lien et votre
 compétence **Dressage de dragon** débloquent ce qu'il sait faire.
 
-Version **0.10.31** · Build 42.22+ · solo · multijoueur en test · 6 langues · Mod ID `DragonBloodline` · Workshop :
+Version **0.10.32** · Build 42.22+ · solo · multijoueur en test · 6 langues · Mod ID `DragonBloodline` · Workshop :
 bientôt
 
 Du même auteur : [la série Knox](https://steamcommunity.com/sharedfiles/filedetails/?id=3851413692), cinq mods sur la
@@ -276,7 +276,7 @@ trois **Manuels du dragonnier** accélèrent. Avec *Progression du dragonnier* d
 | *Dragon : prendre de l'altitude* (au sol : décoller) | flèche haut |
 | *Dragon : perdre de l'altitude* (jusqu'à se poser) | flèche bas |
 | *Dragon : souffle de feu* | flèche droite |
-| Diriger / voler plus vite (× 1,8, à partir du niveau 3) | les touches de déplacement / la touche de course du jeu |
+| Diriger / voler plus vite (× 1,8, à partir du niveau 3) | les touches de déplacement / la touche de course ou de sprint du jeu, tenue ou en bascule selon vos options |
 
 ### Options de partie (page « Lignée du dragon »)
 
@@ -499,8 +499,8 @@ Tous les lieux, la chance de chaque meuble et les coordonnées : [docs/ou-trouve
   passager, il rentre au nid. Un dragon appelé par un Dragonnier parti avant son arrivée rentre au nid.
 - **Cas difficiles** (serveur figé un instant, connexion coupée, dragon posé sur un fleuve) : les cavaliers gardent leur
   siège, et personne n'est laissé sur l'eau. Détail : [docs/multijoueur.md](docs/multijoueur.md#les-cas-difficiles).
-- **État (0.10.31)** : essayé en jeu en solo, sur serveur dédié et en partie hébergée, version par version, sur un seul
-  ordinateur (la 0.10.31 le 28 décembre 2026). Détail : [docs/essais.md](docs/essais.md).
+- **État (0.10.32)** : essayé en jeu en solo, sur serveur dédié et en partie hébergée, version par version, sur un seul
+  ordinateur (la 0.10.32 le 28 décembre 2026). Détail : [docs/essais.md](docs/essais.md).
 
 <details><summary>Pour l'administrateur du serveur</summary>
 

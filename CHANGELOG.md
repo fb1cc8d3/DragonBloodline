@@ -2,6 +2,29 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.10.32 — 2026-12-28 « À votre goût »
+
+### Ce qui change pour les joueurs
+- **La course en vol suit vos options du jeu.** « Bascule pour sprinter » est cochée d'origine : à pied, un appui suffit pour
+  sprinter. En selle, il fallait tenir la touche. Un appui lance maintenant la course en vol, un second l'arrête ; elle
+  s'arrête aussi quand vous montez ou descendez.
+- **La ligne au-dessus du cavalier disparaît avec l'interface** : quand vous la masquez pour une capture (touche du jeu), et
+  derrière le menu pause.
+- **Les couleurs « bon » et « mauvais » de vos options d'accessibilité comptent aussi pour le dragon** : ses moodles, leur
+  petite flèche et les alertes au-dessus du cavalier les prennent. Aux couleurs d'origine, rien ne change.
+- **L'onglet des souffles (« 2/3 ») n'est plus rogné** par le moodle du dessous quand les lettres du jeu sont grandes.
+
+### Technique
+- `Ride.running` : la touche tenue, ou `isForceRun` / `isForceSprint`, l'état que le jeu garde pour ses bascules, commandes
+  coupées comprises. Remis à faux dans `freshMount` et `release`.
+- `Ride.drawLabel` : rien si `ISUIHandler.visibleUI` n'est pas vide. `OnPreUIDraw` part même quand l'interface est masquée.
+- `Moodles.chosen` et `Moodles.tone` : du gris vers `getBadHighlitedColor()`, un quart par degré, seulement si la couleur n'est
+  pas celle d'origine.
+- Essais hors jeu ajoutés à `tests/sim_dbl.lua` : bascules, couleurs, interface masquée.
+
+### Tests en jeu
+- 42.23.0, solo, serveur dédié à deux et partie hébergée, sans erreur Lua du mod : [docs/essais.md](docs/essais.md).
+
 ## 0.10.31 — 2026-12-28 « Moins fort »
 
 ### Ce qui change pour les joueurs
@@ -12,8 +35,8 @@ Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore tes
 ### Technique
 - Volume : `lua/client/DragonBloodline/DBL_Volume.lua`. Le jeu joue un fichier `.wav` dans un groupe à part
   (`FMODManager.channelGroupInGameNonBankSounds`), dont il ne règle jamais le volume. On recopie le réglage dans le volume par son
-  du jeu (`GameSound:setUserVolume`), qui ne compte que si `SystemDisabler.setEnableAdvancedSoundOptions(true)`. Effet de bord :
-  de retour au menu principal, le jeu peut montrer son bouton *Advanced* dans les options du son ; il marche.
+  du jeu (`GameSound:setUserVolume`), qui ne compte que si `SystemDisabler.setEnableAdvancedSoundOptions(true)`. Le jeu
+  remet cette option à faux en quittant la partie : son bouton *Advanced* ne doit pas apparaître dans les options (lu dans le code).
 - Nouvel essai hors jeu `tests/test_volume.lua` : 6 sons, 5 mutations sur 5.
 
 ### Tests en jeu

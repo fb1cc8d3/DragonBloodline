@@ -273,6 +273,10 @@ function Player.m:isGrappling() return self._corpse == true end
 -- (0.10.26) viser : l'état « aim » refuse EventSitOnGround, la touche n'est plus lue une fois les commandes coupées
 function Player.m:isAiming() return self._aim == true end
 function Player.m:nullifyAiming() self._aim = false end
+function Player.m:isForceRun() return self._forceRun == true end
+function Player.m:isForceSprint() return self._forceSprint == true end
+function Player.m:setForceRun(v) self._forceRun = v end
+function Player.m:setForceSprint(v) self._forceSprint = v end
 function Player.m:isCurrentActionPathfinding() return self._walkAct == true end
 function Player.m:setDoGrappleLetGo() self._corpse = false end
 function Player.m:isSittingOnFurniture() return self._furniture == "chair" end
@@ -648,6 +652,10 @@ function Core.m:getKey(n) return KEYMAP[n] or 0 end
 function Core.m:getScreenWidth() return 1920 end
 function Core.m:getScreenHeight() return 1080 end
 function Core.m:getOptionSoundVolume() return 8 end
+-- couleurs « bon » et « mauvais » d'origine (0.10.32)
+local function color(r, g, b) return { getR = function() return r end, getG = function() return g end, getB = function() return b end } end
+function Core.m:getGoodHighlitedColor() return color(0, 1, 0) end
+function Core.m:getBadHighlitedColor() return color(1, 0, 0) end
 function Core.m:isOption3DGroundItem() return self._proc.opt3D end
 
 local Climate = Strict.class("ClimateManager")

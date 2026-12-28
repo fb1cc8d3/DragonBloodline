@@ -640,12 +640,25 @@ function Ride.mount(player, d)
     return true
 end
 
+-- 0.10.32 : courir en vol. Les options du jeu « bascule pour courir » et « pour sprinter » (la seconde cochée d'origine) : un
+-- appui lance la course, un second l'arrête. Le jeu garde lui-même cet état, commandes coupées ou non ; avant, le dragon
+-- n'allait plus vite que la touche tenue. Remis à zéro à la montée et à la descente.
+function Ride.running(player)
+    local core = getCore()
+    return isKeyDown(core:getKey("Run")) or isKeyDown(core:getKey("Sprint")) or player:isForceRun() or player:isForceSprint()
+end
+local function stopRunning(player)
+    player:setForceRun(false)
+    player:setForceSprint(false)
+end
+
 -- 0.10.18 : à la montée (cavalier ou passager), la marche vers la rive n'a plus lieu d'être : arrêtée, et la marque
 -- retirée (elle part avec la montée, keepFlags) ; l'endroit sec repart d'ici, pas d'un vol d'avant (peut-être à des
 -- kilomètres : relecture du 2026-12-22).
 local function freshMount(player)
     -- 0.10.26 : la pêche tourne hors de la file d'actions, et le jeu n'y accepte pas la pose de selle
     if player:getCurrentActionContextStateName() == "fishing" then player:setVariable("FishingFinished", true) end
+    stopRunning(player)
     Ride.ashore = nil
     player:getModData().DBL_ashore = nil
     local tx, ty = DBL.Sim.nearestDry(player:getX(), player:getY(), DBL.Sim.SHORE_RADIUS)
@@ -697,6 +710,7 @@ local function release(player)
     player:getModData().DBL_passenger = nil
     keepFlags(player)
     lockControls(player, false)
+    stopRunning(player)
     setNoClip(player, Ride.wasNoClip)
     gameCollisions(player, true)
     player:setVariable("forceGetUp", true)
@@ -1379,7 +1393,7 @@ function Ride.update(player)
     -- vitesse (avec inertie) : × palier ; la course en vol vient au palier 3
     local speed = SPEED * DBL.sandbox("FlightSpeed", 1.0) * Skill.speedMult(t) * Robes.stats(d).speed   -- Gris + 15 %
         * Needs.speedMult(info)                                                          -- 0.5 : blessé × 0,8
-    if Skill.canRun(t) and (isKeyDown(core:getKey("Run")) or isKeyDown(core:getKey("Sprint"))) then
+    if Skill.canRun(t) and Ride.running(player) then
         speed = speed * RUN_BOOST
     end
     if DBL.mode() ~= "sp" then speed = math.min(speed, MP_SPEED_MAX) end
@@ -1960,8 +1974,11 @@ Ride.LABEL_SEP = "  -  "
 -- 0.10.19 : le texte refait au plus toutes les 250 ms (Dragon.sheetData : 0,14 ms mesurées en jeu le 2026-12-22), pas à
 -- chaque image du vol.
 local LABEL_MS = 250
+local ALERT = { 1.0, 0.45, 0.3 }        -- (la couleur « mauvais » du joueur s'il l'a changée : DBL.Moodles.chosen)
 function Ride.drawLabel()
     if not Ride.dragonId then return end
+    -- 0.10.32 : interface masquée (touche du jeu, pour une capture) ou menu pause : cette ligne aussi. OnPreUIDraw part quand même
+    if ISUIHandler and #ISUIHandler.visibleUI > 0 then return end
     local player = getSpecificPlayer(0)
     local d = Ride.getDragon()
     if not player or not d or player:isDead() then return end
@@ -1989,9 +2006,10 @@ function Ride.drawLabel()
         tm:DrawString(UIFont.Small, cx, sy, s, r, g, b, 0.9)
         cx = cx + tm:MeasureStringX(UIFont.Small, s)
     end
+    local bad = DBL.Moodles and DBL.Moodles.chosen("bad") or ALERT
     for k, p in ipairs(pieces) do
         if k > 1 then put(Ride.LABEL_SEP, 1.0, 0.92, 0.75) end
-        if p.alert then put(p.text, 1.0, 0.45, 0.3) else put(p.text, 1.0, 0.92, 0.75) end
+        if p.alert then put(p.text, bad[1], bad[2], bad[3]) else put(p.text, 1.0, 0.92, 0.75) end
     end
 end
 

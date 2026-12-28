@@ -275,7 +275,8 @@ Vérifications faites dans le code du jeu 42.22.2 (classes et fichiers dans [sou
   compétence manque, les livres prennent l'Élevage pour ne jamais planter le menu du jeu.
 - **Les conseils de chargement** : le jeu prend toutes les clés `UI_quick_tip…` de `UI.json`, aussi celles des
   mods (`GameLoadingState.loadQuickTipList`, recherche 11) ⏳ vu en jeu.
-- **Le texte au-dessus du cavalier** est écrit chez lui seul, à chaque image (`OnPreUIDraw`,
+- **Le texte au-dessus du cavalier** est écrit chez lui seul, à chaque image de l'interface (`OnPreUIDraw`, au rythme choisi
+  dans les options du jeu, 60 par seconde d'origine ; rien quand l'interface est masquée,
   `getTextManager():DrawStringCentre`).
 
 ### Le souffle qui cuit (0.9)

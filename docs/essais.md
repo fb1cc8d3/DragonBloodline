@@ -5,6 +5,14 @@ Le détail de chaque version (ce qui a changé, ce qui a été vu, ✅ / ❌ / �
 [essais_0.7.md](essais_0.7.md) (le nouveau dragon) et [essais_0.6.md](essais_0.6.md). Ce document résume l'état des essais et reprend la partie « Tests en jeu » de
 l'ancien README.
 
+## État de la version 0.10.32
+
+- **0.10.32 en jeu** (2026-12-28, 42.23.0, banc de pz-modkit, trois modes, filmé) : en vol droit, 7 cases par seconde ; sprint en
+  bascule, 12,6 ; second appui, 7. Bascules remises à faux à la descente. Interface masquée et menu pause : la ligne au-dessus
+  du cavalier disparaît, et revient. Couleurs d'accessibilité en bleu et orange : moodles et alertes les prennent, puis
+  retrouvent leurs teintes. En solo, avec les lettres du jeu en 4x, l'onglet « 3/3 » est entier. Aucune erreur Lua du mod.
+- **Hors jeu** : `sh tests/tout.sh`, tous les bancs passent, avec les bascules, les couleurs et l'interface masquée.
+
 ## État de la version 0.10.31
 
 - **0.10.31 en jeu** (2026-12-28, 42.23.0, banc de pz-modkit, trois modes) : les sons des dragons suivent le réglage *Volume des

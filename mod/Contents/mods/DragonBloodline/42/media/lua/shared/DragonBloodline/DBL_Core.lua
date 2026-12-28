@@ -21,7 +21,7 @@ require "DragonBloodline/DBL_SpriteData"
 DragonBloodline = DragonBloodline or {}
 local DBL = DragonBloodline
 
-DBL.VERSION = "0.10.31"          -- version du mod, envoyée au serveur dans « hello »
+DBL.VERSION = "0.10.32"          -- version du mod, envoyée au serveur dans « hello »
 DBL.TRAIT_ID = "dragonbloodline:dragonrider"
 
 -- 0.10.27 : l'heure du mod, en millisecondes ; elle ne recule jamais. L'horloge de l'ordinateur peut reculer (heure remise à
