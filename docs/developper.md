@@ -23,6 +23,7 @@ compétence `DBL_DragonHandling` · Workshop ID : pas encore publié. Objets de 
 | `.../media/textures/` | icônes du métier (`profession_dbl_dragonnier.png`) et des objets de l'histoire (`Item_DBL_*.png`) ; textures du dragon (`DragonBloodline/DBL_Dragon.png` pour la Rouille, `DBL_Dragon_N.png`, `_G`, `_P` pour les autres robes ; `DragonBloodline/<forme>/` : images 2D de secours de chaque forme) et du feu |
 | `.../media/models_X/DragonBloodline/` | les 59 images du dragon en 3D (`.glb` immobiles, maillage complet) ; `massif/`, `elance/`, `belier/` : les 59 de chaque forme (0.4.3) |
 | `.../media/AnimSets/player/sitonground*/DBL_Ride*.xml` | la pose du cavalier |
+| `.../media/AnimSets/player/sitext/DBL_RideExt*.xml` | (0.10.30) les petits gestes d'attente du jeu, rejoués sans les jambes |
 | `.../media/lua/shared/DragonBloodline/DBL_Core.lua` | réglages, trait, mémoire des dragons, outils |
 | `.../media/lua/shared/DragonBloodline/DBL_Skill.lua` | la compétence : paliers, XP (0.4) |
 | `.../media/lua/shared/DragonBloodline/DBL_Dragon.lua` | le dragon du joueur : propriétaire, nom, nid, endurance, charges, zombies du souffle (0.4) |
@@ -64,6 +65,7 @@ compétence `DBL_DragonHandling` · Workshop ID : pas encore publié. Objets de 
 | `tests/sim_mp.lua` (+ `tests/mp/`) | banc d'essai hors jeu multijoueur : un serveur et plusieurs joueurs, chacun dans son propre Lua, reliés par un faux réseau qui suit les règles du jeu (voir `tests/mp/LISEZMOI.md`) |
 | `tests/sim_secours.lua` | banc d'essai de la copie de secours (0.10.25) : deux parties de suite sur le faux serveur du banc multijoueur, la seconde avec les données de la partie perdues, plus vieilles ou à jour ; `--mutations` casse ses règles une à une |
 | `tests/sim_reglages.lua` | (0.10.27) les touches retrouvées dans un `ModOptions.ini` que le jeu a collé sur une seule ligne |
+| `tests/test_anims.py` | (0.10.30) les gestes d'attente du cavalier ne touchent jamais ses jambes |
 | `tests/sim_lore.lua` | banc d'essai de l'histoire (0.4) : scripts des objets, traductions des 9 dossiers de langue (0.6 : mêmes clés, `Mod.json`, pas de papiers en chinois, hauteur des papiers mesurée avec les polices du jeu), « % » de Kahlua sur des nombres positifs, listes de butin vraiment tirées, lettre donnée une fois par le serveur, livres |
 | `tests/mutations_04.py` | casse une à une les règles des 0.4 à 0.10.27 (dont les corrections des relectures, les robes, les formes, les besoins, l'interface du dragon, le « hello » du multijoueur, l'histoire de la 0.8, le souffle qui cuit de la 0.9 et la radio du Creux de la 0.10) dans une copie du Lua et des scripts, et vérifie que le banc échoue sur une vérification (les formes avec les données du mod : bancs `solo-real` et `mp-real`) |
 | `docs/` | cette documentation (sommaire : [README.md](README.md)) : plans ([plan_0.4.md](plan_0.4.md), [plan_0.5.md](plan_0.5.md)), recherches ([recherche/](recherche/README.md)), conventions du modèle 3D ([modele3d.md](modele3d.md)), images du README et des docs (`docs/images/`) et leurs outils (`docs/outils/`) |
@@ -89,6 +91,8 @@ lua tests/sim_mp.lua $L --real --game 42.22 # (0.10.5) idem en multijoueur ; san
 lua tests/sim_lore.lua $L
 lua tests/sim_secours.lua $L                # (0.10.25) serveur tué : ce que devient le dragon ; et --mutations
 lua tests/sim_reglages.lua                  # (0.10.27) touches retrouvées dans un ModOptions.ini abîmé
+python3 -I tests/test_anims.py              # (0.10.30) gestes d'attente du cavalier : jamais les jambes
+sh tests/tout.sh                            # (0.10.30) tous ces bancs d'un coup, avec leur code de sortie
 lua tests/sim_mp.lua --selftest             # (0.10.21) le banc lui-même : mod de référence et ses mutations
 python3 -I tests/mutations_04.py "$PWD" <dossier de sortie hors du dépôt>   # chemin absolu du dépôt
 ```

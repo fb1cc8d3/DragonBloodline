@@ -5,11 +5,18 @@ Le détail de chaque version (ce qui a changé, ce qui a été vu, ✅ / ❌ / �
 [essais_0.7.md](essais_0.7.md) (le nouveau dragon) et [essais_0.6.md](essais_0.6.md). Ce document résume l'état des essais et reprend la partie « Tests en jeu » de
 l'ancien README.
 
+## État de la version 0.10.30
+
+- **0.10.30 en jeu** (2026-12-28, 42.23.0, banc de pz-modkit, trois modes, filmé) : jambes du cavalier en selle pendant les
+  petits gestes d'attente du jeu, aussi chez l'autre joueur. Aucune erreur Lua du mod.
+- **Hors jeu** : `sim_dbl`, `sim_lore`, `sim_mp`, `sim_secours`, `sim_reglages` et `test_anims` passent ; 711 mutations.
+
 ## État de la version 0.10.29
 
 - **0.10.29 en jeu** (2026-12-28, 42.23.0, banc de pz-modkit, trois modes, filmé) : os et écailles gardés au sol sur un serveur
   qui nettoie. Aucune erreur Lua du mod.
-- **Hors jeu** : `sim_dbl`, `sim_lore`, `sim_mp`, `sim_secours` et `sim_reglages` passent ; 711 mutations.
+- **Hors jeu** : `sim_dbl`, `sim_lore`, `sim_secours` et `sim_reglages` passent ; `sim_mp` échouait (faux jeu incomplet, réparé
+  en 0.10.30) ; 711 mutations.
 
 ## État de la version 0.10.28
 

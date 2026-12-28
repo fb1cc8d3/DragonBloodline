@@ -2,6 +2,30 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.10.30 — 2026-12-28 « Bien en selle »
+
+Relecture du corps du personnage (blessures, froid, vêtements, traits).
+
+### Ce qui change pour les joueurs
+
+- **Jambes du cavalier** : quand vous ne touchiez à rien, le jeu faisait de temps en temps un petit geste (se redresser, bouger,
+  frissonner de froid) et les jambes se repliaient en tailleur sur la selle, même en plein vol. Le frisson, lui, ne
+  s'arrêtait plus. Les gestes restent, les jambes ne quittent plus la selle. Pareil pour le passager.
+
+### Technique
+
+- `media/AnimSets/player/sitext/DBL_RideExt5.xml`, `DBL_RideExtShift.xml`, `DBL_RideExtShiver.xml` : les trois gestes assis
+  du jeu qui prennent les cuisses, rejoués avec les os du haut du corps quand `DBL_Riding` est vrai, finis par `ExtFinishing`.
+- Hors jeu : `tests/test_anims.py` (nouveau) ; 711 mutations. `tests/tout.sh` (nouveau) lance tous les bancs et compte les échecs.
+- Banc multijoueur réparé : il échouait depuis la 0.10.29 (faux objet au sol sans `getWorldItem`), sans que ce soit vu. Le mod
+  n'était pas en cause. Le scénario du reposoir vérifie aussi que les traces sont gardées.
+
+### Tests en jeu
+
+- ✅ 28/12/2026, jeu 42.23.0, banc de pz-modkit, trois modes, filmé, posé et en vol : les trois gestes, jambes en selle, puis retour à la
+  pose. Avec la 0.10.29, même scène en solo : assis en tailleur aux trois. Sur serveur dédié, l'autre jeu joue le nouveau geste.
+- ⏳ Le passager (même pose, même variable), pas filmé.
+
 ## 0.10.29 — 2026-12-28 « Les os restent »
 
 ### Ce qui change pour les joueurs
@@ -14,7 +38,7 @@ Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore tes
 
 - `DBL_Server.lua` (`Server.layTrace`) : `setIgnoreRemoveSandbox(true)` après `AddWorldInventoryItem`, comme
   `ISDropWorldItemAction` et `ItemSpawner` ; un mod qui pose lui-même un objet au sol n'est pas protégé.
-- Hors jeu : `sim_dbl` ; 711 mutations.
+- Hors jeu : `sim_dbl` ; 711 mutations. (Le banc multijoueur échouait dans cette version : réparé en 0.10.30.)
 
 ### Tests en jeu
 

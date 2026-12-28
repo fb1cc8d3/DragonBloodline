@@ -37,6 +37,8 @@ local IsoMovingObject = Strict.class("IsoMovingObject", IsoObject)
 local IsoGameCharacter = Strict.class("IsoGameCharacter", IsoMovingObject)
 local IsoTree = Strict.class("IsoTree", IsoObject)
 local IsoFire = Strict.class("IsoFire", IsoObject)
+local WorldItem = Strict.class("IsoWorldInventoryObject", IsoObject)     -- (0.10.30) objet au sol
+local GroundItem = Strict.class("InventoryItemAuSol")                    -- (0.10.30) ce que rend AddWorldInventoryItem
 local IsoZombie = Strict.class("IsoZombie", IsoGameCharacter)
 W.IsoObject, W.IsoMovingObject, W.IsoGameCharacter = IsoObject, IsoMovingObject, IsoGameCharacter
 W.IsoTree, W.IsoFire, W.IsoZombie = IsoTree, IsoFire, IsoZombie
@@ -220,8 +222,16 @@ function Square.m:AddWorldInventoryItem(ft, xo, yo, zo)
     if not self._proc.isServer then error("AddWorldInventoryItem chez un joueur : les autres ne verraient pas l'objet", 2) end
     local H = self._proc.H
     H.worldItems = H.worldItems or {}
-    table.insert(H.worldItems, { t = H.now, ft = ft, x = self._x, y = self._y, z = self._z })
-    return IsoObject.new({ _proc = self._proc, _square = self })
+    local note = { t = H.now, ft = ft, x = self._x, y = self._y, z = self._z, kept = false }
+    table.insert(H.worldItems, note)
+    -- (0.10.30) le jeu rend l'objet d'inventaire ; getWorldItem rend l'objet du monde, que le mod peut garder du nettoyage
+    return GroundItem.new({ _proc = self._proc, _ft = ft, _world = WorldItem.new({ _proc = self._proc, _square = self, _note = note }) })
+end
+function GroundItem.m:getFullType() return self._ft end
+function GroundItem.m:getWorldItem() return self._world end
+function WorldItem.m:setIgnoreRemoveSandbox(on)
+    if type(on) ~= "boolean" then error("setIgnoreRemoveSandbox(booléen)", 2) end
+    self._note.kept = on
 end
 function Square.m:AddTileObject(o)
     assert(Strict.isGameObject(o) and o._proc == self._proc, "AddTileObject : objet d'un autre processus ou pas un objet du jeu")

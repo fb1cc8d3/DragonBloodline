@@ -495,6 +495,11 @@ sa langue).
   monté en courant. Depuis la 0.6, le mod coupe les collisions du cavalier à chaque remise en selle
   (`setCollidable(false)`, lu seulement par `postupdate` ; le jeu le remet à vrai quand les déplacements ne sont plus
   ignorés) et les rend à la descente. ⏳ à voir en jeu sans `-debug` ([essais_0.6.md](essais_0.6.md)).
+- **Les petits gestes du cavalier** (0.10.30) : sans bouger, le jeu joue de temps en temps un geste (variable `Ext`, sous-état
+  `sitext`). Trois d'entre eux (`5`, `ShiftWeight`, `Shiver`) prennent les cuisses d'un personnage assis par terre : en
+  selle, les jambes se repliaient en tailleur, et le frisson ne finissait pas. Trois nœuds
+  (`media/AnimSets/player/sitext/DBL_RideExt*.xml`, `DBL_Riding` + `Ext`, priorité 10) jouent les mêmes gestes avec les os
+  du haut du corps seulement, puis l'évènement `ExtFinishing`.
 - **Le cavalier** : il est assis (`reportEvent("EventSitOnGround")`) ; trois nœuds d'animation du mod
   (`media/AnimSets/player/sitonground*/DBL_Ride*.xml`), activés par la variable `DBL_Riding` et plus
   prioritaires que ceux du jeu, jouent la pose du conducteur de voiture `Bob_IdleDriving` : aucune animation

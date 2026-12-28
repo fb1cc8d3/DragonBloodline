@@ -2790,6 +2790,7 @@ return function(opts)
         local items = H.worldItems or {}
         H:check(okT and #items == n0 + 2 and items[n0 + 2].ft == "DragonBloodline.DBL_MoltScaleG" and not okTown,
             "reposoir : os et écaille pas posés par le serveur, ou posés en ville")
+        H:check(items[n0 + 1].kept and items[n0 + 2].kept, "reposoir : trace pas gardée du nettoyage du serveur")   -- (0.10.30)
         SD.Sim.removeDragon(w)
         sandbox("WildDragons", 0)
         -- ---------------------------------------------------------------- saut en parachute (Knox Parachute)
