@@ -262,7 +262,7 @@ Vérifications faites dans le code du jeu 42.22.2 (classes et fichiers dans [sou
   Dragonnier d'avant la 0.4 la reçoit dans la minute de jeu qui suit sa connexion (`EveryOneMinute`) ; en
   multijoueur, le serveur l'envoie alors à son jeu (`sendAddItemToContainer`, comme `server/ClientCommands.lua`
   du jeu).
-- **Le butin** : 47 entrées ajoutées à 24 listes de `ProceduralDistributions` (27 entrées dans 16 listes en 0.4) (`OnPreDistributionMerge`), refaites
+- **Le butin** : 50 entrées ajoutées à 24 listes de `ProceduralDistributions` (27 entrées dans 16 listes en 0.4) (`OnPreDistributionMerge`), refaites
   quand l'option « Objets de l'histoire dans le butin » de la sauvegarde est connue (`OnInitGlobalModData`, puis
   `ItemPickerJava.Parse`), même méthode que le Retro Ray Gun du même auteur. Seul le serveur (ou le solo) tire le
   butin. Chance par meuble : `ItemPickerJava` (`doRollItemInternal`, `getActualSpawnChance`), calculée par
@@ -610,7 +610,7 @@ sa langue).
   `CharacterTraits.get`, vu en jeu en solo le 2026-12-27, 42.23.0 ; même question pour le métier ⏳). L'XP de Dressage
   de dragon, elle, serait simplement ignorée (`IsoGameCharacter$XP.load` saute une compétence inconnue). Faire une copie
   de la sauvegarde avant.
-- **Ce que le mod change dans le jeu de base** : aucun fichier du jeu remplacé. Il ajoute 10 nœuds d'animation
+- **Ce que le mod change dans le jeu de base** : aucun fichier du jeu remplacé. Il ajoute 13 nœuds d'animation
   (actifs seulement en selle), 6 sons, 81 objets (59 techniques, cachés, + 22 : papiers, Manuels, sifflet, écailles,
   onguents), 3 recettes, 413 scripts de modèle (59 images × 4 robes, plus 59 par forme), un métier, un trait,
   une compétence, une entrée de la table `SkillBook`, des objets dans 24 listes de butin, 3 définitions de cueillette

@@ -3866,6 +3866,49 @@ return function(opts)
         return string.format("écart %.1f case(s) au plus, %d mesures", worst, n)
     end }
 
+    -- (0.10.34) un serveur plein : un dragon posé ne relit pas tous les zombies du serveur, et un dragon au nid dont le
+    -- propriétaire est absent n'est pas comparé à chaque joueur, à chaque tic
+    SC[#SC + 1] = { id = "ct", v04 = true, title = "0.10.34 — serveur plein : dragon posé au milieu des zombies, cent dragons au nid de comptes absents", fn = function()
+        sandbox("Progression", true); sandbox("WildDragons", 0); sandbox("AttackChance", 0)
+        sandbox("DragonDamage", 1); sandbox("Mood", true)
+        local R = H:connect("R", { id = 95, user = "joueurCT", x = 60.5, y = 240.5, z = 0, trait = true, level = 8 })
+        H:run(3)
+        callAndMount(R); landNow(R); H:press(R, KEY.action); H:run(2)
+        H:check(not seated(R), "cas pas atteint : R pas descendu")
+        local D = S.env.DragonBloodline
+        local d = ownDragon("joueurCT")
+        d.restUntil = 1e9
+        H:check(d.state == "landed", "cas pas atteint : dragon " .. tostring(d.state))
+        local z1 = H.world:addZombie(d.x + 0.4, d.y, 0, "R")
+        local z2 = H.world:addZombie(d.x + 4, d.y + 2, 0, "R")
+        D.Needs.init(d, "joueurCT", 50)
+        local h0, s0 = d.health, d.stress
+        local before = S.stats.zombieLists or 0
+        H:run(5)
+        H:check((S.stats.zombieLists or 0) == before, string.format("la liste de tous les zombies est lue %d fois en 5 s pour un dragon posé",
+            (S.stats.zombieLists or 0) - before))
+        H:check(d.health < h0 and d.stress > s0, string.format("zombies oubliés : santé %.3f -> %.3f, humeur %.2f -> %.2f", h0, d.health, s0, d.stress))
+        H.world.zombies[z1.id], H.world.zombies[z2.id] = nil, nil
+        -- cent comptes absents, dragon au nid
+        for i = 1, 100 do
+            local e = D.newDragon(false)
+            e.owner, e.state, e.x, e.y = "absentCT" .. i, "away", 60 + i, 240
+            D.Needs.init(e, e.owner, 50); D.Dragon.defaults(e)
+        end
+        H:run(2)
+        local real, n = D.onlinePlayers, 0
+        local ticks = D.Server.ticks
+        D.onlinePlayers = function() n = n + 1; return real() end
+        H:run(3)
+        D.onlinePlayers = real
+        ticks = D.Server.ticks - ticks
+        for id, e in pairs(D.store().dragons) do if tostring(e.owner):find("^absentCT") then D.store().dragons[id] = nil end end
+        H:check(n <= ticks * 6, string.format("joueurs en ligne relus %d fois en %d tics", n, ticks))
+        sandbox("DragonDamage", 0); sandbox("Mood", false)
+        H:disconnect(R)
+        return string.format("santé %.3f -> %.3f, joueurs relus %.1f fois par tic", h0, d.health, n / ticks)
+    end }
+
     -- (0.10.27) l'horloge d'un ordinateur recule (remise à la main, double démarrage) : DBL.ms ne recule jamais
     SC[#SC + 1] = { id = "hr", v04 = true, title = "0.10.27 — l'horloge du joueur, puis celle du serveur, reculées en plein vol ; l'appel ensuite", fn = function()
         sandbox("Progression", true); sandbox("WildDragons", 0); sandbox("AttackChance", 0)

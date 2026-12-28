@@ -2,6 +2,31 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.10.34 — 2026-12-28 « Serveur plein »
+
+### Ce qui change pour les joueurs
+- **Des dragons posés ralentissaient un serveur très peuplé, pour tout le monde.** Deux fois par seconde, chacun faisait relire tous
+  les zombies du serveur, deux fois de suite. Il ne regarde plus que les cases autour de lui. Avec dix dragons posés et 10 000 zombies,
+  leur part passe de près de la moitié du temps du serveur à 2 %.
+- **Les dragons restés au nid coûtaient aussi, même sans leur propriétaire.** Ils étaient comparés à chaque joueur en ligne, dix fois par
+  seconde. Avec 300 comptes et 60 joueurs en ligne, leur part passe de 13 % à 3 %.
+- En jeu, rien d'autre ne change : le dragon craint, supporte et griffe les mêmes zombies qu'avant.
+
+### Technique
+- `zombiesNear` (`DBL_Server.lua`) : `IsoGridSquare.getMovingObjects` sur les cases autour, au lieu de `getZombieList`. `needsTick` ne
+  cherche plus qu'une fois et compte dans le résultat les zombies collés.
+- `DBL.holdAccounts` et `DBL.releaseAccounts` (`DBL_Net.lua`) : la liste des comptes en ligne n'est lue qu'une fois par pas du serveur ;
+  entre deux pas, un message relit la vraie liste. `sendStates` ne garde que les dragons dont il a quelque chose à dire.
+- Mesures : moteur Lua du jeu hors jeu, 60 joueurs. Limite notée : après un souffle, la garde des zombies en feu parcourt encore tous les
+  zombies pendant 6 s (3 à 5 ms par tic à 10 000 zombies).
+- `docs/` : nombres et coordonnées corrigés.
+- Banc multijoueur : scénario `ct`, un dragon posé au milieu des zombies et cent dragons de comptes absents.
+
+### Tests en jeu
+- 42.23.0, solo, serveur dédié à deux et partie hébergée, filmé, sans erreur Lua du mod : 30 zombies autour du dragon, les mêmes trouvés par
+  les cases et par la liste entière, santé et humeur qui baissent, griffe. Sur le serveur dédié, avec 1 650 zombies : 0,5 ms par recherche
+  au lieu de 4,7.
+
 ## 0.10.33 — 2026-12-28 « Bien dit »
 
 ### Ce qui change pour les joueurs

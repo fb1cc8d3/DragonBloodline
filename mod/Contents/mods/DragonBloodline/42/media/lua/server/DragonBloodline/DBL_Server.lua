@@ -600,14 +600,14 @@ function Server.sendStates(dt)
     stAcc = stAcc + dt
     local periodic = stAcc >= ST_PERIOD
     if periodic then stAcc = 0 end
-    local all = DBL.dragons()
-    local dirty = {}
-    for _, d in ipairs(all) do
+    local dirty, wanted = {}, {}                  -- wanted (0.10.34) : ceux dont il y a quelque chose à dire ; un dragon au
+    for _, d in ipairs(DBL.dragons()) do          -- nid n'est plus comparé à chaque joueur à chaque tic
         local r = rt(d)
         if r.dirty then
             r.dirty = false
             dirty[d] = true
         end
+        if dirty[d] or (periodic and d.state ~= "away") then table.insert(wanted, d) end
     end
     -- dragons disparus : à tout le monde
     if #Server.gone > 0 then
@@ -616,15 +616,15 @@ function Server.sendStates(dt)
         Server.gone = {}
         DBL.toClients("st", { d = list, q = nextQ() }, nil)
     end
+    if #wanted == 0 then return end
     local enc = {}                                -- (0.6 : chaque dragon encodé une fois, pas une fois par joueur)
     for _, p in ipairs(DBL.onlinePlayers()) do
         local list = {}
         local px, py = p:getX(), p:getY()
-        for _, d in ipairs(all) do
-            local wanted = dirty[d] or (periodic and d.state ~= "away")
+        for _, d in ipairs(wanted) do
             -- un dragon qui rentre au nid y est téléporté, loin de ceux qui le voyaient : « away » part à tous
             local everyone = dirty[d] and d.state == "away"
-            if wanted and (everyone or DBL.dist2(px, py, d.x, d.y) <= Net.NEAR) then
+            if everyone or DBL.dist2(px, py, d.x, d.y) <= Net.NEAR then
                 enc[d] = enc[d] or Server.encode(d)
                 table.insert(list, enc[d])
             end
@@ -2027,17 +2027,24 @@ local function noteClawed(z, nowMs)
 end
 
 -- Zombies vivants à moins de dist cases de (x, y), au même étage (liste) ; sans ceux qu'il vient de faire griffer.
+-- 0.10.34 : lus sur les cases autour (IsoGridSquare.getMovingObjects), et non dans la liste de tous les zombies du serveur :
+-- dix dragons posés et 10 000 zombies prenaient près de la moitié de chaque tic.
 local function zombiesNear(x, y, zi, dist)
     local out = {}
     local cell = getCell()
     if not cell then return out end
     local nowMs = DBL.ms()
-    local zl = cell:getZombieList()
-    for i = 0, zl:size() - 1 do
-        local z = zl:get(i)
-        if z and not z:isDead() and math.floor(z:getZ()) == zi and DBL.dist2(z:getX(), z:getY(), x, y) <= dist
-            and not clawedLately(z, nowMs) then
-            table.insert(out, z)
+    for sx = math.floor(x - dist), math.floor(x + dist) do
+        for sy = math.floor(y - dist), math.floor(y + dist) do
+            local sq = cell:getGridSquare(sx, sy, zi)
+            local here = sq and sq:getMovingObjects()
+            for i = 0, (here and here:size() or 0) - 1 do
+                local z = here:get(i)
+                if instanceof(z, "IsoZombie") and not z:isDead() and DBL.dist2(z:getX(), z:getY(), x, y) <= dist
+                    and not clawedLately(z, nowMs) then
+                    table.insert(out, z)
+                end
+            end
         end
     end
     return out
@@ -2126,9 +2133,12 @@ function Server.needsTick(d, dt, nowMs)
     if onGround(d) then
         local gz = d.ground or 0
         -- temps réel (relecture 0.5, point 6) : zombies collés (santé), zombies autour (humeur)
-        local close = zombiesNear(d.x, d.y, gz, Needs.ZOMBIE_DIST)
-        if #close > 0 then Needs.hurt(d, Needs.ZOMBIE_HIT_S * #close * dt) end
         local around = zombiesNear(d.x, d.y, gz, Needs.STRESS_ZOMBIE_DIST)
+        local close = 0
+        for _, z in ipairs(around) do
+            if DBL.dist2(z:getX(), z:getY(), d.x, d.y) <= Needs.ZOMBIE_DIST then close = close + 1 end
+        end
+        if close > 0 then Needs.hurt(d, Needs.ZOMBIE_HIT_S * close * dt) end
         if #around > 0 then Needs.addStress(d, Needs.STRESS_ZOMBIE_S * #around * dt) end
         if burningUnder(d) then
             -- le lien ne baisse que pour SES feux (un souffle de ce dragon dans la minute), pas un feu de camp
@@ -2255,6 +2265,7 @@ local function step(dt, realDt)
         Skill.pruneSeen()                              -- 0.10.13 : serveur vide, rien à garder des joueurs partis
         return
     end
+    DBL.holdAccounts(players)
     local now = DBL.hours()
     if math.floor(now * 60) ~= lastCheck then          -- une fois par minute de jeu
         lastCheck = math.floor(now * 60)
@@ -2388,6 +2399,7 @@ function Server.onTick()
     -- de plus de 0,25 s), la distance parcourue en un tic était divisée par 0,25 s : vitesse mesurée gonflée, vol
     -- compté comme un effort (endurance × 2), et endurance, XP de vol et faim comptés sur 0,25 s seulement.
     local ok, err = pcall(step, math.min(dt, 0.25), math.min(dt, 1.0))
+    DBL.releaseAccounts()                              -- entre deux pas, un message relit la vraie liste des joueurs
     if not ok then DBL.logError("step", "server step error: " .. tostring(err)) end
 end
 

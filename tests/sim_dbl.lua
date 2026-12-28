@@ -338,6 +338,7 @@ IsoFlagType = { burning = "burning", smoke = "smoke", water = "water" }
 local squares, unloaded, created = {}, {}, {}
 local airCount = 0                       -- cases d'air créées par le mod (createNewGridSquare)
 local function sqKey(x, y, z) return x .. "," .. y .. "," .. z end
+local zombies = {}
 local function square(x, y, z)
     x, y, z = math.floor(x), math.floor(y), math.floor(z)
     local key = sqKey(x, y, z)
@@ -365,6 +366,14 @@ local function square(x, y, z)
         -- créée par un mod n'est pas toujours éclairée par le jeu)
         getLightLevel = function(self) return self.light or 1 end,
         getZ = function() return z end,
+        -- (0.10.34) IsoGridSquare.getMovingObjects : les zombies qui sont sur cette case
+        getMovingObjects = function()
+            local here = {}
+            for _, zz in ipairs(zombies) do
+                if math.floor(zz.x) == x and math.floor(zz.y) == y and math.floor(zz.z) == z then table.insert(here, zz) end
+            end
+            return { size = function() return #here end, get = function(_, i) return here[i + 1] end }
+        end,
         has = function(_, f) assert(f ~= nil, "has(nil)"); return flags[f] == true end,
         getProperties = function() return { unset = function(_, f) assert(f ~= nil); flags[f] = nil end,
                                              set = function(_, f) flags[f] = true end } end,
@@ -596,9 +605,8 @@ local lamppostStack = { add = function(_, l)
     assert(#lights <= 6, "plus de 6 lumières du feu en même temps")
     return true
 end }
-local zombies = {}
 local function newZombie(x, y, z)
-    local zz = { x = x, y = y, z = z or 0, fire = false, spread = 6 }
+    local zz = { _class = "IsoZombie", x = x, y = y, z = z or 0, fire = false, spread = 6 }
     function zz:getX() return self.x end
     function zz:getY() return self.y end
     function zz:getZ() return self.z end

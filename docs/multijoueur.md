@@ -279,7 +279,7 @@ ajouter `-DragonBloodline.ride` à `ClientCommandFilter` pour ne pas remplir le 
   récent, extrapolation 0,5 s au plus. Messages dont `q` est périmé : ignorés. Un dragon absent des `st` pendant 5 s
   et loin : retiré de la vue.
 - **Animation et sons** : `World.animate` à partir de l'état (`m`, `f`, `s`) et des `ev`. Sons joués en local
-  (`DBL.playLocal` : `playSoundImpl(nom, false, nil)` en MP, `playSound` en solo).
+  (`DBL.playAt` : `playSoundImpl(nom, false, nil)` en MP, `playSound` en solo).
 - **Cavalier** : comme aujourd'hui (touches, épinglage `OnTick` + `OnPlayerUpdate`), plus l'envoi de `ride` et
   le no-clip (`setNoClip(true, true)` remis à chaque tick jusqu'en 42.22 ; en 42.23, demandé une fois, voir plus haut). Il ne voit pas son propre dragon via `rs` (le serveur ne le lui
   renvoie pas).

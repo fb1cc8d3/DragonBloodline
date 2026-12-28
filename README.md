@@ -12,7 +12,7 @@ profession and they spare you: you get **your own dragon**, which you whistle fo
 breathe fire on the dead. Feed it, pet it and fly together: your bond and your **Dragon Handling** skill unlock what
 it can do.
 
-Version **0.10.33** · Build 42.22+ · single player · multiplayer in testing · 6 languages · Mod ID `DragonBloodline` ·
+Version **0.10.34** · Build 42.22+ · single player · multiplayer in testing · 6 languages · Mod ID `DragonBloodline` ·
 Workshop: coming soon
 
 More from the author: [the Knox series](https://steamcommunity.com/sharedfiles/filedetails/?id=3851413692), five mods
@@ -485,8 +485,8 @@ Every place, the odds of each container and coordinates (in French): [docs/ou-tr
   A dragon whose rider called it and left before it arrived flies back to its nest.
 - **Hard cases** (a server frozen for a moment, a dropped connection, a dragon landed on a river): riders keep their
   seat, and nobody is left on water. Details (in French): [docs/multijoueur.md](docs/multijoueur.md#les-cas-difficiles).
-- **Status (0.10.33)**: tried in game in single player, on a dedicated server and in a hosted game, version by version, on
-  one computer (0.10.33 on 28 December 2026). Details (in French): [docs/essais.md](docs/essais.md).
+- **Status (0.10.34)**: tried in game in single player, on a dedicated server and in a hosted game, version by version, on
+  one computer (0.10.34 on 28 December 2026). Details (in French): [docs/essais.md](docs/essais.md).
 
 <details><summary>For the server admin</summary>
 

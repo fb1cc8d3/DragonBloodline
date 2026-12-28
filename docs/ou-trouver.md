@@ -92,7 +92,7 @@ L'option de partie « Objets de l'histoire dans le butin » multiplie toutes ces
 butin. Chaque liste de butin utilisée est vraiment tirée par des pièces de la carte du jeu 42.22.2 (`pz_where.py`).
 Sur la carte du jeu (touche M), Coalfield, March Ridge et les villes sont écrits ; activez « Noms de rues » pour
 lire les rues. Les coordonnées ci-dessous servent en mode debug (Téléporter) ou à un admin (`/teleportto x,y,z`) :
-Coalfield ≈ 3454, 8208, 0 ; bunker de March Ridge ≈ 9958, 12626, −4.
+Coalfield ≈ `3454,8208,0` ; bunker de March Ridge ≈ `9958,12626,-4`.
 
 Le Dragonnier reçoit le sifflet de sa famille avec la Lettre de Mémé : il n'a pas besoin d'en chercher un.
 

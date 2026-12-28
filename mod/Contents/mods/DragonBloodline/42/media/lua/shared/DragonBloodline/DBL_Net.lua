@@ -48,9 +48,22 @@ function DBL.account(player)
     return player:getUsername()
 end
 
+-- 0.10.34 : pendant un pas du serveur, la liste des comptes n'est lue qu'une fois (needsTick et sendStats la relisaient
+-- pour chaque dragon au nid, joueur par joueur : 300 comptes et 60 joueurs en ligne prenaient 13 % du serveur).
+local byAccount = nil
+function DBL.holdAccounts(players)
+    byAccount = {}
+    for _, p in ipairs(players) do
+        local account = DBL.account(p)
+        if account ~= nil and byAccount[account] == nil then byAccount[account] = p end
+    end
+end
+function DBL.releaseAccounts() byAccount = nil end
+
 -- Le joueur en ligne de ce compte (serveur ou solo), ou nil.
 function DBL.playerByAccount(account)
     if account == nil then return nil end
+    if byAccount ~= nil then return byAccount[account] end
     for _, p in ipairs(DBL.onlinePlayers()) do
         if DBL.account(p) == account then return p end
     end

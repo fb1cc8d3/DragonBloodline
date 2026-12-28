@@ -211,6 +211,14 @@ end
 function Square.m:Is(f) return self:has(f) end
 function Square.m:getProperties() return Props.new({ _proc = self._proc, _sq = self }) end
 function Square.m:getObjects() return W.list(self._proc, self._objs) end
+-- (0.10.34) ce qui bouge sur cette case : ici, les zombies (morts compris, tant qu'ils ne sont pas des corps)
+function Square.m:getMovingObjects()
+    local out = {}
+    for _, z in ipairs(self._proc.zombies) do
+        if math.floor(z._x) == self._x and math.floor(z._y) == self._y and math.floor(z._z) == self._z then table.insert(out, z) end
+    end
+    return W.list(self._proc, out)
+end
 function Square.m:getModData() self._md = self._md or {}; return self._md end
 -- ajout local (aucun réseau, R3 §5.1)
 -- (0.9.0) objet posé au sol (IsoGridSquare.AddWorldInventoryItem) : seulement par le serveur, qui l'envoie lui-même aux
@@ -307,6 +315,7 @@ function Cell.m:getOrCreateGridSquare(x, y, z)
 end
 
 function Cell.m:getZombieList()
+    self._proc.stats.zombieLists = (self._proc.stats.zombieLists or 0) + 1      -- (0.10.34) lectures de la liste entière
     local out = {}
     for _, z in ipairs(self._proc.zombies) do
         if not z:isDead() and self._proc:isLoaded(fl(z._x), fl(z._y)) then table.insert(out, z) end

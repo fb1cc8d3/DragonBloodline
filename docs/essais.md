@@ -5,6 +5,13 @@ Le détail de chaque version (ce qui a changé, ce qui a été vu, ✅ / ❌ / �
 [essais_0.7.md](essais_0.7.md) (le nouveau dragon) et [essais_0.6.md](essais_0.6.md). Ce document résume l'état des essais et reprend la partie « Tests en jeu » de
 l'ancien README.
 
+## État de la version 0.10.34
+
+- **0.10.34 en jeu** (2026-12-28, 42.23.0, banc de pz-modkit, trois modes, filmé) : dragon posé au milieu de 30 zombies (jusqu'à 160 sur le
+  serveur dédié), les mêmes trouvés par les cases et par la liste entière ; santé, humeur et griffe comme avant. Un vrai serveur plein
+  de joueurs n'a pas été essayé : les gains à 60 joueurs sont mesurés hors jeu. Aucune erreur Lua du mod.
+- **Hors jeu** : `sh tests/tout.sh`, tous les bancs passent, avec le nouveau scénario `ct`.
+
 ## État de la version 0.10.33
 
 - **0.10.33 en jeu** (2026-12-28, 42.23.0, banc de pz-modkit, trois modes) : textes corrigés lus à l'écran en chinois et en français sur
