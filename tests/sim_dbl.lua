@@ -379,7 +379,10 @@ local function square(x, y, z)
         AddWorldInventoryItem = function(self, tp, xo, yo, zo)
             assert(type(tp) == "string" and xo >= 0 and xo <= 1 and yo >= 0 and yo <= 1, "AddWorldInventoryItem(type, x, y, z)")
             table.insert(self.items, tp)
-            return { getFullType = function() return tp end }
+            -- (0.10.29) gardé si le mod le demande (IsoWorldInventoryObject.setIgnoreRemoveSandbox)
+            local kept = function(_, on) if on == true then self.kept = (self.kept or 0) + 1 end end
+            return { getFullType = function() return tp end,
+                getWorldItem = function() return { setIgnoreRemoveSandbox = kept } end }
         end,
         transmitRemoveItemFromSquare = function(self, o)
             for i, v in ipairs(objs) do if v == o then table.remove(objs, i); o.square = nil; return 1 end end
@@ -3985,6 +3988,7 @@ local tsq = getCell():getGridSquare(200, 200, 0)
 SV.Robes = true                                        -- (le banc tourne sans les robes : ici, un Noir de gouffre)
 assert(Server.leaveTrace(wt) and #tsq.items == 2 and tsq.items[1] == Crafts.TRACE_BONES[1]
     and tsq.items[2] == "DragonBloodline.DBL_MoltScaleN", "reposoir : des os et une écaille de sa robe")
+assert(tsq.kept == 2, "reposoir : le nettoyage du serveur (liste inversée) les efface : " .. tostring(tsq.kept) .. " gardé(s) sur 2")
 SV.Robes = false
 -- 0.10.19 (relecture du 2026-12-22) : robes décochées, le sauvage est montré Rouille : son écaille aussi
 do

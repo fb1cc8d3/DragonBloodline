@@ -595,13 +595,14 @@ M090 = [
  ("0.9 reposoir : écart de 40 cases ignoré", SV, ("        if nowH - (t.at or 0) < Crafts.TRACE_GAP_H and DBL.dist2(x, y, t.x, t.y) < Crafts.TRACE_GAP then return false end\n", ""), SOLO, None),
  ("0.9 reposoir laissé par un dragon qui a un propriétaire", SV, ("    if not d or not d.wild or not Crafts.tracesOn() then return false end", "    if not d or not Crafts.tracesOn() then return false end"), SOLO, None),
  ("0.9 reposoir pas branché sur le départ des sauvages", SV, ("        local ok, err = pcall(Server.leaveTrace, d)", "        local ok, err = true, nil"), SOLO, None),
+ ("0.10.29 : os et écailles des reposoirs effacés par le nettoyage du serveur", SV, ("    if onGround then onGround:setIgnoreRemoveSandbox(true) end\n", ""), SOLO, None),
  ("0.9 tertre : dragon suivant pas au lien 40", SV, ("            d.bond[account] = math.max(d.bond[account] or 0, Crafts.CAIRN_BOND)", "            d.bond[account] = d.bond[account]"), SOLO, None),
  ("0.9 tertre : tombeau jamais oublié", SV, ("        if nowH - (g.at or nowH) > Crafts.GRAVE_H then", "        if false then"), SOLO, None),
  ("0.9 tertre : jamais vérifié par le tic du serveur", SV, ("            local ok, err = pcall(Server.checkGraves)", "            local ok, err = true, nil"), SOLO, None),
  ("0.9 cueillette : la Pie aussi", FO, ('Forage.ROBES = { "R", "N", "G" }', 'Forage.ROBES = { "R", "N", "G", "P" }'), SOLO, None),
  ("0.9 cueillette sans dragon sauvage", FO, ('    return DBL.Crafts.moltOn() and (tonumber(DBL.sandbox("WildDragons", 1)) or 1) > 0', "    return DBL.Crafts.moltOn()"), SOLO, None),
  ("0.9 onguent : UseDelta 0.33 (le joueur voit un usage de moins)", CT, ("        UseDelta = 0.33333334,", "        UseDelta = 0.33,"), LORE, None),
- ("0.9 DBL.VERSION pas changé avec mod.info", CO, ('DBL.VERSION = "0.10.28"', 'DBL.VERSION = "0.10.25"'), LORE, None),
+ ("0.9 DBL.VERSION pas changé avec mod.info", CO, ('DBL.VERSION = "0.10.29"', 'DBL.VERSION = "0.10.25"'), LORE, None),
 ]
 M += M090
 # ---------------------------------------------------------------- 0.10.0 « La radio du Creux »

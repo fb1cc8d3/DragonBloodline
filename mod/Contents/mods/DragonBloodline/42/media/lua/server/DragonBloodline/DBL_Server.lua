@@ -1729,6 +1729,16 @@ function H.jump(player, args)
     reply(player, "jump", true, "IGUI_DBL_Jumped")
 end
 
+-- 0.10.29 : os et écailles restent au sol, comme ce que pose un joueur (ISDropWorldItemAction) ou le jeu (ItemSpawner) :
+-- l'option du jeu qui supprime tout objet au sol sauf ceux de sa liste (ItemRemovalListBlacklistToggle) les effaçait un jour
+-- plus tard. Un objet lourd qui tombe des mains, lui, suit la règle du jeu : pas gardé. Renvoie l'objet posé, ou nil.
+function Server.layTrace(sq, tp)
+    local item = sq:AddWorldInventoryItem(tp, ZombRandFloat(0.15, 0.85), ZombRandFloat(0.15, 0.85), 0)
+    local onGround = item and item:getWorldItem()
+    if onGround then onGround:setIgnoreRemoveSandbox(true) end
+    return item
+end
+
 -- Reposoirs : un sauvage qui s'est posé et repart calmement laisse parfois des os (crâne de cerf, os de grosse bête)
 -- et, plus rarement, une écaille de mue de sa robe, là où il s'est posé. Jamais en ville, jamais deux traces à moins
 -- de 40 cases en 3 jours. Le serveur pose les objets (AddWorldInventoryItem les envoie lui-même aux joueurs :
@@ -1750,11 +1760,11 @@ function Server.leaveTrace(d)
     local put = {}
     for _ = 1, 1 + ZombRand(2) do
         local tp = Crafts.TRACE_BONES[ZombRand(#Crafts.TRACE_BONES) + 1]
-        if sq:AddWorldInventoryItem(tp, ZombRandFloat(0.15, 0.85), ZombRandFloat(0.15, 0.85), 0) then table.insert(put, tp) end
+        if Server.layTrace(sq, tp) then table.insert(put, tp) end
     end
     if Crafts.moltOn() and ZombRand(100) < Crafts.TRACE_SCALE then
         local tp = API.scaleType(Robes.of(d))      -- 0.10.19 : la robe montrée (option décochée : Rouille)
-        if sq:AddWorldInventoryItem(tp, ZombRandFloat(0.15, 0.85), ZombRandFloat(0.15, 0.85), 0) then table.insert(put, tp) end
+        if Server.layTrace(sq, tp) then table.insert(put, tp) end
     end
     table.insert(st.traces, { x = x, y = y, at = nowH })
     while #st.traces > Crafts.TRACE_MAX do table.remove(st.traces, 1) end

@@ -2,6 +2,25 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.10.29 — 2026-12-28 « Les os restent »
+
+### Ce qui change pour les joueurs
+
+- **Serveur qui nettoie les objets au sol** (option du jeu *Basculer la liste des objets supprimés en objets conservés*) : les os
+  et les écailles laissés par les dragons sauvages disparaissaient un jour de jeu plus tard. Ils restent, comme ce que pose un
+  joueur. Rien ne change sans cette option.
+
+### Technique
+
+- `DBL_Server.lua` (`Server.layTrace`) : `setIgnoreRemoveSandbox(true)` après `AddWorldInventoryItem`, comme
+  `ISDropWorldItemAction` et `ItemSpawner` ; un mod qui pose lui-même un objet au sol n'est pas protégé.
+- Hors jeu : `sim_dbl` ; 711 mutations.
+
+### Tests en jeu
+
+- ✅ 28/12/2026, jeu 42.23.0, banc de pz-modkit, trois modes, filmé : nettoyage réglé sur « tout sauf la liste » après une heure. Zone
+  quittée, 3 heures de jeu plus tard : un marteau posé sans protection a disparu, l'os et l'écaille du dragon sauvage sont là.
+
 ## 0.10.28 — 2026-12-28 « La fiche en grand »
 
 Relecture des réglages du joueur et du monde.
