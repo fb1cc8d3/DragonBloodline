@@ -660,6 +660,7 @@ function Core.m:getGameVersion() return GameVersion.new({ _proc = self._proc }) 
 local KEYMAP = { Forward = 17, Backward = 31, Left = 30, Right = 32, Run = 42, Sprint = 219 }
 Stubs.KEYMAP = KEYMAP
 function Core.m:getKey(n) return KEYMAP[n] or 0 end
+function Core.m:getAltKey(n) return 0 end
 function Core.m:getScreenWidth() return 1920 end
 function Core.m:getScreenHeight() return 1080 end
 function Core.m:getOptionSoundVolume() return 8 end

@@ -485,7 +485,8 @@ sa langue).
   le fait aussi juste avant la mise à jour (`OnPlayerUpdate`), pour le joueur de cette machine seulement
   (`getSpecificPlayer(0)`, 0.10.13 : un personnage non joueur d'un autre mod, un `IsoPlayer` créé en Lua, reçoit
   aussi `OnPlayerUpdate` avec le numéro 0, et la 0.10.12 l'emportait sur la selle). Les déplacements du joueur sont ignorés
-  et bloqués (`setIgnoreMovement`, `setBlockMovement`) : ce sont ses touches que lit le mod (`isKeyDown`).
+  et bloqués (`setIgnoreMovement`, `setBlockMovement`) : ce sont ses touches que lit le mod (`isKeyDown`),
+  la première et la deuxième de chaque action (`getKey`, `getAltKey`, 0.10.37).
 - **Collisions (0.6)** : le mod demande le passage à travers les murs (`setNoClip(true, true)` jusqu'en 42.22 ;
   `setNoClip(true)` depuis la 42.23, qui n'a plus la forme forcée, 0.10.5), mais le jeu n'en
   tient compte qu'en mode debug ou en multijoueur (`PlayerCheats.isCheatAllowed` = `Core.debug || client ||

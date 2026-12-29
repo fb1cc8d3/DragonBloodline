@@ -132,6 +132,7 @@ SystemDisabler = { getEnableAdvancedSoundOptions = function() return true end }
 local opt3D = true                -- option du jeu « objets au sol en 3D »
 getCore = function() return {
     getKey = function(self, n) return KEYMAP[n] or 0 end,
+    getAltKey = function(self, n) return ALTMAP and ALTMAP[n] or 0 end,     -- (global : limite des 200 locales)
     getGameVersion = function() return { getMajor = function() return 42 end,
                                          getMinor = function() return GAME_MINOR end } end,
     getScreenWidth = function() return 1920 end, getScreenHeight = function() return 1080 end,
@@ -1713,6 +1714,27 @@ end
 place(60, 60, nil, 1, 0)
 v3 = speedOver(4)
 assert(math.abs(v3 - 7 * 0.85) < 0.05, string.format("niveau 3 : sans course (%.2f)", v3))
+-- 0.10.37 : la deuxième touche de chaque action (Options > Touches), seule enfoncée ; { action, touche, sens attendu en x et en y }
+ALTMAP = { Forward = 23, Backward = 24, Left = 36, Right = 38, Run = 54, Sprint = 53 }
+for _, t in ipairs({ { "Forward", -1, -1 }, { "Backward", 1, 1 }, { "Left", -1, 1 }, { "Right", 1, -1 } }) do
+    place(60, 60, nil, 1, 0)
+    keys[ALTMAP[t[1]]] = true; run(3); keys[ALTMAP[t[1]]] = nil
+    assert(DBL.Ride.vx * t[2] > 1 and DBL.Ride.vy * t[3] > 1, string.format("deuxième touche « %s » : %.2f, %.2f", t[1],
+        DBL.Ride.vx, DBL.Ride.vy))
+end
+for _, k in ipairs({ "Run", "Sprint" }) do
+    place(60, 60, nil, 1, 0)
+    keys[ALTMAP[k]] = true; v3 = speedOver(4); keys[ALTMAP[k]] = nil
+    assert(math.abs(v3 - 7 * 0.85 * 1.8) < 0.05, string.format("deuxième touche « %s » : %.2f", k, v3))
+end
+-- une deuxième touche qui est aussi une touche du dragon : celle du dragon l'emporte (la flèche haut monte sans avancer)
+for _, o in ipairs({ DBL.Ride.keyUp, DBL.Ride.keyDown, DBL.Ride.keyFire, DBL.Ride.keyAction }) do
+    place(60, 60, nil, 1, 0)
+    ALTMAP = { Forward = o:getValue() }
+    keys[ALTMAP.Forward] = true; run(3); keys[ALTMAP.Forward] = nil
+    assert(math.abs(DBL.Ride.vx) < 0.01 and math.abs(DBL.Ride.vy) < 0.01, "touche du dragon prise pour une touche de déplacement")
+end
+ALTMAP = nil
 place(60, 60, nil, 1, 0)
 setLevel(player, 7)
 climb(4)
@@ -3662,9 +3684,15 @@ w = Care.openSheet(player, d.id)
 w:prerender(); w:render()
 assert(not w.feedBtn.enable and w.feedBtn.tooltip == "IGUI_DBL_OnFoot" and w.renameBtn.tooltip == "IGUI_DBL_OnFoot",
     "fiche en selle sur le dragon posé : raison « " .. tostring(w.feedBtn.tooltip) .. " »")
-w:close()
+-- 0.10.37 : descendu, la fiche ouverte en selle se ferme à la distance normale
 press(Keyboard.KEY_LEFT)
 assert(not DBL.Ride.isMounted(), "fiche en selle : pas descendu")
+w:prerender()
+assert(Care.sheets[0] == w, "fiche fermée juste après la descente")
+player.x = d.x + Care.SHEET_MAX_DIST + 3
+w:prerender()
+assert(Care.sheets[0] == nil, "fiche ouverte en selle : encore là à 8 cases du dragon après la descente")
+player.x = d.x + 1.5
 -- moodles : seulement pour un dragonnier (un nouveau personnage sans le métier, même compte « sp »)
 d.health = 0
 local e = Mo.elements[0]

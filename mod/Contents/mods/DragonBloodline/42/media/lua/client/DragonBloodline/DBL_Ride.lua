@@ -640,12 +640,27 @@ function Ride.mount(player, d)
     return true
 end
 
+-- 0.10.37 : une touche du jeu est-elle enfoncée ? Options > Touches en permet deux par action (getAltKey, 0 = aucune) ; avant,
+-- la seconde faisait marcher à pied et ne dirigeait pas le dragon. Si c'est aussi une touche du dragon (les flèches, d'origine),
+-- celle du dragon l'emporte : la flèche haut fait monter, sans avancer.
+local function isDragonKey(k)
+    for _, option in ipairs({ Ride.keyUp, Ride.keyDown, Ride.keyFire, Ride.keyAction }) do
+        if option:getValue() == k then return true end
+    end
+    return false
+end
+local function gameKeyDown(core, name)
+    if isKeyDown(core:getKey(name)) then return true end
+    local alt = core:getAltKey(name)
+    return alt ~= nil and alt ~= 0 and isKeyDown(alt) and not isDragonKey(alt)
+end
+
 -- 0.10.32 : courir en vol. Les options du jeu « bascule pour courir » et « pour sprinter » (la seconde cochée d'origine) : un
 -- appui lance la course, un second l'arrête. Le jeu garde lui-même cet état, commandes coupées ou non ; avant, le dragon
 -- n'allait plus vite que la touche tenue. Remis à zéro à la montée et à la descente.
 function Ride.running(player)
     local core = getCore()
-    return isKeyDown(core:getKey("Run")) or isKeyDown(core:getKey("Sprint")) or player:isForceRun() or player:isForceSprint()
+    return gameKeyDown(core, "Run") or gameKeyDown(core, "Sprint") or player:isForceRun() or player:isForceSprint()
 end
 local function stopRunning(player)
     player:setForceRun(false)
@@ -1305,10 +1320,10 @@ function Ride.update(player)
     local ix, iy = 0, 0
     -- 0.10.24 : un cavalier endormi ne pilote pas (les touches du dragon l'étaient déjà, DBL_Client.lua)
     local awake = not player:isAsleep()
-    if awake and isKeyDown(core:getKey("Forward")) then ix, iy = ix - 1, iy - 1 end
-    if awake and isKeyDown(core:getKey("Backward")) then ix, iy = ix + 1, iy + 1 end
-    if awake and isKeyDown(core:getKey("Left")) then ix, iy = ix - 1, iy + 1 end
-    if awake and isKeyDown(core:getKey("Right")) then ix, iy = ix + 1, iy - 1 end
+    if awake and gameKeyDown(core, "Forward") then ix, iy = ix - 1, iy - 1 end
+    if awake and gameKeyDown(core, "Backward") then ix, iy = ix + 1, iy + 1 end
+    if awake and gameKeyDown(core, "Left") then ix, iy = ix - 1, iy + 1 end
+    if awake and gameKeyDown(core, "Right") then ix, iy = ix + 1, iy - 1 end
     local il = math.sqrt(ix * ix + iy * iy)
     local moving = il > 0.01
     if moving then ix, iy = ix / il, iy / il end

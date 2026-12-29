@@ -244,7 +244,9 @@ local function sheetClass()
     function S:prerender()
         local d = DBL.viewDragon(self.dragonId)
         local p = self.player
-        if not d or not p or p:isDead() or DBL.dist2(p:getX(), p:getY(), d.x, d.y) > Care.SHEET_MAX_DIST + (self.mounted and 30 or 0) then
+        -- 0.10.37 : en selle maintenant, pas « en selle quand la fiche s'est ouverte » : après la descente, elle restait jusqu'à 35 cases
+        local far = Care.SHEET_MAX_DIST + (DBL.Ride and DBL.Ride.dragonId == self.dragonId and 30 or 0)
+        if not d or not p or p:isDead() or DBL.dist2(p:getX(), p:getY(), d.x, d.y) > far then
             self:close()
             return
         end
@@ -397,7 +399,6 @@ local function sheetClass()
         o.player = player
         o.dragonId = id
         o.title = nil
-        o.mounted = DBL.Ride and DBL.Ride.dragonId == id
         if o.setResizable then o:setResizable(false) end
         o.resizable = false
         return o

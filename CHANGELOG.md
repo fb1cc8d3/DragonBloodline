@@ -2,6 +2,28 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.10.37 — 2026-12-29 « Deux touches »
+
+### Ce qui change pour les joueurs
+- **La deuxième touche d'une action ne dirigeait pas le dragon.** Dans *Options > Touches*, chaque action du jeu peut en avoir deux : la deuxième
+  vous faisait marcher à pied, mais le dragon restait sur place. Les deux dirigent maintenant le vol, et les deux font courir ou
+  sprinter. Si vous y avez mis une touche du dragon, une flèche par exemple, elle garde son rôle : la flèche haut fait monter, sans avancer.
+- **La fiche du dragon ouverte en selle restait à l'écran après la descente**, jusqu'à 35 cases du dragon. Elle se ferme maintenant à
+  5 cases, comme quand vous l'ouvrez à pied.
+
+### Technique
+- `DBL_Ride.lua` : `getCore():getKey(nom)` ne rend que la première touche ; `gameKeyDown` regarde aussi `getAltKey(nom)` (0 = aucune), pour
+  avancer, reculer, gauche, droite, courir et sprinter, sauf si c'est une des quatre touches du dragon (`isDragonKey`).
+- Bancs : le faux jeu connaît la deuxième touche ; quatre versions cassées de plus.
+- `DBL_Care.lua` : « en selle » est lu à chaque image, plus une seule fois à l'ouverture de la fiche.
+
+### Tests en jeu
+Banc de pz-modkit, jeu 42.23.0, avec la série Knox et Deadhide ; aucune erreur Lua du mod. Les touches ont été imitées dans le jeu, pas
+appuyées sur un clavier.
+- ✅ Serveur dédié, partie hébergée, solo : en selle, chacune des six actions avec sa deuxième touche seule, et la première touche seule ;
+  la flèche haut mise en deuxième touche pour avancer : le dragon monte sans avancer ; environ 7 cases par seconde, 12,5 en courant, comme avant.
+- ✅ Les trois modes : fiche ouverte en selle, elle reste pendant le vol, et se ferme quand on s'éloigne après la descente.
+
 ## 0.10.36 — 2026-12-28 « Sur la rive »
 
 ### Ce qui change pour les joueurs

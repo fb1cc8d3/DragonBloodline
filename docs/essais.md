@@ -5,6 +5,14 @@ Le détail de chaque version (ce qui a changé, ce qui a été vu, ✅ / ❌ / �
 [essais_0.7.md](essais_0.7.md) (le nouveau dragon) et [essais_0.6.md](essais_0.6.md). Ce document résume l'état des essais et reprend la partie « Tests en jeu » de
 l'ancien README.
 
+## État de la version 0.10.37
+
+- **0.10.37 en jeu** (2026-12-29, 42.23.0, banc de pz-modkit, trois modes) : en selle, avancer, reculer, gauche, droite, courir et sprinter
+  avec la deuxième touche seule, puis avec la première ; flèche haut en deuxième touche pour avancer, le dragon monte sans avancer. Touches imitées
+  dans le jeu, pas appuyées sur un clavier. Fiche ouverte en selle : elle suit le vol, et se ferme quand on s'éloigne après la descente. Aucune
+  erreur Lua du mod.
+- **Hors jeu** : `sh tests/tout.sh`, les 14 bancs passent.
+
 ## État de la version 0.10.36
 
 - **0.10.36 en jeu** (2026-12-28 et 29, 42.23.0, banc de pz-modkit, trois modes, filmé) : objet lourd lâché en selle au-dessus d'un fleuve,
