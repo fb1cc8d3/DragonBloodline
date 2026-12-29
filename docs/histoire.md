@@ -65,7 +65,7 @@ Les Manuels marchent comme les livres du jeu : le bonus d'XP monte de 10 % de so
 et ne sert que pour les niveaux du volume. Un livre trop avancé : « Je ne comprends pas ... » (ou une phrase
 voisine) ; un livre déjà dépassé : « Mmh, ce livre m'est inutile. » ou « Je sais déjà ceci ... ». Tous les textes
 sont traduits dans les 6 langues du mod ; en chinois, les papiers restent en anglais (voir
-[technique.md](technique.md#langues)). ⏳ Les Manuels n'ont pas encore été lus en jeu.
+[technique.md](technique.md#langues)). ✅ Le Manuel I a été lu en jeu ; les autres passent par la même action.
 
 ## Les conseils de l'écran de chargement
 

@@ -12,18 +12,29 @@ local W = require("world")
 
 local Stubs = {}
 
+-- 0.10.36 : le jeu garde les nombres en « float ». F32 : santé, étages, angles ; Q32 : x et y, au pas du bord est de la carte (x > 16 384,
+-- 1/512 de case) : un calcul du mod qui tombe juste en Lua n'y tombe plus juste.
+local function F32(v, ...)
+    if type(v) ~= "number" or v ~= v or math.type(v) == "integer" then return v, ... end
+    return (string.unpack("f", string.pack("f", v))), ...
+end
+local function Q32(v, ...)
+    if type(v) ~= "number" or v ~= v or math.type(v) == "integer" then return v, ... end
+    return math.floor(v * 512 + 0.5) / 512, ...
+end
+
 local G = 4.0                 -- gravité en étages par seconde² (9,8 m/s² ÷ 2,46 m par étage)
 Stubs.G = G
 
 -- ---------------------------------------------------------------- vecteurs, véhicule, traits
 local Vector2 = Strict.class("Vector2")
-function Vector2.m:getX() return self._x end
-function Vector2.m:getY() return self._y end
+function Vector2.m:getX() return (F32(self._x)) end
+function Vector2.m:getY() return (F32(self._y)) end
 function Vector2.m:getLength() return math.sqrt(self._x * self._x + self._y * self._y) end
 
 local Vehicle = Strict.class("BaseVehicle")
-function Vehicle.m:getX() return self._x end
-function Vehicle.m:getY() return self._y end
+function Vehicle.m:getX() return (Q32(self._x)) end
+function Vehicle.m:getY() return (Q32(self._y)) end
 function Vehicle.m:getZ() return 0 end
 function Vehicle.m:getId() return self._id end
 Stubs.Vehicle = Vehicle
@@ -105,7 +116,7 @@ function BodyDamage.m:getOverallBodyHealth()
     for _, d in pairs(self._parts) do h = h - d.damage / 4 end
     return math.max(0, h)
 end
-function BodyDamage.m:getHealth() return self:getOverallBodyHealth() end
+function BodyDamage.m:getHealth() return (F32(self:getOverallBodyHealth())) end
 function BodyPart.m:getType() return self._type end
 function BodyPart.m:AddDamage(v) local d = partData(self._bd, self._type); d.damage = d.damage + v; d.health = math.max(0, d.health - v) end
 function BodyPart.m:setCut(b) partData(self._bd, self._type).cut = b == true end
@@ -115,7 +126,7 @@ function BodyPart.m:isCut() return partData(self._bd, self._type).cut end
 function BodyPart.m:scratched() return partData(self._bd, self._type).scratched end
 function BodyPart.m:isBurnt() return partData(self._bd, self._type).burned end
 function BodyPart.m:getHealth() return partData(self._bd, self._type).health end
-function BodyPart.m:SetHealth(v) partData(self._bd, self._type).health = v end
+function BodyPart.m:SetHealth(v) partData(self._bd, self._type).health = F32(v) end
 
 -- Liste triée des blessures d'un joueur : { "Hand_L:cut", "Head:burned", … }.
 function Stubs.wounds(player)
@@ -158,21 +169,21 @@ function Stubs.newPlayer(proc, spec, kind)
     return p
 end
 
-function Player.m:getX() return self._x end
-function Player.m:getY() return self._y end
-function Player.m:getZ() return self._z end
-function Player.m:setX(v) self._x = v end
-function Player.m:setY(v) self._y = v end
-function Player.m:setZ(v) self._z = v end
-function Player.m:setLastX(v) self._lx = v end
-function Player.m:setLastY(v) self._ly = v end
-function Player.m:setLastZ(v) self._lz = v end
-function Player.m:getLastX() return self._lx end
-function Player.m:getLastY() return self._ly end
-function Player.m:getLastZ() return self._lz end
-function Player.m:setFallTime(v) self._fallTime = v end
+function Player.m:getX() return (Q32(self._x)) end
+function Player.m:getY() return (Q32(self._y)) end
+function Player.m:getZ() return (F32(self._z)) end
+function Player.m:setX(v) self._x = Q32(v) end
+function Player.m:setY(v) self._y = Q32(v) end
+function Player.m:setZ(v) self._z = F32(v) end
+function Player.m:setLastX(v) self._lx = Q32(v) end
+function Player.m:setLastY(v) self._ly = Q32(v) end
+function Player.m:setLastZ(v) self._lz = F32(v) end
+function Player.m:getLastX() return (Q32(self._lx)) end
+function Player.m:getLastY() return (Q32(self._ly)) end
+function Player.m:getLastZ() return (F32(self._lz)) end
+function Player.m:setFallTime(v) self._fallTime = F32(v) end
 function Player.m:getFallTime() return self._fallTime end
-function Player.m:setLastFallSpeed(v) self._fallSpeed = v end
+function Player.m:setLastFallSpeed(v) self._fallSpeed = F32(v) end
 function Player.m:getLastFallSpeed() return self._fallSpeed end
 function Player.m:isbFalling() return self._falling end
 function Player.m:setbFalling(v) self._falling = v == true end
@@ -257,7 +268,7 @@ function Player.m:getForwardDirection() return Vector2.new({ _proc = self._proc,
 function Player.m:setDirectionAngle(a)
     self._dx, self._dy = math.cos(math.rad(a)), math.sin(math.rad(a))
 end
-function Player.m:getDirectionAngle() return math.deg(math.atan(self._dy, self._dx)) end
+function Player.m:getDirectionAngle() return (F32(math.deg(math.atan(self._dy, self._dx)))) end
 function Player.m:setTargetAndCurrentDirection(x, y)
     if not (type(x) == "number" and type(y) == "number") or x * x + y * y <= 1e-9 then
         error("setTargetAndCurrentDirection : direction nulle ou invalide", 2)

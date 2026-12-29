@@ -203,7 +203,9 @@ function Square.m:isOutside() return self._building == nil end
 -- IsoGridSquare.getLightLevel(joueur) : 1 (plein jour) ; _light pour une case moins éclairée (0.10.21)
 function Square.m:getLightLevel(i) return self._light or 1 end
 -- une case d'eau n'est pas libre (42.23.0 : isFree(false) faux au milieu de l'Ohio)
-function Square.m:isFree() return self:getTree() == nil and not self._flags.water end
+function Square.m:isFree() return self:getTree() == nil and (not self._flags.water or self._flags.deck == true) end
+-- (0.10.36) ponton, plancher bâti sur l'eau : de l'eau ET un sol, on y marche (mesuré en jeu, 42.23.0)
+function Square.m:hasFloorOverWater() return self._flags.water == true and self._flags.deck == true end
 function Square.m:has(f)
     if f == nil then error("IsoGridSquare.has(nil) : drapeau inconnu (IsoFlagType ?)", 2) end
     return self._flags[f] == true

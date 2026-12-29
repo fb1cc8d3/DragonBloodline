@@ -92,7 +92,7 @@ local SHORE_ASK_MS = 3000     -- 0.10.16 : sans rive vue ici, le serveur est int
 -- 0.10.18 : en marche lointaine, le serveur (qui voit à Sim.SHORE_FAR cases) est redemandé toutes les FAR_ASK_TILES cases
 -- parcourues, si ce jeu ne voit toujours pas de rive : chaque demande lui coûte une recherche sur 100 cases (71 ms
 -- mesurés sur le serveur dédié au milieu de l'Ohio, le 2026-12-22) ; à chaque bond, ce serait toutes les 3 s pendant
--- toute la marche
+-- toute la marche. 0.10.36 : à une case près : trois bonds de 10 font souvent 29,9999, et la demande partait un bond trop tard
 local FAR_ASK_TILES = 30
 local MOVED_TILES = 2         -- 0.10.16 : déplacé de plus que cela entre deux bonds : par un autre, la marche s'arrête
 -- 0.10.17 : après un saut en parachute, l'atterrissage est guetté (JUMP_WATCH_MS au plus, comme la plus longue descente
@@ -357,7 +357,7 @@ function Ride.ashoreStep(player)
         if (sx ~= nx or sy ~= ny) and DBL.dist2(nx, ny, sx, sy) < DBL.dist2(nx, ny, a.x, a.y) then
             a.x, a.y, a.z, a.far = sx, sy, 0, nil
             DBL.log(string.format("walk ashore: bank in view at %.1f,%.1f", sx, sy))
-        elseif (sx == nx and sy == ny) and DBL.dist2(nx, ny, a.ax or nx, a.ay or ny) >= FAR_ASK_TILES
+        elseif (sx == nx and sy == ny) and DBL.dist2(nx, ny, a.ax or nx, a.ay or ny) >= FAR_ASK_TILES - 1
             and Ride.askShore(player) then
             a.ax, a.ay = nx, ny     -- 0.10.18 : le serveur voit plus loin (Sim.SHORE_FAR) : redemandé d'ici
         end

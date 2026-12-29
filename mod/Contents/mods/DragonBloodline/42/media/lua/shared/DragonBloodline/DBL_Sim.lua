@@ -570,12 +570,21 @@ Sim.SHORE_RADIUS = 45           -- cases ; le jeu d'un joueur n'a la carte que s
 Sim.SHORE_FAR = 100             -- 0.10.16 : sur le serveur, qui a les cases à plus de 100 cases autour de chaque joueur
 
 -- La case (x, y) de l'étage 0 est-elle de l'eau ? (faux si la carte n'y est pas chargée)
+-- 0.10.36 : un ponton, un plancher bâti sur l'eau, est pour le jeu de l'eau ET un sol (hasFloorOverWater) : on y marche, ce n'est
+-- pas de l'eau (essai du 2026-12-28 : objet lâché à ses pieds parti à 14 cases). Un rocher seul au milieu de l'eau a la même marque,
+-- mais aucune case à côté où aller : on y serait coincé, il compte comme de l'eau.
 function Sim.isWater(x, y)
-    local cell = getCell()
-    local sq = cell and cell:getGridSquare(math.floor(x), math.floor(y), 0)
+    local cell, fx, fy = getCell(), math.floor(x), math.floor(y)
+    local sq = cell and cell:getGridSquare(fx, fy, 0)
     if sq == nil then return false end
     local ok, w = pcall(function() return sq:has(IsoFlagType.water) end)
-    return ok and w == true
+    if not (ok and w == true) then return false end
+    if not sq:hasFloorOverWater() then return true end
+    for i = 0, 3 do
+        local near = cell:getGridSquare(fx + (i == 0 and 1 or i == 1 and -1 or 0), fy + (i == 2 and 1 or i == 3 and -1 or 0), 0)
+        if near and near:TreatAsSolidFloor() and (near:hasFloorOverWater() or not near:has(IsoFlagType.water)) then return false end
+    end
+    return true
 end
 
 -- Une case sèche où poser quelqu'un : dehors, hors bâtiment, un sol, rien qui gêne, pas d'eau.

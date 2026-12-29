@@ -2117,6 +2117,7 @@ function Server.defend(d, who)
             .. "(next to %s at %.1f,%.1f ; sent to %d player(s))", d.id, Needs.bondOf(d), tostring(z:getOnlineID()),
             DBL.userName(who) or "?", zx, zy, n or 0))
     else
+        -- pz-modkit: ignore zombie-kill-undone -- solo seulement (DBL.mode() ~= "server", plus haut)
         local ok = pcall(function() z:Kill(nil) end)
         if not ok then pcall(function() z:setHealth(0) end) end
         DBL.log(string.format("claw: dragon #%d kills a zombie next to %s", d.id, tostring(DBL.userName(who) or "the player")))
@@ -2418,6 +2419,8 @@ end
 -- (générateur, enclume), l'objet fabriqué qui ne tient plus dans son sac. Il restait suspendu sur la case vide où il vole : en
 -- solo, une case créée par le mod ; sur un serveur, celles que la carte a le long des lignes électriques et contre les
 -- bâtiments (essai du 2026-12-28 : générateur posé à l'étage 2). Il tombe maintenant au sol, sous lui.
+-- 0.10.36 : au-dessus de l'eau, sur la rive la plus proche (Sim.bodySpot, comme le corps d'un mort en selle) : posé sur la case
+-- d'eau, l'objet n'était plus à la portée de personne.
 -- Renvoie la case du sol, ou nil si le jeu peut faire seul.
 function Server.squareBelow(player)
     local seated = false
@@ -2425,9 +2428,12 @@ function Server.squareBelow(player)
         if d.state == "mounted" and (isRiderOf(d, player) or isPassengerOf(d, player)) then seated = true end
     end
     local sq = seated and player:getCurrentSquare()
-    if not sq or sq:TreatAsSolidFloor() or sq:getFloor() ~= nil then return nil end
+    if not sq then return nil end
+    -- (loin de tout bâtiment, un serveur n'a aucune case en l'air : la case du cavalier est alors celle de l'eau, à l'étage 0)
     local x, y = sq:getX(), sq:getY()
-    return getCell():getGridSquare(x, y, DBL.floorZ(x, y, sq:getZ(), true))
+    if (sq:TreatAsSolidFloor() or sq:getFloor() ~= nil) and not (sq:getZ() == 0 and Sim.isWater(x, y)) then return nil end
+    local tx, ty, tz = Sim.bodySpot(x + 0.5, y + 0.5, sq:getZ())
+    return getCell():getGridSquare(math.floor(tx), math.floor(ty), tz)
 end
 
 function Server.installFalls()

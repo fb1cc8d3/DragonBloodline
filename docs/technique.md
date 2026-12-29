@@ -230,7 +230,7 @@ Vérifications faites dans le code du jeu 42.22.2 (classes et fichiers dans [sou
   à 2 cases au plus de lui posé, au même étage (`DEFEND_OWNER_DIST`) ; le jeu qui le contrôle le tue (`Kill`), comme
   pour les zombies du souffle (un zombie tué par un autre jeu reviendrait au paquet suivant de son propriétaire).
   Journal : `claw: dragon #… asks the player who controls zombie … to kill it` (serveur), puis chez les joueurs
-  `claw: zombie … killed here` ou `… is controlled by another player` (point 15, à vérifier en jeu).
+  `claw: zombie … killed here` ou `… is controlled by another player` (point 15) : ✅ vu en jeu avec la 0.10.36.
 - **Feu sous lui** : tout feu le blesse ; le lien ne baisse que si ce dragon a soufflé dans la minute (`r.breathMs`).
 - **Fuite** : en l'air avec un cavalier ou un passager, il ne s'enfuit pas (il les lâcherait) : il se pose d'abord,
   puis le serveur libère le passager au sol (`canFleeNow`).
@@ -461,7 +461,7 @@ sa langue).
   cas où un autre moteur lirait les UV à l'envers).
 - **Le dragon en 3D** : `Render3DItem` dans l'événement `RenderOpaqueObjectsInWorld`, comme le bouchon de
   pêche du jeu (`Fishing/Bobber.lua`). Ce dessin a lieu pendant celui du monde, avant les personnages et le
-  brouillard : le dragon reçoit la lumière du sol sous lui (il s'assombrit la nuit ⏳), le brouillard ⏳, et les
+  brouillard : le dragon reçoit la lumière du sol sous lui (il s'assombrit la nuit ⏳), le brouillard (✅ pâli comme le reste), et les
   bâtiments passent devant lui (vu en jeu en 0.2.1 : la partie du dragon derrière un toit proche est
   pâlie par ce toit, que le jeu rend transparent près du joueur). Il est animé comme un dessin animé : chaque image des
   animations est un modèle immobile `.glb` (format lu par le jeu), porté par un objet technique ; le mod
@@ -647,8 +647,8 @@ Les problèmes qu'un joueur peut rencontrer sont résumés dans la section « Li
   la lettre « з » : la lettre y avance de 14 points pour 11 de large. Les papiers russes du jeu ont le même défaut.
 - Pas d'option pour couper l'endurance ou les charges : la « Progression du dragonnier » décochée ne les retire
   pas (mettre « Minutes pour regagner un souffle » à 1 rend les charges presque illimitées).
-- Le texte « +1 Dressage de dragon » quand on gagne un niveau ne s'affiche peut-être pas chez le joueur en
-  multijoueur (`HaloTextHelper` est local) ⏳.
+- Le texte « +1 Dressage de dragon » quand on gagne un niveau : depuis la 42.23, `HaloTextHelper` l'envoie au joueur en
+  multijoueur ; pas encore lu à l'écran ⏳.
 - Le nid n'est qu'un point : rien n'est dessiné.
 - Multijoueur essayé en jeu sur un seul ordinateur (serveur dédié local et deux jeux, 2026-12-05 : voir
   [multijoueur.md](multijoueur.md#état-des-tests)), pas encore à deux sur deux ordinateurs ; vérifié aussi par le banc

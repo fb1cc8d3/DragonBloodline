@@ -5,6 +5,13 @@ Le détail de chaque version (ce qui a changé, ce qui a été vu, ✅ / ❌ / �
 [essais_0.7.md](essais_0.7.md) (le nouveau dragon) et [essais_0.6.md](essais_0.6.md). Ce document résume l'état des essais et reprend la partie « Tests en jeu » de
 l'ancien README.
 
+## État de la version 0.10.36
+
+- **0.10.36 en jeu** (2026-12-28 et 29, 42.23.0, banc de pz-modkit, trois modes, filmé) : objet lourd lâché en selle au-dessus d'un fleuve,
+  retrouvé sur la rive ; plancher bâti sur l'eau, on y reste ; griffe du dragon posé sur un zombie, conduit par l'autre joueur à plusieurs.
+  Aucune erreur Lua du mod. Le trajet au milieu d'un très grand lac n'a été vérifié que hors jeu.
+- **Hors jeu** : `sh tests/tout.sh`, les 14 bancs passent.
+
 ## État de la version 0.10.35
 
 - **0.10.35 en jeu** (2026-12-28, 42.23.0, banc de pz-modkit, trois modes, filmé) : seize viandes, quatre lignes dans *Nourrir* ; bruit du

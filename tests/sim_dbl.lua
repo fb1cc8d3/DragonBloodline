@@ -361,7 +361,8 @@ local function square(x, y, z)
         getRoom = function() return (inBuilding and z <= 1) and {} or nil end,
         getTree = function() return tree and {} or nil end, getWall = function() return nil end,
         isOutside = function() return not inBuilding end, getBuilding = function() return inBuilding and {} or nil end,
-        isFree = function() return true end, getX = function() return x end, getY = function() return y end,
+        isFree = function() return true end, hasFloorOverWater = function() return flags.water == true and flags.deck == true end,
+        getX = function() return x end, getY = function() return y end,
         -- IsoGridSquare.getLightLevel : 1 (plein jour) ; light pour une case moins éclairée (0.10.21 : une case d'air
         -- créée par un mod n'est pas toujours éclairée par le jeu)
         getLightLevel = function(self) return self.light or 1 end,
@@ -5968,6 +5969,39 @@ do
             assert(not up or sent[heavy] == "retiré", "objet lourd, " .. how .. " en l'air : le sac des joueurs le garde")
             sent = {}
         end
+    end
+    -- 0.10.36 : au-dessus d'une rivière, l'objet va sur la rive (sur la case d'eau, personne ne peut le reprendre)
+    do
+        local wet, bank = {}, square(295, 300, 0)
+        for x = 296, 304 do for y = 240, 360 do local q = square(x, y, 0); q.flags.water = true; wet[#wet + 1] = q end end
+        local keepAdd = bank.AddWorldInventoryItem
+        bank.AddWorldInventoryItem = function(_, it) table.insert(landed, { it, "rive" }) end
+        landed, held, player.hand, player.high = {}, { [heavy] = true }, heavy, true
+        player.getCurrentSquare = function() return setmetatable({ getX = function() return 299 end }, { __index = air }) end
+        forceDropHeavyItems(player)
+        assert(#landed == 1 and landed[1][2] == "rive" and not held[heavy], "objet lourd lâché au-dessus de l'eau : pas sur la rive")
+        -- sur un serveur, loin de tout bâtiment : aucune case en l'air, la case du cavalier est celle de l'eau (vu en jeu le 2026-12-28)
+        landed, held, player.hand = {}, { [heavy] = true }, heavy
+        player.getCurrentSquare = function() return square(299, 300, 0) end
+        forceDropHeavyItems(player)
+        assert(#landed == 1 and landed[1][2] == "rive", "objet lourd lâché au-dessus de l'eau, sans case en l'air : pas sur la rive")
+        -- plancher bâti sur l'eau (eau et sol à la fois) : on y marche, l'objet reste à ses pieds ; un rocher seul compte comme de l'eau
+        local isWater, here = DBL.Sim.isWater, square(299, 300, 0)
+        assert(isWater(299.5, 300.5), "banc : pas d'eau")
+        here.flags.deck = true
+        assert(isWater(299.5, 300.5), "rocher seul au milieu de l'eau : pris pour un ponton")
+        square(299, 301, 0).flags.deck = true
+        assert(not isWater(299.5, 300.5) and not isWater(299.5, 301.5) and isWater(300.5, 301.5), "ponton pris pour de l'eau")
+        assert(DBL.Server.squareBelow(player) == nil, "sur un ponton : l'objet lourd part sur la rive")
+        here.flags.deck, square(299, 301, 0).flags.deck = nil, nil
+        square(295, 299, 0); square(295, 301, 0)
+        square(296, 300, 0).flags.deck = true
+        assert(not isWater(296.5, 300.5), "rocher à côté de la rive : pris pour de l'eau")
+        square(296, 300, 0).flags.deck = nil
+        for _, q in ipairs(wet) do q.flags.water = nil end
+        bank.AddWorldInventoryItem = keepAdd
+        player.getCurrentSquare = function() return player.high and air or soil end
+        sent = {}
     end
     -- objet fabriqué en l'air : dans le sac, ou au sol s'il n'y tient plus
     for _, load in ipairs({ 10, 60 }) do

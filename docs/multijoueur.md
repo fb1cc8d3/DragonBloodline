@@ -31,7 +31,7 @@ Qui fait quoi (détail plus bas, § 2, § 11 pour la 0.4, § 12 pour la 0.5, § 
 | Sifflet d'un survivant jamais présenté (0.9) | le **serveur** décide si un sauvage vient (option coupée par défaut en multijoueur) ; le son est entendu par les joueurs proches |
 | Saut en parachute (0.9) | l'ordinateur du cavalier demande, le **serveur** revérifie (parachute, Knox Parachute actif, hauteur) et libère la selle ; Knox Parachute fait le reste chez le cavalier |
 | Fiche, moodles et ligne au-dessus du cavalier (0.5) | l'ordinateur de chaque joueur, d'après la description de son dragon et les états du serveur |
-| Lecture des papiers et des Manuels (0.4) | chaque ordinateur affiche les textes dans sa langue ; le bonus d'XP du livre est posé par le serveur (`ISReadABook.checkMultiplier` ne tourne pas chez un joueur en multijoueur) ⏳ |
+| Lecture des papiers et des Manuels (0.4) | chaque ordinateur affiche les textes dans sa langue ; le bonus d'XP du livre est posé par le serveur (`ISReadABook.checkMultiplier` ne tourne pas chez un joueur en multijoueur) ✅ Manuel I lu sur serveur (Dressage au niveau 2) |
 | Dessin du dragon, flammes, lumières, sons, texte au-dessus du cavalier | chaque ordinateur, d'après les messages reçus |
 | Petites flammes au sol (cosmétiques) | **solo seulement** : le jeu ne les montrerait qu'à celui qui les crée |
 

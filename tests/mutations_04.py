@@ -602,7 +602,7 @@ M090 = [
  ("0.9 cueillette : la Pie aussi", FO, ('Forage.ROBES = { "R", "N", "G" }', 'Forage.ROBES = { "R", "N", "G", "P" }'), SOLO, None),
  ("0.9 cueillette sans dragon sauvage", FO, ('    return DBL.Crafts.moltOn() and (tonumber(DBL.sandbox("WildDragons", 1)) or 1) > 0', "    return DBL.Crafts.moltOn()"), SOLO, None),
  ("0.9 onguent : UseDelta 0.33 (le joueur voit un usage de moins)", CT, ("        UseDelta = 0.33333334,", "        UseDelta = 0.33,"), LORE, None),
- ("0.9 DBL.VERSION pas changé avec mod.info", CO, ('DBL.VERSION = "0.10.30"', 'DBL.VERSION = "0.10.25"'), LORE, None),
+ ("0.9 DBL.VERSION pas changé avec mod.info", CO, ('DBL.VERSION = "0.10.36"', 'DBL.VERSION = "0.10.25"'), LORE, None),
 ]
 M += M090
 # ---------------------------------------------------------------- 0.10.0 « La radio du Creux »
@@ -902,6 +902,14 @@ M0100 = [
   ("            and Server.squareBelow(self.character)", "            and nil"), SOLO, None),
  ("0.10.26 objet lourd lâché en l'air : suspendu", SV,
   ("local below = character and Server.squareBelow(character)", "local below = nil"), SOLO, None),
+ ("0.10.36 objet lourd lâché au-dessus de l'eau : posé sur la case d'eau", SV,
+  ("local tx, ty, tz = Sim.bodySpot(x + 0.5, y + 0.5, sq:getZ())", "local tx, ty, tz = x, y, DBL.floorZ(x, y, sq:getZ(), true)"), SOLO, None),
+ ("0.10.36 objet lourd au-dessus de l'eau, aucune case en l'air (serveur) : posé sur la case d'eau", SV,
+  (" and not (sq:getZ() == 0 and Sim.isWater(x, y)) then return nil end", " then return nil end"), SOLO, None),
+ ("0.10.36 ponton pris pour de l'eau", SIM, ("    if not sq:hasFloorOverWater() then return true end\n", "    if sq then return true end\n"), SOLO, None),
+ ("0.10.36 rocher seul au milieu de l'eau pris pour un ponton", SIM, ("    if not sq:hasFloorOverWater() then return true end\n    for i = 0, 3 do",
+  "    if sq:hasFloorOverWater() then return false end\n    for i = 0, 3 do"), SOLO, None),
+ ("0.10.36 grand lac : serveur redemandé un bond trop tard", R, (">= FAR_ASK_TILES - 1\n", ">= FAR_ASK_TILES\n"), MP, "eau"),
  ("0.10.26 objet lourd : raison de l'action perdue", SV, ("        self.reason = reason\n        fall", "        fall"), SOLO, None),
  ("0.10.26 objet fabriqué en l'air, sac plein : suspendu", SV,
   ("local below = not inv:contains(item) and Server.squareBelow(character)", "local below = nil"), SOLO, None),

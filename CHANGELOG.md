@@ -2,6 +2,33 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.10.36 — 2026-12-28 « Sur la rive »
+
+### Ce qui change pour les joueurs
+- **Un objet lourd lâché en selle au-dessus de l'eau était perdu.** Un groupe électrogène ou une enclume qui quitte vos mains en vol
+  tombe sous vous ; au-dessus d'un fleuve, il finissait sur l'eau, où personne ne peut aller le prendre. Il va maintenant sur la rive
+  la plus proche. Loin de toute rive (plus de 45 cases), il reste perdu. Pareil pour un objet fabriqué en vol quand votre sac est plein.
+- **Un ponton, ou un plancher bâti sur l'eau, n'est plus pris pour de l'eau.** Au retour d'une déconnexion en vol, le jeu
+  vous emmenait sur la rive ; vous restez où vous êtes.
+- **Au milieu d'un très grand lac, à plusieurs**, le trajet jusqu'à la rive pouvait finir plus loin que la rive la plus proche. Le jeu la
+  redemande maintenant au serveur au bon moment.
+
+### Technique
+- `Server.squareBelow` (`DBL_Server.lua`) passe par `Sim.bodySpot`, comme le corps d'un mort en selle. Loin de tout bâtiment, un serveur n'a aucune
+  case en l'air : la case du cavalier est celle de l'eau, à l'étage 0, qu'il ne faut pas prendre pour un sol.
+- `Sim.isWater` : une case « eau et sol » (`hasFloorOverWater`) n'est de l'eau que si aucune case à côté n'est praticable (un rocher seul).
+- Marche vers la rive (`DBL_Ride.lua`) : trois bonds de 10 cases en font souvent 29,9999, et le serveur n'était redemandé qu'au quatrième. Le
+  faux jeu des bancs à plusieurs (`tests/mp/pz_stubs.lua`) arrondit maintenant les nombres comme le jeu.
+- Bancs : objet lourd au-dessus de l'eau avec et sans case en l'air, ponton, rocher ; quatre versions cassées de plus.
+
+### Tests en jeu
+Banc de pz-modkit, jeu 42.23.0, avec la série Knox et Deadhide ; filmés, aucune erreur Lua du mod.
+- ✅ Solo, serveur dédié, partie hébergée : groupe électrogène lâché en selle au-dessus d'un fleuve, retrouvé sur la rive ; joueur posé sur un
+  plancher bâti au-dessus de l'eau, il y reste et y marche.
+- ✅ Les trois modes : dragon posé, lien à 90, il griffe un zombie collé à son maître. À plusieurs, le zombie était conduit par le jeu de l'autre
+  joueur : mort sur le serveur et dans les deux jeux.
+- ⏳ Le très grand lac n'a été vérifié que hors jeu.
+
 ## 0.10.35 — 2026-12-28 « À table »
 
 ### Ce qui change pour les joueurs
