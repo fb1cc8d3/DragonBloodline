@@ -5,6 +5,29 @@ Le détail de chaque version (ce qui a changé, ce qui a été vu, ✅ / ❌ / �
 [essais_0.7.md](essais_0.7.md) (le nouveau dragon) et [essais_0.6.md](essais_0.6.md). Ce document résume l'état des essais et reprend la partie « Tests en jeu » de
 l'ancien README.
 
+## État de la version 0.10.39
+
+- **Partie sans mode debug** (2026-12-31, 0.10.38, 42.23.0, banc de pz-modkit, filmée). En solo, partie neuve par les menus du jeu
+  (Apocalypse, Riverside, métier Dragonnier) :
+  - création : le trait « Présenté au Creux », le Dressage de dragon +100 %, le rappel au départ, la lettre et le sifflet, le niveau 2 ;
+  - journal : 112 lignes `[DragonBloodline]` avec l'option *Journal de test*, aucune sans elle ;
+  - appel : grisé à l'intérieur ; dehors, le dragon se pose à 3,5 cases, avec le nom de la lettre ;
+  - vol : montée, altitude 3,8, ligne d'état (endurance, feu 3/3), moodle et bulle « Très essoufflé » ; au plus haut au-dessus d'un toit,
+    aucune case noire ; le souffle met le feu à deux zombies sur quatre ; posé, le dragon repart seul après 2 heures de jeu et 60 s ;
+  - soins : le menu (Info, Caresser, Nourrir, Soigner grisé sans blessure, Faire cuire du coke, Renommer), la fiche, la caresse
+    (lien 33 → 37,8), le repas (faim 0,10 → 0,06), le coke (8 charbons pour 4, une charge en moins ; refusé sans charbon) ;
+  - le monde : un dragon sauvage salue le cavalier, Earl parle à la radio, et à 23 h le dragon se voit et la ligne se lit ;
+  - retour au menu, puis la partie reprise sans debug : même personnage, même dragon, même lien (39,3).
+- **Serveur dédié et partie hébergée** (sans debug, comme tout joueur qui n'est pas l'hôte) : bob, puis l'hôte, créés Dragonnier par l'écran
+  du jeu ; appel, montée, vol à l'altitude 3,8, souffle, descente, menu de soins. Aucune erreur Lua du mod.
+- **Trouvé et corrigé** : la ligne radio « activité aérienne à basse altitude » faisait écrire au jeu, en français, un avertissement avec
+  une exception (`Missing arguments for "IGUI_DBL_AEBS_LowAir"`). La ligne elle-même était juste. Corrigé en 0.10.39.
+- **Pas vu** : la fluidité, sans mesure ; un onguent fabriqué puis Soigner ; une journée sans le nourrir (moodle de faim, endurance
+  plafonnée à 75 %) ; un Manuel du dragonnier trouvé et lu.
+- **0.10.39 en jeu** (2026-12-31, trois modes) : version chargée partout ; appel, montée, vol, descente ; les lignes radio entières, sans
+  avertissement dans les journaux (le témoin, l'ancien appel, en fait encore écrire un). Détail dans le [CHANGELOG](../CHANGELOG.md).
+- **Hors jeu** : `sh tests/tout.sh`, les 14 bancs passent.
+
 ## État de la version 0.10.38
 
 - **0.10.38 en jeu** (2026-12-31, 42.23.0, banc de pz-modkit, trois modes, filmé) : version chargée sur le serveur et dans chaque jeu ;
@@ -574,13 +597,16 @@ l'ancien README.
 
 ## Pas encore vu en jeu ⏳
 
-Une partie entière sans mode debug ; le vol haut depuis la correction des cases noires (0.6.1) ; la fiche du dragon à
-la manette ; les Manuels II et III ; une ancienne sauvegarde (0.3, 0.4) ; une écaille et une cassette ramassées par un
+La fiche du dragon à la manette ; les Manuels II et III ; une ancienne sauvegarde (0.3, 0.4) ; une écaille et une cassette ramassées par un
 joueur ; les sons à l'oreille (le jeu d'essai tourne sans son) ; les icônes définitives ; le multijoueur sur deux
 ordinateurs (la griffe qui défend, lien 80, a été vue à l'essai multijoueur local). Vus le 2026-12-06 : les quatre
 nouvelles langues, le Manuel I, la faim, tout le programme d'Earl, l'API par un autre mod, un dragon trop nerveux, sa
 fuite et son retour, la nuit, la robe Pie calcaire, les images 2D, la fiche du dragon. La liste complète, point par
 point, avec les limites encore à vérifier : [technique.md](technique.md#limites-connues).
+
+Vus le 2026-12-31 (0.10.38, sans mode debug, trois modes) : une partie entière, de la création du personnage à une
+sauvegarde rechargée, et le vol haut au-dessus des maisons depuis la correction des cases noires (0.6.1), sans case
+noire. Le détail est dans « État de la version 0.10.39 », plus haut.
 
 Déjà vus avec la 0.5.3 (2026-12-04, solo, `-debug`) : l'attaque d'un dragon sauvage (piqué, griffes, puis souffle de
 feu), le dragon pâli dans un brouillard épais, les soins (caresser, nourrir, renommer) et l'XP de Dressage.

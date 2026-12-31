@@ -2,6 +2,55 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.10.39 — 2026-12-31 « Sans debug »
+
+Une partie entière a été jouée sans mode debug, comme un joueur, dans les trois modes. Elle a trouvé un seul défaut, corrigé ici.
+
+### Ce qui change pour les joueurs
+- **Plus d'avertissement dans le journal du jeu quand Earl donne un secteur à la radio.** Dans une langue traduite, la ligne
+  « Activité aérienne à basse altitude, secteur… » faisait écrire au jeu un avertissement avec une exception Java
+  (`Missing arguments for "IGUI_DBL_AEBS_LowAir"`) dans `console.txt`. La ligne entendue à la radio était déjà juste ; seul le journal
+  change.
+
+### Technique
+- `DBL_Radio.lua` : `Radio.text` donne le nom du côté de la carte à `getTextOrNull(clé, côté)` dans le même appel. Avec la clé seule, un
+  texte qui contient `%1` fait écrire au jeu `Translator.reportMissingArgumentsFromPastAbuse` avec une `MissingFormatArgumentException`
+  et rend le texte avec « %1$s » (mesuré sur 42.23.0, avec et sans mode debug). Le nom du côté est cherché par une petite fonction,
+  `zoneName`, la même qu'avant pour la ligne en anglais.
+- `tests/sim_dbl.lua` : le côté doit être donné au jeu avec la clé, et la ligne doit rester entière.
+- `DBL.VERSION` (`DBL_Core.lua`), `mod.info`, README, page du Workshop : 0.10.39. README : l'état des essais et la liste « Pas encore vu
+  en jeu » (la partie sans debug et le vol haut au-dessus des maisons ont été vus).
+
+### Partie sans mode debug (0.10.38, avant la correction)
+Banc de pz-modkit 0.5.175, jeu 42.23.0 ; filmée, chaque film regardé puis effacé.
+- ✅ Solo, partie neuve par les menus du jeu (Apocalypse, Riverside, métier Dragonnier) : le trait « Présenté au Creux » et le Dressage de
+  dragon +100 % à la création ; le rappel au départ ; la lettre et le sifflet ; le niveau 2.
+- ✅ Journal : 112 lignes `[DragonBloodline]` avec l'option *Journal de test*, aucune sans elle.
+- ✅ Appel grisé à l'intérieur ; dehors, le dragon se pose à 3,5 cases et porte le nom de la lettre ; montée ; vol à l'altitude 3,8 ; la
+  ligne d'état ; la colonne des moodles et la bulle « Très essoufflé ».
+- ✅ Au plus haut au-dessus d'un toit, aucune case noire (jamais revu depuis la 0.6.1).
+- ✅ Le souffle met le feu à deux zombies sur quatre ; posé, le dragon repart seul après 2 heures de jeu et 60 s réelles.
+- ✅ Soins : le menu, la fiche, la caresse (lien 33 → 37,8), le repas (faim 0,10 → 0,06), le coke (8 charbons pour 4, une charge en moins ;
+  refusé sans charbon).
+- ✅ Un dragon sauvage salue le cavalier ; Earl parle à la radio ; à 23 h, le dragon se voit et la ligne se lit.
+- ✅ Retour au menu, puis partie reprise sans debug : même personnage, même dragon, même lien.
+- ✅ Serveur dédié (bob) et partie hébergée (l'hôte), sans debug : créés Dragonnier par l'écran du jeu ; appel, montée, vol, souffle,
+  descente, menu de soins. Aucune erreur Lua du mod.
+- ❌ → corrigé ici : l'avertissement de la ligne radio, ci-dessus.
+- ⏳ La fluidité (pas mesurée) ; un onguent fabriqué puis Soigner ; une journée sans le nourrir ; un Manuel du dragonnier trouvé et lu.
+
+### Tests en jeu de la 0.10.39
+Banc de pz-modkit 0.5.175, jeu 42.23.0, avec la série Knox et Deadhide ; aucune erreur Lua du mod.
+- ✅ Serveur dédié, partie hébergée, solo : 0.10.39 chargée sur le serveur et dans chaque jeu ; appel, montée, vol au-dessus du fleuve,
+  descente sur la rive. Filmé en dédié et en hébergé ; en solo, une image par seconde (le film de cette fenêtre sortait noir).
+- ✅ Les lignes radio des trois annonces, sur deux côtés de la carte, lues en français sur le serveur et dans chaque jeu : entières, et
+  aucune ligne « Missing arguments » dans les journaux. Témoin, dans la même partie solo : l'ancien appel, sans le côté, fait encore
+  écrire l'avertissement.
+- En partie hébergée, le jeu d'alice s'est fermé seul pendant l'essai, sans erreur ni déconnexion vue par l'hôte ; revenu, il est resté
+  en jeu et a lu les lignes radio sans avertissement.
+- Hors jeu : `sh tests/tout.sh`, les 14 bancs passent ; pz-modkit 0.5.175 : aucune erreur, aucun avertissement, les mêmes 5 remarques ;
+  page du Workshop : 7 232 caractères.
+
 ## 0.10.38 — 2026-12-31 « Page du Workshop »
 
 Rien ne change en jeu : cette version prépare la page du Workshop et le dépôt pour la sortie.

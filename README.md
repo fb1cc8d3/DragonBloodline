@@ -12,7 +12,7 @@ profession and they spare you: you get **your own dragon**, which you whistle fo
 breathe fire on the dead. Feed it, pet it and fly together: your bond and your **Dragon Handling** skill unlock what
 it can do.
 
-Version **0.10.38** · Build 42.22+ · single player · multiplayer in testing · 6 languages · Mod ID `DragonBloodline` ·
+Version **0.10.39** · Build 42.22+ · single player · multiplayer in testing · 6 languages · Mod ID `DragonBloodline` ·
 Workshop: coming soon
 
 More from the author: [the Knox series](https://steamcommunity.com/sharedfiles/filedetails/?id=3851413692), five mods
@@ -485,8 +485,9 @@ Every place, the odds of each container and coordinates (in French): [docs/ou-tr
   A dragon whose rider called it and left before it arrived flies back to its nest.
 - **Hard cases** (a server frozen for a moment, a dropped connection, a dragon landed on a river): riders keep their
   seat, and nobody is left on water. Details (in French): [docs/multijoueur.md](docs/multijoueur.md#les-cas-difficiles).
-- **Status (0.10.38)**: tried in game in single player, on a dedicated server and in a hosted game, version by version, on
-  one computer (0.10.38 on 31 December 2026). Details (in French): [docs/essais.md](docs/essais.md).
+- **Status (0.10.39)**: tried in game in single player, on a dedicated server and in a hosted game, version by version, on
+  one computer (0.10.39 on 31 December 2026), and played without debug mode in all three, from the character creation
+  to a save loaded again. Details (in French): [docs/essais.md](docs/essais.md).
 
 <details><summary>For the server admin</summary>
 
@@ -545,9 +546,11 @@ Full details, with the game code each point was checked against (in French): [do
 
 <details><summary>Not yet seen in game</summary>
 
-A whole game without debug mode, high flight since the black-tile fix, Manuals II and III, an old save, multiplayer on
-two computers, the final icons; a scale and a tape picked up by a player (the game does draw them: seen on 2026-12-06)
-⏳. Seen on 2026-12-06: the four new languages, Manual I, hunger, Earl's whole programme, the API used by another mod.
+Manuals II and III, an old save, multiplayer on two computers, the final icons; a scale and a tape picked up by a
+player (the game does draw them: seen on 2026-12-06) ⏳. Seen on 2026-12-06: the four new languages, Manual I, hunger,
+Earl's whole programme, the API used by another mod. Seen on 2026-12-31: a game without debug mode in single player, on
+a dedicated server and in a hosted game, from the character creation to a save loaded again, and high flight over
+houses with no black tiles.
 
 </details>
 

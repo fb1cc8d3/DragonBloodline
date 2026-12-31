@@ -265,11 +265,25 @@ end
 -- d'erreur au journal), sinon nos fichiers lus par nous (serveur dédié), sinon l'anglais de Radio.EN. zoneKey (ligne
 -- de l'AEBS) : le nom du côté de la carte remplace %1, dans la langue de la ligne (le jeu le traduit dans toutes ses
 -- langues ; en anglais, Radio.ZONE_EN) : jamais une ligne à moitié anglaise.
+-- le nom d'un côté de la carte : celui du jeu (sa langue), sinon l'anglais
+local function zoneName(zoneKey, english)
+    local z = english and Radio.ZONE_EN[zoneKey] or nil
+    if z == nil then
+        local ok, r = pcall(function() return getTextOrNull(zoneKey) end)
+        if ok and type(r) == "string" and r ~= "" and r ~= zoneKey then z = r end
+    end
+    return z or Radio.ZONE_EN[zoneKey] or tostring(zoneKey)
+end
+
 function Radio.text(key, zoneKey)
     local lang = Radio.lang()
     local t = nil
     if lang ~= "EN" and Radio.LANGS[lang] then
-        local ok, r = pcall(function() return getTextOrNull(key) end)
+        -- 0.10.39 : le côté de la carte donné au jeu dans le même appel. Avec la clé seule, un texte qui a %1 faisait
+        -- écrire au jeu un avertissement avec une MissingFormatArgumentException (« Missing arguments for », mesuré
+        -- sur 42.23.0 dans une partie sans debug) ; le texte revenait avec « %1$s », remplacé plus bas.
+        local zl = zoneKey ~= nil and zoneName(zoneKey, false) or nil
+        local ok, r = pcall(function() if zl ~= nil then return getTextOrNull(key, zl) end return getTextOrNull(key) end)
         if ok and type(r) == "string" and r ~= "" and r ~= key then t = r end
         if t == nil then
             local own = Radio.own(lang)
@@ -279,12 +293,7 @@ function Radio.text(key, zoneKey)
     local english = t == nil
     if english then t = Radio.EN[key] or key end
     if zoneKey ~= nil then
-        local z = english and Radio.ZONE_EN[zoneKey] or nil
-        if z == nil then
-            local ok, r = pcall(function() return getTextOrNull(zoneKey) end)
-            if ok and type(r) == "string" and r ~= "" and r ~= zoneKey then z = r end
-        end
-        z = z or Radio.ZONE_EN[zoneKey] or tostring(zoneKey)
+        local z = zoneName(zoneKey, english)
         local rep = (z:gsub("%%", "%%%%"))
         t = t:gsub("%%1%$s", rep)          -- le jeu range « %1 » sous la forme « %1$s » (getTextOrNull, vu en solo)
         t = t:gsub("%%1", rep)             -- nos fichiers lus par nous gardent « %1 »

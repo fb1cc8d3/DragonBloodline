@@ -4367,6 +4367,16 @@ getTextOrNull = function(k)
 end
 assert(Radio.text("IGUI_DBL_Earl_Out") == "Earl, terminé." and Radio.text("IGUI_DBL_AEBS_Contact", "AEBS_zone_name_s")
     == "Contact aérien, secteur du sud.", "texte traduit par le jeu pas repris : " .. Radio.text("IGUI_DBL_AEBS_Contact", "AEBS_zone_name_s"))
+-- 0.10.39 : le côté est donné au jeu dans le même appel (avec la clé seule, le jeu écrit « Missing arguments for » avec
+-- une exception, 42.23.0) ; un jeu qui remplace lui-même le %1 rend la ligne entière
+local gotArgs = {}
+getTextOrNull = function(k, a)
+    if k == "AEBS_zone_name_s" then return "du sud" end
+    if k == "IGUI_DBL_AEBS_Contact" then gotArgs[#gotArgs + 1] = tostring(a) return a and ("Contact aérien, secteur " .. a .. ".") or "Contact aérien, secteur %1$s." end
+    return nil
+end
+assert(Radio.text("IGUI_DBL_AEBS_Contact", "AEBS_zone_name_s") == "Contact aérien, secteur du sud." and gotArgs[1] == "du sud",
+    "côté pas donné au jeu : " .. tostring(gotArgs[1]))
 -- serveur dédié français : le jeu n'a pas nos traductions (journal du 06/12/2026), le serveur lit nos fichiers
 local FILES = {}
 getModFileReader = function(id, path, create)
