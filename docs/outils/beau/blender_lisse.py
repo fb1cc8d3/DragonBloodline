@@ -20,8 +20,10 @@ Ce que fait le script :
   - sortie au même format (rôles et pièces par face, poids par sommet ; 4 os au plus par sommet, normalisés par
     beau_commun.dragon_from) ; le .blend garde l'objet pour le regarder ou le retoucher.
 """
-import json, sys
+import json, os, sys
 import bpy
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # docs/outils : blend_propre
+from blend_propre import save_blend   # noqa: E402  (sans le dossier personnel dans le .blend)
 import bmesh
 
 argv = sys.argv[sys.argv.index("--") + 1:]
@@ -137,5 +139,5 @@ out = {"verts": [list(v.co) for v in me.vertices],
 with open(dst, "w") as fh:
     json.dump(out, fh)
 if blend:
-    bpy.ops.wm.save_as_mainfile(filepath=blend)
+    save_blend(blend)
 log(f"écrit : {dst}")

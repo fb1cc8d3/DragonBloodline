@@ -17,8 +17,10 @@ Ce qui change (tout reste attaché aux mêmes os : les animations ne changent pa
      doigts, profil en arc, 16 % de la longueur du bord) ;
   4. bout de la queue en fer de lance : une feuille plate en losange (4 triangles) au bout du dernier os.
 """
-import json, math, sys
+import json, os, math, sys
 import bpy
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # docs/outils : blend_propre
+from blend_propre import save_blend   # noqa: E402  (sans le dossier personnel dans le .blend)
 import bmesh
 from mathutils import Vector
 
@@ -290,6 +292,6 @@ out = {"verts": [list(v.co) for v in bm.verts],
 with open(dst, "w") as fh:
     json.dump(out, fh)
 if blend:
-    bpy.ops.wm.save_as_mainfile(filepath=blend)
+    save_blend(blend)
 log(f"sortie : {len(bm.verts)} sommets, {len(bm.faces)} triangles (entrée {n_in}) ; écrit : {dst}")
 bm.free()

@@ -35,6 +35,8 @@ import bpy
 import numpy as np
 
 import os
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # docs/outils : blend_propre
+from blend_propre import save_blend   # noqa: E402  (sans le dossier personnel dans le .blend)
 
 argv = sys.argv[sys.argv.index("--") + 1:]
 opts = {}
@@ -309,4 +311,4 @@ if blend_path:
         o.hide_render = False
     corps.data.materials.clear(); corps.data.materials.append(bpy.data.materials["ciel_corps"])
     ailes.data.materials.clear(); ailes.data.materials.append(bpy.data.materials["ciel_ailes"])
-    bpy.ops.wm.save_as_mainfile(filepath=blend_path)
+    save_blend(blend_path)

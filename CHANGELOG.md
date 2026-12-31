@@ -2,6 +2,36 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.10.38 — 2026-12-31 « Page du Workshop »
+
+Rien ne change en jeu : cette version prépare la page du Workshop et le dépôt pour la sortie.
+
+### Ce qui change pour les joueurs
+- **La page du Workshop tient dans la limite de Steam.** Sa description faisait 8 021 caractères, et Steam en accepte 8 000 ; elle en fait
+  maintenant 7 232. Le paragraphe sur les anciennes versions (0.8 à 0.10.27), que les joueurs du Workshop n'auront jamais eues, est
+  remplacé par un lien vers ce journal.
+- La page dit la version du mod (« Version 0.10.38 », dans *Compatibility*), comme les pages de la série Knox.
+
+### Technique
+- `docs/outils/leger/blender/*.blend` : les quatre fichiers de Blender gardaient le dossier de la machine où ils ont été faits, que Blender
+  écrit dans le navigateur de fichiers de l'atelier « Shading » de son interface de départ. Ils sont réenregistrés sans lui ; le dragon
+  et la selle n'ont pas changé (sommets, faces, UV, groupes d'os, matières). Seule la matière « Material » de la scène de départ, qui ne
+  servait à rien, n'y est plus.
+- `docs/outils/blend_propre.py` : `save_blend`, avec lequel les quatre scripts Blender de `docs/outils/` (`blender_decimer.py`,
+  `blender_silhouette.py`, `blender_lisse.py`, `blender_cuisson.py`) enregistrent maintenant leur `.blend`. Le `.blend` est compressé,
+  `grep` ne voit pas ce chemin : `zstd -dc fichier.blend | strings | grep /Users/` ne doit rien rendre.
+- Vérifié en relançant Blender : `blender_decimer.py`, ancien et nouveau, sur la même entrée, donne le même maillage à l'octet près ;
+  `fabriquer.py tout` redonne `maillage.json` et `cuisson.json` à l'identique (les deux cartes cuites par Cycles ne bougent que d'un
+  niveau sur 255, sur 0,001 % des pixels, comme d'un rendu à l'autre). Aucun des `.blend` refaits n'a le chemin.
+- `DBL.VERSION` (`DBL_Core.lua`), `mod.info`, README : 0.10.38.
+
+### Tests en jeu
+Banc de pz-modkit, jeu 42.23.0, avec la série Knox et Deadhide ; filmés, aucune erreur Lua du mod.
+- ✅ Serveur dédié, partie hébergée, solo : 0.10.38 chargée sur le serveur et dans chaque jeu (le serveur dédié reçoit « mod 0.10.38 »
+  dans le « hello » de bob et d'alice) ; lignée donnée, dragon appelé, posé près du joueur, montée, vol au-dessus du fleuve, descente :
+  le cavalier est posé sur la rive.
+- Hors jeu : `sh tests/tout.sh`, les 14 bancs passent ; pz-modkit 0.5.172 : aucune erreur, aucun avertissement, les mêmes 5 remarques.
+
 ## 0.10.37 — 2026-12-29 « Deux touches »
 
 ### Ce qui change pour les joueurs

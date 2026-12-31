@@ -18,8 +18,10 @@ modificateur Decimate :
 Sortie : même format.
 Le .blend (facultatif) garde les deux pièces allégées, pour les regarder ou les retoucher.
 """
-import json, sys
+import json, os, sys
 import bpy
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # docs/outils : blend_propre
+from blend_propre import save_blend   # noqa: E402  (sans le dossier personnel dans le .blend)
 
 argv = sys.argv[sys.argv.index("--") + 1:]
 src, dst = argv[0], argv[1]
@@ -115,4 +117,4 @@ for name, part in data["parts"].items():
 with open(dst, "w") as fh:
     json.dump(out, fh)
 if blend:
-    bpy.ops.wm.save_as_mainfile(filepath=blend)
+    save_blend(blend)

@@ -5,6 +5,13 @@ Le détail de chaque version (ce qui a changé, ce qui a été vu, ✅ / ❌ / �
 [essais_0.7.md](essais_0.7.md) (le nouveau dragon) et [essais_0.6.md](essais_0.6.md). Ce document résume l'état des essais et reprend la partie « Tests en jeu » de
 l'ancien README.
 
+## État de la version 0.10.38
+
+- **0.10.38 en jeu** (2026-12-31, 42.23.0, banc de pz-modkit, trois modes, filmé) : version chargée sur le serveur et dans chaque jeu ;
+  appel, montée, vol au-dessus du fleuve, descente sur la rive. Rien ne change en jeu dans cette version (page du Workshop, fichiers
+  `.blend` des outils). Aucune erreur Lua du mod.
+- **Hors jeu** : `sh tests/tout.sh`, les 14 bancs passent.
+
 ## État de la version 0.10.37
 
 - **0.10.37 en jeu** (2026-12-29, 42.23.0, banc de pz-modkit, trois modes) : en selle, avancer, reculer, gauche, droite, courir et sprinter
