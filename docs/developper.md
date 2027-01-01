@@ -58,7 +58,7 @@ compétence `DBL_DragonHandling` · Workshop ID : pas encore publié. Objets de 
 | `docs/outils/beau/` | le dragon retravaillé (0.7, voir [modele3d.md](modele3d.md)) : `fabriquer.py` lance les étapes Blender (`blender_silhouette.py`, `blender_lisse.py`, `blender_cuisson.py`) et écrit `sources/dragon_retravaille/` ; `beau.py` : la page de comparaison des versions A à D et les rendus de contrôle du mod (`mod`) |
 | `docs/outils/blend_propre.py` | `save_blend` (0.10.38) : les scripts Blender de `docs/outils/` enregistrent leur `.blend` sans le dossier personnel de la machine, que Blender écrit dans le navigateur de fichiers de l'atelier « Shading » ; le `.blend` est compressé, `grep` ne le voit pas : `zstd -dc fichier.blend \| strings \| grep /Users/` doit ne rien rendre |
 | `docs/outils/robes/` | étude des robes (0.4.2, [recherche 13](recherche/13_robes.md)) : les 12 versions (`robes_versions.py`), peinture et contrôle (`robes.py`), rendus sur fond neutre (`rendu.py`, `robes_planches.py`), démonstration de forme (`forme.py`), image du README (`image_readme.py`, `planche.swift`) ; fichiers écrits dans `$DBL_ROBES_WORK` (sinon un dossier temporaire) |
-| `docs/outils/icones/` | icônes de la 0.4 : `style_c.py` (objets, style « Marque du Creux »), `style_a.py` (métier, tête grise) et les deux autres styles proposés |
+| `docs/outils/icones/` | icônes de la 0.4 : `style_c.py` (objets, style « Marque du Creux »), `style_a.py` (métier, tête grise) et les deux autres styles proposés ; `style_090.py` : les huit icônes de la 0.9 (écailles de mue, sifflet, onguents), versions A, B, C (B dans le mod) |
 | `docs/outils/ui/` | interface de la 0.5 (Swift) : maquettes de la fiche et des jauges (`main.swift`), icônes des moodles dans les trois styles proposés (`icones_main/`), images du README sur fond neutre (`readme_main/`) |
 | `sources/bocdagla_low_poly_dragon/` | le modèle d'origine et sa licence |
 | `sources/dragon_retravaille/` | le dragon retravaillé (0.7, CC BY 4.0 comme l'original) : `maillage.json` (sommets, faces, poids, rôle des faces) et les cartes cuites de sa texture (`cuisson_ombre.png`, `cuisson_relief.png`, `cuisson.json`), faits par `docs/outils/beau/fabriquer.py` |
@@ -85,6 +85,7 @@ python3 -I make_fire.py mod/Contents/mods/DragonBloodline/42
 python3 -I make_assets.py mod/Contents/mods/DragonBloodline mod
 python3 -I -B docs/outils/icones/style_c.py <dossier>   # puis copier les Item_DBL_*.png dans media/textures/
 python3 -I -B docs/outils/icones/style_a.py <dossier>   # puis copier profession_dbl_dragonnier.png
+python3 -I -B docs/outils/icones/style_090.py <dossier> [--planches]   # puis copier <dossier>/B/Item_DBL_*.png
 L=mod/Contents/mods/DragonBloodline/42/media/lua
 lua tests/sim_dbl.lua $L real
 lua tests/sim_dbl.lua $L real 42.22         # (0.10.5) le jeu d'avant la 42.23 : forme forcée de setNoClip

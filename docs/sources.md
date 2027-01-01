@@ -126,7 +126,7 @@ les fonds de papier et les polices des imprimés (`paper_wrinkles_1.png`, `paper
 | Outil | Rôle |
 |---|---|
 | `make_dragon3d.py`, `make_fire.py`, `make_assets.py` | modèles, données, images 2D, textures du feu, sons, icônes, affiche |
-| `docs/outils/icones/` : `style_a.py`, `style_b.py`, `style_c.py`, `apercu.py`, `pixlib.py`, `commun.py`, `packread.py`, `measure.py`… | icônes de la 0.4 (trois styles proposés au joueur ; choisis : objets C, métier A), planches de comparaison, mesures des icônes du jeu (recherche 12) |
+| `docs/outils/icones/` : `style_a.py`, `style_b.py`, `style_c.py`, `apercu.py`, `pixlib.py`, `commun.py`, `packread.py`, `measure.py`… | icônes de la 0.4 (trois styles proposés au joueur ; choisis : objets C, métier A), planches de comparaison, mesures des icônes du jeu (recherche 12) ; `style_090.py` : les huit icônes de la 0.9 (écailles, sifflet, onguents) en trois versions, B choisie le 01/01/2027 (0.10.40) |
 | `tests/sim_dbl.lua` (+ `tests/fixtures/`) | banc d'essai hors jeu, solo (Lua 5.5) |
 | `tests/sim_mp.lua` (+ `tests/mp/`) | banc d'essai hors jeu, multijoueur : `lua tests/sim_mp.lua mod/Contents/mods/DragonBloodline/42/media/lua` (options `--seed`, `--latency`, `--jitter`, `--real`, `--only`) ; `--selftest` vérifie le faux réseau lui-même (mod minimal, mod de référence, 20 mutations) ; scénarios j à p pour la 0.4, q pour les robes (0.4.2), r pour les formes (0.4.3 ; `--real`), s pour les besoins (0.5) ; 0.7.2 : commande perdue pendant `OnCreatePlayer`, écran « Cliquez pour commencer », `hello` et `snap` à chaque arrivée (essai multijoueur local du 2026-12-05) |
 | `tests/sim_secours.lua` | banc d'essai de la copie de secours (0.10.25) : 10 situations, 19 règles cassées une à une, 19 attrapées |

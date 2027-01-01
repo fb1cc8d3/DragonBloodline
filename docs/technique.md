@@ -681,9 +681,9 @@ Les problèmes qu'un joueur peut rencontrer sont résumés dans la section « Li
 - Le dragon ne marche jamais au sol : l'animation de marche n'est plus livrée depuis la 0.6 (elle n'était jamais jouée).
 - **0.9 en jeu** : essayée le 2026-12-06 en solo, sur serveur dédié et en partie hébergée (voir
   [essais.md](essais.md)) ; les onguents fabriqués par la vraie fenêtre de fabrication et les tirages de cueillette
-  vus avec la 0.10.1. Pas encore vus ⏳ : une écaille ramassée par un joueur, l'API utilisée par un autre mod ; les icônes des nouveaux objets attendent le choix de
-  l'auteur (icônes du jeu en attendant : sifflet d'os, herbes écrasées, jarre d'argile cuite, camomille séchée, éclat
-  de silex pour les écailles).
+  vus avec la 0.10.1. Pas encore vus ⏳ : une écaille ramassée par un joueur, l'API utilisée par un autre mod. Les icônes des nouveaux
+  objets sont celles de la version B « gros plan », choisie par l'auteur le 01/01/2027 (0.10.40 ; avant, des icônes du
+  jeu : sifflet d'os, herbes écrasées, jarre d'argile cuite, camomille séchée, éclat de silex pour les écailles).
 - La Pie calcaire ne laisse jamais d'écaille à la cueillette (seulement à son propre dragon ou au reposoir d'un sauvage
   de cette robe).
 - **0.10 en jeu** : essayée le 2026-12-06 en solo, sur serveur dédié et en partie hébergée (voir

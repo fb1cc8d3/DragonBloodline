@@ -5,6 +5,15 @@ Le détail de chaque version (ce qui a changé, ce qui a été vu, ✅ / ❌ / �
 [essais_0.7.md](essais_0.7.md) (le nouveau dragon) et [essais_0.6.md](essais_0.6.md). Ce document résume l'état des essais et reprend la partie « Tests en jeu » de
 l'ancien README.
 
+## État de la version 0.10.40
+
+- **Icônes définitives** (2027-01-01, 42.23.0, banc de pz-modkit, trois modes) : les huit objets de la 0.9 (quatre écailles de mue,
+  sifflet du Creux, cataplasme, onguent, fumée) ont leur icône, version B « gros plan », choisie par l'auteur. Dans chaque jeu (bob,
+  alice, l'hôte, le solo), l'objet donné affiche le fichier `Item_DBL_*.png` du mod, 32 × 32 ; vues à l'image, en vraie taille et
+  agrandies, avec leur nom français ; en solo, les écailles posées au sol montrent leur icône. Appel, montée, vol, descente dans les
+  trois modes. Aucune erreur Lua du mod.
+- **Hors jeu** : `sh tests/tout.sh`, les 14 bancs passent.
+
 ## État de la version 0.10.39
 
 - **Partie sans mode debug** (2026-12-31, 0.10.38, 42.23.0, banc de pz-modkit, filmée). En solo, partie neuve par les menus du jeu
@@ -598,13 +607,13 @@ l'ancien README.
 ## Pas encore vu en jeu ⏳
 
 La fiche du dragon à la manette ; les Manuels II et III ; une ancienne sauvegarde (0.3, 0.4) ; une écaille et une cassette ramassées par un
-joueur ; les sons à l'oreille (le jeu d'essai tourne sans son) ; les icônes définitives ; le multijoueur sur deux
+joueur ; les sons à l'oreille (le jeu d'essai tourne sans son) ; le multijoueur sur deux
 ordinateurs (la griffe qui défend, lien 80, a été vue à l'essai multijoueur local). Vus le 2026-12-06 : les quatre
 nouvelles langues, le Manuel I, la faim, tout le programme d'Earl, l'API par un autre mod, un dragon trop nerveux, sa
 fuite et son retour, la nuit, la robe Pie calcaire, les images 2D, la fiche du dragon. La liste complète, point par
 point, avec les limites encore à vérifier : [technique.md](technique.md#limites-connues).
 
-Vus le 2026-12-31 (0.10.38, sans mode debug, trois modes) : une partie entière, de la création du personnage à une
+Vues le 2027-01-01 (0.10.40) : les icônes définitives des huit objets de la 0.9. Vus le 2026-12-31 (0.10.38, sans mode debug, trois modes) : une partie entière, de la création du personnage à une
 sauvegarde rechargée, et le vol haut au-dessus des maisons depuis la correction des cases noires (0.6.1), sans case
 noire. Le détail est dans « État de la version 0.10.39 », plus haut.
 

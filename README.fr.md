@@ -13,7 +13,7 @@ métier **Dragonnier** et ils vous épargnent : vous avez **votre propre dragon*
 des toits et faites cracher du feu sur les morts. Nourrissez-le, caressez-le, volez ensemble : votre lien et votre
 compétence **Dressage de dragon** débloquent ce qu'il sait faire.
 
-Version **0.10.39** · Build 42.22+ · solo · multijoueur en test · 6 langues · Mod ID `DragonBloodline` · Workshop :
+Version **0.10.40** · Build 42.22+ · solo · multijoueur en test · 6 langues · Mod ID `DragonBloodline` · Workshop :
 bientôt
 
 Du même auteur : [la série Knox](https://steamcommunity.com/sharedfiles/filedetails/?id=3851413692), cinq mods sur la
@@ -499,8 +499,8 @@ Tous les lieux, la chance de chaque meuble et les coordonnées : [docs/ou-trouve
   passager, il rentre au nid. Un dragon appelé par un Dragonnier parti avant son arrivée rentre au nid.
 - **Cas difficiles** (serveur figé un instant, connexion coupée, dragon posé sur un fleuve) : les cavaliers gardent leur
   siège, et personne n'est laissé sur l'eau. Détail : [docs/multijoueur.md](docs/multijoueur.md#les-cas-difficiles).
-- **État (0.10.39)** : essayé en jeu en solo, sur serveur dédié et en partie hébergée, version par version, sur un seul
-  ordinateur (la 0.10.39 le 31 décembre 2026), et joué sans mode debug dans les trois, de la création du personnage à
+- **État (0.10.40)** : essayé en jeu en solo, sur serveur dédié et en partie hébergée, version par version, sur un seul
+  ordinateur (la 0.10.40 le 1er janvier 2027), et joué sans mode debug dans les trois, de la création du personnage à
   une sauvegarde rechargée. Détail : [docs/essais.md](docs/essais.md).
 
 <details><summary>Pour l'administrateur du serveur</summary>
@@ -561,11 +561,12 @@ Le détail, avec le code du jeu vérifié pour chaque point : [docs/technique.md
 
 <details><summary>Pas encore vus en jeu</summary>
 
-Les Manuels II et III, une ancienne sauvegarde, le multijoueur sur deux ordinateurs, les icônes définitives ; une
+Les Manuels II et III, une ancienne sauvegarde, le multijoueur sur deux ordinateurs ; une
 écaille et une cassette ramassées par un joueur (le jeu les tire bien : vu le 2026-12-06) ⏳. Vus le 2026-12-06 : les
 quatre nouvelles langues, le Manuel I, la faim, tout le programme d'Earl, l'API utilisée par un autre mod. Vus le
 2026-12-31 : une partie sans mode debug en solo, sur serveur dédié et en partie hébergée, de la création du personnage
-à une sauvegarde rechargée, et le vol haut au-dessus des maisons, sans case noire.
+à une sauvegarde rechargée, et le vol haut au-dessus des maisons, sans case noire. Vues le 2027-01-01 : les icônes
+définitives des écailles, du sifflet et des onguents.
 
 </details>
 

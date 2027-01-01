@@ -2,6 +2,38 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.10.40 — 2027-01-01 « Les icônes du Creux »
+
+### Ce qui change pour les joueurs
+- **Les huit objets de la 0.9 ont enfin leurs icônes.** Les quatre écailles de mue (une par robe), le sifflet du Creux, le
+  cataplasme d'argile, l'onguent au saindoux et la fumée de camomille montraient des icônes du jeu en attendant : un éclat de
+  silex, un sifflet d'os, des herbes écrasées, une jarre d'argile, de la camomille séchée. Ils ont maintenant celles du mod, dans
+  le style « marque du Creux » des autres objets : version B « gros plan », choisie par l'auteur parmi trois. Chaque écaille a la
+  couleur de sa robe ; posée au sol, elle montre son icône.
+
+### Technique
+- `media/textures/Item_DBL_Ecaille_R/N/G/P.png`, `Item_DBL_Sifflet.png`, `Item_DBL_Cataplasme.png`, `Item_DBL_Onguent.png`,
+  `Item_DBL_Fumee.png` (32 × 32) ; `DBL_Crafts.txt` : `Icon = DBL_…` pour les huit objets. Les modèles 3D restent ceux du jeu.
+- `docs/outils/icones/style_090.py` : le script qui dessine les trois versions, pixel par pixel. Il redonne les huit icônes à
+  l'octet près. La version du 06/12/2026 avait été retouchée une quarantaine de fois sans garder le script : il a été refait en
+  rejouant ces retouches dans l'ordre. Il cherche maintenant les modules du dépôt à côté de lui, et plus dans un dossier de la machine.
+- `DBL.VERSION` (`DBL_Core.lua`), `mod.info`, README, page du Workshop : 0.10.40. README : les icônes définitives sont vues en jeu.
+- Historique du dépôt réécrit le 01/01/2027, à la demande de l'auteur : les quatre anciens `.blend` nettoyés en 0.10.38 y sont
+  remplacés par leur version propre, de la 0.6.0 à la 0.10.37. Le contenu de chaque version ne change pas, mais les numéros des
+  commits à partir de la 0.6.0 changent.
+
+### Tests en jeu
+Banc de pz-modkit 0.5.175, jeu 42.23.0, avec la série Knox et Deadhide ; aucune erreur Lua du mod.
+- ✅ Serveur dédié (bob et alice), partie hébergée (l'hôte et alice), solo : 0.10.40 chargée partout ; les huit objets donnés
+  affichent chacun le fichier `Item_DBL_*.png` du mod, 32 × 32, dans chaque jeu (8 sur 8, quatre fois).
+- ✅ À l'image, dans les jeux de bob, de l'hôte et du solo : les huit icônes, en vraie taille et agrandies, avec leur nom français.
+  En solo, les écailles posées au sol montrent leur icône.
+- ✅ Appel, montée, vol au-dessus du fleuve, descente, dans les trois modes ; vu sur une image par seconde, parce que le film de la
+  fenêtre sortait noir.
+- La liste de la fenêtre d'inventaire ne se dessine pas sur les images du banc (cadre et poids seuls) : les icônes y ont été vues
+  dans un panneau qui dessine la texture de chaque objet.
+- Hors jeu : `sh tests/tout.sh`, les 14 bancs passent ; pz-modkit 0.5.175 : aucune erreur, aucun avertissement, les mêmes 5 remarques.
+
 ## 0.10.39 — 2026-12-31 « Sans debug »
 
 Une partie entière a été jouée sans mode debug, comme un joueur, dans les trois modes. Elle a trouvé un seul défaut, corrigé ici.

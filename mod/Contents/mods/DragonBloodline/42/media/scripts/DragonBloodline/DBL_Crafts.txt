@@ -18,11 +18,11 @@
     du jeu seulement (argile, consoude, plantain, saindoux, camomille séchée, charbon de bois, jarre d'argile, bol).
     Elles ne s'apprennent pas : tout le monde peut les faire ; elles ne servent qu'aux dragons.
 
-    ICÔNES : style « Marque du Creux » (0.4), trois versions proposées sur une page de choix. En attendant le choix,
-    des icônes du jeu (comme pour les objets de la 0.8) : sifflet d'os, herbes écrasées des cataplasmes, jarre d'argile
-    cuite, camomille séchée, éclat de silex pour les écailles. Icon = X affiche Item_X.png ; les icônes choisies
-    (Item_DBL_*.png) iront dans media/textures. Modèles 3D : ceux du jeu (sifflet d'os, cataplasme, jarre, herbes) ;
-    l'écaille n'a pas de modèle : posée au sol, le jeu montre son icône.
+    ICÔNES : style « Marque du Creux » (0.4), version B « gros plan » choisie par l'auteur le 01/01/2027 parmi trois
+    (0.10.40 ; avant, des icônes du jeu). Icon = X affiche media/textures/Item_X.png : Item_DBL_Ecaille_R/N/G/P,
+    Item_DBL_Sifflet, Item_DBL_Cataplasme, Item_DBL_Onguent, Item_DBL_Fumee, dessinées par
+    docs/outils/icones/style_090.py. Modèles 3D : ceux du jeu (sifflet d'os, cataplasme, jarre, herbes) ; l'écaille
+    n'a pas de modèle : posée au sol, le jeu montre son icône.
 */
 module DragonBloodline
 {
@@ -37,7 +37,7 @@ module DragonBloodline
         DisplayCategory = Material,
         ItemType = base:normal,
         Weight = 0.05,
-        Icon = FlintAngular,
+        Icon = DBL_Ecaille_R,
         Tooltip = Tooltip_DBL_MoltScale,
     }
     item DBL_MoltScaleN
@@ -45,7 +45,7 @@ module DragonBloodline
         DisplayCategory = Material,
         ItemType = base:normal,
         Weight = 0.05,
-        Icon = FlintAngular,
+        Icon = DBL_Ecaille_N,
         Tooltip = Tooltip_DBL_MoltScale,
     }
     item DBL_MoltScaleG
@@ -53,7 +53,7 @@ module DragonBloodline
         DisplayCategory = Material,
         ItemType = base:normal,
         Weight = 0.05,
-        Icon = FlintAngular,
+        Icon = DBL_Ecaille_G,
         Tooltip = Tooltip_DBL_MoltScale,
     }
     item DBL_MoltScaleP
@@ -61,7 +61,7 @@ module DragonBloodline
         DisplayCategory = Material,
         ItemType = base:normal,
         Weight = 0.05,
-        Icon = FlintAngular,
+        Icon = DBL_Ecaille_P,
         Tooltip = Tooltip_DBL_MoltScale,
     }
 
@@ -71,7 +71,7 @@ module DragonBloodline
         DisplayCategory = Memento,
         ItemType = base:normal,
         Weight = 0.1,
-        Icon = Whistle_Bone,
+        Icon = DBL_Sifflet,
         primaryAnimMask = HoldingTorchRight,
         secondaryAnimMask = HoldingTorchLeft,
         StaticModel = Whistle_Bone,
@@ -85,7 +85,7 @@ module DragonBloodline
         DisplayCategory = FirstAid,
         ItemType = base:normal,
         Weight = 0.3,
-        Icon = MashedHerbs,
+        Icon = DBL_Cataplasme,
         WorldStaticModel = Poultice,
         Tooltip = Tooltip_DBL_ClayPoultice,
     }
@@ -97,7 +97,7 @@ module DragonBloodline
         DisplayCategory = FirstAid,
         ItemType = base:drainable,
         Weight = 0.5,
-        Icon = ClayJar_Fired,
+        Icon = DBL_Onguent,
         UseDelta = 0.33333334,
         cantBeConsolided = true,
         UseWhileEquipped = false,
@@ -111,7 +111,7 @@ module DragonBloodline
         DisplayCategory = FirstAid,
         ItemType = base:normal,
         Weight = 0.5,
-        Icon = Chamomile_Dried,
+        Icon = DBL_Fumee,
         WorldStaticModel = MedicinalHerbsLeafBundleDried,
         Tooltip = Tooltip_DBL_ChamomileSmoke,
     }
