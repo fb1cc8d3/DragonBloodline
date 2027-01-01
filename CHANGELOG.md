@@ -2,6 +2,30 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.10.42 — 2027-01-01 « Le titre sur l'image »
+
+### Ce qui change pour les joueurs
+- **L'image du Workshop porte le nom du mod**, comme celles des autres mods de l'auteur : le dragon posé, sur le fond des
+  menus du jeu, sous le titre « DRAGON BLOODLINE » en police pixel. L'image du menu Mods du jeu (`poster.png`) est la même.
+  Rien d'autre ne change en jeu.
+
+### Technique
+- `mod/preview.png` (512 × 512 au lieu de 256 × 256) et `poster.png` : une seule image, choisie par l'auteur parmi trois
+  versions, faite par `make_banniere_dragon.swift` (`CARRES=1 SEULEMENT=3`) à partir de `docs/images/rendu_dragon.png`.
+- `make_assets.py` n'écrase plus ces deux images : il écrit l'affiche sans titre directement dans `docs/images/affiche.png`
+  (image du README), au lieu de `poster.png` copié ensuite. Vérifié sur une copie du dépôt : l'affiche sort identique à
+  l'octet près, et tous les autres sons et images aussi. La fonction `downscale2`, devenue inutile, est retirée.
+- `docs/developper.md` : la façon de refaire les deux images.
+- `DBL.VERSION` (`DBL_Core.lua`), `mod.info`, README, page du Workshop : 0.10.42.
+
+### Tests en jeu
+Banc de pz-modkit 0.5.176, jeu 42.23.0, avec la série Knox et Deadhide ; aucune erreur Lua.
+- ✅ Serveur dédié (bob et alice), partie hébergée (l'hôte et alice), solo : 0.10.42 chargée sur chaque serveur et dans chaque
+  jeu ; le dragon répond à l'appel, on monte, il vole au-dessus du fleuve, on redescend sur la rive. Vu sur les images.
+- ✅ L'image du menu Mods, lue comme la lit le menu du jeu (`getTexture(modInfo:getPoster(0))`) : `poster.png` 512 × 512 dans
+  chaque jeu, et dessinée à l'écran avec son titre dans les trois modes.
+- ✅ Bancs hors jeu : 0 échec sur 14.
+
 ## 0.10.41 — 2027-01-01 « Sur le Workshop »
 
 ### Ce qui change pour les joueurs

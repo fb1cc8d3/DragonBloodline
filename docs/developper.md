@@ -53,7 +53,7 @@ compétence `DBL_DragonHandling` · Workshop ID : pas encore publié. Objets de 
 | `.../media/lua/client/DragonBloodline/DBL_LoreClient.lua` | affichage des papiers de l'histoire (0.4) |
 | `make_dragon3d.py` (+ `dragon_peinture.py`, `robes_def.py`) | prend le dragon de bocdagla (`sources/`) retravaillé dans Blender (0.7 : maillage et cartes cuites de `sources/dragon_retravaille/` ; `--origine` : le modèle tel quel, comme en 0.6.2), lui donne un dépliage UV et une texture peinte 2048 × 1024 (écailles, ventre, ailes veinées, poussière, ombres et relief cuits) pour chaque robe (palettes et motifs de `robes_def.py`), lisse les normales, ajoute la selle et les mouvements de queue, fige chaque image des animations en `.glb`, écrit les scripts de modèle (un par image et par robe), les données Lua et les images 2D de secours (Rouille) |
 | `make_fire.py` | textures du feu |
-| `make_assets.py` | sons, icône du trait, icône et affiche du mod, ombre |
+| `make_assets.py` | sons, icône du trait, icône du mod, affiche sans titre du README (`docs/images/affiche.png`), ombre |
 | `docs/outils/formes_dragon.py` | les formes des robes (0.4.3) : massif, élancé, vieux bélier (maillages, selle refaite, données, images 2D), preuve que la forme actuelle reste identique, contrôle, rendus du README |
 | `docs/outils/beau/` | le dragon retravaillé (0.7, voir [modele3d.md](modele3d.md)) : `fabriquer.py` lance les étapes Blender (`blender_silhouette.py`, `blender_lisse.py`, `blender_cuisson.py`) et écrit `sources/dragon_retravaille/` ; `beau.py` : la page de comparaison des versions A à D et les rendus de contrôle du mod (`mod`) |
 | `docs/outils/blend_propre.py` | `save_blend` (0.10.38) : les scripts Blender de `docs/outils/` enregistrent leur `.blend` sans le dossier personnel de la machine, que Blender écrit dans le navigateur de fichiers de l'atelier « Shading » ; le `.blend` est compressé, `grep` ne le voit pas : `zstd -dc fichier.blend \| strings \| grep /Users/` doit ne rien rendre |
@@ -156,7 +156,6 @@ Régénérer les images (`O` = `docs/outils`, `M` = `mod/Contents/mods/DragonBlo
 
 ```sh
 O=docs/outils; M=mod/Contents/mods/DragonBloodline/42
-cp $M/poster.png docs/images/affiche.png
 python3 -I -B $O/png_tools.py upscale $M/media/ui/Traits/trait_dbl_dragonrider.png docs/images/icone_trait_dragonnier.png 4
 python3 -I -B $O/png_tools.py upscale $M/icon.png docs/images/icone_mod.png 2
 python3 -I -B $O/png_tools.py upscale $M/media/textures/profession_dbl_dragonnier.png docs/images/icone_metier_dragonnier.png 2
@@ -174,11 +173,14 @@ python3 -I -B $O/robes/robes_planches.py panels R1 N3 G1 P3 && python3 -I -B $O/
 python3 -I -B $O/formes_dragon.py . <sortie> rendus && cp <sortie>/rendus/formes_4_vol.png docs/images/formes_vol.png && cp <sortie>/rendus/formes_4_sol.png docs/images/formes_sol.png
 ```
 
-Avant ces images : `make_assets.py` (icône, affiche et aperçu du mod) et `make_dragon3d.py … .` (planche
+Avant ces images : `make_assets.py` (icône du mod et `affiche.png`) et `make_dragon3d.py … .` (planche
 `apercu_dragon3d.png` à la racine) ; la fiche du dragon (`soins_fiche.png`, `soins_fiche.en.png`) se refait avec
 l'outil Swift de `docs/outils/ui/` (plus haut). La bannière B (`banniere.png`, `banniere.fr.png`) est faite par
 `make_banniere_dragon.swift` du skill `pz-mod-docs` de l'auteur (hors dépôt), à partir de `vol_dragon.png` : à
-refaire après les rendus, avec `SEULEMENT=B`, puis `SEULEMENT=B LANGUE=fr`.
+refaire après les rendus, avec `SEULEMENT=B`, puis `SEULEMENT=B LANGUE=fr`. L'image du Workshop (`mod/preview.png`) et
+celle du menu Mods du jeu (`poster.png`) sont une seule image carrée avec le titre en police pixel (0.10.42), faite par le
+même outil à partir de `rendu_dragon.png` : `CARRES=1 SEULEMENT=3 <outil> <sortie>`, puis copier `<sortie>/carre_3.png`
+sur les deux.
 
 La carte `docs/images/ou_trouver_histoire.png` est dessinée par `pz_map.py` (outil de documentation de l'auteur,
 hors dépôt) à partir des fichiers de carte du jeu :

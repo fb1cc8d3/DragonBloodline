@@ -12,7 +12,7 @@ profession and they spare you: you get **your own dragon**, which you whistle fo
 breathe fire on the dead. Feed it, pet it and fly together: your bond and your **Dragon Handling** skill unlock what
 it can do.
 
-Version **0.10.41** · Build 42.22+ · single player · multiplayer in testing · 6 languages · Mod ID `DragonBloodline` ·
+Version **0.10.42** · Build 42.22+ · single player · multiplayer in testing · 6 languages · Mod ID `DragonBloodline` ·
 Workshop: [3868167774](https://steamcommunity.com/sharedfiles/filedetails/?id=3868167774)
 
 More from the author: [the Knox series](https://steamcommunity.com/sharedfiles/filedetails/?id=3851413692), five mods

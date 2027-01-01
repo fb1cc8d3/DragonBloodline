@@ -6,8 +6,9 @@ Usage (après make_dragon3d.py) :
 Produit :
 - l'icône du trait (media/ui/Traits/trait_dbl_dragonrider.png, 18x18, style des icônes du jeu) :
   la tête du dragon, dessinée pixel par pixel ;
-- icon.png (64x64), poster.png (512x512), preview.png (256x256) : le dragon de make_dragon3d.py
-  (sellé ; sur l'affiche, avec un cavalier et un souffle de feu) ;
+- icon.png (64x64) et l'affiche sans titre (docs/images/affiche.png, 512x512, image du README) : le dragon de
+  make_dragon3d.py (sellé ; sur l'affiche, avec un cavalier et un souffle de feu). poster.png et preview.png, avec
+  le titre du mod, ne sont plus faits ici depuis la 0.10.42 (voir docs/developper.md, « Images du README ») ;
 - l'ombre au sol (media/textures/DragonBloodline/DBL_Shadow.png) ; les textures du feu sont faites par make_fire.py ;
 - les sons .wav (media/sound/DBL_*.wav), tous synthétisés ici (aucun son de film) :
   rugissement, grondement, 3 battements d'ailes, souffle de feu, griffes, sifflet d'appel."""
@@ -231,12 +232,6 @@ def rider_tris(heading):
     return out
 
 
-def downscale2(img):
-    n = len(img) // 2
-    return [[tuple(sum(img[2 * y + j][2 * x + i][k] for i in (0, 1) for j in (0, 1)) // 4 for k in range(4))
-             for x in range(n)] for y in range(n)]
-
-
 def mod_icon():
     D = dragon()
     f = D["frames"]["glide"][0]
@@ -452,9 +447,8 @@ def main():
     os.makedirs(os.path.join(MEDIA, "ui", "Traits"), exist_ok=True)
     write_png(os.path.join(MEDIA, "ui", "Traits", "trait_dbl_dragonrider.png"), trait_icon())
     write_png(os.path.join(V42, "icon.png"), mod_icon())
-    big = poster()
-    write_png(os.path.join(V42, "poster.png"), big)
-    write_png(os.path.join(ROOT, "preview.png"), downscale2(big))
+    # l'affiche sans titre va dans les images du README ; poster.png et preview.png (avec le titre) ne sont plus écrasés
+    write_png(os.path.join(ROOT, os.pardir, "docs", "images", "affiche.png"), poster())
     tdir = os.path.join(MEDIA, "textures", "DragonBloodline")
     os.makedirs(tdir, exist_ok=True)
     write_png(os.path.join(tdir, "DBL_Shadow.png"), soft_disc(256, 128, (10, 8, 12), 0.55))
