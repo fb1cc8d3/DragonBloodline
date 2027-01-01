@@ -2,6 +2,24 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.10.41 — 2027-01-01 « Sur le Workshop »
+
+### Ce qui change pour les joueurs
+- **Le mod est sur le Steam Workshop** : [3868167774](https://steamcommunity.com/sharedfiles/filedetails/?id=3868167774). Les deux
+  README y mènent, au lieu de « bientôt ». Rien ne change en jeu.
+
+### Technique
+- `mod/workshop.txt` : `id=3868167774` (écrit par le premier envoi, privé, de la 0.10.40), `visibility=public`.
+- `DBL.VERSION` (`DBL_Core.lua`), `mod.info`, README, page du Workshop : 0.10.41.
+- Le dépôt GitHub devient public le même jour, à la demande de l'auteur. Avant : copie neuve du dépôt GitHub contrôlée (140
+  commits, seule la branche `main`, auteur et adresse anonymes partout, aucune donnée personnelle ni aucun secret dans l'historique).
+
+### Tests en jeu
+Banc de pz-modkit 0.5.176, jeu 42.23.0, avec la série Knox et Deadhide ; aucune erreur Lua du mod.
+- ✅ Serveur dédié (bob et alice), partie hébergée (l'hôte et alice), solo : 0.10.41 chargée sur chaque serveur et dans chaque
+  jeu ; le dragon répond à l'appel, on monte, il vole au-dessus du fleuve, on redescend sur la rive. Vu à l'image dans les trois modes.
+- ✅ Hors jeu : les 14 bancs (`tests/tout.sh`) ; pz-modkit 0.5.176 : ni erreur ni avertissement ; page Workshop contrôlée.
+
 ## 0.10.40 — 2027-01-01 « Les icônes du Creux »
 
 ### Ce qui change pour les joueurs

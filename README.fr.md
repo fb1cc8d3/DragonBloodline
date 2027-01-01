@@ -13,8 +13,8 @@ métier **Dragonnier** et ils vous épargnent : vous avez **votre propre dragon*
 des toits et faites cracher du feu sur les morts. Nourrissez-le, caressez-le, volez ensemble : votre lien et votre
 compétence **Dressage de dragon** débloquent ce qu'il sait faire.
 
-Version **0.10.40** · Build 42.22+ · solo · multijoueur en test · 6 langues · Mod ID `DragonBloodline` · Workshop :
-bientôt
+Version **0.10.41** · Build 42.22+ · solo · multijoueur en test · 6 langues · Mod ID `DragonBloodline` · Workshop :
+[3868167774](https://steamcommunity.com/sharedfiles/filedetails/?id=3868167774)
 
 Du même auteur : [la série Knox](https://steamcommunity.com/sharedfiles/filedetails/?id=3851413692), cinq mods sur la
 nuit du 4 juillet 1993 dans le comté de Knox ; avec [Knox
@@ -40,7 +40,7 @@ Parachute](https://steamcommunity.com/sharedfiles/filedetails/?id=3851407334), s
 
 ## Installer
 
-1. Abonnez-vous sur le Workshop (bientôt), ou copiez le dossier `mod/` de [ce dépôt](https://github.com/fb1cc8d3/DragonBloodline) dans
+1. Abonnez-vous sur le [Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3868167774), ou copiez le dossier `mod/` de [ce dépôt](https://github.com/fb1cc8d3/DragonBloodline) dans
    `~/Zomboid/Workshop/DragonBloodline` (Windows : `C:\Users\<nom>\Zomboid\Workshop\DragonBloodline`).
 2. Menu principal > Mods : cochez **Dragon Bloodline**. Partie existante : Charger > la partie > « Choisir les Mods ... ».
 3. Il marche seul, sans ordre de chargement. Les dragons sauvages arrivent dans les minutes qui suivent.
