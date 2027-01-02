@@ -7,7 +7,8 @@ est expliqué dans [technique.md](technique.md).
 ## Identifiants
 
 Mod ID `DragonBloodline` · métier `dragonbloodline:dragonrider_job` · trait `dragonbloodline:dragonrider` ·
-compétence `DBL_DragonHandling` · Workshop ID : pas encore publié. Objets de l'histoire : voir
+compétence `DBL_DragonHandling` · Workshop ID
+[`3868167774`](https://steamcommunity.com/sharedfiles/filedetails/?id=3868167774). Objets de l'histoire : voir
 [histoire.md](histoire.md#les-objets).
 
 ## Organisation du dépôt
